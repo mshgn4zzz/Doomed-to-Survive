@@ -164,6 +164,46 @@ namespace Landing.RulesTests
         }
 
         [Test]
+        public void ShareOnlyExtraProvisionsAndRecheckBeforeHandingThemOver()
+        {
+            Bag partner = _session.Mila.Pack;
+            Bag player = _session.Player.Pack;
+            _session.Player.Body.SpendNeeds(90, 90, 0);
+            player.TryRemove(Item.Stew, player.Count(Item.Stew));
+            player.TryRemove(Item.Water, player.Count(Item.Water));
+            Assert.IsFalse(_session.TryShareProvision(out _));
+            Assert.Less(_session.GetSupplyWeight(Item.Water), _session.GetSupplyWeight(Item.Scrap));
+            partner.Add(Item.Water, 1);
+            Assert.IsTrue(_session.TryChooseProvision(out Item found));
+            Assert.AreEqual(Item.Water, found);
+            player.Add(Item.Water, 1);
+            Assert.IsFalse(_session.TryShareProvision(out _));
+            Assert.AreEqual(2, partner.Count(Item.Water));
+            partner.Add(Item.Milk, 1);
+            Assert.IsTrue(_session.TryShareProvision(out Item delivered));
+            Assert.AreEqual(Item.Stew, delivered);
+            Assert.AreEqual(1, player.Count(Item.Stew));
+            Assert.AreEqual(1, partner.Count(Item.Milk));
+            Assert.IsFalse(_session.TryShareProvision(out _));
+        }
+
+        [Test]
+        public void ChooseTabletsForPoisonInsteadOfWastingABandage()
+        {
+            Bag partner = _session.Mila.Pack;
+            int first = partner.Count(Item.Bandage);
+            _session.Player.Body.Hurt(1, 0, 13);
+            Assert.IsFalse(_session.TryTendPartner(out _));
+            Assert.Less(_session.GetSupplyWeight(Item.Medkit), _session.GetSupplyWeight(Item.Bandage));
+            partner.Add(Item.Tablets, 1);
+            Assert.IsTrue(_session.TryTendPartner(out Item remedy));
+            Assert.AreEqual(Item.Tablets, remedy);
+            Assert.AreEqual(0, _session.Player.Body.Poison);
+            Assert.AreEqual(0, partner.Count(Item.Tablets));
+            Assert.AreEqual(first, partner.Count(Item.Bandage));
+        }
+
+        [Test]
         public void TreatBleedingAtCostOfDoctorsBandage()
         {
             Survivor player = _session.Player;

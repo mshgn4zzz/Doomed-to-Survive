@@ -204,6 +204,28 @@ namespace Landing.World
                 slash = new Vector3(113, -side * 33, side * 34);
             }
 
+            if (arms.Current.Id == WeaponId.Knife)
+            {
+                start = new Vector3(side * .228f, -.151f, .314f);
+                end = new Vector3(-side * .124f, -.081f, .479f);
+                windup = new Vector3(39, side * 19, -side * 32);
+                slash = new Vector3(79, -side * 48, side * 26);
+            }
+            else if (arms.Current.Id == WeaponId.Pipe)
+            {
+                float radius = .317f;
+
+                if (isHeavy)
+                {
+                    radius = .423f;
+                }
+
+                start = new Vector3(side * radius, -.029f, .296f);
+                end = new Vector3(-side * radius * .78f, -.179f, .44f);
+                windup = new Vector3(13, side * 52, -side * 58);
+                slash = new Vector3(72, -side * 54, side * 53);
+            }
+
             Vector3 trail = Vector3.Lerp(start, end, finish) + new Vector3(0, .044f, .135f) * reach;
             Position = Vector3.Lerp(Position, trail, raise);
             Euler = Vector3.Lerp(Euler, Vector3.Lerp(windup, slash, finish), raise);

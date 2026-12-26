@@ -10,7 +10,7 @@ namespace Landing.FirstRun
     {
         private Scene _empty;
 
-        int IOrderedCallback.callbackOrder => 0;
+        public int callbackOrder { get; }
 
         public void OnProcessScene(Scene scene, BuildReport report)
         {

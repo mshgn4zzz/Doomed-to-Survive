@@ -14,7 +14,6 @@ namespace Landing.World
         private readonly MilaPawn _mila;
         private readonly MilaOrders _orders;
         private readonly PlayerMotor _motor;
-        private readonly PlayerSight _sight;
         private readonly Encounter _enemies;
         private readonly LootYard _stock;
         private readonly Soundstage _audio;
@@ -55,7 +54,7 @@ namespace Landing.World
         private bool _isReserved;
 
         public MilaDirector(Expedition session, CompanionMind mind, WalkSurface floor, MilaPawn mila,
-            MilaOrders orders, PlayerMotor motor, PlayerSight sight, Encounter enemies, LootYard stock,
+            MilaOrders orders, PlayerMotor motor, Encounter enemies, LootYard stock,
             Soundstage audio, ImpactPool effects, FieldFeedback feedback, FieldNames names)
         {
             _session = session;
@@ -64,7 +63,6 @@ namespace Landing.World
             _mila = mila;
             _orders = orders;
             _motor = motor;
-            _sight = sight;
             _enemies = enemies;
             _stock = stock;
             _audio = audio;
@@ -80,6 +78,12 @@ namespace Landing.World
         public void Advance(float dt)
         {
             _mila.Advance(dt);
+
+            if (_mila.Actor.Velocity.sqrMagnitude > 23.04f)
+            {
+                _session.Mila.Body.TrySprint(dt);
+            }
+
             _update -= dt;
             _dash -= dt;
             _nextShot -= dt;
@@ -138,6 +142,7 @@ namespace Landing.World
 
                 case Plan.GiveAid:
                 case Plan.Resupply:
+                case Plan.ShareProvisions:
                     Help();
                     break;
 
@@ -162,6 +167,7 @@ namespace Landing.World
                     break;
 
                 case Plan.Collect:
+                case Plan.FetchRounds:
                     Collect();
                     break;
 
@@ -204,7 +210,17 @@ namespace Landing.World
             Vitals player = _session.Player.Body;
             _enemy = SelectEnemy();
 
-            if (_enemy == null && _sweep <= 0 && _session.Order == Order.Explore && _linger <= 0)
+            bool isEmpty = _session.Ammunition == 0 && _session.IsHoldingFire == false;
+            bool isReserveAvailable = mila.Pack.Count(Item.PistolRounds) > 0;
+            bool isSeekingAmmo = isEmpty && isReserveAvailable == false && _enemy != null &&
+                _session.Order != Order.Hold && _waitToLoot <= 0;
+
+            if (isSeekingAmmo && _sweep <= 0)
+            {
+                _target = FindSafeRounds(_enemy);
+                _sweep = .46f;
+            }
+            else if (_enemy == null && _sweep <= 0 && _session.Order == Order.Explore && _linger <= 0)
             {
                 _target = FindSupply();
                 _sweep = .85f;
@@ -244,13 +260,16 @@ namespace Landing.World
                 IsThreatVisible = _enemy != null || _holdCover > 0 && _enemies.Alive > 0,
                 IsUnderFire = isUnderFire || isCover,
                 IsCoverAvailable = isCover,
-                IsOutOfRounds = _session.Ammunition == 0 && _session.IsHoldingFire == false,
-                IsReserveAvailable = mila.Pack.Count(Item.PistolRounds) > 0,
+                IsOutOfRounds = isEmpty,
+                IsReserveAvailable = isReserveAvailable,
+                IsCacheSafe = isSeekingAmmo && _target != null && _target.Item == Item.PistolRounds &&
+                    IsCacheSafe(_target.Position, _enemy),
                 IsSelfCareNeeded = mila.TryChooseCare(out _),
-                IsPartnerHurt = player.Health < 51 || player.Bleeding > 0,
-                IsPartnerLow = _session.CanShareAmmo(),
-                IsAidAvailable = mila.Pack.Count(Item.Bandage) + mila.Pack.Count(Item.Medkit) > 0,
-                IsAmmoAvailable = _session.CanShareAmmo(),
+                IsPartnerHurt = player.Health < 51 || player.Bleeding > 0 || player.Poison > 0,
+                IsPartnerLow = _session.IsShortOfAmmo(),
+                IsAidAvailable = _session.TryChooseTreatment(out _),
+                IsAmmoAvailable = _session.GetSpareRounds() > 0,
+                IsProvisionAvailable = _session.TryChooseProvision(out _),
                 IsPointAssigned = _orders.IsHeading,
                 IsLootNear = _target != null && _linger <= 0 && _waitToLoot <= 0,
                 IsBedNear = _enemies.IsSafe() && Vector3.Distance(_mila.Position, _stock.RestPoint) < 14.72f,
@@ -272,6 +291,10 @@ namespace Landing.World
                 {
                     _feedback.Say("Эй, смотри на меня. Я сейчас!", 3);
                 }
+                else if (plan == Plan.FetchRounds)
+                {
+                    _feedback.Say("Пусто! Прикрой, я за патронами.", 2.44f);
+                }
                 else if (plan == Plan.Down)
                 {
                     _feedback.Say("Я не встану сама… Помоги!", 4);
@@ -282,6 +305,12 @@ namespace Landing.World
         private void Travel(Vector3 position, float speed, float halt)
         {
             float factor = _session.Mila.Body.GetMovementFactor();
+
+            if (_session.Mila.Body.IsExhausted)
+            {
+                speed = Mathf.Min(speed, 4.12f);
+            }
+
             _mila.Actor.Move(position, speed * factor, halt);
             _mila.Show("Ready", position, _motor.IsDucked && _session.Order == Order.Follow);
         }

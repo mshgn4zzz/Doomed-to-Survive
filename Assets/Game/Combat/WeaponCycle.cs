@@ -13,6 +13,7 @@ namespace Landing.Combat
         private float _length;
         private float _sinceFire;
         private float _carry;
+        private float _resistance;
         private bool _isContactPending;
         private bool _isDropPending;
         private int _step;
@@ -157,6 +158,13 @@ namespace Landing.Combat
                 return CycleEvent.None;
             }
 
+            if (_resistance > 0)
+            {
+                float held = Math.Min(seconds, _resistance);
+                seconds -= held;
+                _resistance -= held;
+            }
+
             float before = GetPhase();
             _elapsed += seconds;
             float phase = GetPhase();
@@ -223,6 +231,7 @@ namespace Landing.Combat
             _elapsed = 0;
             _isDropPending = false;
             _isContactPending = false;
+            _resistance = 0;
         }
 
         public bool IsAttacking()
@@ -233,16 +242,89 @@ namespace Landing.Combat
 
         public float GetContactPoint()
         {
+            if (Action == WeaponMotion.Shove)
+            {
+                return .32f;
+            }
+
+            if (Action == WeaponMotion.Heavy)
+            {
+                switch (Current.Id)
+                {
+                    case WeaponId.Knife:
+                        return .52f;
+
+                    case WeaponId.Pipe:
+                        return .57f;
+
+                    default:
+                        return .63f;
+                }
+            }
+
+            if (Current.Id == WeaponId.Knife)
+            {
+                return .34f;
+            }
+
+            return .43f;
+        }
+
+        public float GetStrikeThreshold()
+        {
+            if (Action == WeaponMotion.Shove)
+            {
+                return .55f;
+            }
+
+            if (Action == WeaponMotion.Heavy)
+            {
+                switch (Current.Id)
+                {
+                    case WeaponId.Knife:
+                        return .86f;
+
+                    case WeaponId.Pipe:
+                        return .36f;
+
+                    default:
+                        return .54f;
+                }
+            }
+
+            if (Current.Id == WeaponId.Knife)
+            {
+                return .73f;
+            }
+
+            return .61f;
+        }
+
+        public void RegisterImpact()
+        {
+            if (_isContactPending || Action == WeaponMotion.Ready || Action == WeaponMotion.Fire)
+            {
+                return;
+            }
+
             switch (Action)
             {
                 case WeaponMotion.Shove:
-                    return .32f;
+                    _resistance = .032f;
+                    return;
 
                 case WeaponMotion.Heavy:
-                    return .63f;
+                    _resistance = .065f;
+                    break;
 
-                default:
-                    return .43f;
+                case WeaponMotion.Quick:
+                    _resistance = .034f;
+                    break;
+            }
+
+            if (Current.Id == WeaponId.Knife)
+            {
+                _resistance *= .46f;
             }
         }
 

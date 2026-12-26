@@ -128,6 +128,8 @@ namespace Landing.World
             AddItem(new Vector3(-2.2f, .224f, 6.96f), Item.PistolRounds, 16, 16, true);
             AddItem(new Vector3(-6.98f, .214f, -.61f), Item.Stew, 1, 21, true);
             AddItem(new Vector3(7.86f, .23f, -4.18f), Item.Scrap, 3, 20, true);
+            AddItem(new Vector3(-5.4f, .226f, -.34f), Item.RifleRounds, 24, 19, true);
+            AddItem(new Vector3(5.36f, .226f, 4.29f), Item.Shells, 5, 17, true);
             AddItem(new Vector3(-4.05f, .238f, -4.28f), Item.Bandage, 2, 21, true);
             AddItem(new Vector3(3.44f, .26f, 8.6f), Item.PistolRounds, 14, 17, true);
             AddItem(new Vector3(-9.01f, 1.118f, -11.85f), Item.Medkit, 1, 25, true);
@@ -142,7 +144,7 @@ namespace Landing.World
 
         private void AddWeapon(Vector3 position, WeaponId slot)
         {
-            var collider = CreateHitbox(position);
+            BoxCollider collider = CreateHitbox(position);
             collider.size = new Vector3(.38f, .63f, .93f);
             Transform prop = _props.Build(slot, collider.transform, FieldRig.LootLayer, false);
             float scale = 1.28f;

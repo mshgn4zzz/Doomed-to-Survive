@@ -13,6 +13,7 @@ namespace Landing.Presentation
         private readonly Expedition _session;
         private readonly FieldNames _names;
         private readonly PlayerMotor _motor;
+        private readonly PlayerArms _arms;
         private readonly PlayerSight _sight;
         private readonly MilaPawn _mila;
         private readonly MilaOrders _orders;
@@ -29,13 +30,14 @@ namespace Landing.Presentation
         public FieldPresenter(FieldView view, Expedition session, FieldNames names, PlayerMotor motor,
             PlayerSight sight, MilaPawn mila, MilaOrders orders, MilaDirector brain, FieldFeedback feedback,
             Encounter enemies, FieldInteraction use, FieldOptions options, WeaponPanel panel, RebuildTrial trial,
-            FieldRig rig)
+            FieldRig rig, PlayerArms arms)
         {
             _view = view;
             _panel = panel;
             _session = session;
             _names = names;
             _motor = motor;
+            _arms = arms;
             _sight = sight;
             _mila = mila;
             _orders = orders;
@@ -164,6 +166,17 @@ namespace Landing.Presentation
         {
             WeaponCycle arms = _session.Arms;
             float width = 8.6f + arms.Current.Spread * 1.6f + _motor.Energy * 7.6f;
+
+            if (arms.Current.IsMelee == false)
+            {
+                width += _arms.Bloom * 2.26f;
+
+                if (_motor.IsDucked)
+                {
+                    width *= .8f;
+                }
+            }
+
             float fade = 1 - _sight.Aim * .62f;
             float cycle = 0;
 

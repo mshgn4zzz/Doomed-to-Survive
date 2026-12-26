@@ -30,7 +30,7 @@ namespace Landing.Presentation
             _cycle = print.Picture(anchor, "Tape", 0, -73, 261, 9);
             _cycle.type = Image.Type.Filled;
             _cycle.fillMethod = Image.FillMethod.Horizontal;
-            var stats = print.Place(parent, "Range report", -183, -58, 327, 78, 1, 1);
+            RectTransform stats = print.Place(parent, "Range report", -183, -58, 327, 78, 1, 1);
             print.Picture(stats, "Brush", 0, 0, 330, 73);
             _tally = print.Label(stats, "", 2, 1, 288, 56, 17, print.Art.Mono, _normal);
         }

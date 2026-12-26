@@ -76,22 +76,26 @@ namespace Landing.World
             _shot.intensity = 13;
             _glow = 1;
 
-            if (isPlayer)
-            {
-                _brass[_case].Scatter(_camera);
-                _case = (_case + 1) % _brass.Length;
-            }
-            else
+            if (isPlayer == false)
             {
                 Emit("Flash", point, .43f, .074f, Vector3.zero);
                 Emit("Smoke", point, .21f, .42f, Vector3.up * .94f);
             }
         }
 
-        public void HitWall(Vector3 point, Vector3 normal, bool isTarget = false)
+        public void Eject(bool isShell)
         {
+            _brass[_case].Scatter(_camera, isShell);
+            _case = (_case + 1) % _brass.Length;
+        }
+
+        public void HitWall(RaycastHit hit, bool isTarget = false)
+        {
+            Vector3 point = hit.point;
+            Vector3 normal = hit.normal;
             Emit("Dust", point + normal * .097f, .296f, .31f, normal * .63f + Vector3.up * .18f);
-            _marks[_mark].Show(_art.Get("Chip"), point + normal * .007f, .118f, 17, Vector3.zero, normal);
+            _marks[_mark].Show(_art.Get("Chip"), point + normal * .007f, .118f, 17, Vector3.zero, normal,
+                hit.transform);
             _mark = (_mark + 1) % _marks.Length;
 
             if (_lastPing > 0)
@@ -125,7 +129,7 @@ namespace Landing.World
             if (Physics.Raycast(spill, Vector3.down, out RaycastHit contact, 4, FieldRig.BuildingMask))
             {
                 _marks[_mark].Show(_art.Get("Blood"), contact.point + contact.normal * .009f, size * 1.1f, 26,
-                    Vector3.zero, contact.normal);
+                    Vector3.zero, contact.normal, contact.transform);
                 _mark = (_mark + 1) % _marks.Length;
             }
         }

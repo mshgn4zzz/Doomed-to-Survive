@@ -39,6 +39,32 @@ namespace Landing.RulesTests
         }
 
         [Test]
+        public void CollectAmmunitionOnlyOnSafeApproachesAndRespectHold()
+        {
+            var mind = new CompanionMind();
+            var scene = new Situation
+            {
+                IsThreatVisible = true,
+                IsCacheSafe = true,
+                IsOutOfRounds = true,
+                EnemyDistance = 11
+            };
+
+            Assert.AreEqual(Plan.FetchRounds, mind.Choose(scene));
+            scene.Order = Order.Hold;
+            Assert.AreEqual(Plan.Engage, mind.Choose(scene));
+            scene.Order = Order.Explore;
+            scene.IsCacheSafe = false;
+            Assert.AreEqual(Plan.Engage, mind.Choose(scene));
+            scene.IsCacheSafe = true;
+            scene.EnemyDistance = 2;
+            Assert.AreEqual(Plan.Withdraw, mind.Choose(scene));
+            scene.IsThreatVisible = false;
+            scene.IsReserveAvailable = true;
+            Assert.AreEqual(Plan.Reload, mind.Choose(scene));
+        }
+
+        [Test]
         public void OnlyFollowOnRequest()
         {
             var mind = new CompanionMind();

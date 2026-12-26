@@ -57,6 +57,29 @@ namespace Landing.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator RecoverAmmunitionFromTheFloorAndResumeFiring()
+        {
+            for (int i = 0; i < 8; i++)
+            {
+                Assert.IsTrue(Session.TryCompanionShot());
+            }
+
+            var pack = Session.Mila.Pack;
+            pack.TryRemove(Item.PistolRounds, pack.Count(Item.PistolRounds));
+            Mila.Actor.Warp(new Vector3(-1.39f, .05f, 4.93f));
+            Orders.Direct(Order.Explore);
+            Threat weaver = Enemies.Spawn(Breed.Weaver);
+            weaver.Actor.Warp(new Vector3(-1.09f, .04f, -5.04f));
+            yield return AwaitCondition(() => Session.Activity == Plan.FetchRounds, 4, "No resupply");
+            Assert.AreEqual(0, Session.Ammunition);
+            yield return AwaitCondition(() => pack.Count(Item.PistolRounds) > 0, 7, "Did not take the rounds");
+            int count = pack.Count(Item.PistolRounds);
+            yield return AwaitCondition(() => Session.Ammunition > 0, 6, "No reload");
+            Assert.AreEqual(count - 8, pack.Count(Item.PistolRounds));
+            yield return AwaitCondition(() => Session.Ammunition < 8, 8, "Did not resume firing");
+        }
+
+        [UnityTest]
         public IEnumerator SeekCoverWhenTargetedAndShoveOnApproach()
         {
             Mila.Actor.Warp(new Vector3(-2.87f, .05f, .36f));

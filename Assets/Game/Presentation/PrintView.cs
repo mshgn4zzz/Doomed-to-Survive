@@ -25,7 +25,7 @@ namespace Landing.Presentation
             CanvasScaler scaler = root.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1600, 900);
-            scaler.matchWidthOrHeight = .58f;
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
 
             if (isInteractive)
             {
@@ -59,7 +59,7 @@ namespace Landing.Presentation
         public Image Picture(Transform parent, string key, float x, float y, float width, float height,
             float anchorX = .5f, float anchorY = .5f)
         {
-            var rect = Place(parent, key, x, y, width, height, anchorX, anchorY);
+            RectTransform rect = Place(parent, key, x, y, width, height, anchorX, anchorY);
             var image = rect.gameObject.AddComponent<Image>();
             image.sprite = _art.Get(key);
             image.raycastTarget = false;

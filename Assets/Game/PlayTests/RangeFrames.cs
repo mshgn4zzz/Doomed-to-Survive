@@ -35,9 +35,9 @@ namespace Landing.PlayTests
                     Assert.IsTrue(session.Arms.TryEquip((WeaponId)i));
                 }
 
-                float timeout = Time.realtimeSinceStartup + 5;
+                float timeout = Time.unscaledTime + 5;
 
-                while (session.Arms.Action != WeaponMotion.Ready && Time.realtimeSinceStartup < timeout)
+                while (session.Arms.Action != WeaponMotion.Ready && Time.unscaledTime < timeout)
                 {
                     yield return null;
                 }

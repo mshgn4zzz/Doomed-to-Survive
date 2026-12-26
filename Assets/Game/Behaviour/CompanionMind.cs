@@ -14,13 +14,13 @@ namespace Landing.Behaviour
                 return Plan.Revive;
             }
 
+            if (scene.IsOutOfRounds && scene.IsReserveAvailable && scene.IsThreatVisible)
+            {
+                return Plan.Reload;
+            }
+
             if (scene.IsThreatVisible)
             {
-                if (scene.IsOutOfRounds && scene.IsReserveAvailable)
-                {
-                    return Plan.Reload;
-                }
-
                 if (scene.Order != Order.Hold && scene.EnemyDistance < 3.5f)
                 {
                     return Plan.Withdraw;
@@ -29,6 +29,11 @@ namespace Landing.Behaviour
                 if (scene.IsUnderFire && scene.IsCoverAvailable && scene.Order != Order.Hold)
                 {
                     return Plan.SeekCover;
+                }
+
+                if (scene.IsOutOfRounds && scene.IsCacheSafe && scene.Order != Order.Hold)
+                {
+                    return Plan.FetchRounds;
                 }
 
                 return Plan.Engage;
@@ -44,6 +49,11 @@ namespace Landing.Behaviour
                 return Plan.GiveAid;
             }
 
+            if (scene.IsOutOfRounds && scene.IsReserveAvailable)
+            {
+                return Plan.Reload;
+            }
+
             if (scene.IsPointAssigned)
             {
                 return Plan.MoveTo;
@@ -52,6 +62,11 @@ namespace Landing.Behaviour
             if (scene.Order == Order.Hold)
             {
                 return Plan.Guard;
+            }
+
+            if (scene.IsProvisionAvailable)
+            {
+                return Plan.ShareProvisions;
             }
 
             if (scene.IsPartnerLow && scene.IsAmmoAvailable)

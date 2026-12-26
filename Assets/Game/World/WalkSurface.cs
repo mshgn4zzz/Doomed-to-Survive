@@ -8,6 +8,7 @@ namespace Landing.World
     public class WalkSurface : IDisposable
     {
         private readonly NavMeshData _mesh;
+        private readonly NavMeshPath _trace = new NavMeshPath();
         private NavMeshDataInstance _handle;
 
         public WalkSurface()
@@ -71,9 +72,8 @@ namespace Landing.World
 
         public bool CanReach(Vector3 origin, Vector3 target)
         {
-            var path = new NavMeshPath();
-            return NavMesh.CalculatePath(origin, target, NavMesh.AllAreas, path) &&
-                path.status == NavMeshPathStatus.PathComplete;
+            return NavMesh.CalculatePath(origin, target, NavMesh.AllAreas, _trace) &&
+                _trace.status == NavMeshPathStatus.PathComplete;
         }
 
         public bool HasView(Vector3 from, Vector3 to)

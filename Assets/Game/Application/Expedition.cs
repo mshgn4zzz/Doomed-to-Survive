@@ -105,45 +105,6 @@ namespace Landing.Application
             }
         }
 
-        public bool CanShareAmmo()
-        {
-            Weapon weapon = Arms.Current;
-
-            if (weapon.IsMelee)
-            {
-                return false;
-            }
-
-            int reserve = 0;
-
-            if (weapon.Ammo == Item.PistolRounds)
-            {
-                reserve = 8;
-            }
-
-            return Player.Pack.Count(weapon.Ammo) <= weapon.Capacity / 2 &&
-                Mila.Pack.Count(weapon.Ammo) > reserve;
-        }
-
-        public bool TryShareAmmo()
-        {
-            if (CanShareAmmo() == false)
-            {
-                return false;
-            }
-
-            Weapon weapon = Arms.Current;
-            int reserve = 0;
-
-            if (weapon.Ammo == Item.PistolRounds)
-            {
-                reserve = 8;
-            }
-
-            int count = Math.Min(weapon.Capacity, Mila.Pack.Count(weapon.Ammo) - reserve);
-            return Mila.Pack.TrySend(Player.Pack, weapon.Ammo, count);
-        }
-
         public TransferResult Exchange(Item item, bool isFromMila, bool isTogether)
         {
             if (isTogether == false)

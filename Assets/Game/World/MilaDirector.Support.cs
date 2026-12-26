@@ -104,15 +104,49 @@ namespace Landing.World
             _action = 0;
             _update = 0;
 
-            if (_session.Activity == Plan.GiveAid && _session.Mila.TryHeal(_session.Player.Body))
+            switch (_session.Activity)
             {
-                _feedback.Say("Руку сюда. Потерпи, я потуже затяну.");
-                _audio.At("cloth1", _mila.Position, .64f);
-            }
-            else if (_session.Activity == Plan.Resupply && _session.TryShareAmmo())
-            {
-                _feedback.Say("Держи. Я себе немного оставила.");
-                _audio.At("MagazineIn", _mila.Position, .61f);
+                case Plan.GiveAid:
+                    if (_session.TryTendPartner(out Item remedy))
+                    {
+                        string text = "Руку сюда. Потерпи, я потуже затяну.";
+
+                        if (remedy == Item.Tablets)
+                        {
+                            text = "Вот, запей. И не лезь больше под эту дрянь.";
+                        }
+
+                        _feedback.Say(text);
+                        _audio.At("cloth1", _mila.Position, .64f);
+                    }
+
+                    break;
+
+                case Plan.ShareProvisions:
+                    if (_session.TryShareProvision(out Item food))
+                    {
+                        string line = "Давай поедим, пока тихо. Я тебе оставила.";
+
+                        if (food == Item.Water)
+                        {
+                            line = "Ты совсем белый. Вот, попей. У меня ещё есть.";
+                        }
+
+                        _feedback.Say(line);
+                        _feedback.Tell("Мила передала   ·   " + _names.GetName(food) + "   +1     /   Tab", 3);
+                        _audio.At("cloth2", _mila.Position, .63f);
+                    }
+
+                    break;
+
+                case Plan.Resupply:
+                    if (_session.TryShareAmmo())
+                    {
+                        _feedback.Say("Держи. Я себе немного оставила.");
+                        _audio.At("MagazineIn", _mila.Position, .61f);
+                    }
+
+                    break;
             }
         }
 
@@ -201,7 +235,14 @@ namespace Landing.World
             if ((_mila.Position - floor).sqrMagnitude > 1.54f ||
                 _floor.HasView(_mila.GetChest() + Vector3.up * .32f, at) == false)
             {
-                Travel(floor, 2.27f, .71f);
+                float speed = 2.27f;
+
+                if (_session.Activity == Plan.FetchRounds)
+                {
+                    speed = 5.94f;
+                }
+
+                Travel(floor, speed, .71f);
                 _isReserved = false;
                 return;
             }
@@ -228,6 +269,42 @@ namespace Landing.World
             }
         }
 
+        private SupplyPoint FindSafeRounds(Threat danger)
+        {
+            SupplyPoint choice = null;
+            float best = 9.75f;
+
+            foreach (SupplyPoint stock in _stock.Points)
+            {
+                if (stock.IsShared == false || stock.IsShowing == false || stock.Item != Item.PistolRounds)
+                {
+                    continue;
+                }
+
+                float distance = Vector3.Distance(_mila.Position, stock.Position);
+
+                if (distance < best && IsCacheSafe(stock.Position, danger) &&
+                    _floor.TryFind(stock.Position, out Vector3 pickup) && _floor.CanReach(_mila.Position, pickup))
+                {
+                    best = distance;
+                    choice = stock;
+                }
+            }
+
+            return choice;
+        }
+
+        private bool IsCacheSafe(Vector3 point, Threat danger)
+        {
+            const float Radius = 4;
+            Vector3 from = _mila.Position;
+            Vector3 direction = point - from;
+            float fraction = Vector3.Dot(danger.Position - from, direction) / Mathf.Max(.01f, direction.sqrMagnitude);
+            Vector3 nearest = from + direction * Mathf.Clamp01(fraction);
+
+            return (nearest - danger.Position).sqrMagnitude >= Radius * Radius;
+        }
+
         private SupplyPoint FindSupply()
         {
             SupplyPoint goal = null;
@@ -242,14 +319,10 @@ namespace Landing.World
 
                 float rank = Vector3.Distance(stock.Position, _mila.Position);
 
-                if (stock.Item == Item.Water && _session.Mila.Body.Water < 36 ||
-                    stock.Item == Item.Bandage && _session.Player.Body.Health < 54 ||
-                    stock.Item == Item.PistolRounds && _session.Ammunition == 0)
-                {
-                    rank *= .3f;
-                }
+                rank *= _session.GetSupplyWeight(stock.Item);
 
-                if (rank < best)
+                if (rank < best && _floor.TryFind(stock.Position, out Vector3 pickup) &&
+                    _floor.CanReach(_mila.Position, pickup))
                 {
                     goal = stock;
                     best = rank;

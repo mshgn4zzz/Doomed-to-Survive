@@ -195,7 +195,7 @@ namespace Landing.World
 
             if (IsRunning && _isGrounded)
             {
-                IsRunning = _body.TryExert(16.8f * dt);
+                IsRunning = _body.TrySprint(dt);
             }
 
             if (IsRunning)

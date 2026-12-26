@@ -12,6 +12,10 @@ namespace Landing.World
         private bool _isFixed;
         private Vector3 _drift;
         private float _rotation;
+        private Transform _anchor;
+        private bool _isAnchored;
+        private Vector3 _localPosition;
+        private Quaternion _localRotation;
 
         public InkEffect(Transform root, Transform camera)
         {
@@ -22,7 +26,7 @@ namespace Landing.World
         }
 
         public void Show(Sprite sprite, Vector3 position, float size, float life, Vector3 motion,
-            Vector3 normal = default)
+            Vector3 normal = default, Transform anchor = null)
         {
             _paint.enabled = true;
             _paint.sprite = sprite;
@@ -39,6 +43,15 @@ namespace Landing.World
                 _paint.transform.rotation = Quaternion.LookRotation(-normal) * Quaternion.Euler(0, 0, _rotation);
             }
 
+            _anchor = anchor;
+            _isAnchored = anchor != null;
+
+            if (_isAnchored)
+            {
+                _localPosition = anchor.InverseTransformPoint(position);
+                _localRotation = Quaternion.Inverse(anchor.rotation) * _paint.transform.rotation;
+            }
+
             Advance(0);
         }
 
@@ -51,10 +64,18 @@ namespace Landing.World
 
             _time += dt;
 
-            if (_time >= _life)
+            if (_time >= _life || _isAnchored && (_anchor == null || _anchor.gameObject.activeInHierarchy == false))
             {
                 _paint.enabled = false;
+                _anchor = null;
+                _isAnchored = false;
                 return;
+            }
+
+            if (_isAnchored)
+            {
+                Vector3 position = _anchor.TransformPoint(_localPosition);
+                _paint.transform.SetPositionAndRotation(position, _anchor.rotation * _localRotation);
             }
 
             float t = _time / _life;

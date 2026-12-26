@@ -14,6 +14,45 @@ namespace Landing.PlayTests
     public class PartnerTests : LiveRun
     {
         [UnityTest]
+        public IEnumerator FindWaterAndBringItToThirstyPartner()
+        {
+            Bag bag = Session.Player.Pack;
+            bag.TryRemove(Item.Water, bag.Count(Item.Water));
+            Session.Player.Body.SpendNeeds(0, 71, 0);
+            float thirst = Session.Player.Body.Water;
+            yield return AwaitCondition(() => Session.Activity == Plan.ShareProvisions, 22, "No spare flask");
+            Assert.AreEqual(0, bag.Count(Item.Water));
+            Assert.Greater(Session.Mila.Pack.Count(Item.Water), 1);
+            yield return AwaitCondition(() => bag.Count(Item.Water) > 0, 12, "Did not bring the flask");
+            Assert.IsTrue(Orders.IsTogether());
+            Assert.GreaterOrEqual(Session.Mila.Pack.Count(Item.Water), 1);
+            Assert.Less(Session.Player.Body.Water, thirst);
+            LookAt(Mila.GetChest());
+            Frame.Capture("flask");
+            yield return new WaitForSeconds(.69f);
+            Assert.AreEqual(1, bag.Count(Item.Water));
+        }
+
+        [UnityTest]
+        public IEnumerator FindBandagesAndDressWoundWhenBothStartedWithNothing()
+        {
+            Session.Player.Body.Hurt(59);
+            foreach (Survivor person in new[] { Session.Player, Session.Mila })
+            {
+                person.Pack.TryRemove(Item.Bandage, person.Pack.Count(Item.Bandage));
+                person.Pack.TryRemove(Item.Medkit, person.Pack.Count(Item.Medkit));
+            }
+
+            yield return AwaitCondition(() => Session.Activity == Plan.GiveAid, 18, "No dressing found");
+            int supplies = Session.Mila.Pack.Count(Item.Bandage);
+            Assert.Greater(supplies, 0);
+            yield return AwaitCondition(() => Session.Player.Body.Health >= 65, 12, "No first aid");
+            Assert.IsTrue(Orders.IsTogether());
+            Assert.AreEqual(supplies - 1, Session.Mila.Pack.Count(Item.Bandage));
+            Assert.AreEqual(0, Session.Player.Pack.Count(Item.Bandage));
+        }
+
+        [UnityTest]
         public IEnumerator CollectResourcesThenHealAndResupply()
         {
             int initial = Session.Mila.Pack.Revision;
@@ -63,6 +102,48 @@ namespace Landing.PlayTests
             Vector3 target = Orders.Post;
             yield return AwaitCondition(() => Orders.IsHeading == false, 9, "Companion failed to reach mark");
             Assert.Less(Vector3.Distance(Mila.Position, target), 1.05f);
+        }
+
+        [UnityTest]
+        public IEnumerator KeepTheFallenCompanionInFocusUntilLookingAway()
+        {
+            var use = Scope.Resolve<FieldInteraction>();
+            Orders.Direct(Order.Hold);
+            Motor.Warp(Mila.Position + Vector3.back * 1.54f);
+            yield return new WaitForSeconds(.16f);
+            LookAt(Mila.GetChest());
+            yield return Tap(Key.F4);
+            Assert.IsTrue(Session.Mila.Body.IsDown);
+            Assert.Less(Mila.GetChest().y - Mila.Position.y, .9f);
+            Assert.IsTrue(use.IsMila);
+            Devices.Keys(Key.F);
+            yield return new WaitForSeconds(1);
+            Assert.Greater(use.Fraction, .3f);
+            LookAt(Sight.Eye.position + Vector3.right);
+            yield return null;
+            yield return null;
+            Assert.IsFalse(use.IsMila);
+            Assert.AreEqual(0, use.Fraction);
+            Devices.Keys();
+        }
+
+        [UnityTest]
+        public IEnumerator NeverReviveThroughADividingWall()
+        {
+            var use = Scope.Resolve<FieldInteraction>();
+            Mila.Actor.Warp(new Vector3(6.48f, .05f, .46f));
+            Orders.Direct(Order.Hold);
+            Motor.Warp(new Vector3(5.25f, .05f, .46f));
+            yield return Tap(Key.F4);
+            LookAt(Mila.GetChest());
+            Assert.Less(Vector3.Distance(Mila.Position, Motor.Position), 2);
+            Assert.IsTrue(Physics.Linecast(Sight.Eye.position, Mila.GetChest(), FieldRig.BuildingMask));
+            Devices.Keys(Key.F);
+            yield return new WaitForSeconds(2.8f);
+            Assert.IsFalse(use.IsMila);
+            Assert.AreEqual(0, use.Fraction);
+            Assert.IsTrue(Session.Mila.Body.IsDown);
+            Devices.Keys();
         }
 
         [UnityTest]

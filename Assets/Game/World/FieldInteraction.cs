@@ -2,7 +2,6 @@ using Landing.Application;
 using Landing.Audio;
 using Landing.Behaviour;
 using Landing.Combat;
-using Landing.Survival;
 using UnityEngine;
 
 namespace Landing.World
@@ -136,17 +135,22 @@ namespace Landing.World
 
         private Collider Trace()
         {
-            const float reach = 3.05f;
+            const float Reach = 3.05f;
             Transform eye = _sight.Eye;
             var ray = new Ray(eye.position, eye.forward);
 
-            if (Physics.Raycast(ray, out RaycastHit hit, reach, FieldRig.UseMask, QueryTriggerInteraction.Collide) &&
+            if (_session.Mila.Body.IsDown && CanHelp(eye))
+            {
+                return _mila.Actor.Body;
+            }
+
+            if (Physics.Raycast(ray, out RaycastHit hit, Reach, FieldRig.UseMask, QueryTriggerInteraction.Collide) &&
                 hit.collider.gameObject.layer != 0)
             {
                 return hit.collider;
             }
 
-            if (Physics.SphereCast(ray, .114f, out RaycastHit near, reach, FieldRig.UseMask,
+            if (Physics.SphereCast(ray, .114f, out RaycastHit near, Reach, FieldRig.UseMask,
                 QueryTriggerInteraction.Collide) && near.collider.gameObject.layer != 0 &&
                 Physics.Linecast(eye.position, near.point, FieldRig.BuildingMask) == false)
             {
@@ -154,6 +158,23 @@ namespace Landing.World
             }
 
             return null;
+        }
+
+        private bool CanHelp(Transform eye)
+        {
+            const float AidRange = 2.46f;
+            const float MinAlignment = .845f;
+            Vector3 target = _mila.GetChest();
+            Vector3 gap = target - eye.position;
+
+            if (gap.sqrMagnitude > AidRange * AidRange || Vector3.Dot(eye.forward, gap.normalized) < MinAlignment)
+            {
+                return false;
+            }
+
+            bool isBlocked = Physics.Linecast(eye.position, target, FieldRig.BuildingMask,
+                QueryTriggerInteraction.Ignore);
+            return isBlocked == false;
         }
 
         private void ChangeTarget(Collider collider)

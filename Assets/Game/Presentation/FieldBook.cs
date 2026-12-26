@@ -44,9 +44,10 @@ namespace Landing.Presentation
             Exercises = new ExerciseView(pen, _pages[3]);
             Pause = new PauseView(pen, _pages[4]);
             pen.Command(_ledger, BookAction.Close, 0, "×", 558, 382, 64, 59, "Cap", 32);
-            var foot = print.Picture(_ledger, "Brush", 0, -394, 908, 81);
+            Image foot = print.Picture(_ledger, "Brush", 0, -394, 908, 81);
             _report = print.Label(foot.transform, "", 0, 0, 812, 68, 20, pen.Art.Text, pen.White);
             _root.gameObject.SetActive(false);
+            Canvas.willRenderCanvases += Fit;
         }
 
         public PackView Pack { get; }
@@ -89,14 +90,9 @@ namespace Landing.Presentation
                 _spread = .884f;
             }
 
+            _size = 0;
             Fit();
             _turn = DOTween.To(ReadSpread, Apply, 1, .17f).SetEase(Ease.OutCubic).SetUpdate(true);
-        }
-
-        public void Fit()
-        {
-            _size = Mathf.Min(_root.rect.width / 1372f, _root.rect.height / 887f);
-            Apply(_spread);
         }
 
         public void Write(string report)
@@ -106,7 +102,24 @@ namespace Landing.Presentation
 
         public void Dispose()
         {
+            Canvas.willRenderCanvases -= Fit;
             _turn?.Kill();
+        }
+
+        private void Fit()
+        {
+            if (_root == null || _root.gameObject.activeSelf == false)
+            {
+                return;
+            }
+
+            float size = Mathf.Min(_root.rect.width / 1372f, _root.rect.height / 887f);
+
+            if (Mathf.Approximately(size, _size) == false)
+            {
+                _size = size;
+                Apply(_spread);
+            }
         }
 
         private float ReadSpread()

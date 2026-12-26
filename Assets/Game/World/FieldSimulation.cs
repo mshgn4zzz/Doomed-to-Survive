@@ -42,7 +42,6 @@ namespace Landing.World
         public void Advance(FieldInput input, float dt)
         {
             _feedback.Advance(dt);
-            _effects.Advance(dt);
             _voice.Advance(dt);
             _session.Advance(dt);
 
@@ -61,6 +60,7 @@ namespace Landing.World
             _brain.Advance(dt);
             _use.Advance(input, dt);
             _hands.Advance(dt);
+            _effects.Advance(dt);
         }
 
         public void ReleaseInput()

@@ -177,7 +177,7 @@ namespace Landing.World
                     {
                         if (hit.collider.gameObject.layer == 0)
                         {
-                            _effects.HitWall(hit.point, hit.normal);
+                            _effects.HitWall(hit);
                         }
                         else
                         {

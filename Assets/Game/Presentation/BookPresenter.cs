@@ -120,8 +120,6 @@ namespace Landing.Presentation
                 return false;
             }
 
-            _book.Fit();
-
             if (Current == BookPage.Partner && input.Selected >= 1 && input.Selected <= 3)
             {
                 Ask(input.Selected - 1);

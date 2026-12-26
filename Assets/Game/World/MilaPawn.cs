@@ -35,7 +35,12 @@ namespace Landing.World
 
         public Vector3 GetChest()
         {
-            return Position + Vector3.up * (1.24f - .42f * _duck);
+            if (_session.Mila.Body.IsDown)
+            {
+                return Position + Vector3.up * .634f;
+            }
+
+            return Position + Vector3.up * Mathf.Min(1.24f - .42f * _duck, Actor.Body.height * .73f);
         }
 
         public bool TryDamage(float damage, float web, float poison, float bleed)

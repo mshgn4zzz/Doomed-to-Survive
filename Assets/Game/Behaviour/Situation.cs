@@ -9,6 +9,7 @@ namespace Landing.Behaviour
         public bool IsPartnerLow;
         public bool IsAidAvailable;
         public bool IsAmmoAvailable;
+        public bool IsProvisionAvailable;
         public bool IsSelfCareNeeded;
         public bool IsPointAssigned;
         public bool IsLootNear;
@@ -17,6 +18,7 @@ namespace Landing.Behaviour
         public bool IsCoverAvailable;
         public bool IsOutOfRounds;
         public bool IsReserveAvailable;
+        public bool IsCacheSafe;
         public bool IsTired;
         public bool IsBedNear;
         public float EnemyDistance;

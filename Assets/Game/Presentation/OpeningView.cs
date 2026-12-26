@@ -58,10 +58,9 @@ namespace Landing.Presentation
 
         public void SetDeskScale()
         {
-            float aspect = (float)Screen.width / Mathf.Max(Screen.height, 1);
-            float scale = Mathf.Max(aspect / 1.7778f, 1);
-            float height = Mathf.Max(_root.rect.height, 900);
-            _desktop.localScale = Vector3.one * Mathf.Max(1, scale * height / 900);
+            float width = _root.rect.width / 1600;
+            float height = _root.rect.height / 900;
+            _desktop.localScale = Vector3.one * Mathf.Max(1, Mathf.Max(width, height));
         }
 
         public void Apply()

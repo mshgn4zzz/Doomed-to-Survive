@@ -95,9 +95,9 @@ namespace Landing.PlayTests
 
         protected IEnumerator WaitUntilReady(float timeout = 4)
         {
-            float limit = Time.realtimeSinceStartup + timeout;
+            float limit = Time.unscaledTime + timeout;
 
-            while (Session.Arms.Action != Landing.Combat.WeaponMotion.Ready && Time.realtimeSinceStartup < limit)
+            while (Session.Arms.Action != Landing.Combat.WeaponMotion.Ready && Time.unscaledTime < limit)
             {
                 yield return null;
             }
@@ -107,9 +107,9 @@ namespace Landing.PlayTests
 
         protected IEnumerator AwaitCondition(System.Func<bool> predicate, float seconds, string message)
         {
-            float limit = Time.realtimeSinceStartup + seconds;
+            float limit = Time.unscaledTime + seconds;
 
-            while (predicate() == false && Time.realtimeSinceStartup < limit)
+            while (predicate() == false && Time.unscaledTime < limit)
             {
                 yield return null;
             }

@@ -4,6 +4,7 @@ namespace Landing.Survival
 {
     public class Vitals
     {
+        private const float SprintCostPerSecond = 16.8f;
         private const float RegenDelay = .85f;
         private const float RestThreshold = 22f;
         private const float PoisonDamagePerSecond = 2.5f;
@@ -106,6 +107,11 @@ namespace Landing.Survival
             }
 
             return scale;
+        }
+
+        public bool TrySprint(float seconds)
+        {
+            return TryExert(SprintCostPerSecond * seconds);
         }
 
         public bool TryExert(float amount)

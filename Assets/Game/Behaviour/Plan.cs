@@ -16,6 +16,8 @@ namespace Landing.Behaviour
         Reload,
         Withdraw,
         MoveTo,
-        Rest
+        Rest,
+        ShareProvisions,
+        FetchRounds
     }
 }

@@ -155,6 +155,35 @@ namespace Landing.RulesTests
         }
 
         [Test]
+        public void PauseAConnectedBlowBrieflyAndNeverDuplicateItsDamage()
+        {
+            Equip(WeaponId.Hatchet);
+            Assert.IsTrue(_cycle.TryStrike(WeaponMotion.Heavy));
+            Assert.IsTrue(_cycle.Advance(.78f).HasFlag(CycleEvent.Strike));
+            float phase = _cycle.GetPhase();
+            _cycle.RegisterImpact();
+            Assert.AreEqual(CycleEvent.None, _cycle.Advance(.06f));
+            Assert.AreEqual(phase, _cycle.GetPhase());
+            Assert.AreEqual(CycleEvent.None, _cycle.Advance(.03f));
+            Assert.Greater(_cycle.GetPhase(), phase);
+            Assert.AreEqual(CycleEvent.None, _cycle.Advance(.85f));
+            Assert.AreEqual(WeaponMotion.Ready, _cycle.Action);
+        }
+
+        [Test]
+        public void GiveThePipeAWiderSweepThanTheKnife()
+        {
+            Equip(WeaponId.Knife);
+            Assert.IsTrue(_cycle.TryStrike(WeaponMotion.Heavy));
+            float stab = _cycle.GetStrikeThreshold();
+            _cycle.Advance(.72f);
+            _cycle.Advance(.75f);
+            Equip(WeaponId.Pipe);
+            Assert.IsTrue(_cycle.TryStrike(WeaponMotion.Heavy));
+            Assert.Less(_cycle.GetStrikeThreshold(), stab - .4f);
+        }
+
+        [Test]
         public void StopPendingContactWhenOwnerFalls()
         {
             Equip(WeaponId.Knife);

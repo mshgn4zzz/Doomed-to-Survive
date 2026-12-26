@@ -6,38 +6,56 @@ namespace Landing.World
     public class Spill
     {
         private readonly Transform _root;
+        private readonly Transform _brass;
+        private readonly Transform _shell;
         private readonly Soundstage _audio;
         private readonly string _sound;
         private bool _isFalling;
+        private bool _isShell;
         private Vector3 _speed;
         private Vector3 _spin;
-        private float _floor;
         private float _time;
+        private float _radius;
 
         public Spill(PropLibrary props, Transform holder, Soundstage audio, int index)
         {
             _audio = audio;
             _sound = "Brass" + index % 3;
-            _root = props.Add("Casing", holder, 2);
+            _root = new GameObject("Ejection").transform;
+            _root.SetParent(holder, false);
+            _brass = props.Add("Casing", _root, 2);
+            _brass.localPosition = Vector3.down * .019f;
+            _shell = props.Add("Pump.Shell", _root, 2);
+            _shell.localPosition = new Vector3(0, .009f, -.118f);
             _root.gameObject.SetActive(false);
         }
 
-        public void Scatter(Transform eye)
+        public void Scatter(Transform eye, bool isShell)
         {
-            _root.position = eye.TransformPoint(.178f, -.084f, .52f);
-            _root.rotation = eye.rotation;
+            _isShell = isShell;
+            _radius = .009f;
+
+            if (isShell)
+            {
+                _radius = .016f;
+            }
+
+            _brass.gameObject.SetActive(isShell == false);
+            _shell.gameObject.SetActive(isShell);
+            Vector3 launch = eye.TransformPoint(.178f, -.084f, .448f);
+
+            if (Physics.Linecast(eye.position, launch, out RaycastHit wall, FieldRig.BuildingMask))
+            {
+                launch = wall.point + wall.normal * (_radius + .005f);
+            }
+
+            _root.SetPositionAndRotation(launch, eye.rotation);
             _root.gameObject.SetActive(true);
             _speed = eye.right * Random.Range(1.05f, 2.8f) + Vector3.up * Random.Range(1.23f, 2.11f)
                 + eye.forward * Random.Range(-1.28f, .31f);
             _spin = Random.onUnitSphere * 748;
             _time = 0;
             _isFalling = true;
-            _floor = .011f;
-
-            if (Physics.Raycast(_root.position, Vector3.down, out RaycastHit hit, 3.75f, FieldRig.BuildingMask))
-            {
-                _floor = hit.point.y + .009f;
-            }
         }
 
         public void Advance(float dt)
@@ -61,12 +79,15 @@ namespace Landing.World
             }
 
             _speed.y -= dt * 13.6f;
-            Vector3 place = _root.position + _speed * dt;
+            Vector3 step = _speed * dt;
+            Vector3 place = _root.position + step;
             _root.Rotate(_spin * dt);
 
-            if (place.y <= _floor)
+            if (Physics.SphereCast(_root.position, _radius, step.normalized, out RaycastHit contact,
+                step.magnitude, FieldRig.BuildingMask, QueryTriggerInteraction.Ignore))
             {
-                place.y = _floor;
+                Vector3 normal = contact.normal;
+                place = contact.point + normal * (_radius + .0007f);
 
                 if (_isFalling)
                 {
@@ -74,14 +95,22 @@ namespace Landing.World
                     _audio.At(_sound, place, .21f, Random.Range(.94f, 1.12f), Bus.Guns);
                 }
 
-                _speed.y *= -.32f;
-                _speed.x *= .55f;
-                _speed.z *= .55f;
+                float impulse = Mathf.Max(0, -Vector3.Dot(_speed, normal));
+                _speed = Vector3.ProjectOnPlane(_speed, normal) * .55f + normal * (.32f * impulse);
+                _spin *= .55f;
 
-                if (_speed.y < .74f)
+                if (normal.y > .84f && impulse < 2.2f)
                 {
                     _speed = Vector3.zero;
-                    _root.rotation = Quaternion.Euler(0, _root.eulerAngles.y, 0);
+                    float pitch = 90;
+
+                    if (_isShell)
+                    {
+                        pitch = 0;
+                    }
+
+                    _root.rotation = Quaternion.FromToRotation(Vector3.up, normal) *
+                        Quaternion.Euler(pitch, _root.eulerAngles.y, 0);
                 }
             }
 

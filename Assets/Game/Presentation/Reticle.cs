@@ -23,7 +23,7 @@ namespace Landing.Presentation
 
             for (int i = 0; i < _rays.Length; i++)
             {
-                var ray = print.Label(anchor, "–", 0, 0, 24, 21, 13, print.Art.Title, Color.white);
+                Text ray = print.Label(anchor, "–", 0, 0, 24, 21, 13, print.Art.Title, Color.white);
                 ray.rectTransform.localRotation = Quaternion.Euler(0, 0, 90 * i);
                 print.Shadow(ray, 1);
                 _rays[i] = ray.rectTransform;
