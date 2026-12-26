@@ -1,0 +1,294 @@
+using Landing.Application;
+using Landing.Audio;
+using Landing.Behaviour;
+using Landing.Survival;
+using UnityEngine;
+
+namespace Landing.World
+{
+    public partial class MilaDirector
+    {
+        private readonly Expedition _session;
+        private readonly CompanionMind _mind;
+        private readonly WalkSurface _floor;
+        private readonly MilaPawn _mila;
+        private readonly MilaOrders _orders;
+        private readonly PlayerMotor _motor;
+        private readonly PlayerSight _sight;
+        private readonly Encounter _enemies;
+        private readonly LootYard _stock;
+        private readonly Soundstage _audio;
+        private readonly ImpactPool _effects;
+        private readonly FieldFeedback _feedback;
+        private readonly FieldNames _names;
+        private readonly Vector3[] _wander =
+        {
+            new Vector3(-3.16f, 0, -6.31f),
+            new Vector3(3.21f, 0, -7.94f),
+            new Vector3(-7.71f, 0, -5.35f),
+            new Vector3(3.79f, 0, -.54f),
+            new Vector3(-2.01f, 0, 3.13f),
+            new Vector3(6.91f, 0, -2.91f),
+            new Vector3(1.43f, 0, -10.52f)
+        };
+        private Threat _enemy;
+        private SupplyPoint _target;
+        private Vector3 _waypoint;
+        private Vector3 _cover;
+        private float _update;
+        private float _linger = 5.3f;
+        private float _action;
+        private float _nextShot;
+        private float _aim;
+        private float _dash;
+        private float _aid;
+        private float _sweep;
+        private float _holdCover;
+        private float _changeCover;
+        private float _waitToLoot;
+        private float _stepTime;
+        private Vector3 _firingLane;
+        private int _stepSign = 1;
+        private int _revision;
+        private int _index;
+        private int _shots;
+        private bool _isReserved;
+
+        public MilaDirector(Expedition session, CompanionMind mind, WalkSurface floor, MilaPawn mila,
+            MilaOrders orders, PlayerMotor motor, PlayerSight sight, Encounter enemies, LootYard stock,
+            Soundstage audio, ImpactPool effects, FieldFeedback feedback, FieldNames names)
+        {
+            _session = session;
+            _mind = mind;
+            _floor = floor;
+            _mila = mila;
+            _orders = orders;
+            _motor = motor;
+            _sight = sight;
+            _enemies = enemies;
+            _stock = stock;
+            _audio = audio;
+            _effects = effects;
+            _feedback = feedback;
+            _names = names;
+            _waypoint = mila.Position;
+        }
+
+        public float ReviveTime => _aid;
+        public Threat Target => _enemy;
+
+        public void Advance(float dt)
+        {
+            _mila.Advance(dt);
+            _update -= dt;
+            _dash -= dt;
+            _nextShot -= dt;
+            _aim += dt;
+            _linger -= dt;
+            _sweep -= dt;
+            _changeCover -= dt;
+            _holdCover -= dt;
+            _waitToLoot -= dt;
+            _stepTime -= dt;
+
+            if (_enemy != null && (_enemy.Actor.IsRemoved || _enemy.Mind.IsDead))
+            {
+                _enemy = null;
+                _holdCover = 0;
+                _update = 0;
+            }
+
+            if (_orders.Revision != _revision)
+            {
+                _revision = _orders.Revision;
+                _action = 0;
+                _linger = 0;
+                _holdCover = 0;
+                _update = 0;
+            }
+
+            if (_update <= 0 || _session.Mila.Body.IsDown || _session.Player.Body.IsDown)
+            {
+                Choose();
+                _update = .143f;
+            }
+
+            _action += dt;
+
+            if (_session.Activity != Plan.Engage)
+            {
+                _stepTime = 0;
+            }
+
+            if (_session.Activity != Plan.Revive)
+            {
+                _aid = 0;
+            }
+
+            switch (_session.Activity)
+            {
+                case Plan.Down:
+                    _mila.Actor.Stop();
+                    _mila.Show("Down", _motor.Position);
+                    break;
+
+                case Plan.Revive:
+                    Rescue(dt);
+                    break;
+
+                case Plan.GiveAid:
+                case Plan.Resupply:
+                    Help();
+                    break;
+
+                case Plan.SeekCover:
+                case Plan.Engage:
+                case Plan.Withdraw:
+                case Plan.Reload:
+                    Fight();
+                    break;
+
+                case Plan.Recover:
+                    Recover();
+                    break;
+
+                case Plan.Guard:
+                case Plan.MoveTo:
+                    KeepPost();
+                    break;
+
+                case Plan.Follow:
+                    Follow();
+                    break;
+
+                case Plan.Collect:
+                    Collect();
+                    break;
+
+                case Plan.Rest:
+                    Rest();
+                    break;
+
+                default:
+                    Explore();
+                    break;
+            }
+        }
+
+        public void Reset()
+        {
+            _linger = 5.3f;
+            _nextShot = 0;
+            _action = 0;
+            _dash = 0;
+            _stepTime = 0;
+            _waitToLoot = 0;
+            _sweep = 0;
+            _isReserved = false;
+            _mila.Reset();
+            _update = 0;
+            _changeCover = 0;
+            _holdCover = 0;
+            _aim = 0;
+            _aid = 0;
+            _enemy = null;
+            _target = null;
+            _waypoint = _mila.Position;
+            _revision = _orders.Revision;
+        }
+
+        private void Choose()
+        {
+            Survivor mila = _session.Mila;
+            Vitals body = mila.Body;
+            Vitals player = _session.Player.Body;
+            _enemy = SelectEnemy();
+
+            if (_enemy == null && _sweep <= 0 && _session.Order == Order.Explore && _linger <= 0)
+            {
+                _target = FindSupply();
+                _sweep = .85f;
+            }
+
+            if (_target != null && _target.IsShowing == false)
+            {
+                _target = null;
+            }
+
+            float range = float.MaxValue;
+            bool isUnderFire = false;
+            bool isCover = _holdCover > 0;
+
+            if (_enemy != null)
+            {
+                range = Vector3.Distance(_mila.Position, _enemy.Position);
+                isUnderFire = _mila.HurtTime > 0 || _enemy.Mind.Pending == AttackKind.Web ||
+                    _enemy.Mind.Pending == AttackKind.Sidearm;
+
+                if (_session.Order != Order.Hold && isUnderFire && _changeCover <= 0 && range > 3.9f)
+                {
+                    _changeCover = 4;
+                    isCover = TryChooseCover(out _cover);
+
+                    if (isCover)
+                    {
+                        _holdCover = 1.46f;
+                    }
+                }
+            }
+
+            var situation = new Situation
+            {
+                IsDown = body.IsDown,
+                IsPartnerDown = player.IsDown,
+                IsThreatVisible = _enemy != null || _holdCover > 0 && _enemies.Alive > 0,
+                IsUnderFire = isUnderFire || isCover,
+                IsCoverAvailable = isCover,
+                IsOutOfRounds = _session.Ammunition == 0 && _session.IsHoldingFire == false,
+                IsReserveAvailable = mila.Pack.Count(Item.PistolRounds) > 0,
+                IsSelfCareNeeded = mila.TryChooseCare(out _),
+                IsPartnerHurt = player.Health < 51 || player.Bleeding > 0,
+                IsPartnerLow = _session.CanShareAmmo(),
+                IsAidAvailable = mila.Pack.Count(Item.Bandage) + mila.Pack.Count(Item.Medkit) > 0,
+                IsAmmoAvailable = _session.CanShareAmmo(),
+                IsPointAssigned = _orders.IsHeading,
+                IsLootNear = _target != null && _linger <= 0 && _waitToLoot <= 0,
+                IsBedNear = _enemies.IsSafe() && Vector3.Distance(_mila.Position, _stock.RestPoint) < 14.72f,
+                IsTired = body.Rest < 21,
+                PartnerDistance = Vector3.Distance(_mila.Position, _motor.Position),
+                EnemyDistance = range,
+                Order = _session.Order
+            };
+
+            Plan plan = _mind.Choose(situation);
+
+            if (plan != _session.Activity)
+            {
+                _action = 0;
+                _isReserved = false;
+                _session.SetActivity(plan);
+
+                if (plan == Plan.Revive)
+                {
+                    _feedback.Say("Эй, смотри на меня. Я сейчас!", 3);
+                }
+                else if (plan == Plan.Down)
+                {
+                    _feedback.Say("Я не встану сама… Помоги!", 4);
+                }
+            }
+        }
+
+        private void Travel(Vector3 position, float speed, float halt)
+        {
+            float factor = _session.Mila.Body.GetMovementFactor();
+            _mila.Actor.Move(position, speed * factor, halt);
+            _mila.Show("Ready", position, _motor.IsDucked && _session.Order == Order.Follow);
+        }
+
+        private bool IsNear(Vector3 at, float radius)
+        {
+            return (_mila.Position - at).sqrMagnitude <= radius * radius;
+        }
+    }
+}

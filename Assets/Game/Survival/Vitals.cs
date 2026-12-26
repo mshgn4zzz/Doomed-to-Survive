@@ -1,0 +1,273 @@
+using System;
+
+namespace Landing.Survival
+{
+    public class Vitals
+    {
+        private const float RegenDelay = .85f;
+        private const float RestThreshold = 22f;
+        private const float PoisonDamagePerSecond = 2.5f;
+        private float _recovery;
+        private float _protection;
+
+        public float Health { get; private set; } = 100;
+        public float Stamina { get; private set; } = 100;
+        public float Food { get; private set; } = 78;
+        public float Water { get; private set; } = 72;
+        public float Rest { get; private set; } = 84;
+        public float Poison { get; private set; }
+        public float Snare { get; private set; }
+        public float Bleeding { get; private set; }
+        public float DownSeconds { get; private set; }
+        public bool IsDown { get; private set; }
+        public bool IsExhausted { get; private set; }
+
+        public void Advance(float seconds)
+        {
+            if (seconds <= 0)
+            {
+                return;
+            }
+
+            if (IsDown)
+            {
+                DownSeconds += seconds;
+                return;
+            }
+
+            SpendNeeds(seconds * .105f, seconds * .16f, seconds * .093f);
+            _protection = Math.Max(0, _protection - seconds);
+            Snare = Math.Max(0, Snare - seconds);
+            float damage = Math.Min(Poison, seconds) * PoisonDamagePerSecond + Math.Min(Bleeding, seconds);
+            Poison = Math.Max(0, Poison - seconds);
+            Bleeding = Math.Max(0, Bleeding - seconds);
+
+            if (Water == 0 || Food == 0)
+            {
+                damage += seconds * .85f;
+            }
+
+            if (damage > 0)
+            {
+                Hurt(damage);
+            }
+
+            _recovery = Math.Max(0, _recovery - seconds);
+
+            if (_recovery > 0 || IsDown)
+            {
+                return;
+            }
+
+            float rate = 24 * GetEnergyFactor();
+
+            if (Water < 25 || Food < 20)
+            {
+                rate *= .62f;
+            }
+
+            Stamina = Math.Min(100, Stamina + rate * seconds);
+
+            if (Stamina >= RestThreshold)
+            {
+                IsExhausted = false;
+            }
+        }
+
+        public float GetEnergyFactor()
+        {
+            return .62f + .38f * Math.Min(Rest / 45, 1);
+        }
+
+        public float GetMovementFactor()
+        {
+            float speed = GetEnergyFactor();
+
+            if (Snare > 0)
+            {
+                speed *= .37f;
+            }
+
+            if (IsExhausted)
+            {
+                speed *= .83f;
+            }
+
+            return speed;
+        }
+
+        public float GetReloadScale()
+        {
+            float scale = 1 / GetEnergyFactor();
+
+            if (Poison > 0 || Bleeding > 0)
+            {
+                scale += .2f;
+            }
+
+            return scale;
+        }
+
+        public bool TryExert(float amount)
+        {
+            if (IsDown || IsExhausted || amount < 0)
+            {
+                return false;
+            }
+
+            if (Stamina < amount)
+            {
+                IsExhausted = true;
+                return false;
+            }
+
+            Stamina -= amount;
+            _recovery = RegenDelay;
+            IsExhausted = Stamina < .05f;
+            return true;
+        }
+
+        public void SpendNeeds(float food, float water, float rest)
+        {
+            Food = Math.Max(0, Food - Math.Max(0, food));
+            Water = Math.Max(0, Water - Math.Max(0, water));
+            Rest = Math.Max(0, Rest - Math.Max(0, rest));
+        }
+
+        public bool Hurt(float damage, float webSeconds = 0, float poisonSeconds = 0, float bleedSeconds = 0)
+        {
+            if (_protection > 0 || damage <= 0 || IsDown)
+            {
+                return false;
+            }
+
+            Snare = Math.Max(Snare, webSeconds);
+            Poison = Math.Max(Poison, poisonSeconds);
+            Bleeding = Math.Max(Bleeding, bleedSeconds);
+            Health = Math.Max(0, Health - damage);
+            IsDown = Health == 0;
+            return true;
+        }
+
+        public bool TryRevive()
+        {
+            if (IsDown == false)
+            {
+                return false;
+            }
+
+            Health = 44;
+            DownSeconds = 0;
+            _protection = 3;
+            IsDown = false;
+            Stamina = 44;
+            IsExhausted = false;
+            ClearEffects();
+            return true;
+        }
+
+        public void Sleep()
+        {
+            Rest = 100;
+            Stamina = 100;
+            IsExhausted = false;
+            SpendNeeds(10, 14, 0);
+        }
+
+        public bool CanUse(Item item)
+        {
+            if (IsDown)
+            {
+                return false;
+            }
+
+            switch (item)
+            {
+                case Item.Bandage:
+                    return Health < 100 || Bleeding > 0;
+
+                case Item.Medkit:
+                    return Health < 100 || Poison > 0 || Bleeding > 0;
+
+                case Item.Stew:
+                case Item.Milk:
+                    return Food < 100;
+
+                case Item.Water:
+                    return Water < 100;
+
+                case Item.Tablets:
+                    return Poison > 0;
+
+                default:
+                    return false;
+            }
+        }
+
+        public bool TryUse(Bag source, Item item)
+        {
+            if (CanUse(item) == false || source.TryRemove(item, 1) == false)
+            {
+                return false;
+            }
+
+            switch (item)
+            {
+                case Item.Bandage:
+                    Health = Math.Min(100, Health + 32);
+                    Bleeding = 0;
+                    break;
+
+                case Item.Medkit:
+                    Health = Math.Min(100, Health + 75);
+                    ClearEffects();
+                    break;
+
+                case Item.Tablets:
+                    Poison = 0;
+                    break;
+
+                case Item.Milk:
+                    Food = Math.Min(100, Food + 28);
+                    Water = Math.Min(100, Water + 8);
+                    break;
+
+                case Item.Stew:
+                    Food = Math.Min(100, Food + 48);
+                    break;
+
+                case Item.Water:
+                    Water = Math.Min(100, Water + 46);
+                    break;
+            }
+
+            return true;
+        }
+
+        public void EndProtection()
+        {
+            _protection = 0;
+        }
+
+        public void Restore()
+        {
+            TryRevive();
+            EndProtection();
+            _recovery = 0;
+            Health = 100;
+            Stamina = 100;
+            Food = 100;
+            Water = 100;
+            Rest = 100;
+            IsExhausted = false;
+            ClearEffects();
+        }
+
+        private void ClearEffects()
+        {
+            Snare = 0;
+            Poison = 0;
+            Bleeding = 0;
+        }
+    }
+}

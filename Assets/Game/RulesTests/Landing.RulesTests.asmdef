@@ -1,0 +1,17 @@
+{
+  "name": "Landing.RulesTests",
+  "rootNamespace": "Landing.RulesTests",
+  "references": [
+    "Landing.Application",
+    "Landing.Combat",
+    "Landing.Behaviour",
+    "Landing.Survival"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false
+}

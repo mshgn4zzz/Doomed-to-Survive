@@ -1,0 +1,147 @@
+using System.Collections;
+using Landing.Behaviour;
+using Landing.Presentation;
+using Landing.Survival;
+using Landing.World;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.TestTools;
+using VContainer;
+
+namespace Landing.PlayTests
+{
+    public class PartnerTests : LiveRun
+    {
+        [UnityTest]
+        public IEnumerator CollectResourcesThenHealAndResupply()
+        {
+            int initial = Session.Mila.Pack.Revision;
+            Assert.AreEqual(Order.Explore, Session.Order);
+            yield return AwaitCondition(() => Session.Mila.Pack.Revision > initial, 10, "No autonomous looting");
+            Assert.AreEqual(Order.Explore, Session.Order);
+            Frame.Capture("scouting");
+            yield return Tap(Key.F3);
+            Assert.Less(Session.Player.Body.Health, 50);
+            yield return AwaitCondition(() => Session.Player.Body.Health > 60, 9, "Companion did not heal");
+            Assert.AreEqual(0, Session.Player.Body.Bleeding);
+            Assert.IsTrue(Orders.IsTogether());
+            Bag owner = Session.Player.Pack;
+            Assert.IsTrue(owner.TryRemove(Item.PistolRounds, owner.Count(Item.PistolRounds)));
+            yield return AwaitCondition(() => owner.Count(Item.PistolRounds) > 0, 7, "Companion did not resupply");
+            Assert.GreaterOrEqual(Session.Mila.Pack.Count(Item.PistolRounds), 8);
+            Assert.IsTrue(Orders.IsTogether());
+            Frame.Capture("handoff");
+        }
+
+        [UnityTest]
+        public IEnumerator ObeyCommandsAndOpenDialogueInPerson()
+        {
+            yield return Tap(Key.X);
+            Assert.AreEqual(Order.Follow, Session.Order);
+            yield return AwaitCondition(Orders.IsTogether, 7, "Companion did not come");
+            yield return new WaitForSeconds(.46f);
+            LookAt(Mila.GetChest());
+            yield return null;
+            yield return null;
+            var use = Scope.Resolve<FieldInteraction>();
+            Assert.IsTrue(use.IsMila, use.Prompt);
+            Frame.Capture("focus");
+            yield return Tap(Key.F);
+            Assert.AreEqual(BookPage.Partner, Book.Current);
+            yield return Tap(Key.Escape);
+            yield return new WaitForSeconds(.11f);
+            yield return Tap(Key.X);
+            Assert.AreEqual(Order.Hold, Session.Order);
+            Vector3 halt = Mila.Position;
+            Motor.Warp(new Vector3(2.4f, .07f, -2.2f));
+            yield return new WaitForSeconds(.6f);
+            Assert.Less(Vector3.Distance(Mila.Position, halt), .57f);
+            LookAt(new Vector3(-.69f, 0, 6.72f));
+            yield return Tap(Key.G);
+            Assert.IsTrue(Orders.IsHeading);
+            Vector3 target = Orders.Post;
+            yield return AwaitCondition(() => Orders.IsHeading == false, 9, "Companion failed to reach mark");
+            Assert.Less(Vector3.Distance(Mila.Position, target), 1.05f);
+        }
+
+        [UnityTest]
+        public IEnumerator BothCanBeRescuedAfterFalling()
+        {
+            var use = Scope.Resolve<FieldInteraction>();
+            yield return Tap(Key.F4);
+            Assert.IsTrue(Session.Mila.Body.IsDown);
+            Motor.Warp(Mila.Position + Vector3.back * 1.85f);
+            yield return new WaitForSeconds(.21f);
+            LookAt(Mila.Position + Vector3.up * .64f);
+            yield return null;
+            Assert.IsTrue(use.IsMila);
+            Devices.Keys(Key.F);
+            yield return new WaitForSeconds(1.34f);
+            Assert.Greater(use.Fraction, .42f);
+            Assert.IsTrue(Session.Mila.Body.IsDown);
+            Frame.Capture("fallen");
+            Devices.Keys();
+            yield return null;
+            yield return null;
+            Assert.AreEqual(0, use.Fraction);
+            Devices.Keys(Key.F);
+            yield return new WaitForSeconds(2.7f);
+            Devices.Keys();
+            Assert.IsFalse(Session.Mila.Body.IsDown);
+            Assert.AreEqual(1, Session.Rescues);
+
+            yield return Tap(Key.F10);
+            Assert.IsTrue(Session.Player.Body.IsDown);
+            yield return new WaitForSeconds(.84f);
+            Frame.Capture("help");
+            yield return AwaitCondition(() => Session.Player.Body.IsDown == false, 10, "Player was not revived");
+            Assert.AreEqual(2, Session.Rescues);
+            Assert.Greater(Session.Player.Body.Health, 20);
+        }
+
+        [UnityTest]
+        public IEnumerator FollowRestAndTradeOffNeeds()
+        {
+            Orders.Direct(Order.Follow);
+            yield return AwaitCondition(Orders.IsTogether, 5, "Companion could not reach player");
+            Session.Mila.Body.SpendNeeds(39, 38, 57);
+            int stock = Session.Mila.Pack.Count(Item.Water);
+            yield return AwaitCondition(() => Session.Mila.Body.Water > 36, 7, "Companion did not drink");
+            Assert.Less(Session.Mila.Pack.Count(Item.Water), stock);
+            yield return AwaitCondition(() => Session.Mila.Body.Food > 36, 7, "Companion did not eat");
+            Motor.Warp(new Vector3(2.72f, .05f, -11.94f));
+            yield return new WaitForSeconds(1.32f);
+            yield return AwaitCondition(Orders.IsTogether, 5, "Companion did not follow to cot");
+            LookAt(new Vector3(2.61f, 1.053f, -13.49f));
+            yield return null;
+            yield return null;
+            var use = Scope.Resolve<FieldInteraction>();
+            Assert.IsNotNull(use.Focus, use.Prompt);
+            Assert.AreEqual(Station.Rest, use.Focus.Station);
+            Frame.Capture("cot");
+            Devices.Keys(Key.F);
+            yield return new WaitForSeconds(1.55f);
+            Devices.Keys();
+            Assert.Greater(Session.Player.Body.Rest, 98);
+            Assert.Greater(Session.Mila.Body.Rest, 98);
+        }
+
+        [UnityTest]
+        public IEnumerator ReturnToLiftWithoutLosingGear()
+        {
+            var rig = Scope.Resolve<FieldRig>();
+            Session.Player.Pack.Add(Item.Cloth, 12);
+            Motor.Warp(new Vector3(-1, .05f, 6));
+            yield return Tap(Key.F4);
+            yield return Tap(Key.F10);
+            Assert.IsTrue(Session.Mila.Body.IsDown && Session.Player.Body.IsDown);
+            yield return Tap(Key.Enter);
+            Assert.AreEqual(16, Session.Player.Pack.Count(Item.Cloth));
+            Assert.IsFalse(Session.Player.Body.IsDown);
+            Assert.IsFalse(Session.Mila.Body.IsDown);
+            Assert.Less(Vector3.Distance(rig.Spawn, Motor.Position), .21f);
+            Assert.AreEqual(Order.Explore, Session.Order);
+        }
+    }
+}

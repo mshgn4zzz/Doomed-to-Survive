@@ -1,0 +1,20 @@
+{
+  "name": "Landing.Entry",
+  "rootNamespace": "Landing.Entry",
+  "references": [
+    "Landing.World",
+    "Landing.Presentation",
+    "Landing.Audio",
+    "Landing.Application",
+    "Landing.Survival",
+    "Landing.Combat",
+    "Landing.Behaviour",
+    "VContainer",
+    "UniTask",
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ],
+  "autoReferenced": true,
+  "overrideReferences": false,
+  "noEngineReferences": false
+}

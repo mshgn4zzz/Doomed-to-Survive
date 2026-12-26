@@ -1,0 +1,17 @@
+* text=auto
+*.cs text eol=lf
+*.asmdef text eol=lf
+*.shader text eol=lf
+*.meta text eol=lf
+*.unity text eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.png binary
+*.jpg binary
+*.bytes binary
+*.ttf binary
+*.ogg binary
+*.wav binary
+*.dll binary
+*.tgz binary

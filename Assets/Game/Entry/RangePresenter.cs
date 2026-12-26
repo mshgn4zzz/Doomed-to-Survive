@@ -1,0 +1,62 @@
+using System;
+using Landing.Audio;
+using Landing.Presentation;
+using Landing.World;
+using UnityEngine;
+using VContainer.Unity;
+
+namespace Landing.Entry
+{
+    public class RangePresenter : IStartable, ITickable, IDisposable
+    {
+        private readonly DeviceInput _input;
+        private readonly Soundstage _audio;
+        private readonly FieldSimulation _simulation;
+        private readonly FieldPresenter _field;
+        private readonly BookPresenter _book;
+        private readonly FieldInteraction _use;
+
+        public RangePresenter(DeviceInput input, Soundstage audio, FieldSimulation simulation,
+            FieldPresenter field, BookPresenter book, FieldInteraction use)
+        {
+            _input = input;
+            _audio = audio;
+            _simulation = simulation;
+            _field = field;
+            _book = book;
+            _use = use;
+        }
+
+        public void Start()
+        {
+            _audio.StartMusic(.23f, 39.5f);
+            _audio.StartAmbience(.27f);
+            _book.Start();
+        }
+
+        public void Tick()
+        {
+            FieldInput input = _input.Read();
+
+            if (_book.Consume(input))
+            {
+                return;
+            }
+
+            _simulation.Advance(input, Mathf.Min(.06f, Time.deltaTime));
+            _field.Refresh(Time.deltaTime);
+
+            if (_use.IsTalking)
+            {
+                _book.Open(BookPage.Partner);
+            }
+        }
+
+        public void Dispose()
+        {
+            Time.timeScale = 1;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+    }
+}

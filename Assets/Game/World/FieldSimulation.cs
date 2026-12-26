@@ -1,0 +1,72 @@
+using Landing.Application;
+
+namespace Landing.World
+{
+    public class FieldSimulation
+    {
+        private readonly Expedition _session;
+        private readonly PlayerSight _sight;
+        private readonly PaperHands _hands;
+        private readonly LootYard _stock;
+        private readonly PlayerArms _arms;
+        private readonly Encounter _enemies;
+        private readonly MilaDirector _brain;
+        private readonly ShootingGallery _gallery;
+        private readonly ImpactPool _effects;
+        private readonly SoundTimer _voice;
+        private readonly LabActions _lab;
+        private readonly FieldFeedback _feedback;
+        private readonly FieldInteraction _use;
+        private readonly TrialDirector _trial;
+
+        public FieldSimulation(Expedition session, PlayerSight sight, PaperHands hands, LootYard stock, PlayerArms arms,
+            Encounter enemies, MilaDirector brain, ShootingGallery gallery, ImpactPool effects, SoundTimer voice,
+            LabActions lab, FieldFeedback feedback, FieldInteraction use, TrialDirector trial)
+        {
+            _session = session;
+            _sight = sight;
+            _hands = hands;
+            _stock = stock;
+            _arms = arms;
+            _enemies = enemies;
+            _brain = brain;
+            _gallery = gallery;
+            _effects = effects;
+            _voice = voice;
+            _lab = lab;
+            _feedback = feedback;
+            _use = use;
+            _trial = trial;
+        }
+
+        public void Advance(FieldInput input, float dt)
+        {
+            _feedback.Advance(dt);
+            _effects.Advance(dt);
+            _voice.Advance(dt);
+            _session.Advance(dt);
+
+            if (_feedback.Resting > .18f)
+            {
+                input = default;
+            }
+
+            _sight.Advance(input, dt);
+            _lab.Handle(input);
+            _arms.Advance(input, dt);
+            _gallery.Advance(dt);
+            _stock.Advance(dt);
+            _trial.Advance(dt);
+            _enemies.Advance(dt);
+            _brain.Advance(dt);
+            _use.Advance(input, dt);
+            _hands.Advance(dt);
+        }
+
+        public void ReleaseInput()
+        {
+            _arms.CancelInput();
+            _use.Clear();
+        }
+    }
+}

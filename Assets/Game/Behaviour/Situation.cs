@@ -1,0 +1,25 @@
+namespace Landing.Behaviour
+{
+    public struct Situation
+    {
+        public Order Order;
+        public bool IsDown;
+        public bool IsPartnerDown;
+        public bool IsPartnerHurt;
+        public bool IsPartnerLow;
+        public bool IsAidAvailable;
+        public bool IsAmmoAvailable;
+        public bool IsSelfCareNeeded;
+        public bool IsPointAssigned;
+        public bool IsLootNear;
+        public bool IsThreatVisible;
+        public bool IsUnderFire;
+        public bool IsCoverAvailable;
+        public bool IsOutOfRounds;
+        public bool IsReserveAvailable;
+        public bool IsTired;
+        public bool IsBedNear;
+        public float EnemyDistance;
+        public float PartnerDistance;
+    }
+}

@@ -1,0 +1,287 @@
+using Landing.Application;
+using Landing.Combat;
+using Landing.Survival;
+using Landing.World;
+using UnityEngine;
+
+namespace Landing.Presentation
+{
+    public class FieldPresenter
+    {
+        private readonly FieldView _view;
+        private readonly WeaponPanel _panel;
+        private readonly Expedition _session;
+        private readonly FieldNames _names;
+        private readonly PlayerMotor _motor;
+        private readonly PlayerSight _sight;
+        private readonly MilaPawn _mila;
+        private readonly MilaOrders _orders;
+        private readonly MilaDirector _brain;
+        private readonly FieldFeedback _feedback;
+        private readonly Encounter _enemies;
+        private readonly FieldInteraction _use;
+        private readonly FieldOptions _options;
+        private readonly RebuildTrial _trial;
+        private readonly FieldRig _rig;
+        private float _nextStatus;
+        private float _hitTime;
+
+        public FieldPresenter(FieldView view, Expedition session, FieldNames names, PlayerMotor motor,
+            PlayerSight sight, MilaPawn mila, MilaOrders orders, MilaDirector brain, FieldFeedback feedback,
+            Encounter enemies, FieldInteraction use, FieldOptions options, WeaponPanel panel, RebuildTrial trial,
+            FieldRig rig)
+        {
+            _view = view;
+            _panel = panel;
+            _session = session;
+            _names = names;
+            _motor = motor;
+            _sight = sight;
+            _mila = mila;
+            _orders = orders;
+            _brain = brain;
+            _feedback = feedback;
+            _enemies = enemies;
+            _use = use;
+            _options = options;
+            _trial = trial;
+            _rig = rig;
+        }
+
+        public void SetVisible(bool isVisible)
+        {
+            _view.SetVisible(isVisible);
+            _panel.SetVisible(isVisible);
+            _nextStatus = 0;
+        }
+
+        public void Refresh(float dt)
+        {
+            _nextStatus -= dt;
+
+            if (_nextStatus <= 0)
+            {
+                _nextStatus = .089f;
+                UpdateGauges();
+            }
+
+            UpdateMap();
+            UpdateReticle(dt);
+            ShowMessages();
+            ShowState();
+        }
+
+        private void UpdateGauges()
+        {
+            Vitals body = _session.Player.Body;
+            Vitals partner = _session.Mila.Body;
+            int distance = Mathf.RoundToInt(Vector3.Distance(_motor.Position, _mila.Position));
+            int health = Mathf.CeilToInt(partner.Health);
+            string info = $"МИЛА  {health}  ·  {distance}м";
+            _view.Compass.ShowPartner(info, _names.GetName(_session.Activity), partner.Health < 35);
+            _view.State.Show(body, GetSymptoms(body));
+            Weapon weapon = _session.Arms.Current;
+            _view.Hints.Refresh(_options.IsShowingHints, weapon.IsMelee);
+            string title = _names.GetName(weapon.Id).ToUpperInvariant();
+            string mode = _names.GetMode(weapon.Id);
+            string count = weapon.Loaded.ToString("00");
+            string reserve = "/  " + _session.Player.Pack.Count(weapon.Ammo);
+            string hint = _names.GetName(weapon.Ammo).ToUpperInvariant();
+            bool isEmpty = weapon.Loaded == 0;
+
+            if (weapon.IsMelee)
+            {
+                count = weapon.Damage.ToString();
+                reserve = "урон";
+                hint = "СИЛЫ   −" + weapon.Cost + "  /  −" + Mathf.RoundToInt(weapon.Cost * WeaponCycle.HeavyCostScale);
+                isEmpty = body.Stamina < weapon.Cost;
+            }
+            else if (isEmpty)
+            {
+                hint = "R    ПЕРЕЗАРЯДИТЬ";
+            }
+
+            if (_session.Arms.Action == WeaponMotion.Reload)
+            {
+                hint = "ПЕРЕЗАРЯДКА";
+            }
+
+            _view.Gear.Show(title, mode, count, reserve, hint, isEmpty);
+            _view.Gear.SetTally(GetTally());
+        }
+
+        private string GetTally()
+        {
+            switch (_trial.Phase)
+            {
+                case TrialPhase.Warning:
+                    int seconds = Mathf.CeilToInt(_trial.Remaining);
+                    return $"ВОЛНА {_trial.Wave} / {RebuildTrial.FinalWave}    ЧЕРЕЗ {seconds} с";
+
+                case TrialPhase.Assault:
+                    return $"ВОЛНА {_trial.Wave} / {RebuildTrial.FinalWave}    ТВАРИ {_enemies.Alive}";
+
+                case TrialPhase.Return:
+                    int distance = Mathf.CeilToInt(Vector3.Distance(_rig.Exit, _motor.Position));
+                    return $"ЛИФТ    {distance} м   /   {_trial.Elapsed:0} c";
+
+                default:
+                    return $"ТВАРИ {_enemies.Alive}   /   УБИТО {_session.Kills}";
+            }
+        }
+
+        private void UpdateMap()
+        {
+            CompassView map = _view.Compass;
+            Vector3 position = _motor.Position;
+            map.Point(position, _sight.Yaw, _mila.Position, _orders.IsHeading, _orders.Post);
+            bool isReturn = _trial.Phase == TrialPhase.Return;
+            map.ShowExit(isReturn, _rig.Exit - position, _sight.Yaw);
+            int visible = 0;
+
+            for (int i = 0; i < _enemies.Threats.Count; i++)
+            {
+                Threat threat = _enemies.Threats[i];
+
+                if (threat.Mind.IsDead)
+                {
+                    continue;
+                }
+
+                Vector3 offset = threat.Position - position;
+
+                if (threat.IsSeen || offset.sqrMagnitude < 64)
+                {
+                    map.PlaceThreat(visible, offset, _sight.Yaw);
+                    visible++;
+                }
+            }
+
+            map.HideThreats(visible);
+        }
+
+        private void UpdateReticle(float dt)
+        {
+            WeaponCycle arms = _session.Arms;
+            float width = 8.6f + arms.Current.Spread * 1.6f + _motor.Energy * 7.6f;
+            float fade = 1 - _sight.Aim * .62f;
+            float cycle = 0;
+
+            if (arms.Action == WeaponMotion.Fire)
+            {
+                width += (1 - arms.GetPhase()) * 14;
+            }
+
+            if (arms.Action == WeaponMotion.Reload || arms.IsAttacking())
+            {
+                cycle = arms.GetPhase();
+            }
+
+            if (_motor.IsRunning)
+            {
+                fade = .19f;
+            }
+
+            if (_feedback.Hit > .166f)
+            {
+                _hitTime = .45f;
+            }
+            else
+            {
+                _hitTime = Mathf.Max(0, _hitTime - dt);
+            }
+
+            _view.Reticle.Show(width * fade, fade, _use.Fraction);
+            _view.Reticle.Mark(_feedback.Damage, _hitTime / .45f, _feedback.IsWeak, _feedback.IsKill);
+            _view.Gear.SetProgress(cycle);
+        }
+
+        private void ShowMessages()
+        {
+            string log = "";
+            string speech = "";
+
+            if (_trial.Phase == TrialPhase.Return)
+            {
+                log = "Дойдите до лифта вдвоём   ·   X   позвать Милу";
+
+                if (_enemies.IsQuiet() == false)
+                {
+                    log = "У лифта небезопасно. Добейте тварей";
+                }
+            }
+
+            if (_feedback.Notice > 0)
+            {
+                log = _feedback.Message;
+            }
+
+            if (_feedback.Speech > 0)
+            {
+                speech = _feedback.Line;
+            }
+
+            if (_session.Mila.Body.IsDown && _feedback.Notice <= 0)
+            {
+                log = "Мила ранена. Подойдите и удерживайте F";
+            }
+
+            _view.Notify(log, speech, _use.Prompt);
+        }
+
+        private void ShowState()
+        {
+            Vitals body = _session.Player.Body;
+            string label = "";
+
+            if (body.IsDown)
+            {
+                int remaining = Mathf.CeilToInt(16 - body.DownSeconds);
+                label = "Ждите Милу. Возврат через " + remaining + " с   ·   Enter — сразу";
+
+                if (_brain.ReviveTime > 0)
+                {
+                    label = "Мила рядом. Не отпускай её руку.";
+                }
+                else if (_session.Mila.Body.IsDown)
+                {
+                    label = "Вы оба без сознания. Enter — вернуться к лифту";
+                }
+            }
+
+            _view.Expose(_feedback.Shock, _feedback.Resting, body.IsDown, label, _brain.ReviveTime * .4f);
+        }
+
+        private string GetSymptoms(Vitals body)
+        {
+            string status = "";
+
+            if (body.Snare > 0)
+            {
+                status += "ПАУТИНА   ";
+            }
+
+            if (body.Poison > 0)
+            {
+                status += "ЯД   ";
+            }
+
+            if (body.Bleeding > 0)
+            {
+                status += "КРОВОТЕЧЕНИЕ   ";
+            }
+
+            if (body.Rest < 18)
+            {
+                status += "НЕДОСЫП   ";
+            }
+
+            if (body.IsExhausted)
+            {
+                status += "ПЕРЕДЫШКА";
+            }
+
+            return status;
+        }
+    }
+}

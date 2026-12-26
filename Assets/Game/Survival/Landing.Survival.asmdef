@@ -1,0 +1,8 @@
+{
+  "name": "Landing.Survival",
+  "rootNamespace": "Landing.Survival",
+  "references": [],
+  "autoReferenced": true,
+  "overrideReferences": true,
+  "noEngineReferences": true
+}

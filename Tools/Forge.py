@@ -1,0 +1,413 @@
+"""Rebuild stylised stage props with Blender, in background mode."""
+import bpy
+import bmesh
+import math
+import struct
+from mathutils import Vector
+from pathlib import Path
+
+target = Path(__file__).resolve().parents[1] / "Assets/Content/Resources/Paper/Props.bytes"
+target.parent.mkdir(exist_ok=True, parents=True)
+bpy.ops.wm.read_factory_settings(use_empty=True)
+groups = {}
+palette = {
+    "graphite": ("253040", .47), "oxide": ("434e60", .77), "nickel": ("8795a1", .93),
+    "black": ("111722", .3), "teal": ("356365", .49), "gold": ("ca9046", .79),
+    "glow": ("ffe499", .95), "frost": ("e7eff3", .97), "steel": ("596773", .79),
+    "walnut": ("793f2a", .24), "cherry": ("9a502a", .33), "grain": ("ce8646", .24),
+    "wine": ("b53d32", .36), "rust": ("ae522b", .55), "cream": ("d2bf92", .23),
+    "glove": ("493e39", .12), "palm": ("302d30", .17), "goldthread": ("ac8057", .12),
+    "leather": ("745844", .21), "sleeve": ("253d46", .13), "fold": ("37565b", .12),
+    "ribbon": ("d67e42", .15), "skin": ("d19467", .14), "nail": ("f3b982", .14),
+    "button": ("292935", .37), "bright": ("e3d2a0", .33),
+}
+
+def part(name):
+    global bucket
+    bucket = groups.setdefault(name, [])
+
+def record(obj, ink, softness=0):
+    obj.name=ink
+    if softness:
+        b = obj.modifiers.new("Light catching edge", "BEVEL")
+        b.width = softness
+        b.segments = 2
+        b.limit_method="ANGLE"
+        b.angle_limit=.47
+        b.use_clamp_overlap = True
+    bucket.append((obj,ink))
+    return obj
+
+def surface(vertices, faces, ink, bevel=0):
+    mesh=bpy.data.meshes.new("Facet")
+    mesh.from_pydata(vertices,[],faces)
+    mesh.update()
+    bm=bmesh.new()
+    bm.from_mesh(mesh)
+    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+    bm.to_mesh(mesh)
+    bm.free()
+    obj=bpy.data.objects.new(ink,mesh)
+    bpy.context.collection.objects.link(obj)
+    return record(obj,ink,bevel)
+
+def profile(points, width, ink, edge=.002, x=0, plane=0):
+    n=len(points)
+    vs=[]
+    for d in (-width/2,width/2):
+        for a,b in points:
+            vs.append(((x+d,a,b),(a,x+d,b),(a,b,x+d))[plane])
+    fs=[list(reversed(range(n))),list(range(n,n*2))]
+    fs.extend((i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n))
+    return surface(vs,fs,ink,edge)
+
+def box(pos, size, ink, edge=.001, angle=(0,0,0)):
+    x,y,z=size
+    obj=profile([(-y/2,-z/2),(y/2,-z/2),(y/2,z/2),(-y/2,z/2)],x,ink,edge)
+    obj.location=pos
+    obj.rotation_euler=tuple(math.radians(v) for v in angle)
+    return obj
+
+def link(a,b,r,ink,end=None,steps=12,edge=.0008):
+    a=Vector(a)
+    b=Vector(b)
+    if end is None:end=r
+    dist=(b-a).length
+    coords=[]
+    for z,rad in ((0,r),(dist,end)):
+        for i in range(steps):
+            angle=math.tau*i/steps
+            coords.append((math.cos(angle)*rad,math.sin(angle)*rad,z))
+    faces=[list(reversed(range(steps))),list(range(steps,2*steps))]
+    faces.extend((i,(i+1)%steps,steps+(i+1)%steps,steps+i) for i in range(steps))
+    obj=surface(coords,faces,ink,edge)
+    obj.location=a
+    obj.rotation_mode='QUATERNION'
+    obj.rotation_quaternion=(b-a).to_track_quat('Z','Y')
+    return obj
+
+def oval(p, radii, ink, angle=(0,0,0)):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=16,ring_count=10,radius=1,location=p)
+    obj=bpy.context.object
+    obj.scale=radii
+    obj.rotation_euler=tuple(math.radians(v) for v in angle)
+    return record(obj,ink)
+
+def bolt(y,z,r=.005,w=.069):
+    link((-w*.5,y,z),(w*.5,y,z),r,"black",steps=10)
+    link((-w*.51,y,z),(w*.51,y,z),r*.63,"nickel",steps=8,edge=.00025)
+    box((0,y,z),(w*1.04,r*1.22,r*.32),"graphite",.0001,(32,0,0))
+
+def sights(rear, end, top, base,paint="gold"):
+    box((0,rear,base+.004),(.054,.021,.009),"graphite",.0017)
+    for s in [-1,1]:
+        box((s*.017,rear,(base+top)/2),(.015,.018,top-base),"black",.0022)
+        box((s*.016,rear-.0091,top-.0045),(.005,.0019,.0045),"glow",.0007)
+    box((0,end,base+.005),(.023,.026,.01),"black",.0017)
+    box((0,end,(base+top)/2),(.008,.015,top-base),"graphite",.0016)
+    box((0,end-.0076,top-.003),(.005,.002,.006),paint,.0007)
+
+def grip(long=False):
+    w=.047
+    profile([(-.059,-.069),(.004,-.071),(.035,.058),(.008,.079),(-.029,.073)],w,"black",.006)
+    profile([(-.055,-.065),(-.001,-.064),(.025,.051),(-.022,.052)],w+.005,
+            "graphite" if long else "walnut",.006)
+    for i in range(11):
+        z=-.05+i*.009
+        box((0,-.015+z*.22,z),(.054,.042,.003),"black" if long else "cherry",.001,(-6,0,0))
+    bolt(-.02,-.045,.004,.056)
+    bolt(.0,.032,.004,.056)
+    link((0,.024,.002),(0,.08,.008),.006,"graphite",.005)
+    link((0,.08,.008),(0,.087,.054),.005,"graphite")
+    link((0,.04,.056),(0,.046,.026),.006,"black")
+    link((0,.046,.026),(0,.056,.021),.005,"steel",.003)
+
+def pistol():
+    part("Pistol")
+    grip()
+    profile([(-.061,.05),(-.05,.081),(.19,.084),(.169,.047),(.065,.039),(.04,.033),
+             (.023,.038),(-.031,.055)],.057,"teal",.005)
+    box((0,.077,.064),(.059,.19,.018),"graphite",.003)
+    link((0,.124,.091),(0,.209,.091),.017,"steel",steps=18)
+    link((0,.209,.091),(0,.211,.091),.012,"black",steps=18)
+    box((0,-.054,.077),(.032,.024,.037),"black",.004,(-28,0,0))
+    for p in [(-.022,.059,.006),(.032,.055,.004)]:
+        bolt(*p,.061)
+    box((-.031,.021,.072),(.009,.051,.011),"gold",.002)
+    part("Pistol.Mag")
+    box((0,-.026,-.074),(.051,.07,.011),"graphite",.002,(-3,0,0))
+    box((0,-.021,-.039),(.036,.054,.072),"steel",.002,(-11,0,0))
+    part("Pistol.Slide")
+    profile([(-.056,.077),(-.056,.101),(-.046,.117),(.171,.116),(.199,.105),
+             (.199,.08),(.191,.075)],.056,"oxide",.004)
+    box((0,.064,.115),(.038,.222,.006),"steel",.002)
+    for s in [-1,1]:
+        box((.028*s,.079,.102),(.003,.19,.003),"nickel",.0006)
+        for i in range(8):
+            box((.028*s,-.048+i*.007,.092),(.003,.0033,.028),"graphite",.0005,(19,0,0))
+        for i in range(4):
+            box((.028*s,.148+i*.008,.09),(.003,.004,.02),"black",.0007,(17,0,0))
+    box((0,-.056,.088),(.039,.003,.022),"black",.001)
+    box((0,-.058,.09),(.024,.002,.012),"steel",.002)
+    box((.009,.063,.117),(.029,.05,.004),"black",.001)
+    box((.01,.066,.119),(.026,.039,.003),"nickel",.001)
+    sights(-.031,.185,.139,.118,"wine")
+    for n in range(3):
+        box((-.022+n*.01,-.057,.104),(.006,.002,.002),"cream",.0003)
+
+def stock():
+    profile([(-.303,-.002),(-.31,.072),(-.097,.094),(-.051,.086),(-.04,.05),
+             (-.093,.049),(-.138,.052),(-.232,.013)],.055,"walnut",.006)
+    profile([(-.29,.041),(-.296,.063),(-.124,.083),(-.151,.053),(-.232,.023)],.057,"cherry",.004)
+    box((0,-.304,.034),(.06,.018,.087),"palm",.003)
+    for i in range(3):
+        box((0,-.107+.009*i,.072),(.058,.006,.045),"graphite",.001,(-6,0,0))
+    bolt(-.153,.069,.004,.06)
+
+def rifle():
+    part("Carbine")
+    grip(True)
+    stock()
+    profile([(-.075,.046),(-.071,.11),(-.016,.134),(.22,.128),(.225,.053),(.164,.038),
+             (.064,.041)],.064,"graphite",.004)
+    box((0,.095,.102),(.066,.232,.029),"oxide",.0023)
+    link((0,-.027,.109),(0,.19,.109),.033,"oxide",steps=12,edge=.0031)
+    for i in range(6):
+        box((0,-.05+i*.021,.103),(.068,.005,.037),"steel",.001,(13,0,0))
+    box((0,.11,.14),(.034,.12,.008),"black",.001)
+    for i in range(10):
+        box((0,.06+.011*i,.145),(.041,.006,.005),"steel",.0008)
+    for y,z in [(-.033,.072),(.011,.081),(.103,.061),(.188,.054)]:
+        bolt(y,z)
+    box((-.035,.095,.078),(.007,.112,.012),"steel",.002,(5,0,0))
+    box((-.038,.14,.08),(.006,.023,.019),"wine",.002)
+    link((0,.165,.099),(0,.56,.099),.0165,"graphite",steps=16)
+    link((0,.195,.125),(0,.385,.125),.013,"oxide")
+    profile([(.185,.061),(.192,.091),(.25,.095),(.36,.087),(.379,.071),(.345,.045),
+             (.227,.046)],.069,"cherry",.004)
+    box((0,.269,.121),(.059,.159,.036),"walnut",.006)
+    for i in range(7):
+        box((0,.209+i*.022,.119),(.061,.007,.012),"black",.0017,(9,0,0))
+        box((0,.225+i*.021,.066),(.071,.004,.03),"walnut",.001,(15,0,0))
+    for y in [.187,.355,.383,.457,.525]:
+        link((0,y,.099),(0,y+.014,.099),.022,"steel",steps=16)
+    link((0,.535,.099),(0,.613,.099),.023,"oxide",steps=14)
+    link((0,.613,.099),(0,.614,.099),.016,"black",steps=16)
+    for y in [.557,.574,.591]:
+        box((0,y,.105),(.047,.01,.01),"black",.001)
+    profile([(.442,.096),(.455,.145),(.475,.148),(.463,.096)],.024,"graphite",.002)
+    sights(.004,.462,.171,.143,"glow")
+    part("Carbine.Bolt")
+    link((-.034,.154,.108),(-.079,.154,.108),.008,"black",.009)
+    box((-.073,.154,.108),(.019,.024,.022),"graphite",.004)
+    part("Carbine.Mag")
+    profile([(.083,.054),(.172,.054),(.188,-.035),(.224,-.103),(.149,-.14),
+             (.105,-.061)],.049,"teal",.004)
+    for i in range(4):
+        y=.099+i*.016
+        profile([(y,.031),(y+.006,.031),(y+.021,-.045),(y+.052,-.102+i*.006),
+                 (y+.045,-.104+i*.006),(y+.014,-.049)],.051,"graphite",.001)
+    box((0,.184,-.122),(.054,.09,.013),"oxide",.002,(25,0,0))
+    box((0,.158,-.064),(.054,.09,.023),"cream",.002,(14,0,0))
+
+def pump():
+    part("Pump")
+    grip()
+    stock()
+    profile([(-.063,.041),(-.083,.076),(-.047,.118),(.171,.118),(.218,.092),
+             (.193,.046)],.073,"oxide",.006)
+    box((0,.077,.055),(.075,.187,.016),"graphite",.002)
+    link((0,.026,.106),(0,.632,.106),.023,"graphite",steps=20)
+    link((0,.173,.059),(0,.572,.059),.017,"steel",steps=16)
+    link((0,.55,.059),(0,.594,.059),.021,"black")
+    link((0,.624,.106),(0,.647,.106),.026,"oxide",steps=18)
+    link((0,.647,.106),(0,.648,.106),.02,"black",steps=18)
+    for y in [.185,.406,.536]:
+        box((0,y,.084),(.05,.022,.079),"graphite",.005)
+    box((0,.283,.13),(.017,.699,.007),"steel",.002)
+    for i in range(15):
+        box((0,.043+.038*i,.132),(.018,.012,.005),"graphite",.001)
+    sights(.002,.618,.151,.133,"wine")
+    bolt(-.024,.078,.007,.075)
+    bolt(.14,.07,.006,.075)
+    box((-.038,.048,.095),(.006,.105,.032),"black",.003)
+    box((-.042,.044,.094),(.004,.067,.024),"steel",.002)
+    for i in range(3):
+        y=-.043+.04*i
+        link((.049,y,.048),(.049,y,.121),.014,"wine")
+        link((.049,y,.108),(.049,y,.122),.015,"gold")
+        link((.049,y,.122),(.049,y,.125),.008,"graphite")
+    box((.052,0,.071),(.035,.125,.027),"palm",.002)
+    part("Pump.Guard")
+    link((0,.219,.062),(0,.393,.062),.041,"cherry",.037,16,.003)
+    for i in range(12):
+        y=.231+i*.013
+        link((0,y,.062),(0,y+.006,.062),.042-i*.0003,"walnut",steps=16)
+    box((0,.31,.033),(.053,.151,.014),"leather",.003)
+    part("Pump.Shell")
+    link((0,.079,-.009),(0,.158,-.009),.014,"wine")
+    link((0,.079,-.009),(0,.093,-.009),.0155,"gold")
+    link((0,.078,-.009),(0,.079,-.009),.006,"black")
+
+def knife():
+    part("Knife")
+    link((0,0,-.091),(0,0,.079),.022,"walnut",.017,10)
+    for i in range(10):
+        z=-.076+i*.014
+        link((0,0,z),(0,0,z+.007),.023-i*.0005,"glove",steps=10)
+    link((0,0,-.093),(0,0,-.084),.024,"steel")
+    box((0,.004,.079),(.037,.095,.013),"gold",.004,(-8,0,0))
+    profile([(-.021,.078),(-.022,.302),(-.015,.348),(.011,.308),(.03,.257),
+             (.032,.107),(.021,.097),(.021,.078)],.014,"steel",.0009)
+    profile([(-.015,.348),(.012,.311),(.031,.259),(.032,.109),(.025,.109),(.022,.251),
+             (.004,.302)],.0145,"frost",.0005)
+    profile([(-.014,.104),(-.014,.292),(-.007,.28),(-.004,.26),(-.004,.104)],.0155,"oxide",.0005)
+    for i in range(6):
+        box((0,-.021,.13+i*.014),(.015,.006,.007),"graphite",.0006,(18,0,0))
+    bolt(.0,.095,.003,.017)
+
+def hatchet():
+    part("Hatchet")
+    profile([(-.041,-.183),(-.039,-.1),(-.021,.01),(-.01,.167),(-.022,.36),(.022,.36),
+             (.035,.167),(.023,-.01),(.01,-.109),(.017,-.178)],.039,"cherry",.008)
+    for i in range(13):
+        z=-.13+.014*i
+        box((0,z*.13,z),(.042,.051,.01),"glove",.003,(6,0,0))
+    box((0,.018,.21),(.045,.054,.056),"rust",.003,(4,0,0))
+    for i in range(4):
+        box((0,.018,.19+.013*i),(.047,.054,.003),"cream",.001,(3,0,0))
+    profile([(-.061,.274),(-.06,.354),(.078,.352),(.17,.371),(.176,.303),(.166,.23),(.123,.167),
+             (.095,.243),(.064,.269),(.036,.278)],.049,"oxide",.004)
+    profile([(.09,.348),(.17,.371),(.176,.30),(.166,.23),(.123,.167),(.107,.217),
+             (.126,.269),(.131,.331)],.051,"nickel",.002)
+    profile([(.158,.368),(.17,.371),(.176,.303),(.166,.23),(.123,.167),(.118,.182),
+             (.154,.235),(.163,.30)],.052,"frost",.0007)
+    box((0,-.06,.312),(.054,.015,.082),"graphite",.002)
+    for i in range(3):
+        box((0,.027+.01*i,.315),(.052,.006,.029),"rust",.001,(-22,0,0))
+    bolt(-.012,.302,.008,.057)
+    bolt(-.012,.335,.008,.057)
+
+def pipe():
+    part("Pipe")
+    link((0,0,-.14),(0,0,.526),.023,"steel",steps=16)
+    for i in [-.13,.052,.364,.474,.49,.517]:
+        link((0,0,i),(0,0,i+.022),.028,"oxide",steps=12)
+    link((0,0,.377),(0,0,.438),.037,"rust",steps=8,edge=.002)
+    link((0,0,.44),(0,0,.47),.034,"graphite",steps=8,edge=.002)
+    for i in range(14):
+        z=-.12+i*.014
+        link((0,0,z),(0,0,z+.013),.026,"cream" if i%5==1 else "palm")
+    for i in range(3):
+        link((0,0,.25+i*.018),(0,0,.26+i*.018),.024,"wine")
+    oval((0,0,.524),(.034,.034,.034),"steel")
+    link((0,0,.524),(0,.109,.524),.03,"oxide",steps=16)
+    link((0,.064,.524),(0,.12,.524),.036,"rust",steps=10)
+    link((0,.121,.524),(0,.126,.524),.032,"nickel")
+    link((0,.126,.524),(0,.127,.524),.023,"black")
+    link((0,0,-.141),(0,0,-.14),.018,"black")
+
+def sleeve(start, end):
+    a=Vector(start)
+    b=Vector(end)
+    d=b-a
+    link(a,b,.094,"sleeve",.063,12,.006)
+    for t,r in [(.42,.091),(.59,.085),(.72,.084),(.81,.078)]:
+        link(a+d*t,a+d*(t+.081),r,"fold",r-.014,12,.003)
+    link(a+d*.88,b,.071,"palm",.059,12,.002)
+    link(a+d*.921,a+d*.943,.074,"ribbon",.072)
+    link(a+d*.963,b,.068,"glove",.065)
+    link(a+d*.993,b+d*.1,.052,"leather",.048)
+
+def palm():
+    part("Fist")
+
+    oval((.03,-.038,-.012),(.053,.068,.074),"glove",(-15,8,7))
+    oval((.053,-.044,-.009),(.033,.065,.061),"palm",(-12,-19,8))
+    box((.061,-.078,-.01),(.058,.024,.067),"leather",.009,(-20,-8,18))
+    for i in range(4):
+        z=-.047+i*.027
+        x=.005+.007*i
+        oval((x,.022,z),(.046,.027,.016),"glove",(0,5,9))
+        oval((-.024,.021,z),(.017,.025,.014),"leather",(10,5,-11))
+        oval((.045,.012,z),(.025,.022,.017),"leather",(0,4,0))
+        box((.052,-.007,z),(.029,.006,.008),"goldthread",.002,(-4,0,0))
+    oval((-.019,-.044,.013),(.027,.047,.03),"palm",(0,3,-30))
+    oval((-.039,-.03,.026),(.02,.044,.023),"leather",(10,2,-10))
+    oval((-.042,-.011,.033),(.017,.026,.018),"skin",(0,2,6))
+    oval((-.056,-.009,.036),(.005,.012,.008),"nail")
+    for i in range(5):
+        box((.048,-.092,-.041+i*.012),(.01,.004,.002),"goldthread",.0005)
+
+def support():
+    part("Support")
+
+    oval((-.027,-.004,-.034),(.056,.076,.045),"glove",(9,0,0))
+    oval((-.059,.011,-.014),(.019,.059,.044),"leather",(13,0,0))
+    oval((-.056,.029,.008),(.023,.055,.022),"palm",(18,0,0))
+    oval((-.055,.061,.021),(.018,.035,.017),"skin",(22,0,0))
+    oval((-.07,.072,.028),(.004,.012,.008),"nail")
+    for i in range(4):
+        y=-.043+.026*i
+        oval((.018,y,-.041),(.042,.017,.021),"glove",(0,8,0))
+        oval((.045,y,-.021),(.018,.015,.032),"leather",(0,15,0))
+        oval((.052,y,.007),(.013,.014,.021),"glove",(0,6,0))
+    for i in range(6):
+        box((-.079,-.027+i*.009,-.017),(.002,.006,.002),"goldthread",.0003)
+
+def casing():
+    part("Casing")
+    link((0,0,0),(0,0,.038),.008,"gold",.007)
+    link((0,0,0),(0,0,.003),.009,"nickel")
+    link((0,0,.038),(0,0,.039),.006,"black")
+
+def export():
+    bpy.context.view_layer.update()
+    graph=bpy.context.evaluated_depsgraph_get()
+    with target.open("wb") as file:
+        file.write(b"L9PM")
+        file.write(struct.pack("<I",len(groups)))
+        for key,objects in groups.items():
+            vertices={}
+            indices=[]
+            for obj,ink in objects:
+                evalobj=obj.evaluated_get(graph)
+                mesh=evalobj.to_mesh()
+                mesh.calc_loop_triangles()
+                matrix=evalobj.matrix_world
+                nm=matrix.inverted_safe().transposed().to_3x3()
+                hexcode, rough=palette[ink]
+                col=bytes.fromhex(hexcode)+bytes([int(255*rough)])
+                for tri in mesh.loop_triangles:
+                    normal=(nm @ tri.normal).normalized()
+                    for i in reversed(tri.vertices):
+                        pos=matrix @ mesh.vertices[i].co
+                        litnormal=normal
+                        if len(mesh.vertices)==146:
+                            litnormal=(nm @ mesh.vertices[i].normal).normalized()
+                        data=struct.pack("<6f",pos.x,pos.z,pos.y,litnormal.x,litnormal.z,litnormal.y)+col
+                        if data not in vertices:
+                            vertices[data]=len(vertices)
+                        indices.append(vertices[data])
+                evalobj.to_mesh_clear()
+            assert len(vertices)<65535
+            ident=key.encode()
+            file.write(struct.pack("<B",len(ident))+ident)
+            file.write(struct.pack("<II",len(vertices),len(indices)))
+            file.write(b''.join(vertices.keys()))
+            file.write(struct.pack("<%dH"%len(indices),*indices))
+            print(key,len(vertices),"vertices,",len(indices)//3,"triangles")
+    print("Wrote",target)
+
+pistol()
+rifle()
+pump()
+knife()
+hatchet()
+pipe()
+palm()
+support()
+part("Sleeve")
+sleeve((0,-.48,0),(0,0,0))
+casing()
+export()

@@ -1,0 +1,18 @@
+{
+  "name": "Landing.World",
+  "rootNamespace": "Landing.World",
+  "references": [
+    "Landing.Survival",
+    "Landing.Combat",
+    "Landing.Behaviour",
+    "Landing.Audio",
+    "Landing.Application",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.InputSystem",
+    "UnityEngine.UI",
+    "UniTask"
+  ],
+  "autoReferenced": true,
+  "overrideReferences": false,
+  "noEngineReferences": false
+}

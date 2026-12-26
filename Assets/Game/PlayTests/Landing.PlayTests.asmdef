@@ -1,0 +1,23 @@
+{
+  "name": "Landing.PlayTests",
+  "rootNamespace": "Landing.PlayTests",
+  "references": [
+    "Landing.Entry",
+    "Landing.Audio",
+    "Landing.World",
+    "Landing.Application",
+    "Landing.Behaviour",
+    "Landing.Survival",
+    "Landing.Combat",
+    "Landing.Presentation",
+    "UnityEngine.UI",
+    "VContainer",
+    "UniTask",
+    "Unity.InputSystem"
+  ],
+  "includePlatforms": [],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false
+}

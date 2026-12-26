@@ -1,0 +1,28 @@
+using Landing.Survival;
+
+namespace Landing.Combat
+{
+    public class Loadout
+    {
+        private readonly Weapon[] _slots =
+        {
+            new Weapon(WeaponId.Pistol, Item.PistolRounds, 8, 41, .232f, 1.27f, .52f, 2.25f,
+                new[] { .12f, -.34f, .22f, .36f, -.26f, -.13f, .26f, .29f }),
+            new Weapon(WeaponId.Carbine, Item.RifleRounds, 30, 29, .094f, 1.93f, .86f, 1.05f,
+                new[] { .02f, .08f, -.11f, -.22f, -.37f, -.48f, -.2f, .34f, .55f, .72f,
+                    .63f, .32f, -.19f, -.58f, -.73f, -.43f, .14f, .42f, .66f, .38f }, 1, true),
+            new Weapon(WeaponId.Pump, Item.Shells, 5, 17, .85f, .53f, 3.35f, 5.6f,
+                new[] { -.34f, .42f, -.44f }, 9),
+            new Weapon(WeaponId.Knife, 31, .315f, 1.67f, 11),
+            new Weapon(WeaponId.Hatchet, 67, .72f, 1.89f, 24),
+            new Weapon(WeaponId.Pipe, 44, .54f, 2.22f, 18)
+        };
+
+        public int Size => _slots.Length;
+
+        public Weapon Get(WeaponId id)
+        {
+            return _slots[(int)id];
+        }
+    }
+}

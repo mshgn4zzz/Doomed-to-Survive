@@ -1,0 +1,97 @@
+using Landing.Application;
+using Landing.Audio;
+using Landing.Behaviour;
+using Landing.Combat;
+using Landing.Presentation;
+using Landing.Survival;
+using Landing.World;
+using UnityEngine;
+using VContainer;
+using VContainer.Unity;
+
+namespace Landing.Entry
+{
+    public class RangeScope : LifetimeScope
+    {
+        [SerializeField] private Camera _camera;
+        [SerializeField] private Color _outlineColor = new Color(1, .79f, .25f);
+
+        protected override void Configure(IContainerBuilder builder)
+        {
+            if (_camera == null)
+            {
+                throw new MissingReferenceException("The playground requires a camera.");
+            }
+
+            builder.RegisterInstance(new FieldRig(_camera, _outlineColor));
+            RegisterRules(builder);
+            RegisterInfrastructure(builder);
+            RegisterActors(builder);
+            RegisterPlayground(builder);
+            RegisterInterface(builder);
+            builder.RegisterEntryPoint<RangePresenter>().AsSelf();
+        }
+
+        private void RegisterRules(IContainerBuilder builder)
+        {
+            builder.Register<Workshop>(Lifetime.Scoped);
+            builder.Register<Loadout>(Lifetime.Scoped);
+            builder.Register<Expedition>(Lifetime.Scoped);
+            builder.Register<InteractionClock>(Lifetime.Scoped);
+            builder.Register<CompanionMind>(Lifetime.Scoped);
+            builder.Register<Conversation>(Lifetime.Scoped);
+            builder.Register<RebuildTrial>(Lifetime.Scoped);
+            builder.Register<FieldNames>(Lifetime.Scoped);
+        }
+
+        private void RegisterInfrastructure(IContainerBuilder builder)
+        {
+            builder.Register<FieldOptions>(Lifetime.Scoped);
+            builder.Register<FieldFeedback>(Lifetime.Scoped);
+            builder.Register<DeviceInput>(Lifetime.Scoped);
+            builder.Register<ArtLibrary>(Lifetime.Scoped);
+            builder.Register<PropLibrary>(Lifetime.Scoped);
+            builder.Register<WeaponPlates>(Lifetime.Scoped);
+            builder.Register<WalkSurface>(Lifetime.Scoped);
+            builder.Register<Soundstage>(Lifetime.Scoped);
+            builder.Register<SoundTimer>(Lifetime.Scoped);
+            builder.Register<ImpactPool>(Lifetime.Scoped);
+        }
+
+        private void RegisterActors(IContainerBuilder builder)
+        {
+            builder.Register<PlayerMotor>(Lifetime.Scoped);
+            builder.Register<PlayerSight>(Lifetime.Scoped);
+            builder.Register<PlayerArms>(Lifetime.Scoped);
+            builder.Register<PaperHands>(Lifetime.Scoped);
+            builder.Register<MilaPawn>(Lifetime.Scoped);
+            builder.Register<MilaOrders>(Lifetime.Scoped);
+            builder.Register<MilaDirector>(Lifetime.Scoped);
+            builder.Register<Encounter>(Lifetime.Scoped);
+        }
+
+        private void RegisterPlayground(IContainerBuilder builder)
+        {
+            builder.Register<LootYard>(Lifetime.Scoped);
+            builder.Register<ShootingGallery>(Lifetime.Scoped);
+            builder.Register<PanelGeometry>(Lifetime.Scoped);
+            builder.Register<ShiftingHall>(Lifetime.Scoped);
+            builder.Register<TrialDirector>(Lifetime.Scoped);
+            builder.Register<LabActions>(Lifetime.Scoped);
+            builder.Register<FieldInteraction>(Lifetime.Scoped);
+            builder.Register<FieldSimulation>(Lifetime.Scoped);
+        }
+
+        private void RegisterInterface(IContainerBuilder builder)
+        {
+            builder.Register<PrintView>(Lifetime.Scoped);
+            builder.Register<WeaponPanel>(Lifetime.Scoped);
+            builder.Register<Wayfinding>(Lifetime.Scoped);
+            builder.Register<FieldView>(Lifetime.Scoped);
+            builder.Register<FieldPresenter>(Lifetime.Scoped);
+            builder.Register<Stationery>(Lifetime.Scoped);
+            builder.Register<FieldBook>(Lifetime.Scoped);
+            builder.Register<BookPresenter>(Lifetime.Scoped);
+        }
+    }
+}

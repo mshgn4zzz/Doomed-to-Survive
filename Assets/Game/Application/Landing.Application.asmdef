@@ -1,0 +1,12 @@
+{
+  "name": "Landing.Application",
+  "rootNamespace": "Landing.Application",
+  "references": [
+    "Landing.Survival",
+    "Landing.Combat",
+    "Landing.Behaviour"
+  ],
+  "autoReferenced": true,
+  "overrideReferences": true,
+  "noEngineReferences": true
+}

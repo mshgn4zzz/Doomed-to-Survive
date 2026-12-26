@@ -1,0 +1,8 @@
+{
+  "name": "Landing.Audio",
+  "rootNamespace": "Landing.Audio",
+  "references": [],
+  "autoReferenced": true,
+  "overrideReferences": false,
+  "noEngineReferences": false
+}

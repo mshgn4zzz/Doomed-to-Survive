@@ -1,0 +1,89 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Landing.Presentation
+{
+    public class Reticle
+    {
+        private readonly RectTransform[] _rays = new RectTransform[4];
+        private readonly Vector2[] _axes = { Vector2.right, Vector2.up, Vector2.left, Vector2.down };
+        private readonly CanvasGroup _cross;
+        private readonly Text _hit;
+        private readonly Text _result;
+        private readonly Image _hold;
+        private readonly Color _crit;
+        private readonly Color _death;
+
+        public Reticle(PrintView print, RectTransform parent)
+        {
+            _crit = print.Ink("FFE495");
+            _death = print.Ink("F05B41");
+            RectTransform anchor = print.Place(parent, "Aim", 0, 0, 100, 100);
+            _cross = anchor.gameObject.AddComponent<CanvasGroup>();
+
+            for (int i = 0; i < _rays.Length; i++)
+            {
+                var ray = print.Label(anchor, "–", 0, 0, 24, 21, 13, print.Art.Title, Color.white);
+                ray.rectTransform.localRotation = Quaternion.Euler(0, 0, 90 * i);
+                print.Shadow(ray, 1);
+                _rays[i] = ray.rectTransform;
+            }
+
+            Text dot = print.Label(anchor, "•", 0, 0, 22, 22, 14, print.Art.Title, Color.white);
+            print.Shadow(dot, 1);
+            _hit = print.Label(parent, "×", 0, 0, 70, 88, 42, print.Art.Text, Color.white);
+            _result = print.Label(parent, "", 114, 28, 155, 36, 20, print.Art.Title, Color.white,
+                TextAnchor.MiddleLeft);
+            print.Shadow(_hit);
+            print.Shadow(_result);
+            _hold = print.Picture(parent, "Tape", 0, -42, 167, 14);
+            _hold.type = Image.Type.Filled;
+            _hold.fillMethod = Image.FillMethod.Horizontal;
+        }
+
+        public void Show(float spread, float fade, float progress)
+        {
+            _cross.alpha = fade;
+            _hold.fillAmount = progress;
+
+            for (int i = 0; i < _rays.Length; i++)
+            {
+                _rays[i].anchoredPosition = _axes[i] * spread;
+            }
+        }
+
+        public void Mark(int damage, float intensity, bool isWeak, bool isKill)
+        {
+            if (intensity <= 0)
+            {
+                _hit.enabled = false;
+                _result.enabled = false;
+                return;
+            }
+
+            _hit.enabled = true;
+            _result.enabled = true;
+            Color ink = Color.white;
+            string label = damage.ToString();
+
+            if (isWeak)
+            {
+                ink = _crit;
+                label = "КРИТ  " + label;
+            }
+
+            if (isKill)
+            {
+                ink = _death;
+                label = "−  " + label;
+            }
+
+            ink.a = Mathf.Clamp01(intensity * 1.7f);
+            _hit.color = ink;
+            _hit.rectTransform.localScale = Vector3.one * (.81f + .41f * intensity);
+            _result.color = ink;
+            _result.text = label;
+            _result.rectTransform.anchoredPosition = new Vector2(114, 45 - 22 * intensity);
+        }
+    }
+}

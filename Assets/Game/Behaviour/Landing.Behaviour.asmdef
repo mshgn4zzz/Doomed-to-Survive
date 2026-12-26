@@ -1,0 +1,8 @@
+{
+  "name": "Landing.Behaviour",
+  "rootNamespace": "Landing.Behaviour",
+  "references": [],
+  "autoReferenced": true,
+  "overrideReferences": true,
+  "noEngineReferences": true
+}

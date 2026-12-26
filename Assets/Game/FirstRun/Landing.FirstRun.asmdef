@@ -1,0 +1,7 @@
+{
+  "name": "Landing.FirstRun",
+  "rootNamespace": "Landing.FirstRun",
+  "references": [],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": false
+}
