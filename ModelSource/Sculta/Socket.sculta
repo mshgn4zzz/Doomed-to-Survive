@@ -1,0 +1,11 @@
+# Cracked bakelite socket. The left cover carries the remains of a cloth-covered flex.
+def block(w,d,h)=box(w,d,h)|bevel(all,.004)
+Trim=block(.134,.027,.093)|move(0,.022,0)|mat("oak")
+Dent=cyl(.032,.024,axis=y,segs=9,at=(-.029,.041,0))|mat("ink")
+Cap=cyl(.026,.034,axis=y,segs=13,at=(.029,.043,0))|mat("ceramic")
+Hole=cyl(.004,.033,axis=y,segs=7,at=(.022,.052,0))|mat("pitch")
+inst(Hole,at=(.015,0,0),name="HoleB")
+Wire=tube([(-.027,.058,0),(-.012,.075,-.021),(-.006,.094,-.08),(-.022,.102,-.207),(-.029,.082,-.303),(-.084,.109,-.395),(-.063,.147,-.528)],r=.005,segs=7)|mat("wire")
+Lead=tube([(-.062,.147,-.517),(-.038,.141,-.583),(-.017,.148,-.599)],r=.004,segs=6)|mat("oxide")
+Pin=tube([(-.062,.149,-.522),(-.071,.167,-.555),(-.074,.167,-.57)],r=.003,segs=6)|mat("brass")
+Split=tube([(.01,.038,.019),(.007,.038,.025),(.013,.039,.037),(.008,.04,.046)],r=.002,segs=4)|mat("ink")

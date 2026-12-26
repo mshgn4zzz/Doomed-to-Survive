@@ -1,0 +1,10 @@
+# Rolled sleeping bag with paired leather straps and square buckles.
+Bag=cyl(.114,.466,axis=x,segs=22,at=(0,0,.121))|bevel(all,.019)|mat("olive")
+Strap=cyl(.12,.044,axis=x,segs=20,at=(-.136,0,.121))|mat("walnut")
+inst(Strap,at=(.272,0,0),name="Belt")
+Lock=box(.064,.033,.051,at=(-.136,-.11,.16))|bevel(all,.005)|mat("tin")
+inst(Lock,at=(.272,0,0),name="Buckles")
+Handle=tube([(-.128,0,.223),(-.086,0,.279),(.071,0,.281),(.124,0,.223)],r=.012,segs=8)|mat("olive")
+Hem=torus(.082,.009,segs=16,rings=6)|rot(0,90,0)|move(-.229,0,.119)|mat("mud")
+inst(Hem,at=(.458,0,0),name="Right")
+Fold=cyl(.074,.479,axis=x,segs=16,at=(0,0,.121))|mat("steel")

@@ -1,0 +1,18 @@
+# First two storeys beneath the elevated exercise deck. Open service wells and sealed windows.
+Wall=box(35.85,.442,6.014,at=(0,-15.248,-3.484))|mat("cast")
+def well(w,d,h)=box(w,d,h)|bevel(all,.004)
+Gap=well(1.34,.139,1.56)|move(-16.465,-15.507,-1.69)|mat("iron")
+Infill=box(1.22,.024,1.438,at=(-16.465,-15.593,-1.69))|mat("windows")
+Lip=box(1.453,.224,.066,at=(-16.465,-15.589,-2.445))|mat("tin")
+Toplight=well(1.2,.09,.052)|move(-16.466,-15.627,-1.221)|mat("iron")
+Vertical=well(.042,.083,1.464)|move(-16.743,-15.621,-1.697)|mat("iron")
+locations=[(3*a,0,-2.81*b) for a in range(12) for b in range(2) if a+b>0]
+inst(Gap,at=locations,name="Room")
+inst(Infill,at=locations,name="Lights")
+inst(Lip,at=locations,name="Sill")
+inst(Toplight,at=locations,name="Top")
+inst(Vertical,at=locations,name="Stile")
+Beam=box(35.92,.17,.159,at=(0,-15.533,-3.04))|mat("slate")
+inst(Beam,at=(0,0,-2.81),name="BeamBelow")
+Pipe=cyl(.091,6.009,segs=9,at=(-14.948,-15.716,-3.33))|mat("oxide")
+inst(Pipe,at=[(6*i,0,0) for i in range(1,6)],name="Drain")

@@ -1,0 +1,11 @@
+# Twin gauze rolls. Folded paper around compressed sterile cotton.
+Reel=cyl(.063,.185,segs=20,axis=y,at=(-.06,0,.064))|bevel(all,.005)|mat("linen")
+inst(Reel,at=(.128,0,0),name="Gauze")
+End=cyl(.013,.193,segs=12,axis=y,at=(-.06,0,.064))|mat("walnut")
+inst(End,at=(.128,0,0),name="Tube")
+Fold=torus(.041,.003,segs=18,rings=6)|rot(90,0,0)|move(-.06,-.093,.064)|mat("paper")
+inst(Fold,at=(.128,0,0),name="Lip")
+Wrap=box(.267,.096,.136,at=(.003,0,.069))|bevel(all,.039)|mat("ceramic")
+Cross=box(.074,.022,.005,at=(0,0,.14))|mat("scarlet")
+Bar=box(.022,.067,.006,at=(0,0,.14))|mat("scarlet")
+String=box(.017,.13,.124,at=(.001,0,.063))|mat("wine")

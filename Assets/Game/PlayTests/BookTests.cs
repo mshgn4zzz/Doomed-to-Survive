@@ -1,6 +1,4 @@
 using System.Collections;
-using Landing.Entry;
-using Landing.Application;
 using Landing.Behaviour;
 using Landing.Presentation;
 using Landing.Survival;
@@ -8,37 +6,27 @@ using Landing.World;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using VContainer;
 
 namespace Landing.PlayTests
 {
-    public class BookTests
+    public class BookTests : LiveRun
     {
         [UnityTest]
         public IEnumerator TurnPagesAndTransfer()
         {
-            yield return SceneManager.LoadSceneAsync("Playground");
+            var rig = Scope.Resolve<FieldRig>();
+            var options = Scope.Resolve<FieldOptions>();
+            Motor.Warp(rig.PartnerSpawn + Vector3.back * 1.65f);
             yield return null;
-            yield return null;
-            var scope = Object.FindAnyObjectByType<RangeScope>();
-            var book = scope.Container.Resolve<BookPresenter>();
-            var session = scope.Container.Resolve<Expedition>();
-            var rig = scope.Container.Resolve<FieldRig>();
-            var mate = scope.Container.Resolve<MilaPawn>();
-            var options = scope.Container.Resolve<FieldOptions>();
-            var motor = scope.Container.Resolve<PlayerMotor>();
-            var render = new GameFrame();
-            motor.Warp(rig.PartnerSpawn + Vector3.back * 1.65f);
-            yield return null;
-            Assert.Less(Vector3.Distance(mate.Position, motor.Position), 3);
-            book.Open(BookPage.Supplies);
+            Assert.Less(Vector3.Distance(Mila.Position, Motor.Position), 3);
+            Book.Open(BookPage.Supplies);
             yield return new WaitForSecondsRealtime(.29f);
-            render.Capture("book-bag");
+            Frame.Capture("book-bag");
             Assert.AreEqual(0, Time.timeScale);
-            var player = session.Player.Pack;
-            var mila = session.Mila.Pack;
+            var player = Session.Player.Pack;
+            var mila = Session.Mila.Pack;
             int original = mila.Count(Item.Water);
             int stock = player.Count(Item.Water);
             Click(BookAction.Select, (int)Item.Water);
@@ -46,10 +34,17 @@ namespace Landing.PlayTests
             Assert.AreEqual(stock - 1, player.Count(Item.Water));
             Assert.AreEqual(original + 1, mila.Count(Item.Water));
             Click(BookAction.Owner, 1);
-            float thirst = session.Mila.Body.Water;
+            float thirst = Session.Mila.Body.Water;
             Click(BookAction.Use);
-            Assert.Greater(session.Mila.Body.Water, thirst);
+            Assert.AreEqual(BookPage.Closed, Book.Current);
+            Assert.AreEqual(original + 1, mila.Count(Item.Water));
+            Assert.AreEqual(thirst, Session.Mila.Body.Water);
+            Assert.IsTrue(Session.MilaUse.IsActive);
+            yield return AwaitCondition(() => Session.MilaUse.IsActive == false, 2.5f, "Drinking did not finish");
+            Assert.IsFalse(Session.MilaUse.IsActive);
+            Assert.Greater(Session.Mila.Body.Water, thirst);
             Assert.AreEqual(original, mila.Count(Item.Water));
+            Book.Open(BookPage.Supplies);
             Click(BookAction.Owner);
             Click(BookAction.Craft, 2);
             Assert.AreEqual(1, player.Count(Item.Filter));
@@ -59,39 +54,38 @@ namespace Landing.PlayTests
             Click(BookAction.Page, (int)BookPage.Partner);
             Click(BookAction.Dialogue, 1);
             yield return new WaitForSecondsRealtime(.26f);
-            render.Capture("book-mila");
+            Frame.Capture("book-mila");
             Click(BookAction.Fire);
-            Assert.IsTrue(session.IsHoldingFire);
+            Assert.IsTrue(Session.IsHoldingFire);
             Click(BookAction.Order, (int)Order.Follow);
-            Assert.AreEqual(Order.Follow, session.Order);
+            Assert.AreEqual(Order.Follow, Session.Order);
             Assert.AreEqual(1, Time.timeScale);
 
-            book.Open(BookPage.Pause);
+            Book.Open(BookPage.Pause);
             yield return new WaitForSecondsRealtime(.29f);
-            render.Capture("book-pause");
+            Frame.Capture("book-pause");
             float fov = options.Fov;
             Click(BookAction.Increase, 1);
             Assert.Greater(options.Fov, fov);
             Click(BookAction.Page, (int)BookPage.Armory);
             yield return new WaitForSecondsRealtime(.26f);
-            render.Capture("book-kit");
+            Frame.Capture("book-kit");
             Click(BookAction.Inspect, 1);
-            render.Capture("book-pattern");
+            Frame.Capture("book-pattern");
             Click(BookAction.Inspect, 4);
-            render.Capture("book-axe");
+            Frame.Capture("book-axe");
             Click(BookAction.Equip);
-            Assert.AreEqual(Landing.Combat.WeaponId.Hatchet, session.Arms.Current.Id);
-            Assert.AreEqual(BookPage.Closed, book.Current);
-            book.Open(BookPage.Exercises);
+            Assert.AreEqual(Landing.Combat.WeaponId.Hatchet, Session.Arms.Current.Id);
+            Assert.AreEqual(BookPage.Closed, Book.Current);
+            Book.Open(BookPage.Exercises);
             yield return new WaitForSecondsRealtime(.29f);
-            render.Capture("book-guide");
+            Frame.Capture("book-guide");
             Click(BookAction.Test, 7);
-            Assert.AreEqual(BookPage.Closed, book.Current);
+            Assert.AreEqual(BookPage.Closed, Book.Current);
             Assert.AreEqual(1, Time.timeScale);
             yield return new WaitForSeconds(.4f);
-            var enemies = scope.Container.Resolve<Encounter>();
-            Assert.AreEqual(2, enemies.Alive);
-            render.Capture("book-end");
+            Assert.AreEqual(2, Enemies.Alive);
+            Frame.Capture("book-end");
             LogAssert.NoUnexpectedReceived();
         }
 

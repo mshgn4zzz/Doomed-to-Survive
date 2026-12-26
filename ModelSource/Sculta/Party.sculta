@@ -1,0 +1,10 @@
+# Load-bearing wall between stair and link. Origin at the finished floor, positive Z up.
+def wall(a,b,c,x,y,z)=box(a,b,c,at=(x,y,z))
+Panel=wall(.225,9.886,3.051,0,-4.827,1.522)|cut(wall(.69,1.488,2.597,0,-2.131,.931))|mat("vault")
+Foot=wall(.256,1.531,.142,0,-.624,.074)|mat("iron")
+End=wall(.253,6.809,.141,0,-6.274,.079)|mat("iron")
+Jamb=wall(.294,.069,2.243,0,-1.412,1.123)|mat("bottle")
+inst(Jamb,at=(0,-1.439,0),name="JambB")
+Lintel=wall(.297,1.51,.123,0,-2.129,2.228)|mat("walnut")
+Porch=wall(.342,1.433,.034,0,-2.127,.025)|mat("lead")
+Conduit=wall(.283,.177,.12,0,-3.001,2.613)|mat("tin")

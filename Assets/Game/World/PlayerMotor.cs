@@ -21,6 +21,7 @@ namespace Landing.World
         private readonly FieldFeedback _feedback;
         private readonly Transform _pivot;
         private Vector3 _velocity;
+        private Vector3 _impulse;
         private float _vertical;
         private float _groundMemory;
         private float _jumpMemory;
@@ -72,6 +73,7 @@ namespace Landing.World
             _eye = NormalHeight - .154f;
             _vertical = -1;
             _velocity = Vector3.zero;
+            _impulse = Vector3.zero;
             _isGrounded = true;
             _timeAloft = 0;
             _groundMemory = AirTime;
@@ -83,6 +85,11 @@ namespace Landing.World
             Tilt = 0;
             _stepDistance = 0;
             Lean = 0;
+        }
+
+        public void Push(Vector3 direction)
+        {
+            _impulse = Vector3.ProjectOnPlane(direction, Vector3.up).normalized * 9.2f;
         }
 
         public void Move(FieldInput input, float yaw, bool isReadyToRun, float delta)
@@ -111,7 +118,8 @@ namespace Landing.World
             _velocity = Vector3.MoveTowards(_velocity, direction * speed, acceleration * delta);
             UpdateJump(input.IsJump, delta);
             Vector3 previous = Position;
-            CollisionFlags flags = _controller.Move((_velocity + Vector3.up * _vertical) * delta);
+            CollisionFlags flags = _controller.Move((_velocity + _impulse + Vector3.up * _vertical) * delta);
+            _impulse *= Mathf.Exp(-6.3f * delta);
 
             if ((flags & CollisionFlags.Above) != 0 && _vertical > 0)
             {
@@ -211,7 +219,7 @@ namespace Landing.World
         private float GetSpeed(FieldInput input, bool isReady)
         {
             IsRunning = isReady && input.IsSprint && input.Move.y > .18f && IsDucked == false &&
-                input.Lean == 0 && input.IsAiming == false && _body.Snare <= 0 && _body.IsExhausted == false;
+                input.Lean == 0 && input.IsAiming == false && _body.Stun <= 0 && _body.IsExhausted == false;
             float speed = BaseSpeed;
 
             if (IsRunning)

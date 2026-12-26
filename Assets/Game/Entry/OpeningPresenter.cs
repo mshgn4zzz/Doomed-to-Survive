@@ -55,10 +55,9 @@ namespace Landing.Entry
             if (_isSkipping == false)
             {
                 _audio.SetAmbience(.32f);
-                _audio.Play("Latch", .61f, .95f);
             }
 
-            await RunBeat(2, 4.51f, cancellation);
+            await RunBeat(2, 6.72f, cancellation);
 
             for (int line = 0; line < 6 && _isSkipping == false; line++)
             {
@@ -136,7 +135,7 @@ namespace Landing.Entry
 
                 if (index == 0)
                 {
-                    _view.SetDeskScale();
+                    _stage.WatchScreen(0);
                     _view.Fade(1 - time * 1.85f);
 
                     if (isNext)
@@ -147,6 +146,8 @@ namespace Landing.Entry
                 }
                 else if (index == 1)
                 {
+                    _stage.WatchScreen(time);
+
                     if (time > .34f && isCuePlayed == false)
                     {
                         isCuePlayed = true;
@@ -161,9 +162,15 @@ namespace Landing.Entry
                     _view.Fade(1 - time / .53f);
                     _stage.Enter(time);
 
-                    if (time > 2.34f && isCuePlayed == false)
+                    if (time > 1.48f && isCuePlayed == false)
                     {
                         isCuePlayed = true;
+                        _audio.Play("Latch", .61f, .95f);
+                    }
+
+                    if (time > 4.13f && isExitSeen == false)
+                    {
+                        isExitSeen = true;
                         _audio.Play("Shut", .62f, .94f);
                     }
                 }
@@ -228,7 +235,7 @@ namespace Landing.Entry
                 case 1:
                     if (_answer == 0)
                     {
-                        _view.Say("ВЫ", "Конечно. Только дверь придержи, она тут хлопает.");
+                        _view.Say("ВЫ", "Конечно. Осторожно с перилами, они шатаются.");
                         break;
                     }
 
@@ -236,7 +243,7 @@ namespace Landing.Entry
                     break;
 
                 case 2:
-                    _view.Say("МИЛА", "Я Мила, из сорок второй. Ты давно здесь живёшь?");
+                    _view.Say("МИЛА", "Я Мила, из сорок второй. Ты давно тут живёшь?");
                     break;
 
                 case 3:
@@ -248,7 +255,7 @@ namespace Landing.Entry
                 case 4:
                     if (_answer == 0)
                     {
-                        _view.Say("МИЛА", "Тоже ищешь? Чёрт. Я думала, хоть у соседей всё хорошо.");
+                        _view.Say("МИЛА", "Тоже ищешь? А я уже третий месяц по собеседованиям хожу.");
                         break;
                     }
 
@@ -256,7 +263,7 @@ namespace Landing.Entry
                     break;
 
                 case 5:
-                    _view.Say("МИЛА", "Слушай… ты тоже это слышишь? Пойдём со мной до двери.");
+                    _view.Say("МИЛА", "Слышишь?.. Это из подъезда. Сходишь со мной?");
                     break;
             }
         }

@@ -6,9 +6,10 @@ namespace Landing.World
         Weapon,
         Rest,
         Clinic,
-        Butcher,
-        Weaver,
+        Porter,
+        Announcer,
         Pair,
+        Breaker,
         Mila
     }
 }

@@ -15,7 +15,7 @@ namespace Landing.Application
         private readonly string[] _descriptions =
         {
             "Сытный ужин. Еда +48",
-            "Фляга из столовой. Вода +46",
+            "Бутылка из столовой. Вода +46",
             "Останавливает кровь. Здоровье +32",
             "Снимает отравление и кровотечение. Здоровье +75",
             "На бинты, фильтр или спальник",
@@ -28,7 +28,7 @@ namespace Landing.Application
             "Картридж для двух фляг сырой воды",
             "Еда +28, вода +8",
             "Из стояка. Очистите через фильтр",
-            "Снимают отравление ткача",
+            "Помогают при отравлении",
             "Карманный фонарь. Включается клавишей T"
         };
 
@@ -69,12 +69,12 @@ namespace Landing.Application
 
         public string GetName(Breed enemy)
         {
-            if (enemy == Breed.Butcher)
+            if (enemy == Breed.Porter)
             {
-                return "Тётя Зина";
+                return "Грузчик";
             }
 
-            return "Ткач";
+            return "Глотка";
         }
 
         public string Explain(TransferResult result)
@@ -83,6 +83,9 @@ namespace Landing.Application
             {
                 case TransferResult.TooFar:
                     return "Подойдите к Миле поближе";
+
+                case TransferResult.Busy:
+                    return "Сначала закончите текущее действие";
 
                 case TransferResult.Down:
                     return "Сначала нужна помощь";

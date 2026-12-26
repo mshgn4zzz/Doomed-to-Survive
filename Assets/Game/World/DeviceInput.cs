@@ -27,7 +27,8 @@ namespace Landing.World
             Key.F8,
             Key.F9,
             Key.F10,
-            Key.F11
+            Key.F11,
+            Key.F12
         };
 
         public FieldInput Read()
@@ -48,12 +49,14 @@ namespace Landing.World
                 input.IsUse = keyboard.fKey.wasPressedThisFrame;
                 input.IsUseHeld = keyboard.fKey.isPressed;
                 input.IsPack = keyboard.tabKey.wasPressedThisFrame || keyboard.iKey.wasPressedThisFrame;
+                input.IsMap = keyboard.mKey.wasPressedThisFrame;
                 input.IsCommand = keyboard.cKey.wasPressedThisFrame;
                 input.IsLight = keyboard.tKey.wasPressedThisFrame;
                 input.IsAid = keyboard.hKey.wasPressedThisFrame;
                 input.IsPause = keyboard.escapeKey.wasPressedThisFrame;
                 input.IsArmory = keyboard.kKey.wasPressedThisFrame;
                 input.IsHint = keyboard.zKey.wasPressedThisFrame;
+                input.IsObserving = keyboard.leftAltKey.isPressed;
                 input.IsCards = keyboard.f1Key.wasPressedThisFrame;
                 input.IsRecall = keyboard.xKey.wasPressedThisFrame;
                 input.IsPoint = keyboard.gKey.wasPressedThisFrame;

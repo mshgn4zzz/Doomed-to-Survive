@@ -1,0 +1,11 @@
+# Two steel cradles for each of the six samples.
+Stile=box(.062,.063,1.241,at=(.477,-3.091,1.541))|mat("iron")
+inst(Stile,at=[(0,1.046*i,0) for i in range(1,7)],name="Post")
+Arm=box(.818,.033,.072,at=(.096,-2.84,1.079))|mat("olive")
+inst(Arm,at=[(0,.381*j+1.046*i,0) for i in range(6) for j in range(2) if i+j>0],name="Saddle")
+Rod=cyl(.011,6.193,axis=y,segs=8,at=(-.294,0,1.135))|mat("tin")
+Cradle=tube([(-.025,-2.824,1.113),(-.138,-2.824,1.272),(-.186,-2.824,1.204),(-.243,-2.824,1.272),(-.306,-2.824,1.113)],r=.014,segs=7)|mat("steel")
+inst(Cradle,at=[(0,.346*j+1.046*i,0) for i in range(6) for j in range(2) if i+j>0],name="Yoke")
+Back=box(.095,6.467,.155,at=(.46,0,1.623))|mat("walnut")
+Clip=box(.141,.025,.184,at=(.458,-3.16,1.625))|mat("iron")
+inst(Clip,at=[(0,.263*i,0) for i in range(1,25)],name="Bracket")

@@ -25,6 +25,7 @@ namespace Landing.World
         private float _balance;
         private int _queuedSlot;
         private bool _isReloadPending;
+        private bool _isWaitingForRelease;
 
         public PlayerArms(Expedition session, PlayerMotor motor, PlayerSight sight, PaperHands pose, Soundstage audio,
             ImpactPool effects, ShootingGallery gallery, Encounter encounter, LootYard stock, FieldFeedback feedback)
@@ -46,6 +47,14 @@ namespace Landing.World
 
         public void Advance(FieldInput input, float dt)
         {
+            if (_isWaitingForRelease)
+            {
+                _isWaitingForRelease = input.IsHeld || input.IsHeavy;
+                input.IsHeld = false;
+                input.IsPressed = false;
+                input.IsHeavy = false;
+            }
+
             _empty -= dt;
             _recover -= dt;
             _buffer -= dt;
@@ -149,6 +158,12 @@ namespace Landing.World
             {
                 _audio.Play("beltHandle1", .49f, Random.Range(.94f, 1.12f), Bus.Guns);
             }
+        }
+
+        public void WaitForRelease()
+        {
+            CancelInput();
+            _isWaitingForRelease = true;
         }
 
         public void CancelInput()

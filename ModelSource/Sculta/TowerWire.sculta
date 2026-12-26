@@ -1,0 +1,12 @@
+# HV anchor posts: 6.4 m above each roof. Main run and one slack emergency feeder.
+def cable(height0,height1,fall,radius)=tube([(i-14.,0,height0+(height1-height0)*i/28-4*fall*(i/28)*(1-i/28)) for i in range(29)],r=radius,segs=5)
+Top=cable(6.08,6.08,1.446,.011)|mat("wire")
+Feed=cable(5.48,5.48,1.975,.014)|mat("wire")
+Post=cyl(.065,7.44,segs=8,at=(-14,.176,2.658))|mat("iron")
+inst(Post,at=(28,0,0),name="Right")
+Brace=cyl(.036,.349,segs=8,axis=y,at=(-14,.101,6.102))|mat("oxide")
+inst(Brace,at=[(28*i,0,-.6*j) for i in range(2) for j in range(2) if i+j>0],name="Fix")
+Bead=cyl(.067,.093,segs=8,axis=y,at=(-14,.024,6.102))|mat("bone")
+inst(Bead,at=[(28*i,0,-.6*j) for i in range(2) for j in range(2) if i+j>0],name="Cap")
+Guy=tube([(-11,.18,.18),(-14,.18,4.71),(-16.75,.18,.2)],r=.011,segs=5)|mat("iron")
+inst(Guy,at=(28,0,0),name="Stabiliser")

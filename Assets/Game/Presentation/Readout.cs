@@ -22,11 +22,11 @@ namespace Landing.Presentation
             _paper = print.Ink("FFF1C8");
             RectTransform anchor = print.Place(parent, "Physical state", 190, 99, 360, 178, 0, 0);
             print.Picture(anchor, "Brush", 0, -13, 357, 151);
-            _health = print.Label(anchor, "", -87, 22, 97, 52, 31, print.Art.Title, _paper);
-            print.Picture(anchor, "Pulse", -131, 22, 39, 38);
+            _health = print.Label(anchor, "", -75, 22, 83, 52, 30, print.Art.Title, _paper);
+            print.Picture(anchor, "Pulse", -129, 22, 35, 34);
             _blood = MakeBar(print, anchor, "Red", 55, 22, 183, 28);
             _stamina = print.Picture(anchor, "Stamina", -129, -17, 26, 34);
-            _energy = print.Label(anchor, "", -86, -15, 75, 38, 22, print.Art.Mono, _paper);
+            _energy = print.Label(anchor, "", -75, -15, 75, 38, 22, print.Art.Mono, _paper);
             _breath = MakeBar(print, anchor, "Teal", 55, -17, 183, 24);
             string[] icons = { "Food", "Water", "Rest" };
 

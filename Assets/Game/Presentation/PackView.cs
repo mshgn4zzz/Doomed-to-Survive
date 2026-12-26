@@ -21,7 +21,7 @@ namespace Landing.Presentation
         public PackView(Stationery pen, Transform page)
         {
             _pen = pen;
-            _own = pen.Command(page, BookAction.Owner, 0, "Мои вещи", -444, 275, 258, 69, "Brush", 24);
+            _own = pen.Command(page, BookAction.Owner, 0, "Мои вещи", -425, 275, 231, 69, "Brush", 24);
             _partner = pen.Command(page, BookAction.Owner, 1, "Вещи Милы", -187, 275, 241, 69, "Brush", 24);
             State = new BookState(pen, page, -314, 203);
 
@@ -43,7 +43,7 @@ namespace Landing.Presentation
             _pass = pen.Command(page, BookAction.Trade, 0, "Передать", -186, -313, 252, 59, "Brush", 20);
 
             pen.Title(page, "Мастерская", 307, 271, 478, 32);
-            pen.Icon(page, "Craft", 512, 270, 61);
+            pen.Icon(page, "Craft", 406, 270, 52);
             pen.Write(page, "Нажми на доступный рецепт, чтобы собрать", 314, 224, 479, 38, 18, pen.Faint);
 
             for (int i = 0; i < _recipes.Length; i++)

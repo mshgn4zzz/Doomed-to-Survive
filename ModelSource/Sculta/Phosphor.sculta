@@ -1,0 +1,3 @@
+# The on-state assembly is wired to the set's room light.
+Glass=sheet([[(.277-i*.055,.599+.053*sin(.314159*i)*sin(.392699*j),.616+.054*j) for i in range(11)] for j in range(9)],t=.008)|mat("tube")
+Led=cyl(.008,.015,axis=y,segs=9,at=(-.411,.633,.816))|mat("lit")

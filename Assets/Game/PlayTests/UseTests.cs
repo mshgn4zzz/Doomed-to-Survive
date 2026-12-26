@@ -1,0 +1,249 @@
+using System.Collections;
+using System.Collections.Generic;
+using Landing.Application;
+using Landing.Behaviour;
+using Landing.Presentation;
+using Landing.Survival;
+using Landing.World;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.TestTools;
+using VContainer;
+
+namespace Landing.PlayTests
+{
+    public class UseTests : LiveRun
+    {
+        [UnityTest]
+        public IEnumerator PerformEachPlayerActionInFourVisibleStages()
+        {
+            var supplies = Scope.Resolve<SupplyActions>();
+            var view = Scope.Resolve<WeaponPanel>().Supplies;
+            PrepareArena();
+            var items = new[]
+            {
+                Item.Stew, Item.Milk, Item.Water, Item.Tablets, Item.Bandage, Item.Medkit, Item.Lamp, Item.Bedroll
+            };
+
+            foreach (Item item in items)
+            {
+                Survivor player = Session.Player;
+                PrepareItem(player, item);
+                int before = player.Pack.Count(item);
+                Assert.AreEqual(TransferResult.Done, supplies.Start(item, false));
+                var cells = new HashSet<string>();
+                float deadline = Time.unscaledTime + 4;
+
+                while (Session.PlayerUse.IsActive && Time.unscaledTime < deadline)
+                {
+                    yield return null;
+                    string cell = view.CurrentFrame;
+
+                    if (Session.PlayerUse.IsActive && string.IsNullOrEmpty(cell) == false && cells.Add(cell))
+                    {
+                        if (cells.Count == 3)
+                        {
+                            Frame.Capture("hands-" + item);
+                        }
+                    }
+                }
+
+                Assert.AreEqual(4, cells.Count, item.ToString());
+                Assert.IsFalse(Session.PlayerUse.IsActive);
+                Assert.IsTrue(Session.PlayerUse.IsApplied);
+
+                if (item != Item.Lamp && item != Item.Bedroll)
+                {
+                    before--;
+                }
+
+                Assert.AreEqual(before, player.Pack.Count(item));
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator AnimateMilaForEveryUsableSupplyAndKeepFeetStill()
+        {
+            var supplies = Scope.Resolve<SupplyActions>();
+            Orders.Direct(Order.Hold);
+            Motor.Warp(Mila.Position + Vector3.back * 2.68f);
+            yield return null;
+            LookAt(Mila.Position + Vector3.up * .84f + Vector3.right * .36f);
+            yield return null;
+            Vector3 start = Mila.Position;
+            var items = new[]
+            {
+                Item.Stew, Item.Milk, Item.Water, Item.Tablets, Item.Bandage, Item.Medkit, Item.Bedroll
+            };
+
+            foreach (Item item in items)
+            {
+                PrepareItem(Session.Mila, item);
+
+                if (item == Item.Bedroll)
+                {
+                    LookAt(Mila.Position + Vector3.right * .39f + Vector3.up * .36f);
+                }
+
+                Assert.AreEqual(TransferResult.Done, supplies.Start(item, true));
+                var cells = new HashSet<string>();
+                float deadline = Time.unscaledTime + 4;
+
+                while (Session.MilaUse.IsActive && Time.unscaledTime < deadline)
+                {
+                    yield return null;
+
+                    if (Session.MilaUse.IsActive && cells.Add(Mila.Actor.Ink.Current) && cells.Count == 3)
+                    {
+                        Frame.Capture("mila-" + item);
+                    }
+                }
+
+                Assert.AreEqual(3, cells.Count, item.ToString());
+                Assert.IsTrue(Session.MilaUse.IsApplied);
+                Assert.Less(Vector3.Distance(Mila.Position, start), .17f);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator InterruptHealingAndResumeAfterPauseWithoutLosingSupplies()
+        {
+            PrepareArena();
+            int loaded = Session.Arms.Current.Loaded;
+            int count = Session.Player.Pack.Count(Item.Bandage);
+            Session.Player.Body.Hurt(45);
+            yield return Tap(Key.H);
+            yield return new WaitForSeconds(.46f);
+            Assert.IsTrue(Session.PlayerUse.IsActive);
+            Devices.Aim(true, false);
+            yield return new WaitForSeconds(.35f);
+            Devices.Aim(false, false);
+            yield return null;
+            Assert.IsFalse(Session.PlayerUse.IsActive);
+            Assert.AreEqual(loaded, Session.Arms.Current.Loaded);
+            Assert.AreEqual(count, Session.Player.Pack.Count(Item.Bandage));
+            yield return WaitUntilReady();
+            yield return Tap(Key.H);
+            yield return new WaitForSeconds(.57f);
+            Book.Open(BookPage.Pause);
+            float at = Session.PlayerUse.Phase;
+            yield return new WaitForSecondsRealtime(.32f);
+            Assert.AreEqual(at, Session.PlayerUse.Phase);
+            Assert.Greater(at, 0);
+            Book.Open(BookPage.Closed);
+            yield return AwaitCondition(() => Session.PlayerUse.IsApplied, 3, "Heal stalled");
+            Assert.AreEqual(count - 1, Session.Player.Pack.Count(Item.Bandage));
+            Assert.AreEqual(87, Session.Player.Body.Health);
+            yield return Tap(Key.F8);
+            Assert.IsFalse(Session.PlayerUse.IsActive);
+            Assert.IsFalse(Session.MilaUse.IsActive);
+        }
+
+        [UnityTest]
+        public IEnumerator ExchangeFirstAidThenStepOutOfReach()
+        {
+            var supplies = Scope.Resolve<SupplyActions>();
+            Orders.Direct(Order.Hold);
+            Motor.Warp(Mila.Position + Vector3.back * 1.86f);
+            yield return null;
+            LookAt(Mila.GetChest() + Vector3.right * .28f);
+            yield return null;
+            Session.Mila.Body.Hurt(28);
+            int bandages = Session.Player.Pack.Count(Item.Bandage);
+            Assert.AreEqual(TransferResult.Done, supplies.Aid(false, true));
+            yield return new WaitForSeconds(.8f);
+            Frame.Capture("give-aid");
+            Motor.Warp(new Vector3(3.1f, 0, -6.73f));
+            yield return null;
+            yield return null;
+            Assert.IsFalse(Session.PlayerUse.IsActive);
+            Assert.AreEqual(72, Session.Mila.Body.Health);
+            Assert.AreEqual(bandages, Session.Player.Pack.Count(Item.Bandage));
+            Motor.Warp(Mila.Position + Vector3.back * 1.85f);
+            yield return null;
+            LookAt(Mila.GetChest() + Vector3.right * .28f);
+            yield return null;
+            Session.Player.Body.Hurt(35);
+            Assert.AreEqual(TransferResult.Done, supplies.Aid(true, true));
+            yield return new WaitForSeconds(.8f);
+            Frame.Capture("receive-aid");
+            Assert.AreEqual(65, Session.Player.Body.Health);
+            yield return AwaitCondition(() => Session.MilaUse.IsApplied, 3, "Mila stalled");
+            Assert.AreEqual(97, Session.Player.Body.Health);
+            Assert.AreEqual(SharedMoment.TookCare, Session.History.Latest);
+        }
+
+        [UnityTest]
+        public IEnumerator RecoverBothSurvivorsFromThePoisonDrill()
+        {
+            Orders.Direct(Order.Hold);
+            Motor.Warp(Mila.Position + Vector3.back * 2.3f);
+            yield return null;
+            LookAt(Mila.GetChest() + Vector3.right * .24f);
+            yield return Tap(Key.F12);
+            Assert.Greater(Session.Player.Body.Poison, 0);
+            Assert.Greater(Session.Mila.Body.Poison, 0);
+            int stock = Session.Player.Pack.Count(Item.Tablets);
+            int partner = Session.Mila.Pack.Count(Item.Tablets);
+            yield return Tap(Key.H);
+            Assert.IsTrue(Session.PlayerUse.IsActive);
+            Assert.AreEqual(Item.Tablets, Session.PlayerUse.Item);
+            yield return AwaitCondition(() => Session.MilaUse.IsActive, 2, "Mila ignored poison");
+            Assert.AreEqual(Item.Tablets, Session.MilaUse.Item);
+            yield return new WaitForSeconds(.56f);
+            Frame.Capture("tablets");
+            yield return new WaitForSeconds(1.34f);
+            Assert.AreEqual(0, Session.Player.Body.Poison);
+            Assert.AreEqual(0, Session.Mila.Body.Poison);
+            Assert.AreEqual(stock - 1, Session.Player.Pack.Count(Item.Tablets));
+            Assert.AreEqual(partner - 1, Session.Mila.Pack.Count(Item.Tablets));
+        }
+
+        [UnityTest]
+        public IEnumerator HoldForTreatmentAndCancelByLettingGo()
+        {
+            var view = Scope.Resolve<WeaponPanel>().Supplies;
+            var target = new Vector3(-2.91f, 1.354f, -13.79f);
+            Orders.Direct(Order.Hold);
+            Motor.Warp(new Vector3(target.x, 0, target.z + 1.36f));
+            yield return null;
+            LookAt(target);
+            Session.Player.Body.Hurt(25);
+            yield return null;
+            Devices.Keys(Key.F);
+            yield return new WaitForSeconds(.81f);
+            StringAssert.StartsWith("Case", view.CurrentFrame);
+            Assert.AreEqual(75, Session.Player.Body.Health);
+            Frame.Capture("clinic");
+            Devices.Keys();
+            yield return null;
+            yield return null;
+            Assert.IsEmpty(view.CurrentFrame);
+            Assert.AreEqual(75, Session.Player.Body.Health);
+            Devices.Keys(Key.F);
+            yield return new WaitForSeconds(1.23f);
+            Assert.AreEqual(75, Session.Player.Body.Health);
+            yield return new WaitForSeconds(.7f);
+            Devices.Keys();
+            Assert.AreEqual(100, Session.Player.Body.Health);
+        }
+
+        private void PrepareItem(Survivor owner, Item item)
+        {
+            owner.Body.Restore();
+            owner.Body.EndProtection();
+            owner.Body.SpendNeeds(50, 50, 40);
+            owner.Pack.Add(item, 1);
+
+            if (item == Item.Tablets)
+            {
+                owner.Body.Hurt(1, 0, 15);
+            }
+            else if (item == Item.Bandage || item == Item.Medkit)
+            {
+                owner.Body.Hurt(43, 0, 0, 4);
+            }
+        }
+    }
+}

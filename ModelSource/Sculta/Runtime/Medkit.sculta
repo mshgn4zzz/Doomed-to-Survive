@@ -1,0 +1,9 @@
+# Ribbed orange AI style cassette.
+Box=box(.262,.106,.183)|bevel(all,.024)|move(0,0,.094)|mat("ochre")
+Trim=box(.255,.012,.175)|bevel(all,.005)|move(0,-.01,.094)|mat("oxide")
+Rib=box(.008,.028,.131)|bevel(all,.004)|move(-.108,-.044,.092)|mat("ochre")
+inst(Rib,at=[(.013*i+.177*j,0,0) for i in range(4) for j in range(2) if i+j>0],name="Ribbing")
+Cross=box(.092,.014,.028,at=(0,-.054,.108))|mat("wine")
+Stem=box(.029,.012,.086,at=(0,-.052,.108))|mat("wine")
+Latch=box(.058,.024,.016,at=(0,0,.187))|mat("tin")
+Label=text3d("02",height=.016,depth=.002)|rot(90,0,0)|move(.034,-.054,.036)|mat("ink")

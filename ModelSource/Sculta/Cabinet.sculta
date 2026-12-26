@@ -1,0 +1,12 @@
+# Reinforced medical locker under the first-aid sign.
+Box=box(1.411,.784,1.081)|bevel(all,.023)|move(0,0,.54)|mat("bone")
+Base=box(1.441,.807,.124,at=(0,0,.062))|mat("oxide")
+Crown=box(1.458,.821,.04,at=(0,0,1.069))|bevel(all,.007)|mat("steel")
+Sash=box(.632,.031,.808,at=(-.323,.398,.563))|mat("tin")
+inst(Sash,at=(.649,0,0),name="SashRight")
+Hinge=cyl(.017,.132,segs=8,at=(-.642,.436,.282))|mat("iron")
+inst(Hinge,at=[(1.284*i,0,.594*j) for i in range(2) for j in range(2) if i+j>0],name="Hang")
+Cross=box(.118,.005,.395,at=(.331,.417,.62))|mat("scarlet")
+Bar=box(.412,.008,.119,at=(.331,.417,.62))|mat("scarlet")
+Handle=tube([(-.058,.416,.603),(-.058,.476,.636),(-.058,.476,.818),(-.058,.416,.851)],r=.013,segs=10)|mat("brass")
+inst(Handle,at=(.116,0,0),name="Return")

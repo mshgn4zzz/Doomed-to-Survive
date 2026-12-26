@@ -6,6 +6,7 @@ namespace Landing.Application
     {
         private object _target;
         private float _elapsed;
+        private bool _isComplete;
 
         public float Fraction { get; private set; }
 
@@ -23,6 +24,11 @@ namespace Landing.Application
                 _target = target;
             }
 
+            if (_isComplete)
+            {
+                return false;
+            }
+
             _elapsed += seconds;
             Fraction = 1;
 
@@ -36,12 +42,14 @@ namespace Landing.Application
                 return false;
             }
 
-            Clear();
+            _isComplete = true;
+            Fraction = 0;
             return true;
         }
 
         public void Clear()
         {
+            _isComplete = false;
             _target = null;
             _elapsed = 0;
             Fraction = 0;

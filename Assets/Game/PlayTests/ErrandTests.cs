@@ -42,7 +42,7 @@ namespace Landing.PlayTests
             yield return new WaitForSecondsRealtime(.32f);
             Frame.Capture("rifle-book");
             yield return Tap(Key.C);
-            Threat enemy = Enemies.Spawn(Breed.Butcher);
+            Threat enemy = Enemies.Spawn(Breed.Porter);
             enemy.Actor.Warp(new Vector3(-1.1f, 0, 6.32f));
             yield return AwaitCondition(() => Session.Ammunition < 30, 4, "No opening shot");
             Frame.Capture("rifle-stance");

@@ -1,0 +1,6 @@
+# Frayed rags bundled with twine.
+Fold=box(.268,.164,.036)|bevel(all,.015)|move(0,0,.021)|mat("linen")
+inst(Fold,at=[(.007,.009,.032),(.018,-.009,.083)],rot=[(0,0,4),(0,0,-6)],name="Layer")
+Fill=box(.262,.173,.033)|bevel(all,.016)|rot(0,0,-9)|move(-.004,0,.079)|mat("linenBlue")
+Tape=box(.034,.191,.132)|bevel(all,.009)|move(.039,0,.066)|mat("walnut")
+String=box(.009,.186,.126,at=(-.071,.003,.064))|mat("mud")

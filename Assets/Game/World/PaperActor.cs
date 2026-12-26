@@ -7,6 +7,9 @@ namespace Landing.World
     {
         private readonly ArtLibrary _art;
         private readonly SpriteRenderer _paint;
+        private readonly SpriteRenderer _contact;
+        private readonly MaterialPropertyBlock _mark = new MaterialPropertyBlock();
+        private readonly SpriteShadowCaster _shadow;
         private readonly MaterialPropertyBlock _ink = new MaterialPropertyBlock();
         private readonly float _height;
         private string _current;
@@ -19,8 +22,12 @@ namespace Landing.World
             var child = new GameObject("Ink");
             child.transform.SetParent(parent, false);
             _paint = child.AddComponent<SpriteRenderer>();
+            var mark = new GameObject("Contact");
+            mark.transform.SetParent(parent, false);
+            _contact = mark.AddComponent<SpriteRenderer>();
+            _contact.sharedMaterial = art.Contact;
             Show(frame);
-            child.AddComponent<SpriteShadowCaster>();
+            _shadow = child.AddComponent<SpriteShadowCaster>();
         }
 
         public Transform Pivot => _paint.transform;
@@ -31,18 +38,94 @@ namespace Landing.World
         {
             if (_current != frame)
             {
-                _paint.sprite = _art.Get(frame);
+                Sprite sprite = _art.Get(frame);
+                _paint.sprite = sprite;
+                _contact.sprite = sprite;
+                Rect rect = sprite.rect;
+                float width = sprite.texture.width;
+                float height = sprite.texture.height;
+                _mark.SetVector("_Rect", new Vector4(rect.x / width, rect.y / height, rect.width / width,
+                    rect.height / height));
+                _contact.SetPropertyBlock(_mark);
                 _current = frame;
             }
 
             _paint.flipX = isFlipped;
+            _contact.flipX = isFlipped;
+            _contact.transform.localScale = Vector3.one * (_height * factor);
             Pivot.localScale = Vector3.one * (_height * factor);
+        }
+
+        public Vector3 GetSightPoint()
+        {
+            float height = Pivot.lossyScale.y * _art.GetSightHeight(_current);
+            return Pivot.position + Vector3.up * height;
+        }
+
+        public bool TryIntersect(Ray ray, float reach, out Vector3 contact)
+        {
+            contact = default;
+            Vector3 offset = Pivot.position - ray.origin;
+            Vector3 axis = Vector3.ProjectOnPlane(offset, Vector3.up).normalized;
+            float approach = Vector3.Dot(ray.direction, axis);
+
+            if (approach <= .0001f)
+            {
+                return false;
+            }
+
+            float distance = Vector3.Dot(offset, axis) / approach;
+
+            if (distance > reach)
+            {
+                return false;
+            }
+
+            Vector3 hit = ray.GetPoint(distance);
+            Vector3 delta = hit - Pivot.position;
+            float side = Vector3.Dot(delta, Vector3.Cross(Vector3.up, axis));
+
+            if (_paint.flipX)
+            {
+                side = -side;
+            }
+
+            Sprite sprite = _paint.sprite;
+            Vector3 scale = Pivot.lossyScale;
+            Vector2 pivot = sprite.pivot;
+            Rect rect = sprite.rect;
+            float x = pivot.x + side * sprite.pixelsPerUnit / scale.x;
+            float y = pivot.y + delta.y * sprite.pixelsPerUnit / scale.y;
+
+            if (x < 0 || y < 0 || x >= rect.width || y >= rect.height)
+            {
+                return false;
+            }
+
+            Color pixel = sprite.texture.GetPixel((int)(rect.x + x), (int)(rect.y + y));
+
+            if (pixel.a < _shadow.Cutoff)
+            {
+                return false;
+            }
+
+            contact = hit;
+            return true;
         }
 
         public void Highlight(Color ink)
         {
             _paint.GetPropertyBlock(_ink);
             _ink.SetColor("_Highlight", ink);
+            _paint.SetPropertyBlock(_ink);
+        }
+
+        public void IlluminateWound(float strength)
+        {
+            Vector3 point = GetSightPoint();
+            var emission = new Vector4(point.x, point.y, point.z, strength);
+            _paint.GetPropertyBlock(_ink);
+            _ink.SetVector("_Wound", emission);
             _paint.SetPropertyBlock(_ink);
         }
 

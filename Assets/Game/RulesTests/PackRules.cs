@@ -65,8 +65,8 @@ namespace Landing.RulesTests
             int revision = bag.Revision;
             Assert.AreEqual(TransferResult.TooFar, _session.Exchange(Item.Water, true, false));
             Assert.AreEqual(TransferResult.TooFar, _session.Assemble(0, true, false));
-            Assert.AreEqual(TransferResult.TooFar, _session.Use(Item.Stew, true, false, true));
-            Assert.AreEqual(TransferResult.TooFar, _session.Treat(false, false));
+            Assert.AreEqual(TransferResult.TooFar, _session.StartUse(Item.Stew, true, false, true));
+            Assert.AreEqual(TransferResult.TooFar, _session.StartHealing(true, true, false));
             Assert.AreEqual(revision, bag.Revision);
         }
 
@@ -126,9 +126,11 @@ namespace Landing.RulesTests
             player.Body.SpendNeeds(0, 0, 72);
             float food = player.Body.Food;
             float thirst = player.Body.Water;
-            Assert.AreEqual(TransferResult.Unsafe, _session.Use(Item.Bedroll, false, false, false));
+            Assert.AreEqual(TransferResult.Unsafe, _session.StartUse(Item.Bedroll, false, false, false));
             Assert.Less(player.Body.Rest, 20);
-            Assert.AreEqual(TransferResult.Done, _session.Use(Item.Bedroll, false, false, true));
+            Assert.AreEqual(TransferResult.Done, _session.StartUse(Item.Bedroll, false, false, true));
+            Assert.Less(player.Body.Rest, 20);
+            Assert.AreEqual(UseStep.Applied, _session.AdvanceUse(false, 3, false, true));
             Assert.AreEqual(100, player.Body.Rest);
             Assert.AreEqual(food - 10, player.Body.Food);
             Assert.AreEqual(thirst - 14, player.Body.Water);
@@ -193,11 +195,13 @@ namespace Landing.RulesTests
             Bag partner = _session.Mila.Pack;
             int first = partner.Count(Item.Bandage);
             _session.Player.Body.Hurt(1, 0, 13);
-            Assert.IsFalse(_session.TryTendPartner(out _));
+            Assert.IsFalse(_session.TryChooseTreatment(out _));
             Assert.Less(_session.GetSupplyWeight(Item.Medkit), _session.GetSupplyWeight(Item.Bandage));
             partner.Add(Item.Tablets, 1);
-            Assert.IsTrue(_session.TryTendPartner(out Item remedy));
+            Assert.IsTrue(_session.TryChooseTreatment(out Item remedy));
             Assert.AreEqual(Item.Tablets, remedy);
+            Assert.AreEqual(TransferResult.Done, _session.StartUse(remedy, true, true, true, UseIntent.Tend));
+            Assert.AreEqual(UseStep.Applied, _session.AdvanceUse(true, 2, true, true));
             Assert.AreEqual(0, _session.Player.Body.Poison);
             Assert.AreEqual(0, partner.Count(Item.Tablets));
             Assert.AreEqual(first, partner.Count(Item.Bandage));
@@ -211,12 +215,14 @@ namespace Landing.RulesTests
             int ownerStock = player.Pack.Count(Item.Bandage);
             int aidStock = mila.Pack.Count(Item.Bandage);
             Assert.IsTrue(mila.Body.Hurt(48, 0, 0, 8));
-            Assert.AreEqual(TransferResult.Done, _session.Treat(true, true));
+            Assert.AreEqual(TransferResult.Done, _session.StartHealing(false, true, true));
+            Assert.AreEqual(52, mila.Body.Health);
+            Assert.AreEqual(UseStep.Applied, _session.AdvanceUse(false, 2, true, true));
             Assert.AreEqual(84, mila.Body.Health);
             Assert.AreEqual(0, mila.Body.Bleeding);
             Assert.AreEqual(ownerStock - 1, player.Pack.Count(Item.Bandage));
             Assert.AreEqual(aidStock, mila.Pack.Count(Item.Bandage));
-            Assert.AreEqual(TransferResult.NotNeeded, _session.Treat(false, true));
+            Assert.AreEqual(TransferResult.NotNeeded, _session.StartHealing(true, true, true));
         }
 
         [Test]
@@ -232,6 +238,10 @@ namespace Landing.RulesTests
             Assert.AreEqual(0, hold.Fraction);
             Assert.IsFalse(hold.TryComplete(target, true, 1.8f, 2));
             Assert.IsTrue(hold.TryComplete(target, true, .22f, 2));
+            Assert.IsFalse(hold.TryComplete(target, true, 3, 2));
+            Assert.AreEqual(0, hold.Fraction);
+            Assert.IsFalse(hold.TryComplete(target, false, .1f, 2));
+            Assert.IsTrue(hold.TryComplete(target, true, 2, 2));
             Assert.AreEqual(0, hold.Fraction);
         }
 
@@ -245,7 +255,7 @@ namespace Landing.RulesTests
             Assert.IsTrue(body.Hurt(8, 2, 8, 4));
             float movement = body.GetMovementFactor();
             body.Advance(2.5f);
-            Assert.AreEqual(0, body.Snare);
+            Assert.AreEqual(0, body.Stun);
             Assert.Greater(body.GetMovementFactor(), movement);
             Assert.AreEqual(83.25f, body.Health, .001f);
             Assert.IsTrue(body.TryUse(person.Pack, Item.Tablets));

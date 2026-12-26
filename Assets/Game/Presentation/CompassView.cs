@@ -1,3 +1,4 @@
+using Landing.World;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -5,143 +6,223 @@ namespace Landing.Presentation
 {
     public class CompassView
     {
-        private const float OuterRadius = 54;
-        private readonly RectTransform _north;
-        private readonly RectTransform _pointer;
-        private readonly RectTransform _partner;
-        private readonly RectTransform _post;
-        private readonly RectTransform _exit;
-        private readonly RectTransform[] _enemies = new RectTransform[12];
-        private readonly RectTransform[] _stops = new RectTransform[5];
-        private readonly Vector3[] _locations =
-        {
-            new Vector3(-4.25f, 0, -9.24f),
-            new Vector3(4.25f, 0, -9.24f),
-            new Vector3(2.4f, 0, -4.46f),
-            new Vector3(-2.91f, 0, -13.84f),
-            new Vector3(2.76f, 0, -13.75f)
-        };
+        private const float GroupWidth = 6.8f;
+        private readonly string[] _points = { "С", "СВ", "В", "ЮВ", "Ю", "ЮЗ", "З", "СЗ" };
+        private readonly Text[] _directions = new Text[8];
+        private readonly BearingMark[] _enemies = new BearingMark[Encounter.MaximumEnemies];
+        private readonly int[] _sizes = new int[Encounter.MaximumEnemies];
+        private readonly Vector3[] _offsets = new Vector3[Encounter.MaximumEnemies];
+        private readonly bool[] _warnings = new bool[Encounter.MaximumEnemies];
+        private readonly BearingStrip _scale;
+        private readonly BearingMark _partner;
+        private readonly BearingMark _post;
+        private readonly BearingMark _exit;
         private readonly Text _vitals;
         private readonly Text _activity;
         private readonly Image _badge;
+        private int _groups;
+        private float _heading;
+        private float _partnerAngle;
+        private float _partnerRise;
+        private float _destination;
+        private float _elevation;
+        private BearingMark _goal;
+        private int _previous;
 
         public CompassView(PrintView print, Transform parent)
         {
-            RectTransform anchor = print.Place(parent, "Bearings", 110, -125, 196, 209, 0, 1);
-            print.Picture(anchor, "Dial", 0, 16, 179, 218);
-            _north = print.Label(anchor, "С", 0, 58, 24, 21, 14, print.Art.Title, print.Ink("F4D494")).rectTransform;
-            string[] icons = { "Craft", "Bag", "Watch", "Pulse", "Rest" };
+            RectTransform anchor = print.Place(parent, "Bearings", 0, -52, 810, 98, .5f, 1);
+            _scale = anchor.gameObject.AddComponent<BearingStrip>();
+            _scale.raycastTarget = false;
 
-            for (int i = 0; i < _stops.Length; i++)
+            for (int i = 0; i < _directions.Length; i++)
             {
-                Image item = print.Picture(anchor, icons[i], 0, 0, 15, 15);
-                item.color = new Color(.91f, .85f, .61f, .78f);
-                _stops[i] = item.rectTransform;
+                int size = 17;
+                Color colour = print.Ink("EFE4CB");
+
+                if (i % 2 == 0)
+                {
+                    size = 21;
+                }
+
+                if (i == 0)
+                {
+                    colour = print.Ink("FFD185");
+                }
+
+                _directions[i] = print.Label(anchor, _points[i], 0, 29, 62, 28, size, print.Art.Title, colour);
+                print.Shadow(_directions[i], 2.21f);
             }
 
             for (int i = 0; i < _enemies.Length; i++)
             {
-                Text enemy = print.Label(anchor, "×", 0, 0, 19, 20, 24, print.Art.Title, print.Ink("FA7754"));
-                _enemies[i] = enemy.rectTransform;
-                _enemies[i].gameObject.SetActive(false);
+                _enemies[i] = new BearingMark(print, anchor, "Contact", "Threat", print.Ink("FF9678"), -29);
             }
 
-            _post = print.Label(anchor, "+", 0, 0, 21, 21, 19, print.Art.Title, print.Ink("F3CC67")).rectTransform;
-            _exit = print.Label(anchor, "Л", 0, 0, 26, 29, 22, print.Art.Title, print.Ink("92FCAE")).rectTransform;
-            _exit.gameObject.SetActive(false);
-            _partner = print.Picture(anchor, "Paw", 0, 0, 19, 19).rectTransform;
-            _partner.GetComponent<Image>().color = print.Ink("55EAC1");
-            _pointer = print.Label(anchor, "▲", 0, 0, 20, 24, 17, print.Art.Mono, Color.white).rectTransform;
-            print.Picture(anchor, "Brush", 200, 15, 286, 96);
-            _badge = print.Picture(anchor, "Paw", 103, 23, 35, 34);
-            _vitals = print.Label(anchor, "", 212, 30, 190, 36, 19, print.Art.Title, print.Ink("FFF0CD"),
+            _post = new BearingMark(print, anchor, "Order", "+", print.Ink("FFDB79"), -60);
+            _exit = new BearingMark(print, anchor, "Lift", "Л", print.Ink("94FF9F"), -60);
+            Color ally = print.Ink("63F3CE");
+            _partner = new BearingMark(print, anchor, "Mila", "", ally, -29);
+            RectTransform info = print.Place(parent, "Partner", 182, -59, 329, 95, 0, 1);
+            print.Picture(info, "Brush", 0, 0, 336, 96);
+            _badge = print.Picture(info, "Paw", -104, 0, 39, 38);
+            _badge.color = ally;
+            _vitals = print.Label(info, "", 42, 16, 222, 34, 20, print.Art.Title, print.Ink("FFF0CD"),
                 TextAnchor.MiddleLeft);
-            _activity = print.Label(anchor, "", 209, -1, 232, 34, 18, print.Art.Text, print.Ink("C7DECF"),
+            _activity = print.Label(info, "", 42, -13, 222, 32, 18, print.Art.Text, print.Ink("C7DECF"),
                 TextAnchor.MiddleLeft);
         }
 
-        public void Point(Vector3 origin, float heading, Vector3 ally, bool isSent, Vector3 post)
+        public int Contacts { get; private set; }
+        public int Groups => _groups;
+        public float PartnerOffset => _partner.Offset;
+
+        public void Point(float heading, Vector3 ally, bool isSent, Vector3 post, bool isLeaving, Vector3 exit)
         {
-            Vector3 local = Quaternion.Euler(0, -heading, 0) * Vector3.forward;
-            _north.anchoredPosition = new Vector2(local.x, local.z) * 62;
-            _pointer.anchoredPosition = new Vector2(0, 1);
-            _partner.anchoredPosition = Project(ally - origin, heading, true);
+            _heading = heading;
+            _scale.Turn(heading);
+            _groups = 0;
+            Contacts = 0;
+            _partnerAngle = GetBearing(ally);
+            _partnerRise = ally.y;
 
-            if (_post.gameObject.activeSelf != isSent)
+            for (int i = 0; i < _directions.Length; i++)
             {
-                _post.gameObject.SetActive(isSent);
+                float angle = Mathf.DeltaAngle(heading, i * 45);
+                Text label = _directions[i];
+                bool isInside = Mathf.Abs(angle) < BearingStrip.Limit;
+
+                if (label.gameObject.activeSelf != isInside)
+                {
+                    label.gameObject.SetActive(isInside);
+                }
+
+                if (isInside)
+                {
+                    label.rectTransform.anchoredPosition = new Vector2(angle * BearingStrip.Unit, 28);
+                    Color ink = label.color;
+                    ink.a = Mathf.Clamp01((BearingStrip.Limit - Mathf.Abs(angle)) / 9);
+                    label.color = ink;
+                }
             }
 
-            if (isSent)
-            {
-                _post.anchoredPosition = Project(post - origin, heading, true);
-            }
+            _goal = null;
 
-            for (int i = 0; i < _stops.Length; i++)
+            if (isLeaving)
             {
-                _stops[i].anchoredPosition = Project(_locations[i] - origin, heading, false);
+                _goal = _exit;
+                _destination = GetBearing(exit);
+                _elevation = exit.y;
+                _post.Hide();
+            }
+            else if (isSent)
+            {
+                _goal = _post;
+                _destination = GetBearing(post);
+                _elevation = post.y;
+                _exit.Hide();
+            }
+            else
+            {
+                _post.Hide();
+                _exit.Hide();
             }
         }
 
-        public void ShowExit(bool isActive, Vector3 offset, float angle)
+        public void PlaceThreat(Vector3 offset, bool isPreparing)
         {
-            if (_exit.gameObject.activeSelf != isActive)
+            float angle = GetBearing(offset);
+
+            for (int i = 0; i < _groups; i++)
             {
-                _exit.gameObject.SetActive(isActive);
+                if (GetGap(angle, _offsets[i].x) < GroupWidth)
+                {
+                    _sizes[i]++;
+                    Contacts++;
+                    _warnings[i] |= isPreparing;
+
+                    if (offset.sqrMagnitude < _offsets[i].z)
+                    {
+                        _offsets[i] = new Vector3(angle, offset.y, offset.sqrMagnitude);
+                    }
+
+                    return;
+                }
             }
 
-            if (isActive)
-            {
-                _exit.anchoredPosition = Project(offset, angle, true);
-            }
-        }
-
-        public void PlaceThreat(int index, Vector3 offset, float angle)
-        {
-            if (index >= _enemies.Length)
+            if (_groups == _enemies.Length)
             {
                 return;
             }
 
-            RectTransform marker = _enemies[index];
-            marker.gameObject.SetActive(true);
-            marker.anchoredPosition = Project(offset, angle, true);
+            _offsets[_groups] = new Vector3(angle, offset.y, offset.sqrMagnitude);
+            _sizes[_groups] = 1;
+            _warnings[_groups] = isPreparing;
+            _groups++;
+            Contacts++;
         }
 
-        public void HideThreats(int start)
+        public void ShowBearings()
         {
-            for (int i = start; i < _enemies.Length; i++)
+            float shift = 0;
+
+            for (int i = 0; i < _groups; i++)
             {
-                if (_enemies[i].gameObject.activeSelf)
+                Vector3 point = _offsets[i];
+                _enemies[i].Place(point.x, point.y, _sizes[i], _warnings[i]);
+
+                if (GetGap(_partnerAngle, point.x) < 8.6f)
                 {
-                    _enemies[i].gameObject.SetActive(false);
+                    shift = -33;
                 }
             }
+
+            _partner.Place(_partnerAngle, _partnerRise, shift: shift);
+
+            if (_goal != null)
+            {
+                float offset = 0;
+
+                if (shift < 0 && GetGap(_destination, _partnerAngle) < 9)
+                {
+                    offset = -33;
+                }
+
+                _goal.Place(_destination, _elevation, shift: offset);
+            }
+
+            for (int i = _groups; i < _previous; i++)
+            {
+                _enemies[i].Hide();
+            }
+
+            _previous = _groups;
         }
 
         public void ShowPartner(string health, string action, bool isHurt)
         {
             _vitals.text = health;
             _activity.text = action;
-            _badge.color = Color.white;
+            _badge.color = new Color(.39f, .95f, .808f);
 
             if (isHurt)
             {
-                _badge.color = new Color(1, .34f, .27f);
+                _badge.color = new Color(1, .43f, .3f);
             }
+
+            _partner.SetPaw(_badge.color);
         }
 
-        private Vector2 Project(Vector3 displacement, float heading, bool isEdge)
+        private float GetGap(float first, float second)
         {
-            Vector3 local = Quaternion.Euler(0, -heading, 0) * displacement;
-            Vector2 location = new Vector2(local.x, local.z) * 4.1f;
+            const float Limit = BearingStrip.Limit;
+            return Mathf.Abs(Mathf.Clamp(first, -Limit, Limit) - Mathf.Clamp(second, -Limit, Limit));
+        }
 
-            if (location.magnitude > OuterRadius && isEdge == false)
-            {
-                return new Vector2(-4500, -2500);
-            }
-
-            return Vector2.ClampMagnitude(location, OuterRadius);
+        private float GetBearing(Vector3 offset)
+        {
+            float yaw = Mathf.Atan2(offset.x, offset.z) * Mathf.Rad2Deg;
+            return Mathf.DeltaAngle(_heading, yaw);
         }
     }
 }

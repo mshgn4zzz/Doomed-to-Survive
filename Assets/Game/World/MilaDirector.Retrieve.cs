@@ -41,7 +41,7 @@ namespace Landing.World
                 _action = 0;
             }
 
-            if (request.Position.y < .82f)
+            if (request.Position.y - _mila.Position.y < .82f)
             {
                 _mila.Show("Scavenge", request.Position);
             }

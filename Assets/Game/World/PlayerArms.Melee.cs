@@ -77,7 +77,7 @@ namespace Landing.World
                     QueryTriggerInteraction.Collide))
                 {
                     _cycle.RegisterImpact();
-                    ResolveShot(wall, eye.forward, _cycle.GetStrikeDamage());
+                    StrikeSurface(wall, _cycle.GetStrikeDamage());
                     _sight.Shake(.39f);
                 }
 

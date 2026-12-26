@@ -84,54 +84,88 @@ namespace Landing.RulesTests
         }
 
         [Test]
-        public void InterruptTelegraphedSwingWithStrongImpact()
+        public void InterruptChargeWithStrongImpact()
         {
-            var zina = new Predator(Breed.Butcher);
-            zina.Advance(.1f, true, 1.9f);
-            Assert.AreEqual(AttackKind.Cleaver, zina.Pending);
-            Assert.AreEqual(AttackKind.None, zina.Advance(.6f, true, 1.9f));
-            zina.Damage(12, false, 9.2f);
-            Assert.AreEqual(AttackKind.None, zina.Pending);
-            Assert.AreEqual(Tactic.Stagger, zina.State);
-            Assert.AreEqual(AttackKind.None, zina.Advance(.21f, true, 1));
-            Assert.AreEqual(Tactic.Stagger, zina.State);
+            var porter = new Predator(Breed.Porter);
+            porter.Advance(.1f, true, 1.9f);
+            Assert.AreEqual(AttackKind.Ram, porter.Pending);
+            Assert.AreEqual(AttackKind.None, porter.Advance(.6f, true, 1.9f));
+            porter.Damage(12, false, 9.2f);
+            Assert.AreEqual(AttackKind.None, porter.Pending);
+            Assert.AreEqual(Tactic.Stagger, porter.State);
+            Assert.AreEqual(AttackKind.None, porter.Advance(.21f, true, 1));
+            Assert.AreEqual(Tactic.Stagger, porter.State);
         }
 
         [Test]
-        public void GrantLongerRecoveryForMissedCleaver()
+        public void LockRushAndLeaveThePorterExposedAfterCrashing()
         {
-            var zina = new Predator(Breed.Butcher);
-            zina.Advance(.1f, true, 1);
-            Assert.AreEqual(AttackKind.Cleaver, zina.Advance(.81f, false, 4));
-            zina.Advance(1, true, 1);
-            Assert.AreEqual(Tactic.Recover, zina.State);
-            zina.Advance(.72f, true, 1);
-            Assert.AreEqual(Tactic.Windup, zina.State);
+            var porter = new Predator(Breed.Porter);
+            porter.Advance(.1f, true, 6);
+            Assert.AreEqual(AttackKind.Ram, porter.Pending);
+            porter.Damage(10, false, 0);
+            Assert.AreEqual(2.9f, porter.Maximum - porter.Health, .001f);
+            Assert.AreEqual(AttackKind.Ram, porter.Advance(.93f, false, 14));
+            Assert.AreEqual(Tactic.Rush, porter.State);
+            Assert.AreEqual(AttackKind.None, porter.Advance(.17f, true, 1));
+            porter.FinishRush(true);
+            Assert.AreEqual(Tactic.Stagger, porter.State);
+            float health = porter.Health;
+            porter.Damage(10, false, 0);
+            Assert.AreEqual(14.2f, health - porter.Health, .001f);
+            porter.Advance(1, true, 1);
+            Assert.AreEqual(Tactic.Stagger, porter.State);
+            porter.Advance(.72f, true, 1);
+            Assert.AreEqual(Tactic.Windup, porter.State);
         }
 
         [Test]
-        public void AlternateWebAndBulletsAndExposeWeakSpotDuringWindup()
+        public void CancelThePulseOnlyOnAHeartHitOrAHeavyImpact()
         {
-            var spider = new Predator(Breed.Weaver);
-            spider.Advance(.01f, true, 12);
-            Assert.AreEqual(AttackKind.Web, spider.Pending);
-            float health = spider.Health;
-            spider.Damage(9, true, 0);
-            Assert.AreEqual(9 * 3.35f, health - spider.Health, .01f);
-            Assert.AreEqual(AttackKind.Web, spider.Advance(1, true, 12));
-            spider.Advance(.96f, true, 12);
-            Assert.AreEqual(AttackKind.Sidearm, spider.Pending);
-            Assert.AreEqual(AttackKind.Sidearm, spider.Advance(.68f, true, 12));
-            spider.Damage(150, false, 0);
-            Assert.IsTrue(spider.IsDead);
-            Assert.IsFalse(spider.Damage(5, true, 0));
-            Assert.AreEqual(AttackKind.None, spider.Advance(1, true, 2));
+            var announcer = new Predator(Breed.Announcer);
+            announcer.Advance(.01f, true, 12);
+            Assert.AreEqual(AttackKind.Pulse, announcer.Pending);
+            announcer.Damage(9, false, 0);
+            Assert.AreEqual(AttackKind.Pulse, announcer.Pending);
+            float health = announcer.Health;
+            announcer.Damage(9, true, 0);
+            Assert.AreEqual(9 * 3.35f, health - announcer.Health, .01f);
+            Assert.AreEqual(AttackKind.None, announcer.Pending);
+            Assert.AreEqual(AttackKind.None, announcer.Advance(1.2f, true, 12));
+            Assert.AreEqual(Tactic.Stagger, announcer.State);
+            announcer.Advance(.4f, true, 12);
+            Assert.AreEqual(AttackKind.Pulse, announcer.Advance(1.18f, true, 12));
+            Assert.AreEqual(Tactic.Recover, announcer.State);
+            Assert.AreEqual(AttackKind.None, announcer.Advance(.9f, true, 12));
+            announcer.Damage(150, false, 0);
+            Assert.IsTrue(announcer.IsDead);
+            Assert.IsFalse(announcer.Damage(5, true, 0));
+            Assert.AreEqual(AttackKind.None, announcer.Advance(1, true, 2));
+        }
+
+        [Test]
+        public void ResolveEachPulseOnlyOncePerListenerEvenIfTheyJumpOrHide()
+        {
+            var pulse = new PulseFront();
+            pulse.Advance(.4f);
+            Assert.IsFalse(pulse.TryPass(false, 5, 0, false));
+            Assert.IsFalse(pulse.TryPass(true, 3.4f, .52f, false));
+            pulse.Advance(.3f);
+            Assert.IsFalse(pulse.TryPass(true, 3.4f, 0, false));
+            Assert.IsTrue(pulse.TryPass(false, 5, 0, false));
+            Assert.IsFalse(pulse.TryPass(false, 5, 0, false));
+            pulse = new PulseFront();
+            pulse.Advance(4);
+            Assert.IsFalse(pulse.TryPass(false, 8, 0, true));
+            Assert.IsFalse(pulse.TryPass(false, 9, 0, false));
+            Assert.IsTrue(pulse.IsSpent);
+            Assert.AreEqual(PulseFront.Reach, pulse.Radius);
         }
 
         [Test]
         public void InvestigateNoiseThenLoseContact()
         {
-            var creature = new Predator(Breed.Butcher);
+            var creature = new Predator(Breed.Porter);
             creature.Hear(9, 5);
             creature.Advance(.1f, false, 9);
             Assert.AreEqual(Tactic.Roam, creature.State);

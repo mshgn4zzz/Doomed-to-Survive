@@ -1,5 +1,6 @@
 using Landing.Application;
 using Landing.Combat;
+using Landing.Survival;
 using UnityEngine;
 
 namespace Landing.World
@@ -21,6 +22,7 @@ namespace Landing.World
         private float _down;
         private float _pitch;
         private float _yaw;
+        private float _nod;
 
         public PlayerSight(FieldRig rig, PlayerMotor motor, Expedition expedition, FieldOptions options)
         {
@@ -66,6 +68,7 @@ namespace Landing.World
             _stepSpring = Vector2.zero;
             _returnDelay = 0;
             _bank = 0;
+            _nod = 0;
             Advance(default, 0);
         }
 
@@ -102,6 +105,7 @@ namespace Landing.World
 
             _trauma = Mathf.Max(0, _trauma - dt * 5);
             _bank = Mathf.Lerp(_bank, GetRoll(arms), 1 - Mathf.Exp(-20 * dt));
+            _nod = Mathf.Lerp(_nod, GetUsePitch(), 1 - Mathf.Exp(-14 * dt));
             _torch.enabled = _expedition.IsLampOn && isDown == false;
             float run = 0;
 
@@ -196,6 +200,37 @@ namespace Landing.World
             return side * intensity * (wind - slash * 1.48f + settle * .48f);
         }
 
+        private float GetUsePitch()
+        {
+            ItemUse use = _expedition.PlayerUse;
+
+            if (use.IsActive == false)
+            {
+                return 0;
+            }
+
+            float phase = use.Phase;
+            float bow = Mathf.Sin(Mathf.PI * phase);
+
+            switch (use.Item)
+            {
+                case Item.Water:
+                case Item.Milk:
+                    float tip = Mathf.InverseLerp(.37f, .83f, phase);
+                    return 2.3f * bow - 6.6f * Mathf.Sin(Mathf.PI * tip);
+
+                case Item.Bedroll:
+                    return 15 * bow;
+
+                case Item.Bandage:
+                case Item.Medkit:
+                    return 5.2f * bow;
+
+                default:
+                    return 1.7f * bow;
+            }
+        }
+
         private void Present(float zoom)
         {
             float speed = _motor.Energy;
@@ -220,6 +255,7 @@ namespace Landing.World
             float yaw = _yaw + _kick.x;
             Bore = Quaternion.Euler(pitch, yaw, 0);
             float sway = 1 - .68f * zoom;
+            pitch += _nod * shake;
             pitch += sway * (-_stepSpring.y * shake + tremor * Mathf.Sin(_clock * 102.2f) * .81f);
             yaw += sway * (_stepSpring.x * shake + tremor * Mathf.Sin(_clock * 68.3f) * .47f);
             float roll = -10.8f * _motor.Lean + _down * 31 + shake * (_bank - 1.36f * _motor.Tilt);

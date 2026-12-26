@@ -1,46 +1,35 @@
-using System;
 using System.Collections.Generic;
 using Landing.Audio;
 using Landing.Combat;
 using Landing.Survival;
 using UnityEngine;
-using UnityEngine.Sprites;
 
 namespace Landing.World
 {
-    public class LootYard : IDisposable
+    public class LootYard
     {
         private readonly List<SupplyPoint> _points = new List<SupplyPoint>();
         private readonly Dictionary<Collider, SupplyPoint> _index = new Dictionary<Collider, SupplyPoint>();
-        private readonly Material _plain;
-        private readonly Material _accent;
+        private readonly StructureLibrary _structures;
         private readonly Soundstage _audio;
-        private readonly ArtLibrary _art;
         private readonly PlayerSight _sight;
         private readonly Transform _root;
         private readonly PropLibrary _props;
-        private readonly MaterialPropertyBlock _data = new MaterialPropertyBlock();
-        private float _time;
 
-        public LootYard(ArtLibrary art, PlayerSight sight, PropLibrary props, FieldRig rig, Soundstage audio)
+        public LootYard(StructureLibrary structures, PlayerSight sight, PropLibrary props,
+            FieldRig rig, Soundstage audio)
         {
-            _art = art;
+            _structures = structures;
             _audio = audio;
             _sight = sight;
             _props = props;
             _root = new GameObject("Renewable stock").transform;
-            Shader shader = Resources.Load<Shader>("Paper/Find");
-
-            if (shader == null)
-            {
-                throw new InvalidOperationException("Missing loot material.");
-            }
-
-            _plain = new Material(shader);
-            _accent = new Material(shader);
-            _accent.SetColor("_Ink", rig.Outline);
-            _accent.SetFloat("_Weight", .033f);
             PlaceStock();
+
+            foreach (StairLight breaker in rig.Breakers)
+            {
+                AddBreaker(breaker);
+            }
         }
 
         public IReadOnlyList<SupplyPoint> Points => _points;
@@ -48,8 +37,6 @@ namespace Landing.World
 
         public void Advance(float dt)
         {
-            _time += dt;
-
             for (int i = _points.Count - 1; i >= 0; i--)
             {
                 SupplyPoint point = _points[i];
@@ -62,7 +49,7 @@ namespace Landing.World
                     continue;
                 }
 
-                point.Advance(dt, _time, _sight.Eye.position);
+                point.Advance(dt);
             }
         }
 
@@ -89,7 +76,6 @@ namespace Landing.World
                 position = hit.point;
             }
 
-            position.y += .22f;
             AddItem(position, item, amount, 0, false);
         }
 
@@ -149,12 +135,6 @@ namespace Landing.World
             }
         }
 
-        public void Dispose()
-        {
-            UnityEngine.Object.Destroy(_plain);
-            UnityEngine.Object.Destroy(_accent);
-        }
-
         private void PlaceStock()
         {
             Item[] items =
@@ -167,30 +147,58 @@ namespace Landing.World
             {
                 float z = -6.62f - i * 1.047f;
                 AddWeapon(new Vector3(-4.076f, 1.307f, z - .083f), (WeaponId)i);
-                AddItem(new Vector3(4.01f, 1.203f, z), items[i], 3, 9.5f, false);
-                AddItem(new Vector3(4.4f, 1.767f, z), items[i + 6], 2, 12, false);
+                AddItem(new Vector3(4.01f, .985f, z), items[i], 3, 9.5f, false, 90);
+                AddItem(new Vector3(4.4f, 1.524f, z), items[i + 6], 2, 12, false, 90);
             }
 
-            AddItem(new Vector3(-14.53f, 1.19f, -3.4f), Item.PistolRounds, 24, 4, false);
-            AddItem(new Vector3(-11.46f, 1.19f, -3.4f), Item.RifleRounds, 60, 4, false);
-            AddItem(new Vector3(-8.54f, 1.19f, -3.4f), Item.Shells, 12, 4, false);
-            AddItem(new Vector3(-3.33f, 1.443f, 1.72f), Item.Bandage, 2, 23, true);
-            AddItem(new Vector3(3.2f, .246f, 1.79f), Item.Water, 2, 19, true);
-            AddItem(new Vector3(-2.2f, .224f, 6.96f), Item.PistolRounds, 16, 16, true);
-            AddItem(new Vector3(-6.98f, .214f, -.61f), Item.Stew, 1, 21, true);
-            AddItem(new Vector3(7.86f, .23f, -4.18f), Item.Scrap, 3, 20, true);
-            AddItem(new Vector3(-5.4f, .226f, -.34f), Item.RifleRounds, 24, 19, true);
-            AddItem(new Vector3(5.36f, .226f, 4.29f), Item.Shells, 5, 17, true);
-            AddItem(new Vector3(-4.05f, .238f, -4.28f), Item.Bandage, 2, 21, true);
-            AddItem(new Vector3(3.44f, .26f, 8.6f), Item.PistolRounds, 14, 17, true);
-            AddItem(new Vector3(-9.01f, 1.118f, -11.85f), Item.Medkit, 1, 25, true);
-            AddItem(new Vector3(8.83f, 1.13f, -11.9f), Item.Milk, 1, 22, true);
-            AddItem(new Vector3(4.36f, .216f, 15.15f), Item.Tape, 1, 21, true);
-            AddIcon(new Vector3(2.61f, 1.053f, -13.49f), Station.Rest, "Rest", .415f);
-            AddIcon(new Vector3(-2.91f, 1.354f, -13.79f), Station.Clinic, "Item3", .415f);
-            AddIcon(new Vector3(1.924f, 1.445f, -4.46f), Station.Butcher, "Zina", .421f);
-            AddIcon(new Vector3(2.4f, 1.445f, -4.46f), Station.Pair, "Warning", .403f);
-            AddIcon(new Vector3(2.883f, 1.445f, -4.46f), Station.Weaver, "Weaver", .421f);
+            AddItem(new Vector3(-14.53f, .971f, -3.4f), Item.PistolRounds, 24, 4, false);
+            AddItem(new Vector3(-11.46f, .971f, -3.4f), Item.RifleRounds, 60, 4, false);
+            AddItem(new Vector3(-8.54f, .971f, -3.4f), Item.Shells, 12, 4, false);
+            AddItem(new Vector3(-3.33f, 1.184f, 1.72f), Item.Bandage, 2, 23, true);
+            AddItem(new Vector3(3.2f, .003f, 1.79f), Item.Water, 2, 19, true);
+            AddItem(new Vector3(-2.2f, .003f, 6.96f), Item.PistolRounds, 16, 16, true);
+            AddItem(new Vector3(-6.98f, .003f, -.61f), Item.Stew, 1, 21, true);
+            AddItem(new Vector3(7.86f, .003f, -4.18f), Item.Scrap, 3, 20, true);
+            AddItem(new Vector3(-5.4f, .003f, -.34f), Item.RifleRounds, 24, 19, true);
+            AddItem(new Vector3(5.36f, .003f, 4.29f), Item.Shells, 5, 17, true);
+            AddItem(new Vector3(-4.05f, .003f, -4.28f), Item.Bandage, 2, 21, true);
+            AddItem(new Vector3(3.44f, .003f, 8.6f), Item.PistolRounds, 14, 17, true);
+            AddItem(new Vector3(-9.01f, .846f, -11.85f), Item.Medkit, 1, 25, true);
+            AddItem(new Vector3(8.83f, .846f, -11.9f), Item.Milk, 1, 22, true);
+            AddItem(new Vector3(4.36f, .003f, 15.15f), Item.Tape, 1, 21, true);
+            AddItem(new Vector3(-8.183f, 3.859f, -23.989f), Item.Water, 1, 38, true, -13);
+            AddItem(new Vector3(-3.334f, 3.089f, -24.193f), Item.Bandage, 1, 46, true, 26);
+            AddItem(new Vector3(-8.012f, 3.932f, -15.816f), Item.Tablets, 1, 45, true, -57);
+            AddItem(new Vector3(-.801f, 1.558f, -24.004f), Item.PistolRounds, 8, 41, true, -7);
+            AddFixture(new Vector3(2.669f, .693f, -13.49f), Station.Rest, "Bedroll", 180, 0);
+            AddFixture(new Vector3(-2.91f, 1.09f, -13.72f), Station.Clinic, "Medkit", 180, 0);
+            AddFixture(new Vector3(1.924f, 1.185f, -4.46f), Station.Porter, "Porter", 0, 0);
+            AddFixture(new Vector3(2.4f, 1.185f, -4.46f), Station.Pair, "Pair", 0, 0);
+            AddFixture(new Vector3(2.883f, 1.185f, -4.46f), Station.Announcer, "Announcer", 0, 0);
+        }
+
+        private void AddBreaker(StairLight breaker)
+        {
+            breaker.Restore();
+            Transform mount = breaker.Mount;
+            BoxCollider collider = CreateHitbox(mount.position - mount.forward * .124f);
+            collider.size = new Vector3(.37f, .43f, .258f);
+            collider.transform.rotation = mount.rotation;
+
+            if (breaker.IsReceiver)
+            {
+                _audio.AttachLoop(breaker.Fixture, "Snow", .113f, 4.93f);
+                collider.size = new Vector3(.91f, .673f, .18f);
+                collider.center = new Vector3(-.318f, -.151f, .041f);
+            }
+
+            var point = new SupplyPoint(mount, collider, _structures.Plain, _structures.Accent, 0)
+            {
+                Station = Station.Breaker,
+                Breaker = breaker
+            };
+
+            Register(point);
         }
 
         private void AddWeapon(Vector3 position, WeaponId slot)
@@ -226,30 +234,50 @@ namespace Landing.World
             Register(point);
         }
 
-        private void AddItem(Vector3 at, Item item, int count, float delay, bool isShared)
+        private void AddItem(Vector3 at, Item item, int count, float delay, bool isShared, float angle = 0)
         {
-            SupplyPoint point = AddIcon(at, Station.Supplies, "Item" + (int)item, .313f, delay);
+            SupplyPoint point = AddFixture(at, Station.Supplies, item.ToString(), angle, delay);
             point.Item = item;
             point.Amount = count;
             point.IsShared = isShared;
         }
 
-        private SupplyPoint AddIcon(Vector3 at, Station kind, string key, float height, float delay = 0)
+        private SupplyPoint AddFixture(Vector3 at, Station kind, string key, float angle, float delay)
         {
-            BoxCollider collider = CreateHitbox(at);
-            collider.size = new Vector3(.443f, .455f, .423f);
-            var root = new GameObject(key).transform;
-            root.SetParent(collider.transform, false);
-            var paint = new GameObject("Ink").AddComponent<SpriteRenderer>();
-            paint.transform.SetParent(root, false);
-            paint.sharedMaterial = _plain;
-            paint.sprite = _art.Get(key);
-            paint.transform.localScale = Vector3.one * height;
-            Vector3 center = paint.sprite.bounds.center;
-            paint.transform.localPosition = -center * height;
-            _data.SetVector("_Region", DataUtility.GetOuterUV(paint.sprite));
-            paint.SetPropertyBlock(_data);
-            var point = new SupplyPoint(root, collider, _plain, _accent, delay)
+            float anchor = .195f;
+            float size = 1;
+
+            switch (kind)
+            {
+                case Station.Rest:
+                    size = 1.41f;
+                    anchor = .243f;
+                    break;
+
+                case Station.Clinic:
+                    size = 1.88f;
+                    break;
+
+                case Station.Porter:
+                case Station.Pair:
+                case Station.Announcer:
+                    anchor = .224f;
+                    break;
+            }
+
+            BoxCollider collider = CreateHitbox(at + Vector3.up * anchor);
+            collider.size = new Vector3(.45f, .47f, .457f);
+
+            if (kind == Station.Rest || kind == Station.Clinic)
+            {
+                collider.size = new Vector3(.86f, .655f, .694f);
+            }
+
+            Transform model = _structures.Install(key, collider.transform, FieldRig.LootLayer);
+            model.localPosition = Vector3.down * anchor;
+            model.localScale = Vector3.one * size;
+            model.localRotation = Quaternion.Euler(0, angle, 0);
+            var point = new SupplyPoint(model, collider, _structures.Plain, _structures.Accent, delay)
             {
                 Station = kind
             };

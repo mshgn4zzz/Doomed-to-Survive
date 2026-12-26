@@ -1,0 +1,8 @@
+# Metal domestic cut-out housing. The lever is a separate moving mesh.
+Case=box(.301,.102,.382,at=(0,.027,0))|bevel(all,.011)|mat("tin")
+Base=box(.238,.052,.308,at=(0,-.04,0))|bevel(all,.012)|mat("olive")
+Bakelite=box(.133,.078,.188,at=(0,-.094,-.01))|bevel(all,.023)|mat("soot")
+Rod=cyl(.027,.157,axis=x,segs=12,at=(0,-.129,0))|mat("oxide")
+Screw=cyl(.009,.013,axis=y,segs=7,at=(-.082,-.071,-.127))|mat("tin")
+inst(Screw,at=[(.164*i,0,.251*j) for i in range(2) for j in range(2) if i+j>0],name="Nut")
+Indicator=box(.084,.016,.025,at=(0,-.071,.121))|bevel(all,.004)|mat("dim")

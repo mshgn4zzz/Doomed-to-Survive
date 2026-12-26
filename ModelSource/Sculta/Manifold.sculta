@@ -1,0 +1,10 @@
+# Warning relay under the power cable. Three switches sit on the sloping switchboard.
+Box=box(1.411,.518,1.101)|bevel(all,.022)|move(0,0,.554)|mat("bottle")
+Trim=box(1.454,.552,.102)|bevel(all,.008)|move(0,0,1.133)|mat("iron")
+Plinth=box(1.456,.559,.086,at=(0,0,.064))|mat("oxide")
+Hatch=box(1.255,.031,.823,at=(0,-.261,.569))|mat("pewter")
+Rib=box(1.11,.031,.018,at=(0,-.28,.271))|mat("soot")
+inst(Rib,at=[(0,0,.061*j) for j in range(1,4)],name="Vent")
+Handle=cyl(.071,.061,axis=y,segs=12,at=(.521,-.297,.913))|mat("oxide")
+Cable=tube([(-.562,.25,.32),(-.554,.426,.198),(-.396,.487,.061),(-.503,.617,.029),(-.754,.703,.023)],r=.032,segs=7)|mat("soot")
+Hose=cyl(.091,.059,segs=12,at=(-.752,.703,.03))|mat("oxide")

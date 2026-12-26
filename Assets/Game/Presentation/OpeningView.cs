@@ -24,13 +24,12 @@ namespace Landing.Presentation
         private readonly CanvasGroup _dialogue;
         private Tween _typeTween;
 
-        public OpeningView(PrintView print)
+        public OpeningView(PrintView print, BalconyRig rig)
         {
             _print = print;
             _art = print.Art;
             _root = print.CanvasRoot("Opening • captions", 60);
-            _desktop = print.Picture(_root, "Desk", 0, 0, 1600, 900).rectTransform;
-            SetDeskScale();
+            _desktop = CreateScreen(rig.Monitor);
             Color sea = print.Ink("8CDEC8");
             Color grey = print.Ink("B1BFD6");
             print.Label(_desktop, "РАБОТА    /    МОИ ОТКЛИКИ", -123, 212, 420, 40, 16, _art.Mono, grey,
@@ -48,25 +47,25 @@ namespace Landing.Presentation
             RectTransform group = print.Place(_root, "Conversation", 0, 106, 1050, 198, .5f, 0);
             _dialogue = group.gameObject.AddComponent<CanvasGroup>();
             _dialogue.alpha = 0;
-            _speaker = Caption(group, 55, 18, sea, _art.Mono);
+            Image falloff = print.Shade(group, new Color(1, 1, 1, .622f));
+            falloff.material = _art.Caption;
+            RectTransform backing = falloff.rectTransform;
+            backing.anchorMin = new Vector2(.5f, .5f);
+            backing.anchorMax = backing.anchorMin;
+            backing.sizeDelta = new Vector2(1890, 331);
+            backing.anchoredPosition = new Vector2(0, 57);
+            _speaker = Caption(group, 55, 19, sea, _art.Mono);
             _line = Caption(group, 12, 30, Color.white, _art.Text);
             _gold = print.Ink("FFE3AA");
             _highlight = print.Ink("A4F5DB");
             _first = CreateOption(group, -168);
             _second = CreateOption(group, 168);
-            _tip = print.Label(_root, "ПРОПУСТИТЬ    F10", 0, 0, 412, 42, 15, _art.Mono, Color.white);
+            _tip = print.Label(_root, "ПРОПУСТИТЬ    F10", 0, 0, 458, 42, 17, _art.Mono, Color.white);
             _tip.rectTransform.anchorMin = new Vector2(1, 1);
             _tip.rectTransform.anchorMax = new Vector2(1, 1);
-            _tip.rectTransform.anchoredPosition = new Vector2(-204, -37);
+            _tip.rectTransform.anchoredPosition = new Vector2(-237, -37);
             print.Shadow(_tip);
             _fade = print.Shade(_root, Color.black);
-        }
-
-        public void SetDeskScale()
-        {
-            float width = _root.rect.width / 1600;
-            float height = _root.rect.height / 900;
-            _desktop.localScale = Vector3.one * Mathf.Max(1, Mathf.Max(width, height));
         }
 
         public void Apply()
@@ -80,11 +79,17 @@ namespace Landing.Presentation
         public void ShowBalcony()
         {
             _desktop.gameObject.SetActive(false);
-            _tip.text = "ДАЛЬШЕ   ПРОБЕЛ     /     ПРОПУСТИТЬ   F10";
+            _tip.enabled = false;
         }
 
         public void Say(string speaker, string line, string first = "", string second = "")
         {
+            if (_desktop.gameObject.activeSelf == false)
+            {
+                _tip.enabled = true;
+                _tip.text = "ДАЛЬШЕ   ПРОБЕЛ     /     ПРОПУСТИТЬ   F10";
+            }
+
             _typeTween?.Kill();
             _speaker.text = speaker;
             _line.text = line;
@@ -99,6 +104,7 @@ namespace Landing.Presentation
             _typeTween?.Kill();
             _dialogue.alpha = 0;
             _line.text = "";
+            _tip.enabled = false;
         }
 
         public int Hover(Vector2 pointer)
@@ -156,6 +162,20 @@ namespace Landing.Presentation
 
             option.fontSize = size;
             option.color = ink;
+        }
+
+        private RectTransform CreateScreen(Transform monitor)
+        {
+            const float ScreenScale = .000654f;
+            var display = new GameObject("Job board", typeof(RectTransform), typeof(Canvas));
+            var canvas = display.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+            var screen = display.GetComponent<RectTransform>();
+            screen.SetParent(monitor, false);
+            screen.localScale = Vector3.one * ScreenScale;
+            screen.localPosition = Vector3.down * (.000654f * 66);
+            screen.sizeDelta = new Vector2(890, 501);
+            return screen;
         }
 
         private Text Caption(Transform parent, float y, int size, Color ink, Font font)

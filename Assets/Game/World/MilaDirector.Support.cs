@@ -1,3 +1,4 @@
+using Landing.Application;
 using Landing.Behaviour;
 using Landing.Survival;
 using UnityEngine;
@@ -6,36 +7,57 @@ namespace Landing.World
 {
     public partial class MilaDirector
     {
+        private bool TryPerformCare(float dt)
+        {
+            ItemUse use = _session.MilaUse;
+            ItemUse player = _session.PlayerUse;
+
+            if (player.IsActive && player.IsHelping && _session.Mila.Body.IsDown == false)
+            {
+                _mila.Actor.Stop();
+                _mila.ShowUse(player, true);
+                _update = 0;
+                return true;
+            }
+
+            if (use.IsActive == false)
+            {
+                return false;
+            }
+
+            if (_session.Player.Body.IsDown || _session.Mila.Body.IsDown ||
+                use.IsAutomatic && _session.Activity != Plan.Recover && _session.Activity != Plan.GiveAid &&
+                use.IsApplied == false)
+            {
+                _supplies.Interrupt(use);
+                return false;
+            }
+
+            _mila.Actor.Stop();
+            _supplies.Advance(true, dt);
+            _action = 0;
+            _aid = 0;
+
+            if (use.IsActive)
+            {
+                _mila.ShowUse(use);
+                return true;
+            }
+
+            _update = 0;
+            return false;
+        }
+
         private void Recover()
         {
             _mila.Actor.Stop();
-            Survivor mila = _session.Mila;
 
-            if (mila.TryChooseCare(out Item item) == false)
+            if (_session.Mila.TryChooseCare(out Item item))
             {
-                _action = 0;
-                _update = 0;
-                return;
-            }
-
-            string pose = "Care";
-
-            if (item == Item.Water)
-            {
-                pose = "Drink";
-            }
-
-            _mila.Show(pose, _motor.Position);
-
-            if (_action < .95f)
-            {
-                return;
-            }
-
-            if (mila.Body.TryUse(mila.Pack, item))
-            {
-                _audio.At("cloth1", _mila.Position, .49f);
-                _feedback.Say("Так. Уже полегче.", 2.1f);
+                if (_supplies.Start(item, true, UseIntent.Recover) == TransferResult.Done)
+                {
+                    _mila.ShowUse(_session.MilaUse);
+                }
             }
 
             _action = 0;
@@ -94,14 +116,20 @@ namespace Landing.World
             }
 
             _mila.Actor.Stop();
-            string pose = "Give";
-
             if (_session.Activity == Plan.GiveAid)
             {
-                pose = "Care";
+                if (_session.TryChooseTreatment(out Item remedy) &&
+                    _supplies.Start(remedy, true, UseIntent.Tend) == TransferResult.Done)
+                {
+                    _mila.ShowUse(_session.MilaUse);
+                }
+
+                _action = 0;
+                _update = 0;
+                return;
             }
 
-            _mila.Show(pose, _motor.Position);
+            _mila.Show("Give", _motor.Position);
 
             if (_action < 1.09f)
             {
@@ -113,22 +141,6 @@ namespace Landing.World
 
             switch (_session.Activity)
             {
-                case Plan.GiveAid:
-                    if (_session.TryTendPartner(out Item remedy))
-                    {
-                        string text = "Руку сюда. Потерпи, я потуже затяну.";
-
-                        if (remedy == Item.Tablets)
-                        {
-                            text = "Вот, запей. И не лезь больше под эту дрянь.";
-                        }
-
-                        _feedback.Say(text);
-                        _audio.At("cloth1", _mila.Position, .64f);
-                    }
-
-                    break;
-
                 case Plan.ShareProvisions:
                     if (_session.TryShareProvision(out Item food))
                     {
@@ -206,9 +218,12 @@ namespace Landing.World
                 return;
             }
 
-            if (IsNear(_waypoint, .7f) || _mila.Actor.IsStuck || _action > 9.51f)
+            EncounterArea area = _rig.FindArea(_mila.Position);
+            bool isOutside = area != null && area.Contains(_waypoint) == false;
+
+            if (isOutside || IsNear(_waypoint, .7f) || _mila.Actor.IsStuck || _action > 9.51f)
             {
-                _waypoint = _wander[_index++ % _wander.Length];
+                _waypoint = NextStop(area);
                 _linger = 1.69f;
                 _action = 0;
                 _mila.Actor.Stop();
@@ -217,6 +232,28 @@ namespace Landing.World
             }
 
             Travel(_waypoint, 1.96f, .41f);
+        }
+
+        private Vector3 NextStop(EncounterArea area)
+        {
+            if (area != null)
+            {
+                for (int i = 0; i < area.Points.Count; i++)
+                {
+                    Transform stop = area.Points[_index++ % area.Points.Count];
+
+                    if (stop != null && area.Contains(stop.position) && IsNear(stop.position, 1.57f) == false &&
+                        Mathf.Abs(_mila.Position.y - stop.position.y) <= 1.61f &&
+                        _floor.TryMeasure(_mila.Position, stop.position, out float length) && length <= 11.6f)
+                    {
+                        return stop.position;
+                    }
+                }
+
+                return _mila.Position;
+            }
+
+            return _wander[_index++ % _wander.Length];
         }
 
         private void Collect()
@@ -236,11 +273,8 @@ namespace Landing.World
             }
 
             Vector3 at = _target.Position;
-            Vector3 floor = at;
-            floor.y = .07f;
-
-            if ((_mila.Position - floor).sqrMagnitude > 1.54f ||
-                _floor.HasView(_mila.GetChest() + Vector3.up * .32f, at) == false)
+            if (IsNear(_pickup, .347f) == false ||
+                _floor.HasView(_mila.Position + Vector3.up * 1.38f, at) == false)
             {
                 float speed = 2.27f;
 
@@ -249,13 +283,20 @@ namespace Landing.World
                     speed = 5.94f;
                 }
 
-                Travel(floor, speed, .71f);
+                Travel(_pickup, speed, .135f);
                 _isReserved = false;
                 return;
             }
 
             _mila.Actor.Stop();
-            _mila.Show("Scavenge", at);
+            if (at.y - _mila.Position.y > .82f)
+            {
+                _mila.Show("Push", at);
+            }
+            else
+            {
+                _mila.Show("Scavenge", at);
+            }
 
             if (_isReserved == false)
             {
@@ -276,31 +317,6 @@ namespace Landing.World
             }
         }
 
-        private SupplyPoint FindSafeRounds(Threat danger)
-        {
-            SupplyPoint choice = null;
-            float best = 9.75f;
-
-            foreach (SupplyPoint stock in _stock.Points)
-            {
-                if (stock.IsShared == false || stock.IsShowing == false || stock.Item != Item.PistolRounds)
-                {
-                    continue;
-                }
-
-                float distance = Vector3.Distance(_mila.Position, stock.Position);
-
-                if (distance < best && IsCacheSafe(stock.Position, danger) &&
-                    _floor.TryFind(stock.Position, out Vector3 pickup) && _floor.CanReach(_mila.Position, pickup))
-                {
-                    best = distance;
-                    choice = stock;
-                }
-            }
-
-            return choice;
-        }
-
         private bool IsCacheSafe(Vector3 point, Threat danger)
         {
             const float Radius = 4;
@@ -312,10 +328,16 @@ namespace Landing.World
             return (nearest - danger.Position).sqrMagnitude >= Radius * Radius;
         }
 
-        private SupplyPoint FindSupply()
+        private SupplyPoint FindSupply(Threat danger = null)
         {
             SupplyPoint goal = null;
+            Vector3 here = _mila.Position;
             float best = 12.7f;
+
+            if (danger != null)
+            {
+                best = 9.75f;
+            }
 
             foreach (SupplyPoint stock in _stock.Points)
             {
@@ -324,14 +346,32 @@ namespace Landing.World
                     continue;
                 }
 
-                float rank = Vector3.Distance(stock.Position, _mila.Position);
+                float cost = 1;
 
-                rank *= _session.GetSupplyWeight(stock.Item);
+                if (danger == null)
+                {
+                    cost = _session.GetSupplyWeight(stock.Item);
+                }
+                else if (stock.Item != Item.PistolRounds || IsCacheSafe(stock.Position, danger) == false)
+                {
+                    continue;
+                }
 
-                if (rank < best && _floor.TryFind(stock.Position, out Vector3 pickup) &&
-                    _floor.CanReach(_mila.Position, pickup))
+                float direct = Vector3.Distance(stock.Position, here);
+
+                if ((direct - 1.6f) * cost >= best ||
+                    _floor.TryApproach(here, here, stock.Position, out Vector3 pickup) == false ||
+                    _floor.TryMeasure(here, pickup, out float length) == false)
+                {
+                    continue;
+                }
+
+                float rank = (length + .96f) * cost;
+
+                if (rank < best)
                 {
                     goal = stock;
+                    _pickup = pickup;
                     best = rank;
                 }
             }

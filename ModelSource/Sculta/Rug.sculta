@@ -1,0 +1,6 @@
+# Worn warp threads break at each end of the two-metre runner. Not printed artwork.
+Rug=box(2.164,3.321,.018)|bevel(top_rim,.004)|move(0,0,.009)|mat("carpet")
+End=box(2.145,.062,.007,at=(0,-1.669,.007))|mat("gauze")
+inst(End,at=(0,3.338,0),name="Top")
+Tuft=box(.013,.083,.01,at=(-1.061,-1.705,.008))|mat("gauze")
+inst(Tuft,at=[(.019*i,.043*rand(i,83),.001) for i in range(1,112) if i%7!=3]+[(.019*i,3.423-.047*rand(i,917),.002) for i in range(112) if i%3!=1],name="Tassels")

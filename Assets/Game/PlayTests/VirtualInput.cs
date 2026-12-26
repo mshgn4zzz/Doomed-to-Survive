@@ -37,6 +37,11 @@ namespace Landing.PlayTests
             InputSystem.QueueStateEvent(_mouse, state);
         }
 
+        public void Scroll(float distance)
+        {
+            InputSystem.QueueStateEvent(_mouse, new MouseState { scroll = Vector2.up * distance });
+        }
+
         public void Point(Vector2 screenPosition, bool isPressed)
         {
             var state = new MouseState { position = screenPosition };

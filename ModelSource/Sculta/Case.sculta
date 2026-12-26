@@ -1,0 +1,13 @@
+# Timber shipping box strapped with galvanised angle.
+Core=box(1.187,.974,.819,at=(0,0,.407))|bevel(all,.02)|mat("walnut")
+Strip=box(1.185,.052,.194,at=(0,-.496,.122))|bevel(all,.006)|mat("olive")
+inst(Strip,at=[(0,.992*j,.2*i) for j in range(2) for i in range(4) if i+j>0],name="Wall")
+End=box(.067,1.038,.819,at=(-.611,0,.412))|mat("walnut")
+inst(End,at=(1.222,0,0),name="Right")
+Grip=tube([(-.656,-.135,.63),(-.696,-.135,.532),(-.696,.135,.532),(-.656,.135,.63)],r=.014,segs=7)|mat("iron")
+Top=box(1.162,.188,.051,at=(0,-.407,.819))|bevel(top_rim,.007)|mat("olive")
+inst(Top,at=[(0,.201*i,0) for i in range(1,5)],name="Lid")
+Brace=box(.069,1.072,.858,at=(-.476,0,.425))|bevel(all,.012)|mat("steel")
+inst(Brace,at=(.952,0,0),name="Band")
+Tag=box(.377,.008,.113,at=(.136,-.524,.563))|mat("paper")
+Label=text3d("09-04",height=.086,depth=.009)|rot(90,0,0)|move(.146,-.537,.566)|mat("pitch")

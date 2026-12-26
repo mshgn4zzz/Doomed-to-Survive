@@ -9,12 +9,13 @@ namespace Landing.World
     {
         private readonly NavMeshData _mesh;
         private readonly NavMeshPath _trace = new NavMeshPath();
+        private readonly Vector3[] _corners = new Vector3[64];
         private NavMeshDataInstance _handle;
 
         public WalkSurface()
         {
             var sources = new List<NavMeshBuildSource>();
-            var bounds = new Bounds(new Vector3(0, 1.75f, 2.5f), new Vector3(37, 7, 37));
+            var bounds = new Bounds(new Vector3(0, 3.1f, -3), new Vector3(37, 9.2f, 49));
             Physics.SyncTransforms();
             NavMeshBuilder.CollectSources(bounds, FieldRig.BuildingMask, NavMeshCollectGeometry.PhysicsColliders,
                 0, new List<NavMeshBuildMarkup>(), sources);
@@ -70,10 +71,66 @@ namespace Landing.World
             return false;
         }
 
+        public bool TryApproach(Vector3 actor, Vector3 guide, Vector3 item, out Vector3 spot)
+        {
+            const float Reach = .96f;
+            const float HandLevel = 1.38f;
+            Vector3 direction = Vector3.ProjectOnPlane(guide - item, Vector3.up).normalized;
+
+            if (direction.sqrMagnitude < .01f)
+            {
+                direction = Vector3.forward;
+            }
+
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 side = Quaternion.Euler(0, i * 45, 0) * direction;
+                Vector3 from = item + side * Reach + Vector3.up * .32f;
+
+                if (Physics.Raycast(from, Vector3.down, out RaycastHit ground, 2.26f, FieldRig.BuildingMask,
+                    QueryTriggerInteraction.Ignore) == false ||
+                    TryFind(ground.point, out Vector3 at, .43f) == false ||
+                    HasView(at + Vector3.up * HandLevel, item) == false || CanReach(actor, at) == false)
+                {
+                    continue;
+                }
+
+                spot = at;
+                return true;
+            }
+
+            spot = default;
+            return false;
+        }
+
         public bool CanReach(Vector3 origin, Vector3 target)
         {
             return NavMesh.CalculatePath(origin, target, NavMesh.AllAreas, _trace) &&
                 _trace.status == NavMeshPathStatus.PathComplete;
+        }
+
+        public bool TryMeasure(Vector3 from, Vector3 to, out float distance)
+        {
+            distance = 0;
+
+            if (CanReach(from, to) == false)
+            {
+                return false;
+            }
+
+            int count = _trace.GetCornersNonAlloc(_corners);
+
+            if (count < 1 || count >= _corners.Length)
+            {
+                return false;
+            }
+
+            for (int i = 1; i < count; i++)
+            {
+                distance += Vector3.Distance(_corners[i - 1], _corners[i]);
+            }
+
+            return true;
         }
 
         public bool HasView(Vector3 from, Vector3 to)

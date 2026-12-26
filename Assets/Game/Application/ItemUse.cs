@@ -1,0 +1,123 @@
+using System;
+using Landing.Survival;
+
+namespace Landing.Application
+{
+    public class ItemUse
+    {
+        private int _hits;
+        private float _elapsed;
+        private float _duration;
+
+        public Item Item { get; private set; }
+        public bool IsActive { get; private set; }
+        public bool IsApplied { get; private set; }
+        public bool IsHelping { get; private set; }
+        public bool IsAutomatic { get; private set; }
+        public float Phase { get; private set; }
+
+        public void Begin(Item item, Vitals actor, bool isHelping, bool isAutomatic)
+        {
+            Item = item;
+            IsHelping = isHelping;
+            IsAutomatic = isAutomatic;
+            _hits = actor.Hits;
+            _elapsed = 0;
+            Phase = 0;
+            _duration = GetDuration(item);
+            IsApplied = false;
+            IsActive = true;
+        }
+
+        public UseStep Advance(float seconds, Vitals actor, bool isInReach, bool isSafe)
+        {
+            if (IsActive == false || seconds <= 0)
+            {
+                return UseStep.None;
+            }
+
+            bool isHurt = actor.IsDown || actor.Hits != _hits || actor.Stun > 0;
+            bool isBlocked = IsHelping && isInReach == false || Item == Item.Bedroll && isSafe == false;
+
+            if (isHurt || isBlocked && IsApplied == false)
+            {
+                Cancel();
+                return UseStep.Interrupted;
+            }
+
+            _elapsed += seconds;
+            Phase = Math.Min(1, _elapsed / _duration);
+            IsActive = Phase < 1;
+
+            if (IsApplied || Phase < GetContact())
+            {
+                return UseStep.None;
+            }
+
+            return UseStep.Applied;
+        }
+
+        public void Confirm()
+        {
+            IsApplied = true;
+        }
+
+        public void Cancel()
+        {
+            IsActive = false;
+            Phase = 0;
+        }
+
+        private float GetDuration(Item item)
+        {
+            switch (item)
+            {
+                case Item.Lamp:
+                    return .56f;
+
+                case Item.Water:
+                    return 1.64f;
+
+                case Item.Tablets:
+                    return 1.33f;
+
+                case Item.Bandage:
+                    return 1.86f;
+
+                case Item.Medkit:
+                    return 2.26f;
+
+                case Item.Stew:
+                    return 2.04f;
+
+                case Item.Milk:
+                    return 1.74f;
+
+                case Item.Bedroll:
+                    return 2.48f;
+
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(item));
+            }
+        }
+
+        private float GetContact()
+        {
+            switch (Item)
+            {
+                case Item.Lamp:
+                    return .49f;
+
+                case Item.Bandage:
+                case Item.Medkit:
+                    return .73f;
+
+                case Item.Bedroll:
+                    return .82f;
+
+                default:
+                    return .61f;
+            }
+        }
+    }
+}

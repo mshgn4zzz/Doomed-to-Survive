@@ -3,8 +3,9 @@ using UnityEngine;
 
 namespace Landing.World
 {
-    public class MilaPawn
+    public partial class MilaPawn
     {
+        private const float JumpDuration = .64f;
         private readonly Expedition _session;
         private readonly FieldRig _rig;
         private readonly SoundTimer _voice;
@@ -13,6 +14,8 @@ namespace Landing.World
         private readonly string[] _depart = { "Away1", "Away2", "Away3", "Away4" };
         private readonly string[] _sprint = { "Sprint1", "Sprint2", "Sprint3", "Sprint4" };
         private readonly string[] _creep = { "Sneak1", "Sneak2", "Sneak3", "Sneak4" };
+        private float _jumpTime;
+        private float _lift;
         private float _hurt;
         private float _duck;
         private float _lastStep;
@@ -32,6 +35,49 @@ namespace Landing.World
         public Vector3 Position => Actor.Position;
         public float HurtTime => _hurt;
         public bool IsCrouching { get; private set; }
+        public bool IsJumping { get; private set; }
+
+        public Vector3 GetFeet()
+        {
+            return Position + Vector3.up * _lift;
+        }
+
+        public bool TryJump()
+        {
+            if (IsJumping || _session.Mila.Body.Stun > 0 || _session.Mila.Body.TryExert(13) == false)
+            {
+                return false;
+            }
+
+            IsCrouching = false;
+            IsJumping = true;
+            _jumpTime = 0;
+            return true;
+        }
+
+        public void ShowJump()
+        {
+            float phase = _jumpTime / JumpDuration;
+            string pose = "Spring";
+            float height = .95f;
+
+            if (phase > .72f)
+            {
+                pose = "Land";
+                height = .886f;
+            }
+            else if (phase > .21f)
+            {
+                pose = "Tuck";
+                height = .732f;
+            }
+
+            _lift = 4 * phase * (1 - phase) * .94f;
+            Actor.SetHeight(1.77f * height);
+            Actor.Body.center = Vector3.up * (Actor.Body.height * .5f + _lift);
+            Actor.Ink.Pivot.localPosition = Vector3.up * _lift;
+            Actor.Ink.Show(pose, _isFacingLeft, height);
+        }
 
         public Vector3 GetChest()
         {
@@ -40,12 +86,12 @@ namespace Landing.World
                 return Position + Vector3.up * .634f;
             }
 
-            return Position + Vector3.up * Mathf.Min(1.24f - .42f * _duck, Actor.Body.height * .73f);
+            return GetFeet() + Vector3.up * Mathf.Min(1.24f - .42f * _duck, Actor.Body.height * .73f);
         }
 
-        public bool TryDamage(float damage, float web, float poison, float bleed)
+        public bool TryDamage(float damage, float stun, float poison, float bleed)
         {
-            if (_session.Mila.Body.Hurt(damage, web, poison, bleed) == false)
+            if (_session.Mila.Body.Hurt(damage, stun, poison, bleed) == false)
             {
                 return false;
             }
@@ -57,6 +103,7 @@ namespace Landing.World
 
         public void Reset()
         {
+            Land();
             _hurt = 0;
             IsCrouching = false;
             _duck = 0;
@@ -66,6 +113,17 @@ namespace Landing.World
         public void Advance(float dt)
         {
             Actor.Advance(dt);
+
+            if (IsJumping)
+            {
+                _jumpTime += dt;
+
+                if (_jumpTime >= JumpDuration || _session.Mila.Body.IsDown)
+                {
+                    Land();
+                }
+            }
+
             _hurt = Mathf.Max(0, _hurt - dt);
             float demand = 0;
 
@@ -104,21 +162,21 @@ namespace Landing.World
             if (_session.Mila.Body.IsDown || frame == "Down")
             {
                 Actor.SetHeight(.95f);
-                Actor.Ink.Show("Down", _isFacingLeft, .616f);
+                Actor.Ink.Show("Down", false, .62f);
                 return;
             }
 
             if (frame == "Sleep")
             {
                 Actor.SetHeight(1.09f);
-                Actor.Ink.Show(frame, _isFacingLeft, .663f);
+                Actor.Ink.Show(frame, false, .663f);
                 return;
             }
 
             if (frame == "Care" || frame == "Scavenge")
             {
                 Actor.SetHeight(1.19f);
-                Actor.Ink.Show(frame, _isFacingLeft, .715f);
+                Actor.Ink.Show(frame, frame == "Scavenge" && _isFacingLeft, .729f);
                 return;
             }
 
@@ -134,7 +192,7 @@ namespace Landing.World
             if (frame == "Push" || frame == "Drink" || frame == "Reload" || frame == "Give")
             {
                 Actor.SetHeight(1.75f);
-                Actor.Ink.Show(frame, _isFacingLeft);
+                Actor.Ink.Show(frame, frame != "Give" && _isFacingLeft);
                 return;
             }
 
@@ -173,7 +231,17 @@ namespace Landing.World
                 frame = "AimRifle";
             }
 
-            Actor.Ink.Show(frame, _isFacingLeft);
+            bool isProfile = frame == "Aim" || frame == "AimRifle" || frame == "WatchRifle" || frame == "Side";
+            Actor.Ink.Show(frame, isProfile && _isFacingLeft);
+        }
+
+        private void Land()
+        {
+            IsJumping = false;
+            _jumpTime = 0;
+            _lift = 0;
+            Actor.Body.center = Vector3.up * (Actor.Body.height * .5f);
+            Actor.Ink.Pivot.localPosition = Vector3.zero;
         }
 
         private void ShowStep(float slide, Transform camera)

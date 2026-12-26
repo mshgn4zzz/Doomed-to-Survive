@@ -28,6 +28,8 @@ namespace Landing.Presentation
             _root = print.CanvasRoot("Field journal", 20, true);
             print.Shade(_root, new Color(.032f, .046f, .067f, .82f));
             _ledger = print.Place(_root, "Binding", 0, 0, 1410, 892);
+            RectTransform lining = print.Place(_ledger, "Page lining", 0, -20, 1188, 704);
+            print.Shade(lining, print.Ink("FFE8C5"));
             print.Picture(_ledger, "Notebook", 0, -49, 1343, 848);
             string[] labels = { "Tab   Вещмешок", "C   Мила", "K   Арсенал", "F1   Полигон", "Esc   Пауза" };
 

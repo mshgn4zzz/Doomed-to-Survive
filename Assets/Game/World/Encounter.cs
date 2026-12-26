@@ -7,11 +7,11 @@ using UnityEngine;
 
 namespace Landing.World
 {
-    public partial class Encounter
+    public partial class Encounter : System.IDisposable
     {
-        private const int MaximumEnemies = 12;
+        public const int MaximumEnemies = 12;
         private readonly List<Threat> _threats = new List<Threat>();
-        private readonly List<WebBolt> _bolts = new List<WebBolt>();
+        private readonly List<SoundWave> _waves = new List<SoundWave>();
         private readonly WalkSurface _floor;
         private readonly PlayerSight _sight;
         private readonly PlayerMotor _motor;
@@ -26,7 +26,7 @@ namespace Landing.World
         private readonly LootYard _stock;
         private readonly FieldNames _names;
         private readonly RebuildTrial _trial;
-        private float _taunt;
+        private float _warningDelay;
         private float _quiet;
         private float _footfall;
         private int _spawn;
@@ -53,6 +53,7 @@ namespace Landing.World
 
         public IReadOnlyList<Threat> Threats => _threats;
         public int Alive { get; private set; }
+        public IReadOnlyList<SoundWave> Waves => _waves;
 
         public bool IsSafe()
         {
@@ -61,66 +62,33 @@ namespace Landing.World
 
         public bool IsQuiet()
         {
-            return Alive == 0 && _bolts.Count == 0;
+            return Alive == 0 && _waves.Count == 0;
         }
 
         public Threat Spawn(Breed kind)
         {
-            Vector3 pad = _rig.ButcherSpawn;
-
-            if (kind == Breed.Weaver)
-            {
-                pad = _rig.WeaverSpawn;
-            }
-
-            Vector3 start = pad;
-            float variation = (_spawn++ % 3 - 1) * .64f;
-
-            if (Alive > 0)
-            {
-                start += Vector3.right * variation + Vector3.forward * ((Alive % 3) * .55f);
-            }
-
-            if (Vector3.Distance(start, _motor.Position) < 4)
-            {
-                start.z = 14.06f;
-            }
-
             if (Alive >= MaximumEnemies)
             {
                 _feedback.Tell("На полигоне уже двенадцать тварей");
                 return null;
             }
 
+            Vector3 start = LocateStart(kind, out string place);
             Threat enemy = Create(kind, start);
             enemy.Mind.Hear(0, 38);
             enemy.LastSeen = _motor.Position;
             _audio.At("Roar", enemy.Position + Vector3.up, .91f, Random.Range(.87f, 1.09f), Bus.Voice);
-            _feedback.Tell(_names.GetName(kind) + "   /   выход на площадку", 1.8f);
-
-            if (_session.Mila.Body.IsDown == false && _taunt <= 0)
-            {
-                _taunt = 5;
-
-                if (kind == Breed.Butcher)
-                {
-                    _feedback.Say("Тесак! Смотри на руку, когда замахнётся.");
-                }
-                else
-                {
-                    _feedback.Say("Чёрт, он по нам целится. За стену!");
-                }
-            }
+            _feedback.Tell(_names.GetName(kind) + "   /   " + place, 1.5f);
 
             return enemy;
         }
 
         public void Advance(float dt)
         {
-            _taunt -= dt;
+            _warningDelay -= dt;
             _quiet -= dt;
             _footfall -= dt;
-            AdvanceBolts(dt);
+            AdvanceWaves(dt);
 
             for (int i = _threats.Count - 1; i >= 0; i--)
             {
@@ -131,20 +99,13 @@ namespace Landing.World
                     Think(enemy, dt);
                 }
 
-                enemy.Show(dt, _sight.Eye);
+                enemy.Show(dt);
 
                 if (enemy.TryStep() && _footfall <= 0)
                 {
                     _footfall = .075f;
 
-                    if (enemy.Mind.Kind == Breed.Weaver)
-                    {
-                        _audio.At("Wood", enemy.Position, .38f, Random.Range(1.25f, 1.43f));
-                    }
-                    else
-                    {
-                        _audio.At("Step1", enemy.Position, .48f, Random.Range(.71f, .82f));
-                    }
+                    _audio.At("Step1", enemy.Position, .48f, Random.Range(.71f, .82f));
                 }
 
                 if (enemy.CorpseTime >= 3.55f)
@@ -159,38 +120,42 @@ namespace Landing.World
         {
             foreach (Threat enemy in _threats)
             {
+                enemy.EndRush();
                 enemy.Actor.Remove();
             }
 
-            foreach (WebBolt bolt in _bolts)
-            {
-                bolt.Remove();
-            }
-
+            DisposeWaves();
             _threats.Clear();
-            _bolts.Clear();
             _quiet = 0;
-            _taunt = 0;
+            _warningDelay = 0;
             Alive = 0;
         }
 
-        public Threat Find(Collider hit)
+        public bool TryShoot(Ray ray, float reach, float damage)
         {
+            Threat hit = null;
+            Vector3 contact = default;
+
             foreach (Threat enemy in _threats)
             {
-                if (enemy.Actor.Body == hit && enemy.Mind.IsDead == false)
+                if (enemy.Mind.IsDead || enemy.Actor.Ink.TryIntersect(ray, reach, out Vector3 spot) == false)
                 {
-                    return enemy;
+                    continue;
                 }
+
+                hit = enemy;
+                contact = spot;
+                reach = Vector3.Distance(ray.origin, spot);
             }
 
-            return null;
+            return hit != null && Damage(hit, damage, contact, ray.direction, 0, true);
         }
 
         public bool Damage(Threat enemy, float amount, Vector3 point, Vector3 direction, float impulse,
             bool isPlayer)
         {
             bool isWeak = enemy.IsCritical(point);
+            bool isGuarded = enemy.Mind.Pending == AttackKind.Ram && isWeak == false && impulse < 4;
             float vitality = enemy.Mind.Health;
 
             if (enemy.Mind.Damage(amount, isWeak, impulse) == false)
@@ -212,7 +177,15 @@ namespace Landing.World
                 enemy.Actor.Push(direction, impulse);
             }
 
-            _effects.HitFlesh(point, direction, enemy.Mind.IsDead || impulse >= 5);
+            if (isGuarded)
+            {
+                _effects.Emit("Flash", point, .19f, .091f, -direction * .6f);
+                _audio.At("Metal", point, .43f);
+            }
+            else
+            {
+                _effects.HitFlesh(point, direction, enemy.Mind.IsDead || impulse >= 5);
+            }
 
             if (enemy.Mind.IsDead == false)
             {
@@ -231,7 +204,7 @@ namespace Landing.World
             enemy.Actor.Body.enabled = false;
             _audio.At("Death", point, .72f, Random.Range(.82f, 1.12f), Bus.Voice);
 
-            if (enemy.Mind.Kind == Breed.Butcher)
+            if (enemy.Mind.Kind == Breed.Porter)
             {
                 _stock.Scatter(enemy.Position, Item.Cloth, 2);
             }
@@ -248,17 +221,64 @@ namespace Landing.World
             return true;
         }
 
+        public void Dispose()
+        {
+            foreach (Threat enemy in _threats)
+            {
+                enemy.EndRush();
+            }
+
+            DisposeWaves();
+        }
+
+        private Vector3 LocateStart(Breed kind, out string place)
+        {
+            if (_trial.IsActive() == false)
+            {
+                EncounterArea area = _rig.FindArea(_motor.Position);
+
+                if (area != null && area.TryChoose(kind, _motor.Position, _mila.Position, _floor,
+                    _threats, out Vector3 start))
+                {
+                    place = area.Title;
+                    return start;
+                }
+            }
+
+            place = "на площадке";
+            Vector3 pad = _rig.PorterSpawn;
+
+            if (kind == Breed.Announcer)
+            {
+                pad = _rig.AnnouncerSpawn;
+            }
+
+            float variation = (_spawn++ % 3 - 1) * .64f;
+
+            if (Alive > 0)
+            {
+                pad += Vector3.right * variation + Vector3.forward * ((Alive % 3) * .55f);
+            }
+
+            if (Vector3.Distance(pad, _motor.Position) < 4)
+            {
+                pad.z = 14.06f;
+            }
+
+            return pad;
+        }
+
         private Threat Create(Breed kind, Vector3 position)
         {
-            string frame = "Zina";
+            string frame = "Porter";
             float height = 2.175f;
-            float radius = .5f;
+            float radius = .557f;
 
-            if (kind == Breed.Weaver)
+            if (kind == Breed.Announcer)
             {
-                frame = "Weaver";
-                height = 1.73f;
-                radius = .563f;
+                frame = "Announcer";
+                height = 1.88f;
+                radius = .38f;
             }
 
             var actor = new Walker(_names.GetName(kind), FieldRig.MonsterLayer, position, height, radius,
@@ -269,25 +289,14 @@ namespace Landing.World
             return enemy;
         }
 
-        private void AdvanceBolts(float dt)
+        private void DisposeWaves()
         {
-            for (int i = _bolts.Count - 1; i >= 0; i--)
+            foreach (SoundWave wave in _waves)
             {
-                WebBolt bolt = _bolts[i];
-
-                if (bolt.TryLand(dt, out RaycastHit hit))
-                {
-                    _effects.Emit("Web", hit.point, 1.03f, .73f, Vector3.up * .02f);
-                    _audio.At("Slap", hit.point, .66f, .83f);
-                    ApplyImpact(hit.collider, 9.5f, 3.95f, 6.42f, 0);
-                }
-
-                if (bolt.IsExpired)
-                {
-                    bolt.Remove();
-                    _bolts.RemoveAt(i);
-                }
+                wave.Dispose();
             }
+
+            _waves.Clear();
         }
     }
 }

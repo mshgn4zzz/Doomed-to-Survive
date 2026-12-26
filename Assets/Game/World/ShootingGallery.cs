@@ -14,26 +14,26 @@ namespace Landing.World
         };
 
         private readonly Transform[] _targets;
+        private readonly Transform[] _feet;
         private readonly float[] _bounce;
         private float _clock;
 
-        public ShootingGallery(ArtLibrary art)
+        public ShootingGallery(StructureLibrary structures)
         {
             _targets = new Transform[_stands.Length];
+            _feet = new Transform[_stands.Length];
             _bounce = new float[_stands.Length];
             var rack = new GameObject("Practice lane").transform;
 
             for (int i = 0; i < _targets.Length; i++)
             {
-                var target = new GameObject("Paper bullseye");
-                target.layer = FieldRig.TargetLayer;
-                _targets[i] = target.transform;
-                _targets[i].SetParent(rack, false);
-                _targets[i].position = _stands[i];
-                var surface = target.AddComponent<SpriteRenderer>();
-                surface.sprite = art.Get("Bull");
-                var collider = target.AddComponent<BoxCollider>();
-                collider.size = new Vector3(.94f, .94f, .046f);
+                Transform target = structures.Install("Bullseye", rack, FieldRig.TargetLayer);
+                _targets[i] = target;
+                _feet[i] = structures.Install("Post", rack, FieldRig.TargetLayer);
+                PlaceStand(i, _stands[i]);
+                var collider = target.gameObject.AddComponent<BoxCollider>();
+                collider.center = Vector3.back * .022f;
+                collider.size = new Vector3(.94f, .94f, .061f);
                 collider.isTrigger = true;
             }
         }
@@ -48,8 +48,8 @@ namespace Landing.World
                 _targets[i].localRotation = Quaternion.Euler(21 * _bounce[i], 0, 0);
             }
 
-            _targets[1].position = _stands[1] + Vector3.right * (Mathf.Sin(_clock * 1.35f) * .81f);
-            _targets[3].position = _stands[3] + Vector3.up * (.33f * Mathf.Sin(_clock * 2.71f));
+            PlaceStand(1, _stands[1] + Vector3.right * (Mathf.Sin(_clock * 1.35f) * .81f));
+            PlaceStand(3, _stands[3] + Vector3.up * (.33f * Mathf.Sin(_clock * 2.71f)));
         }
 
         public bool Score(RaycastHit hit)
@@ -64,6 +64,13 @@ namespace Landing.World
             }
 
             return false;
+        }
+
+        private void PlaceStand(int index, Vector3 position)
+        {
+            _targets[index].position = position;
+            _feet[index].position = new Vector3(position.x, 0, position.z);
+            _feet[index].localScale = new Vector3(1, position.y, 1);
         }
     }
 }

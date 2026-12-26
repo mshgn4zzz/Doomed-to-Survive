@@ -7,6 +7,7 @@ namespace Landing.World
     public class ArtLibrary : IDisposable
     {
         private readonly Dictionary<string, Sprite> _frames = new Dictionary<string, Sprite>();
+        private readonly Dictionary<string, float> _sights = new Dictionary<string, float>();
 
         public ArtLibrary()
         {
@@ -43,26 +44,74 @@ namespace Landing.World
                     pivot.y = 0;
                 }
 
+                if (cells.Length > 7)
+                {
+                    pivot.x = int.Parse(cells[7]) / rect.width;
+                }
+
+                if (cells.Length > 8)
+                {
+                    _sights.Add(cells[1], int.Parse(cells[8]) / rect.height);
+                }
+
                 Sprite sprite = Sprite.Create(texture, rect, pivot, rect.height, 0, SpriteMeshType.FullRect);
                 sprite.name = cells[1];
                 _frames.Add(sprite.name, sprite);
+            }
+
+            Shader shader = Resources.Load<Shader>("Paper/Signal");
+
+            if (shader == null)
+            {
+                throw new InvalidOperationException("Missing attack signal shader.");
+            }
+
+            Signal = new Material(shader);
+            Shader contact = Resources.Load<Shader>("Paper/Contact");
+
+            if (contact == null)
+            {
+                throw new InvalidOperationException("Missing foot contact shader.");
+            }
+
+            Contact = new Material(contact);
+            Caption = Resources.Load<Material>("Paper/Caption");
+
+            if (Caption == null)
+            {
+                throw new InvalidOperationException("Missing caption falloff material.");
             }
 
             Text = ReadFont("Rubik-Medium");
             Title = ReadFont("RussoOne-Regular");
             Narrow = ReadFont("Oswald-SemiBold");
             Mono = ReadFont("IBMPlexMono-Medium");
+            Pencil = ReadFont("Caveat");
         }
 
+        public Material Caption { get; }
+        public Material Signal { get; }
+        public Material Contact { get; }
         public Font Text { get; }
         public Font Title { get; }
         public Font Narrow { get; }
         public Font Mono { get; }
+        public Font Pencil { get; }
         public int FrameCount => _frames.Count;
 
         public Sprite Get(string name)
         {
             return _frames[name];
+        }
+
+        public float GetSightHeight(string frame)
+        {
+            if (_sights.TryGetValue(frame, out float height))
+            {
+                return height;
+            }
+
+            return .5f;
         }
 
         public void Dispose()
@@ -73,6 +122,9 @@ namespace Landing.World
             }
 
             _frames.Clear();
+            _sights.Clear();
+            UnityEngine.Object.Destroy(Signal);
+            UnityEngine.Object.Destroy(Contact);
         }
 
         private Font ReadFont(string name)

@@ -69,7 +69,13 @@ namespace Landing.World
             IsTalking = false;
             IsTaking = false;
 
-            if (_session.Player.Body.IsDown || _session.Arms.IsAttacking())
+            if (_session.Player.Body.IsDown || _session.Arms.IsAttacking() || _session.PlayerUse.IsActive)
+            {
+                Clear();
+                return;
+            }
+
+            if (input.IsObserving && input.IsUseHeld == false && input.IsUse == false)
             {
                 Clear();
                 return;
@@ -110,20 +116,15 @@ namespace Landing.World
                 return;
             }
 
-            if (_point.Station == Station.Rest)
+            if (_point.Station == Station.Breaker)
             {
-                Prompt = "Отдохнуть   ·   держать";
+                UseBreaker(input.IsUse);
+                return;
+            }
 
-                if (input.IsUseHeld)
-                {
-                    Prompt = "";
-                }
-
-                if (_clock.TryComplete(_point, input.IsUseHeld, dt, 1.28f))
-                {
-                    Rest();
-                }
-
+            if (_point.Station == Station.Rest || _point.Station == Station.Clinic)
+            {
+                HoldAtStation(input.IsUseHeld, dt);
                 return;
             }
 
@@ -138,6 +139,97 @@ namespace Landing.World
             ChangeTarget(null);
             IsTalking = false;
             IsTaking = false;
+        }
+
+        private void UseBreaker(bool isPressed)
+        {
+            StairLight light = _point.Breaker;
+
+            if (light.IsReceiver)
+            {
+                TuneReceiver(light, isPressed);
+                return;
+            }
+
+            if (isPressed)
+            {
+                light.SetPower(light.IsLit == false);
+                IsTaking = true;
+                _audio.Play("impactMetal_light_001", .51f);
+            }
+
+            Prompt = "Включить свет";
+
+            if (light.IsLit)
+            {
+                Prompt = "Выключить свет";
+            }
+        }
+
+        private void TuneReceiver(StairLight light, bool isPressed)
+        {
+            const float AudibleRadius = 13;
+
+            if (isPressed)
+            {
+                light.SetPower(light.IsLit == false);
+                IsTaking = true;
+                Vector3 point = light.Mount.position;
+                _audio.At("Switch", point, .69f);
+
+                if (light.IsLit)
+                {
+                    _feedback.Hear(point, AudibleRadius);
+                }
+            }
+
+            Prompt = "Включить телевизор   ·   шум";
+
+            if (light.IsLit)
+            {
+                Prompt = "Выключить телевизор";
+            }
+        }
+
+        private void HoldAtStation(bool isHeld, float dt)
+        {
+            float duration = 1.28f;
+            Prompt = "Отдохнуть   ·   держать";
+
+            if (_point.Station == Station.Clinic)
+            {
+                duration = 1.81f;
+                Prompt = "Медпункт   ·   держать";
+            }
+
+            if (isHeld)
+            {
+                Prompt = "";
+            }
+
+            if (_clock.TryComplete(_point, isHeld, dt, duration) == false)
+            {
+                return;
+            }
+
+            if (_point.Station == Station.Rest)
+            {
+                Rest();
+                return;
+            }
+
+            _session.CancelUses();
+            _session.Player.Body.Restore();
+            _session.Supply(_session.Player, 1);
+
+            if (_orders.IsTogether())
+            {
+                _session.Mila.Body.Restore();
+                _session.Supply(_session.Mila, 1);
+            }
+
+            _feedback.Tell("Силы и запасы восстановлены");
+            _audio.Play("beltHandle1");
         }
 
         private void InteractWithMila(FieldInput input, float dt)
@@ -169,7 +261,7 @@ namespace Landing.World
 
             Prompt = "Мила   ·   поговорить";
 
-            if (_session.History.Pause > 0)
+            if (_session.History.Pause > 0 || _session.MilaUse.IsActive)
             {
                 Prompt = "";
             }
@@ -273,15 +365,15 @@ namespace Landing.World
                     break;
 
                 case Station.Clinic:
-                    Prompt = "Медпункт   ·   восстановиться";
+                    Prompt = "Медпункт   ·   держать";
                     break;
 
-                case Station.Butcher:
-                    Prompt = "Выпустить Зину";
+                case Station.Porter:
+                    Prompt = "Выпустить грузчика";
                     break;
 
-                case Station.Weaver:
-                    Prompt = "Выпустить ткача";
+                case Station.Announcer:
+                    Prompt = "Выпустить глотку";
                     break;
 
                 case Station.Pair:
@@ -342,31 +434,17 @@ namespace Landing.World
 
                     break;
 
-                case Station.Clinic:
-                    _session.Player.Body.Restore();
-                    _session.Supply(_session.Player, 1);
-
-                    if (_orders.IsTogether())
-                    {
-                        _session.Mila.Body.Restore();
-                        _session.Supply(_session.Mila, 1);
-                    }
-
-                    _feedback.Tell("Силы и запасы восстановлены");
-                    _audio.Play("beltHandle1");
+                case Station.Porter:
+                    _enemies.Spawn(Breed.Porter);
                     break;
 
-                case Station.Butcher:
-                    _enemies.Spawn(Breed.Butcher);
-                    break;
-
-                case Station.Weaver:
-                    _enemies.Spawn(Breed.Weaver);
+                case Station.Announcer:
+                    _enemies.Spawn(Breed.Announcer);
                     break;
 
                 case Station.Pair:
-                    _enemies.Spawn(Breed.Butcher);
-                    _enemies.Spawn(Breed.Weaver);
+                    _enemies.Spawn(Breed.Porter);
+                    _enemies.Spawn(Breed.Announcer);
                     break;
             }
         }

@@ -31,7 +31,7 @@ namespace Landing.World
                 return;
             }
 
-            if (TryFindApproach(point, out Vector3 spot) == false)
+            if (_floor.TryApproach(_mila.Position, _motor.Position, point.Position, out Vector3 spot) == false)
             {
                 _feedback.Say("Я туда не доберусь. Давай обойдём?");
                 return;
@@ -52,36 +52,6 @@ namespace Landing.World
             }
 
             _audio.Play("cloth1", .38f);
-        }
-
-        private bool TryFindApproach(SupplyPoint point, out Vector3 spot)
-        {
-            spot = default;
-            Vector3 item = point.Position;
-            Vector3 direction = Vector3.ProjectOnPlane(_motor.Position - item, Vector3.up).normalized;
-
-            for (int i = 0; i < 8; i++)
-            {
-                Vector3 next = item + Quaternion.Euler(0, i * 45, 0) * direction * .96f;
-                next.y = .12f;
-
-                if (point.Drop != null)
-                {
-                    next.y = item.y;
-                }
-
-                if (_floor.TryFind(next, out Vector3 at, .74f) == false ||
-                    _floor.HasView(at + Vector3.up * 1.38f, item) == false ||
-                    _floor.CanReach(_mila.Position, at) == false)
-                {
-                    continue;
-                }
-
-                spot = at;
-                return true;
-            }
-
-            return false;
         }
     }
 }

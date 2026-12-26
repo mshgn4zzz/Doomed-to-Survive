@@ -1,0 +1,12 @@
+# A kicked-in vent, warped metal skirt, two mounting screws dangling from their holes.
+def bar(a,b,c)=box(a,b,c)|bevel(all,.004)
+Dark=box(.506,.02,.332,at=(0,.014,0))|mat("pitch")
+Surround=box(.558,.032,.369)|cut(box(.48,.1,.315))|bevel(all,.004)|move(0,.037,0)|mat("lead")
+Fin=bar(.501,.044,.016)|rot(20,0,0)|move(0,.052,.132)|mat("tin")
+inst(Fin,at=[(0,0,-.041*i) for i in [1,5,6]],name="Louvres")
+Readjusted=bar(.497,.044,.016)|rot(45,-2,3)|move(.001,.074,.054)|mat("alloy")
+Damaged=bar(.41,.041,.018)|rot(-30,13,35)|move(-.056,.169,-.011)|mat("iron")
+Crumpled=bar(.488,.045,.016)|rot(27,4,0)|move(0,.041,-.041)|mat("oxide")
+Bolt=cyl(.006,.014,axis=y,segs=7,at=(-.252,.054,.157))|mat("soot")
+inst(Bolt,at=[(0,0,-.302),(.51,0,0)],name="Fastening")
+Thread=cyl(.005,.086,axis=y,segs=6)|rot(-17,0,0)|move(.257,.072,-.146)|mat("oxide")

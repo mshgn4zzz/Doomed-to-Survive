@@ -132,17 +132,6 @@ namespace Landing.Application
             return (isWounded || isPoisoned) && Mila.Pack.Count(remedy) > 0;
         }
 
-        public bool TryTendPartner(out Item remedy)
-        {
-            if (TryChooseTreatment(out remedy) == false || Player.Body.TryUse(Mila.Pack, remedy) == false)
-            {
-                return false;
-            }
-
-            History.Remember(SharedMoment.TookCare);
-            return true;
-        }
-
         public float GetSupplyWeight(Item item)
         {
             Vitals player = Player.Body;

@@ -7,6 +7,7 @@ namespace Landing.Application
         Missing,
         NotNeeded,
         Unsafe,
-        Down
+        Down,
+        Busy
     }
 }

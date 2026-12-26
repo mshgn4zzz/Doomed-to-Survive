@@ -1,0 +1,7 @@
+# Stripped motor gear, short segment of threaded supply pipe and torn shims.
+Wheel=gear(16,.011,h=.034,bore=.031)|move(-.024,.012,.024)|mat("oxide")
+Neck=pipe(.052,.031,.067,segs=14)|move(-.024,.012,.038)|mat("iron")
+Stem=pipe(.033,.023,.264,segs=12)|rot(0,90,-19)|move(0,.009,.115)|mat("tin")
+Joint=pipe(.042,.023,.036,segs=6)|rot(0,90,-19)|move(.097,-.021,.116)|mat("brass")
+Nut=pipe(.035,.016,.029,segs=6)|move(.094,-.08,.016)|mat("steel")
+Washer=pipe(.041,.021,.009,segs=12)|move(-.057,-.081,.009)|mat("tin")

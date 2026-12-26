@@ -59,6 +59,22 @@ namespace Landing.PlayTests
                     yield return new WaitForSecondsRealtime(1.16f);
                     _render.Capture("opening-" + last);
 
+                    if (last == 2)
+                    {
+                        yield return new WaitForSecondsRealtime(2.17f);
+                        _render.Capture("door-light");
+                        yield return new WaitForSecondsRealtime(1.37f);
+                        _render.Capture("landing");
+                        yield return new WaitForSecondsRealtime(.52f);
+                        _render.Capture("rail-shadow");
+                    }
+
+                    if (last == 6)
+                    {
+                        yield return new WaitForSecondsRealtime(1.1f);
+                        _render.Capture("perch");
+                    }
+
                     if (last == 9)
                     {
                         yield return new WaitForSecondsRealtime(1.95f);

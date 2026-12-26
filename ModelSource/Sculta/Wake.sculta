@@ -1,0 +1,7 @@
+# Pairs of stamped boards mark the same floor on both flights.
+Plate=box(.44,.034,.537)|bevel(all,.012)|mat("bone")
+Face=box(.402,.011,.504)|bevel(all,.003)|move(0,-.018,0)|mat("bottle")
+Numeral=text3d("9",height=.324,depth=.009)|rot(90,0,0)|move(.002,-.029,.026)|mat("chalk")
+Rule=box(.297,.014,.013,at=(0,-.027,-.182))|mat("chalk")
+Rivet=cyl(.009,.028,axis=y,segs=8,at=(-.189,-.023,-.235))|mat("tin")
+inst(Rivet,at=[(.379,0,0),(.379,0,.465),(0,0,.465)],name="Rivets")

@@ -1,0 +1,10 @@
+# Unshielded black lines. Their hanging ends stop at the two facing facades.
+def chord(a,b,c,x,y,z,h,r)=tube([(a+(x-a)*i/28,b+(y-b)*i/28,c+(z-c)*i/28-4*h*i/28*(1-i/28)) for i in range(29)],r=r,segs=6)
+A=chord(5.96,-19.481,2.596,10.422,-27.087,3.953,1.007,.019)|mat("wire")
+inst(A,at=[(-.103,-.042,-.13),(.017,-.079,.11)],name="Cords")
+B=chord(2.338,-15.689,-3.114,13.119,-27.067,-4.513,2.583,.047)|mat("wire")
+inst(B,at=[(.123,0,-.238),(-.122,0,.131)],name="Below")
+Away=chord(15.521,-19.485,2.43,12.475,-27.104,.879,1.78,.023)|mat("wire")
+inst(Away,at=[(-.042,0,.086),(.055,-.099,-.168)],name="Back")
+Fixture=box(.159,.211,.413,at=(15.505,-19.499,2.423))|mat("iron")
+inst(Fixture,at=(-9.536,0,.12),name="Bracket")

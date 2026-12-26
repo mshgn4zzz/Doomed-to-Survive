@@ -14,6 +14,8 @@ namespace Landing.Entry
     public class RangeScope : LifetimeScope
     {
         [SerializeField] private Camera _camera;
+        [SerializeField] private StairLight[] _switches;
+        [SerializeField] private EncounterArea[] _areas;
         [SerializeField] private Color _outlineColor = new Color(1, .79f, .25f);
 
         protected override void Configure(IContainerBuilder builder)
@@ -23,7 +25,7 @@ namespace Landing.Entry
                 throw new MissingReferenceException("The playground requires a camera.");
             }
 
-            builder.RegisterInstance(new FieldRig(_camera, _outlineColor));
+            builder.RegisterInstance(new FieldRig(_camera, _outlineColor, _switches, _areas));
             RegisterRules(builder);
             RegisterInfrastructure(builder);
             RegisterActors(builder);
@@ -40,6 +42,7 @@ namespace Landing.Entry
             builder.Register<InteractionClock>(Lifetime.Scoped);
             builder.Register<CompanionMind>(Lifetime.Scoped);
             builder.Register<Conversation>(Lifetime.Scoped);
+            builder.Register<ChartBook>(Lifetime.Scoped);
             builder.Register<RebuildTrial>(Lifetime.Scoped);
             builder.Register<FieldNames>(Lifetime.Scoped);
         }
@@ -50,8 +53,10 @@ namespace Landing.Entry
             builder.Register<FieldFeedback>(Lifetime.Scoped);
             builder.Register<DeviceInput>(Lifetime.Scoped);
             builder.Register<ArtLibrary>(Lifetime.Scoped);
+            builder.Register<StructureLibrary>(Lifetime.Scoped);
             builder.Register<PropLibrary>(Lifetime.Scoped);
             builder.Register<WeaponPlates>(Lifetime.Scoped);
+            builder.Register<Surveyor>(Lifetime.Scoped);
             builder.Register<WalkSurface>(Lifetime.Scoped);
             builder.Register<Soundstage>(Lifetime.Scoped);
             builder.Register<SoundTimer>(Lifetime.Scoped);
@@ -77,6 +82,7 @@ namespace Landing.Entry
             builder.Register<PanelGeometry>(Lifetime.Scoped);
             builder.Register<ShiftingHall>(Lifetime.Scoped);
             builder.Register<TrialDirector>(Lifetime.Scoped);
+            builder.Register<SupplyActions>(Lifetime.Scoped);
             builder.Register<LabActions>(Lifetime.Scoped);
             builder.Register<FieldInteraction>(Lifetime.Scoped);
             builder.Register<FieldSimulation>(Lifetime.Scoped);
@@ -86,6 +92,8 @@ namespace Landing.Entry
         {
             builder.Register<PrintView>(Lifetime.Scoped);
             builder.Register<WeaponPanel>(Lifetime.Scoped);
+            builder.Register<ChartView>(Lifetime.Scoped);
+            builder.Register<ChartPresenter>(Lifetime.Scoped);
             builder.Register<Wayfinding>(Lifetime.Scoped);
             builder.Register<FieldView>(Lifetime.Scoped);
             builder.Register<FieldPresenter>(Lifetime.Scoped);

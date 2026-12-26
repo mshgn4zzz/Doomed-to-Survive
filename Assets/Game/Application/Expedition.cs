@@ -22,6 +22,8 @@ namespace Landing.Application
             Mila.Body.SpendNeeds(23, 28, 17);
         }
 
+        public ItemUse PlayerUse { get; } = new ItemUse();
+        public ItemUse MilaUse { get; } = new ItemUse();
         public SharedHistory History { get; } = new SharedHistory();
         public Survivor Player { get; } = new Survivor();
         public Survivor Mila { get; } = new Survivor();
@@ -57,14 +59,6 @@ namespace Landing.Application
         public void ChangeFireOrder()
         {
             IsHoldingFire = IsHoldingFire == false;
-        }
-
-        public void ChangeLight()
-        {
-            if (Player.Pack.Count(Item.Lamp) > 0 && Player.Body.IsDown == false)
-            {
-                IsLampOn = IsLampOn == false;
-            }
         }
 
         public void RegisterKill()
@@ -134,6 +128,11 @@ namespace Landing.Application
                 return TransferResult.Down;
             }
 
+            if (IsReservedForUse(item, isFromMila))
+            {
+                return TransferResult.Busy;
+            }
+
             Survivor from = Player;
             Survivor to = Mila;
 
@@ -156,55 +155,6 @@ namespace Landing.Application
             }
 
             return TransferResult.Done;
-        }
-
-        public TransferResult Use(Item item, bool isMila, bool isTogether, bool isSafe)
-        {
-            if (isMila && isTogether == false)
-            {
-                return TransferResult.TooFar;
-            }
-
-            Survivor who = Player;
-
-            if (isMila)
-            {
-                who = Mila;
-            }
-
-            if (who.Body.IsDown)
-            {
-                return TransferResult.Down;
-            }
-
-            if (who.Pack.Count(item) == 0)
-            {
-                return TransferResult.Missing;
-            }
-
-            if (item == Item.Lamp && isMila == false)
-            {
-                ChangeLight();
-                return TransferResult.Done;
-            }
-
-            if (item == Item.Bedroll)
-            {
-                if (isSafe == false)
-                {
-                    return TransferResult.Unsafe;
-                }
-
-                who.Body.Sleep();
-                return TransferResult.Done;
-            }
-
-            if (who.Body.TryUse(who.Pack, item))
-            {
-                return TransferResult.Done;
-            }
-
-            return TransferResult.NotNeeded;
         }
 
         public void Supply(Survivor person, int sets)

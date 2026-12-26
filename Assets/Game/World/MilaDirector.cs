@@ -8,6 +8,7 @@ namespace Landing.World
 {
     public partial class MilaDirector
     {
+        private readonly FieldRig _rig;
         private readonly Expedition _session;
         private readonly CompanionMind _mind;
         private readonly WalkSurface _floor;
@@ -20,6 +21,7 @@ namespace Landing.World
         private readonly ImpactPool _effects;
         private readonly FieldFeedback _feedback;
         private readonly FieldNames _names;
+        private readonly SupplyActions _supplies;
         private readonly Vector3[] _wander =
         {
             new Vector3(-3.16f, 0, -6.31f),
@@ -32,6 +34,7 @@ namespace Landing.World
         };
         private Threat _enemy;
         private SupplyPoint _target;
+        private Vector3 _pickup;
         private Vector3 _waypoint;
         private Vector3 _cover;
         private float _update;
@@ -56,8 +59,10 @@ namespace Landing.World
 
         public MilaDirector(Expedition session, CompanionMind mind, WalkSurface floor, MilaPawn mila,
             MilaOrders orders, PlayerMotor motor, Encounter enemies, LootYard stock,
-            Soundstage audio, ImpactPool effects, FieldFeedback feedback, FieldNames names)
+            Soundstage audio, ImpactPool effects, FieldFeedback feedback, FieldNames names, SupplyActions supplies,
+            FieldRig rig)
         {
+            _rig = rig;
             _session = session;
             _mind = mind;
             _floor = floor;
@@ -70,6 +75,7 @@ namespace Landing.World
             _effects = effects;
             _feedback = feedback;
             _names = names;
+            _supplies = supplies;
             _waypoint = mila.Position;
         }
 
@@ -105,7 +111,13 @@ namespace Landing.World
 
             if (_orders.Revision != _revision)
             {
+                if (_session.MilaUse.IsActive && _session.MilaUse.Phase > 0)
+                {
+                    _supplies.Interrupt(_session.MilaUse);
+                }
+
                 _revision = _orders.Revision;
+                _dodge = 0;
                 _isReserved = false;
                 _action = 0;
                 _linger = 0;
@@ -117,6 +129,21 @@ namespace Landing.World
             {
                 Choose();
                 _update = .143f;
+            }
+
+            if (TryAvoidAttack(dt))
+            {
+                if (_session.MilaUse.IsActive)
+                {
+                    _supplies.Interrupt(_session.MilaUse);
+                }
+
+                return;
+            }
+
+            if (TryPerformCare(dt))
+            {
+                return;
             }
 
             _action += dt;
@@ -203,6 +230,7 @@ namespace Landing.World
 
         public void Reset()
         {
+            _dodge = 0;
             _linger = 5.3f;
             _nextShot = 0;
             _burst = 0;
@@ -252,7 +280,7 @@ namespace Landing.World
 
             if (isSeekingAmmo && _sweep <= 0)
             {
-                _target = FindSafeRounds(_enemy);
+                _target = FindSupply(_enemy);
                 _sweep = .46f;
             }
             else if (_enemy == null && _sweep <= 0 && _session.Order == Order.Explore && _linger <= 0)
@@ -273,8 +301,8 @@ namespace Landing.World
             if (_enemy != null)
             {
                 range = Vector3.Distance(_mila.Position, _enemy.Position);
-                isUnderFire = _mila.HurtTime > 0 || _enemy.Mind.Pending == AttackKind.Web ||
-                    _enemy.Mind.Pending == AttackKind.Sidearm;
+                isUnderFire = _mila.HurtTime > 0 || _enemy.Mind.IsCalling() ||
+                    _enemy.Mind.State == Tactic.Rush;
 
                 if (_session.Order != Order.Hold && isUnderFire && _changeCover <= 0 && range > 3.9f)
                 {
@@ -305,7 +333,7 @@ namespace Landing.World
                 IsReuniting = _session.History.Pause > 0 && _orders.IsTogether(),
                 IsPartnerHurt = player.Health < 51 || player.Bleeding > 0 || player.Poison > 0,
                 IsPartnerLow = _session.IsShortOfAmmo(),
-                IsAidAvailable = _session.TryChooseTreatment(out _),
+                IsAidAvailable = _session.PlayerUse.IsActive == false && _session.TryChooseTreatment(out _),
                 IsAmmoAvailable = _session.GetSpareRounds() > 0,
                 IsProvisionAvailable = _session.TryChooseProvision(out _),
                 IsPointAssigned = _orders.IsHeading,

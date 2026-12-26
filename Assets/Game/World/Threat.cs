@@ -5,13 +5,14 @@ namespace Landing.World
 {
     public class Threat
     {
-        private readonly string[] _charge = { "RunA", "RunB", "RunC", "RunB" };
-        private readonly string[] _skitter = { "SkitterA", "SkitterB", "SkitterC", "SkitterB" };
+        private readonly string[] _march = { "MarchA", "MarchB", "MarchC", "MarchB" };
+        private readonly string[] _drift = { "DriftA", "DriftB", "DriftC", "DriftB" };
+        private readonly string[] _charge = { "Ram", "RushA", "RushB", "RushC" };
+        private readonly ThroatLight _throat;
         private float _lastStep;
         private float _breath;
         private float _posture;
-        private float _recovery;
-        private bool _isFlip;
+        private float _release;
 
         public Threat(Walker actor, Predator mind)
         {
@@ -19,6 +20,11 @@ namespace Landing.World
             Mind = mind;
             Anchor = actor.Position;
             LastSeen = Anchor;
+
+            if (Mind.Kind == Breed.Announcer)
+            {
+                _throat = new ThroatLight(Actor.Ink);
+            }
         }
 
         public Walker Actor { get; }
@@ -26,7 +32,8 @@ namespace Landing.World
         public Vector3 Anchor { get; }
         public Vector3 Position => Actor.Position;
         public Vector3 LastSeen { get; set; }
-        public Vector3 LockedSpot { get; set; }
+        public RushLane Lane { get; private set; }
+        public Vector3 HookAxis { get; private set; }
         public bool IsLockedOnMila { get; set; }
         public bool IsSeen { get; set; }
         public float CorpseTime { get; private set; }
@@ -34,56 +41,39 @@ namespace Landing.World
 
         public Vector3 GetEyes()
         {
-            if (Mind.Kind == Breed.Butcher)
-            {
-                return Position + Vector3.up * 1.8f;
-            }
-
-            return Position + Vector3.up * 1.37f;
+            return GetWeakPoint();
         }
 
         public Vector3 GetWeakPoint()
         {
-            if (Mind.Kind == Breed.Butcher)
-            {
-                return Position + Vector3.up * 1.89f;
-            }
-
-            return Position + Vector3.up * 1.43f;
+            return Actor.Ink.GetSightPoint();
         }
 
         public bool IsCritical(Vector3 spot)
         {
-            float height = spot.y - Position.y;
+            float radius = .159f;
 
-            if (Mind.Kind == Breed.Butcher)
+            if (Mind.Kind == Breed.Announcer)
             {
-                return height >= 1.69f;
+                radius = .22f;
+
+                if (Mind.IsCalling())
+                {
+                    radius = .27f;
+                }
             }
 
-            if (Mind.Pending == AttackKind.Web)
-            {
-                return height >= .74f;
-            }
-
-            return height >= 1.16f;
+            return (spot - GetWeakPoint()).sqrMagnitude <= radius * radius;
         }
 
         public bool TryStep()
         {
-            if (Mind.IsDead || Actor.IsMoving == false)
+            if (Mind.IsDead || Actor.IsMoving == false || Mind.Kind == Breed.Announcer)
             {
                 return false;
             }
 
-            float stride = 1.24f;
-
-            if (Mind.Kind == Breed.Weaver)
-            {
-                stride = .78f;
-            }
-
-            if (Actor.Phase - _lastStep < stride)
+            if (Actor.Phase - _lastStep < 1.24f)
             {
                 return false;
             }
@@ -92,114 +82,190 @@ namespace Landing.World
             return true;
         }
 
+        public void Brace(ArtLibrary art, Vector3 target)
+        {
+            EndRush();
+            Actor.Stop();
+            Lane = new RushLane(art, Actor, target);
+        }
+
+        public void DrawBack(Vector3 feet)
+        {
+            Actor.Stop();
+            HookAxis = Vector3.ProjectOnPlane(feet - Position, Vector3.up).normalized;
+        }
+
+        public void Swing()
+        {
+            _release = .387f;
+        }
+
+        public void EndRush()
+        {
+            Lane?.Dispose();
+            Lane = null;
+        }
+
         public void Agitate(float duration)
         {
             Attention = duration;
             Actor.Ink.Flash();
+
+            if (Mind.State != Tactic.Rush && Mind.Pending != AttackKind.Ram)
+            {
+                EndRush();
+            }
         }
 
-        public void Show(float dt, Transform eye)
+        public void Show(float dt)
         {
             Actor.Advance(dt);
             Attention -= dt;
             _breath += dt * 3.1f;
-            _recovery -= dt;
-            bool isButcher = Mind.Kind == Breed.Butcher;
-            string frame = "Weaver";
-
-            if (isButcher)
-            {
-                frame = "Zina";
-            }
+            _release -= dt;
 
             if (Mind.IsDead)
             {
+                _throat?.Extinguish();
                 ShowCorpse(dt);
                 return;
             }
 
-            float side = Vector3.Dot((LastSeen - Position).normalized, eye.right);
-
-            if (Mathf.Abs(side) > .16f)
+            if (Mind.Kind == Breed.Porter)
             {
-                _isFlip = side < 0;
+                ShowPorter(dt);
+                return;
             }
 
-            if (Mind.State == Tactic.Windup)
-            {
-                _recovery = .32f;
-                frame = "Cleave";
+            ShowAnnouncer(dt);
+            _throat.Show(Mind, _breath, _release);
+        }
 
-                if (Mind.Pending == AttackKind.Web)
-                {
-                    frame = "Venom";
-                }
-                else if (Mind.Pending == AttackKind.Sidearm)
-                {
-                    frame = "Shoot";
-                }
-            }
-            else if (isButcher && _recovery > 0 && Mind.State == Tactic.Recover)
+        private float GetHover()
+        {
+            return .092f + .064f * Mathf.Sin(_breath * 1.6f);
+        }
+
+        private void ShowPorter(float dt)
+        {
+            string frame = "Porter";
+            float height = 1 + .01f * Mathf.Cos(_breath);
+
+            switch (Mind.State)
             {
-                frame = "Slash";
+                case Tactic.Stagger:
+                    frame = "Reel";
+                    height = 1.02f;
+                    break;
+
+                case Tactic.Windup:
+                    if (Mind.Pending == AttackKind.Hook)
+                    {
+                        frame = "Wind";
+                        height = 1.141f;
+                        break;
+                    }
+
+                    frame = "Brace";
+                    height = .863f;
+                    Lane?.Warn(Mind.TimeToStrike);
+                    break;
+
+                case Tactic.Recover:
+                    if (_release > .255f)
+                    {
+                        frame = "Swing";
+                    }
+                    else if (_release > 0)
+                    {
+                        frame = "Drag";
+                        height = .84f;
+                    }
+
+                    break;
+
+                case Tactic.Rush:
+                    int lunge = Mathf.FloorToInt(_breath * 3.83f) % _charge.Length;
+                    frame = _charge[lunge];
+                    height = .974f + .03f * Mathf.Sin(Actor.Phase * 2.8f);
+                    break;
+
+                default:
+                    if (Actor.IsMoving)
+                    {
+                        int step = Mathf.FloorToInt(Actor.Phase * 2.44f) % _march.Length;
+                        frame = _march[step];
+                        height += .018f * Mathf.Sin(Actor.Phase * 5.34f);
+                    }
+
+                    break;
             }
 
-            float height = 1 + .014f * Mathf.Cos(_breath);
+            ShowPose(frame, height, dt);
+        }
+
+        private void ShowAnnouncer(float dt)
+        {
+            Actor.Ink.Pivot.localPosition = Vector3.up * GetHover();
+            string frame = "Announcer";
+            float height = 1;
 
             if (Mind.State == Tactic.Stagger)
             {
                 frame = "Stunned";
-                height = 1.05f;
-
-                if (isButcher)
-                {
-                    frame = "Stumble";
-                    height = 1.02f;
-                }
             }
             else if (Mind.State == Tactic.Windup)
             {
-                height = 1.08f;
-            }
-            else if (Actor.IsMoving && Mind.State != Tactic.Recover)
-            {
-                int step = Mathf.FloorToInt(Actor.Phase * 2.7f) % _charge.Length;
-                frame = _skitter[step];
+                _release = .48f;
+                frame = "Tune";
+                height = 1.044f - .046f * Mind.TimeToStrike;
 
-                if (isButcher)
+                if (Mind.Pending == AttackKind.Echo && Mind.TimeToStrike > .794f)
                 {
-                    frame = _charge[step];
+                    frame = "Shout";
                 }
-
-                height += .019f * Mathf.Sin(Actor.Phase * 5.34f);
+            }
+            else if (_release > 0 && Mind.State == Tactic.Recover)
+            {
+                frame = "Shout";
+            }
+            else if (Actor.IsMoving)
+            {
+                int step = Mathf.FloorToInt(Actor.Phase * 1.64f) % _drift.Length;
+                frame = _drift[step];
             }
 
+            ShowPose(frame, height, dt);
+        }
+
+        private void ShowPose(string frame, float height, float dt)
+        {
             _posture = Mathf.Lerp(_posture, height - 1, 1 - Mathf.Exp(-15 * dt));
-            Actor.Ink.Show(frame, _isFlip, 1 + _posture);
+            Actor.Ink.Show(frame, false, 1 + _posture);
         }
 
         private void ShowCorpse(float dt)
         {
             CorpseTime += dt;
             Actor.Ink.Pivot.localPosition = Vector3.zero;
-            bool isButcher = Mind.Kind == Breed.Butcher;
+            bool isPorter = Mind.Kind == Breed.Porter;
             string frame = "Lost";
-            float scale = .42f;
+            float scale = .29f;
 
-            if (isButcher)
+            if (isPorter)
             {
                 frame = "Fallen";
-                scale = .434f;
+                scale = .374f;
             }
 
             if (CorpseTime < .15f)
             {
                 frame = "Stunned";
-                scale = 1.09f;
+                scale = 1.04f;
 
-                if (isButcher)
+                if (isPorter)
                 {
-                    frame = "Stumble";
+                    frame = "Reel";
                     scale = 1.03f;
                 }
             }
@@ -208,14 +274,14 @@ namespace Landing.World
                 frame = "Fold";
                 scale = .71f;
 
-                if (isButcher)
+                if (isPorter)
                 {
                     frame = "Knees";
                     scale = .72f;
                 }
             }
 
-            Actor.Ink.Show(frame, _isFlip, scale);
+            Actor.Ink.Show(frame, false, scale);
             var shade = new Color(.71f, .55f, .51f);
             float fade = Mathf.SmoothStep(0, 1, CorpseTime / .75f);
             Actor.Ink.Surface.color = Color.Lerp(Color.white, shade, fade);

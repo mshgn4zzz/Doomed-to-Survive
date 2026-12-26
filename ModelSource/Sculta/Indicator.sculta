@@ -1,0 +1,6 @@
+# Enamel wayfinding signs, seen looking along the negative Y axis. Flip 180 about local Y for the other direction.
+Plate=box(1.812,.025,.27)|bevel(all,.009)|mat("tin")
+Plaque=box(1.773,.021,.236)|bevel(all,.009)|move(0,.015,0)|mat("bottle")
+Pointer=extrude2d([(.797,.005),(.683,.085),(.683,.037),(.543,.037),(.543,-.027),(.683,-.027),(.683,-.071)],.025,.036,plane="xz")|mat("bone")
+Bolt=cyl(.007,.016,axis=y,segs=9,at=(-.827,.027,.077))|mat("alloy")
+inst(Bolt,at=[(1.657,0,0),(1.657,0,-.152),(0,0,-.152)],name="Fasteners")

@@ -62,22 +62,23 @@ namespace Landing.World
                     break;
 
                 case 5:
-                    _enemies.Spawn(Breed.Butcher);
+                    _enemies.Spawn(Breed.Porter);
                     break;
 
                 case 6:
-                    _enemies.Spawn(Breed.Weaver);
+                    _enemies.Spawn(Breed.Announcer);
                     break;
 
                 case 7:
-                    _enemies.Spawn(Breed.Butcher);
-                    _enemies.Spawn(Breed.Weaver);
+                    _enemies.Spawn(Breed.Porter);
+                    _enemies.Spawn(Breed.Announcer);
                     break;
 
                 case 8:
                     _trial.Reset();
                     _enemies.Clear();
                     _brain.Reset();
+                    _session.CancelUses();
                     _stock.RefillAll();
                     _session.Player.Body.Restore();
                     _session.Mila.Body.Restore();
@@ -105,6 +106,13 @@ namespace Landing.World
                 case 11:
                     _trial.Toggle();
                     break;
+
+                case 12:
+                    ExposeToPoison(_session.Player);
+                    ExposeToPoison(_session.Mila);
+                    _feedback.ShowDamage();
+                    _feedback.Tell("Отравление  ·  в обоих вещмешках есть таблетки", 3.2f);
+                    break;
             }
         }
 
@@ -114,6 +122,7 @@ namespace Landing.World
             _enemies.Clear();
             _session.Player.Body.Restore();
             _session.Mila.Body.Restore();
+            _session.CancelUses();
             _session.Arms.Cancel();
             _motor.Warp(_rig.Spawn);
             _sight.ResetView();
@@ -160,24 +169,16 @@ namespace Landing.World
             {
                 _orders.ToggleFire();
             }
+        }
 
-            if (input.IsLight)
-            {
-                _session.ChangeLight();
-                _audio.Play("impactMetal_light_001", .39f, 1.16f);
-            }
+        private void ExposeToPoison(Survivor person)
+        {
+            person.Body.EndProtection();
+            person.Body.Hurt(1, 0, 16);
 
-            if (input.IsAid)
+            if (person.Pack.Count(Item.Tablets) == 0)
             {
-                if (_session.Player.TryHeal(_session.Player.Body))
-                {
-                    _feedback.Tell("Перевязка завершена");
-                    _audio.Play("cloth1", .67f);
-                }
-                else
-                {
-                    _feedback.Tell("Нечем перевязаться или нет ран");
-                }
+                person.Pack.Add(Item.Tablets, 1);
             }
         }
     }

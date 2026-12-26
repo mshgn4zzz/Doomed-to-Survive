@@ -48,6 +48,7 @@ namespace Landing.World
             _camera = CreateCamera();
             _sheet = new RenderTexture(1600, 900, 24, RenderTextureFormat.ARGB32);
             _sheet.name = "Hand cel";
+            _sheet.antiAliasing = 4;
             _sheet.Create();
             _camera.targetTexture = _sheet;
             _pivot = new GameObject("Grip").transform;
@@ -320,7 +321,7 @@ namespace Landing.World
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = Color.clear;
             camera.allowHDR = false;
-            camera.allowMSAA = false;
+            camera.allowMSAA = true;
             camera.depth = -5;
             camera.cullingMask = 1 << FieldRig.ModelLayer;
             UniversalAdditionalCameraData data = camera.GetUniversalAdditionalCameraData();

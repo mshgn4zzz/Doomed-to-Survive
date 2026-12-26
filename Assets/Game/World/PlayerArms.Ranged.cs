@@ -57,10 +57,19 @@ namespace Landing.World
             {
                 Vector3 direction = GetTrace(i, gun.Pellets, dispersion);
 
-                if (Physics.Raycast(eye.position, direction, out RaycastHit hit, gun.Reach, FieldRig.ShootingMask,
-                    QueryTriggerInteraction.Collide))
+                var ray = new Ray(eye.position, direction);
+                bool isBlocked = Physics.Raycast(ray, out RaycastHit hit, gun.Reach, FieldRig.ShootingMask,
+                    QueryTriggerInteraction.Collide);
+                float distance = gun.Reach;
+
+                if (isBlocked)
                 {
-                    ResolveShot(hit, direction, gun.Damage);
+                    distance = hit.distance;
+                }
+
+                if (_encounter.TryShoot(ray, distance, gun.Damage) == false && isBlocked)
+                {
+                    StrikeSurface(hit, gun.Damage);
                 }
             }
 
@@ -87,16 +96,8 @@ namespace Landing.World
             return _sight.Bore * new Vector3(offset.x, offset.y, 1).normalized;
         }
 
-        private void ResolveShot(RaycastHit hit, Vector3 direction, float damage)
+        private void StrikeSurface(RaycastHit hit, float damage)
         {
-            Threat hostile = _encounter.Find(hit.collider);
-
-            if (hostile != null)
-            {
-                _encounter.Damage(hostile, damage, hit.point, direction, 0, true);
-                return;
-            }
-
             bool isTarget = hit.collider.gameObject.layer == FieldRig.TargetLayer;
 
             if (isTarget)

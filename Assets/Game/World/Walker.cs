@@ -11,7 +11,7 @@ namespace Landing.World
         private Vector3 _goal;
         private Vector3 _impulse;
         private float _replan;
-        private float _snare;
+        private float _pushTime;
         private float _pace;
         private float _progress;
         private Vector3 _previous;
@@ -62,7 +62,7 @@ namespace Landing.World
 
         public void Move(Vector3 position, float speed, float halt)
         {
-            if (_agent.isOnNavMesh == false || _snare > 0)
+            if (_agent.isOnNavMesh == false || _pushTime > 0)
             {
                 return;
             }
@@ -98,9 +98,45 @@ namespace Landing.World
         public void Push(Vector3 direction, float intensity)
         {
             Stop();
-            _snare = .18f;
+            _pushTime = .18f;
             direction.y = 0;
             _impulse += direction.normalized * intensity;
+        }
+
+        public float GetClearance(Vector3 direction, float maximum)
+        {
+            if (_agent.isOnNavMesh == false)
+            {
+                return 0;
+            }
+
+            float distance = maximum;
+            Vector3 end = Position + direction * maximum;
+
+            if (_agent.Raycast(end, out NavMeshHit edge))
+            {
+                distance = Mathf.Min(distance, Vector3.Distance(Position, edge.position));
+            }
+
+            Vector3 low = Position + Vector3.up * .57f;
+            Vector3 high = Position + Vector3.up * 1.53f;
+
+            if (Physics.CapsuleCast(low, high, Body.radius, direction, out RaycastHit hit, maximum,
+                FieldRig.BuildingMask, QueryTriggerInteraction.Ignore))
+            {
+                distance = Mathf.Min(hit.distance, distance);
+            }
+
+            return Mathf.Max(0, distance - .012f);
+        }
+
+        public void Charge(Vector3 displacement)
+        {
+            if (_agent.isOnNavMesh)
+            {
+                Stop();
+                _agent.Move(displacement);
+            }
         }
 
         public void Warp(Vector3 position)
@@ -116,7 +152,7 @@ namespace Landing.World
 
         public void Advance(float dt)
         {
-            _snare -= dt;
+            _pushTime -= dt;
             _replan -= dt;
             Ink.Tick(dt);
 

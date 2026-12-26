@@ -1,0 +1,7 @@
+# Pocket torch lying on its raised bezel.
+Body=cyl(.047,.214,axis=y,segs=16,at=(0,.034,.064))|mat("olive")
+Cap=cyl(.051,.024,axis=y,segs=14,at=(0,.136,.065))|mat("oxide")
+Head=cyl(.067,.093,axis=y,segs=18,at=(0,-.096,.067))|mat("iron")
+Ring=torus(.056,.009,segs=16,rings=6)|rot(90,0,0)|move(0,-.145,.066)|mat("tin")
+Lens=cyl(.052,.008,axis=y,segs=16,at=(0,-.145,.066))|mat("overcast")
+Button=cyl(.017,.017,segs=10,at=(0,.034,.115))|mat("scarlet")

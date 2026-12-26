@@ -1,0 +1,18 @@
+# Deliberately disordered mailbox bank. Missing doors leave deep openings.
+columns=6
+rows=3
+def cabinet(w,d,h)=box(w,d,h)|bevel(all,.003)
+Body=cabinet(1.62,.231,.928)|move(0,.098,0)|mat("iron")
+Dark=box(1.592,.029,.889,at=(0,.209,0))|mat("pitch")
+Cells=[(.264*i,0,.296*j) for i in range(columns) for j in range(rows) if i+j>0 and i+j*6!=8 and i+j*6!=16 and i+j*6!=5]
+Leaf=box(.256,.025,.288)|cut(box(.193,.09,.028,at=(0,0,.074)))|bevel(all,.003)|move(-.66,.251,-.296)|mat("olive")
+inst(Leaf,at=Cells,name="Letterbox")
+Shade=box(.209,.047,.009)|rot(12,0,0)|move(-.66,.272,-.202)|mat("iron")
+inst(Shade,at=Cells,name="Lip")
+Lock=cyl(.017,.023,segs=8,axis=y,at=(-.577,.269,-.373))|mat("brass")
+inst(Lock,at=Cells,name="Key")
+Papers=box(.165,.102,.008)|rot(-18,10,7)|move(-.128,.302,-.239)|mat("paper")
+Panel=box(1.62,.114,.016,at=(0,.24,-.447))|mat("lead")
+inst(Panel,at=[(0,0,.296*i) for i in range(1,4)],name="Shelves")
+Open=box(.256,.025,.282)|cut(box(.193,.09,.028,at=(0,0,.074)))|bevel(all,.004)|rot(0,6,-59)|move(-.069,.368,0)|mat("bottle")
+Bent=box(.255,.023,.278)|bevel(all,.003)|rot(-14,28,5)|move(.395,.327,.278)|mat("oxide")

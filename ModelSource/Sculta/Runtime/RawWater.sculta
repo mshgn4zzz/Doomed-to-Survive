@@ -1,0 +1,9 @@
+# Screw-cap dark green refill bottle with a lifted base, moulded ribs and a paper band.
+Bottle=revolve([(.021,0),(.053,0),(.063,.012),(.065,.057),(.06,.069),(.06,.168),(.064,.179),(.065,.207),(.057,.234),(.038,.257),(.026,.265),(.026,.29),(0,.293)],segs=22)|smooth(angle=48)|mat("bottle")
+Ring=torus(.063,.003,segs=22,rings=6)|move(0,0,.026)|mat("bottle")
+inst(Ring,at=[(0,0,.011*j) for j in [1,2,15,16]],name="Grip")
+Wrap=cyl(.061,.093,segs=22,at=(0,0,.118))|mat("paper")
+Band=cyl(.062,.054,segs=22,at=(0,0,.12))|mat("mud")
+Label=text3d("?",height=.029,depth=.001)|rot(90,0,0)|move(0,-.062,.121)|mat("bone")
+Cap=cyl(.032,.032,segs=16,at=(0,0,.296))|bevel(top_rim,.002)|mat("oxide")
+Seal=torus(.03,.004,segs=16,rings=6)|move(0,0,.276)|mat("alloy")

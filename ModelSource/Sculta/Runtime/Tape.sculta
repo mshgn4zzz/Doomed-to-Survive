@@ -1,0 +1,5 @@
+# Insulating tape, split reel end.
+Outer=pipe(.098,.048,.077,segs=24)|bevel(all,.003)|move(0,0,.039)|mat("linenBlue")
+Core=pipe(.05,.042,.078,segs=24)|move(0,0,.04)|mat("paper")
+Edge=pipe(.094,.088,.074,segs=24)|move(0,0,.046)|mat("steel")
+Tab=box(.099,.009,.074)|rot(0,0,12)|move(.041,-.094,.04)|mat("linenBlue")

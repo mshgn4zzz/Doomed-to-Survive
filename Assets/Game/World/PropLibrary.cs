@@ -24,8 +24,8 @@ namespace Landing.World
                 throw new InvalidDataException("Missing prop library or shader.");
             }
 
-            _world = CreateMaterial(shader, .0011f, 0, Color.black);
-            _foreground = CreateMaterial(shader, .00067f, 1, new Color(.033f, .039f, .06f));
+            _world = CreateMaterial(shader, .00195f, 0, new Color(.095f, .05f, .095f));
+            _foreground = CreateMaterial(shader, .00118f, 1, new Color(.086f, .048f, .086f));
             _selected = CreateMaterial(shader, .0064f, 0, rig.Outline);
 
             using var reader = new BinaryReader(new MemoryStream(data.bytes));

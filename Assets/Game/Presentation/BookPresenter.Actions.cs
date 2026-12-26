@@ -10,30 +10,18 @@ namespace Landing.Presentation
     {
         private void UseSelected()
         {
-            TransferResult result = _session.Use(_selection, _isMila, _orders.IsTogether(), _enemies.IsSafe());
+            FinishRequest(_supplies.Start(_selection, _isMila));
+        }
 
-            if (result != TransferResult.Done)
+        private void FinishRequest(TransferResult result)
+        {
+            if (result == TransferResult.Done)
             {
-                _book.Write(_names.Explain(result));
+                Open(BookPage.Closed);
                 return;
             }
 
-            if (_selection == Item.Bedroll)
-            {
-                _feedback.ShowRest();
-                _feedback.Tell("Удалось немного поспать");
-            }
-
-            if (_selection == Item.Water || _selection == Item.Tablets)
-            {
-                _audio.Play("impactGlass_light_000", .39f, 1.08f, Bus.Interface);
-            }
-            else
-            {
-                _audio.Play("cloth2", .52f);
-            }
-
-            _book.Write("Использовано    /    " + _names.GetName(_selection));
+            _book.Write(_names.Explain(result));
         }
 
         private void Transfer()
@@ -81,24 +69,7 @@ namespace Landing.Presentation
 
         private void ApplyAid(bool isForMila)
         {
-            TransferResult result = _session.Treat(isForMila, _orders.IsTogether());
-
-            if (result != TransferResult.Done)
-            {
-                _book.Write(_names.Explain(result));
-                return;
-            }
-
-            _audio.Play("cloth1");
-            _reply = "Так лучше? Посиди пока, я погляжу по сторонам.";
-
-            if (isForMila)
-            {
-                _reply = "Ай… Спасибо. Теперь вроде держится.";
-            }
-
-            _feedback.Say(_reply);
-            _book.Write("Перевязка завершена");
+            FinishRequest(_supplies.Aid(isForMila == false, true));
         }
 
         private string GetAnswer(int question)

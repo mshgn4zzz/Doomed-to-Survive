@@ -1,0 +1,8 @@
+# The wheel of an old trolley has become an ashtray.
+Rim=revolve([(.06,.064),(.076,.064),(.08,.255),(.099,.38),(.106,.393),(.101,.41),(.088,.41),(.07,.38),(.063,.316),(.05,.313)],segs=17)|mat("oxide")
+Barrel=pipe(.137,.128,.26,segs=18)|move(0,0,.165)|mat("olive")
+Base=cyl(.145,.041,segs=18,at=(0,0,.021))|mat("soot")
+Band=torus(.136,.008,segs=18,rings=6)|move(0,0,.293)|mat("iron")
+Ash=cyl(.071,.018,segs=14,at=(0,0,.356))|mat("tar")
+Butt=cyl(.006,.036,segs=7)|rot(36,12,23)|move(.043,-.021,.37)|mat("filter")
+End=cyl(.006,.035,segs=7)|rot(-60,72,5)|move(-.039,.021,.373)|mat("bone")

@@ -1,0 +1,48 @@
+# Shared stair balcony. Sculta X = east, Y = outward, Z = elevation (metres).
+span = 9.84
+height = 2.84
+centre = 3.28
+def stone(w,d,h)=box(w,d,h)|bevel(all,.008)
+def face(w,d,h)=box(w,d,h)|bevel(all,.0025)
+
+# The openings cross the full wall. Nothing seals the entrance behind the hinged leaf.
+_front = box(10.24,.24,height,at=(0,-2.185,height/2))
+_hole = box(1.194,.47,2.38)
+Front = _front | cut(_hole,at=(centre,-2.18,1.008)) | cut(_hole,at=(-centre,-2.18,1.008)) | mat("lime")
+Partition = stone(.238,4.355,height) | move(-5,-.01,1.42) | mat("lime")
+inst(Partition,at=(10,0,0),name="EastWall")
+Lintel = stone(10.3,.324,.29) | move(0,2.06,2.73) | mat("cast")
+Column = stone(.242,.37,height)|move(-4.79,1.992,1.42)|mat("cast")
+inst(Column,at=(9.58,0,0),name="EastColumn")
+Terrace = stone(10.3,4.49,.18)|move(0,-.045,-.091)|mat("tiles")
+SlabFront=stone(10.28,.085,.38)|move(0,2.206,-.16)|mat("cast")
+CeilingTray=stone(10.32,4.55,.25)|move(0,-.01,2.989)|mat("soffit")
+CeilingBed=stone(2.56,4.48,.055)|move(-3.85,-.03,2.864)|mat("ceiling")
+inst(CeilingBed,at=[(i*2.568,0,0) for i in range(1,4)],name="Deck")
+Joint=box(.012,4.426,.009,at=(-2.566,0,2.842))|mat("plinth")
+inst(Joint,at=[(i*2.568,0,0) for i in range(1,3)],name="JointOther")
+LowerEdge=face(5.265,.061,.125)|move(0,-2.045,.061)|mat("plinth")
+EndEdge=face(.949,.06,.133)|move(4.35,-2.043,.065)|mat("plinth")
+inst(EndEdge,at=(-8.7,0,0),name="OtherEnd")
+SideEdge=face(.062,4.114,.133)|move(-4.865,0,.065)|mat("plinth")
+inst(SideEdge,at=(9.73,0,0),name="EastEdge")
+Curb=stone(span,.21,.27)|move(0,2.08,.135)|mat("cast")
+Drip=face(9.8,.24,.026)|move(0,2.08,.282)|mat("tin")
+TopGuard=face(9.86,.067,.055)|move(0,2.08,1.02)|mat("iron")
+Handrail=box(9.86,.094,.047)|bevel(all,.009,segs=2)|move(0,2.08,1.064)|mat("walnut")
+LowBand=face(9.86,.048,.037)|move(0,2.08,.364)|mat("iron")
+UpperBand=face(9.86,.032,.024)|move(0,2.08,.87)|mat("bottle")
+
+# Welded pickets. The diamond is an extruded hollow steel section.
+pitch=.58
+first=-4.64
+Post=face(.051,.063,.74)|move(first,2.08,.65)|mat("bottle")
+inst(Post,at=[(pitch*i,0,0) for i in range(1,17)],name="Stanchion")
+Foot=face(.1,.093,.028)|move(first,2.08,.31)|mat("oxide")
+inst(Foot,at=[(pitch*i,0,0) for i in range(1,17)],name="Flange")
+Picket=box(.02,.026,.64,at=(first+.145,2.08,.68))|mat("bottle")
+inst(Picket,at=[(.29*i,0,0) for i in range(1,32)],name="Spindle")
+Kite=extrude2d([(0,.239),(-.137,0),(0,-.239),(.137,0)],-.012,.012,plane="xz",holes=[[(0,.202),(.116,0),(0,-.202),(-.116,0)]])|move(first+.29,2.082,.625)|mat("bottle")
+inst(Kite,at=[(pitch*i,0,0) for i in range(1,16)],name="Diamond")
+CapRivet=cyl(.007,.009,segs=8,axis=y,at=(first,2.034,1.063))|mat("tin")
+inst(CapRivet,at=[(pitch*i,0,0) for i in range(1,17)],name="Rivet")

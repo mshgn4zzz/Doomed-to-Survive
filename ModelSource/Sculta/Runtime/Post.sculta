@@ -1,0 +1,6 @@
+# Telescopic backstay.
+Rod=box(.089,.078,.971,at=(0,.073,.486))|mat("oxide")
+Post=box(.133,.115,.394,at=(0,.073,.199))|mat("steel")
+Boot=box(.369,.391,.145,at=(0,.065,.073))|bevel(all,.015)|mat("olive")
+Fix=box(.153,.138,.049,at=(0,.071,.397))|mat("tin")
+Spring=cyl(.102,.102,axis=y,segs=12,at=(0,.073,.937))|mat("steel")

@@ -1,0 +1,5 @@
+# Real rotary dial, pivot on the local Y axis.
+Dial=cyl(.041,.062,segs=14,axis=y,at=(0,-.021,0))|mat("ink")
+Ridge=box(.012,.009,.038,at=(0,-.053,.014))|bevel(all,.003)|mat("bone")
+Cap=cyl(.008,.014,axis=y,segs=7,at=(0,-.051,0))|mat("brass")
+Ring=torus(.034,.003,segs=16,rings=6)|rot(90,0,0)|move(0,-.051,0)|mat("brass")

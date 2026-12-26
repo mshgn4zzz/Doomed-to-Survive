@@ -1,0 +1,7 @@
+# Hand-operated switch feed below the junction box, with one fallen cable clamp.
+Feed=cyl(.019,1.062,segs=8,at=(.41,-2.036,2.025))|mat("iron")
+Band=box(.103,.061,.037,at=(.41,-2.032,2.208))|mat("tin")
+inst(Band,at=(0,0,-.331),name="Clamp")
+Tail=tube([(.421,-2.003,2.493),(.538,-1.912,2.373),(.919,-1.944,2.274),(1.256,-2.024,2.441)],r=.011,segs=6)|mat("wire")
+Shaft=cyl(.013,.429,segs=8,at=(1.27,-2.019,2.241))|mat("iron")
+Clip=box(.145,.044,.08,at=(1.258,-2.036,2.435))|mat("tin")

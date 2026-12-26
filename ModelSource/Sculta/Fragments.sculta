@@ -1,0 +1,12 @@
+# Paint scales, paper, filter tips, fallen plaster, rusty nails and chipped cement.
+def chip(n,h)=extrude2d([(0,0),(.49*n,.16*n),(.55*n,.53*n),(.34*n,.69*n),(.08*n,.6*n),(-.17*n,.21*n)],0,h)|bevel(top_rim,.001)
+Dust=chip(.027,.008)|mat("paper")
+inst(Dust,at=[(rand(i,311)*1.24,rand(i,662)*.312,.001) for i in range(22)],rot=[(0,0,rand(i,292)*269) for i in range(22)],name="Silica")
+Litter=chip(.068,.013)|mat("cast")
+inst(Litter,at=[(rand(i,811)*1.24,rand(i,733)*.362,.002) for i in range(9)],rot=[(0,0,rand(i,612)*318) for i in range(9)],name="Chip")
+Clinker=chip(.109,.033)|mat("slate")
+inst(Clinker,at=[(rand(i,312)*1.23,rand(i,433)*.26,.002) for i in range(5)],rot=[(0,0,rand(i,711)*360) for i in range(5)],name="Gravel")
+Butt=cyl(.004,.033,segs=6,axis=y)|rot(0,0,31)|move(.314,.334,.006)|mat("filter")
+inst(Butt,at=[(.455,.087,0),(-.111,.108,.001)],name="Tip")
+Nail=cyl(.003,.084,segs=6,axis=x)|rot(0,0,-17)|move(.742,.198,.006)|mat("oxide")
+Curl=sheet([[(0,0,0),(.074,.006,.003),(.14,.02,.065)],[(.018,.092,.008),(.09,.096,.018),(.151,.109,.081)]],t=.002)|move(.32,.213,.023)|mat("page")

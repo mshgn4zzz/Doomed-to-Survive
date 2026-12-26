@@ -13,7 +13,7 @@ namespace Landing.Presentation
             "Чем ближе цель, тем плотнее осыпь. Можно прервать зарядку выстрелом.",
             "Коли в голову. Сильный выпад достаёт дальше, но задевает только одну цель.",
             "Рубящий замах цепляет несколько целей. Следи за запасом сил перед вторым ударом.",
-            "Держи дистанцию. Даже быстрый удар сбивает замах тёти Зины."
+            "Удар трубой сбивает замах Грузчика. Успей отойти, пока он оглушён."
         };
         private WeaponId _inspected;
 
@@ -23,6 +23,11 @@ namespace Landing.Presentation
             {
                 _book.Write("Заверши удар или выстрел перед сменой оружия");
                 return;
+            }
+
+            if (_session.PlayerUse.IsActive)
+            {
+                _supplies.Interrupt(_session.PlayerUse);
             }
 
             _audio.Play("beltHandle1", .51f, 1, Landing.Audio.Bus.Guns);

@@ -1,4 +1,4 @@
-"""Verify the runtime assembly boundaries, scene registrations, Unity GUIDs and sprite manifest."""
+"""Verify assembly boundaries, Unity GUIDs, Sculta mesh coverage, material maps and sprite cuts."""
 from pathlib import Path
 import json
 import re
@@ -67,6 +67,64 @@ def check_guids():
         if guids.get(guid) != path:
             raise ValueError(f"Bad scene GUID for {path}")
     print(f"{len(guids)} distinct GUIDs, {len(enabled)} enabled scenes")
+    return guids
+
+
+def check_scenery(guids):
+    source = ROOT / "ModelSource/Sculta"
+    folders = {source: ASSETS / "Structures", source / "Runtime": ASSETS / "Content/Resources/Structures"}
+    models = set()
+    for inputs, outputs in folders.items():
+        required = {p.stem for p in inputs.glob("*.sculta")}
+        available = {p.stem for p in outputs.glob("*.asset")}
+        if not required or available != required:
+            problem = ", ".join(sorted(required ^ available))
+            raise ValueError(f"Unmatched Sculta meshes in {outputs.name}: {problem}")
+        if models & required:
+            raise ValueError(f"Ambiguous module name: {models & required}")
+        models |= required
+        for mesh in outputs.glob("*.asset"):
+            with mesh.open() as file:
+                header = file.read(480)
+            if "--- !u!43 &4300000" not in header or f"m_Name: {mesh.stem}\n" not in header:
+                raise ValueError(f"Wrong native mesh header in {mesh.name}")
+
+    authored = {m.relative_to(ROOT).as_posix() for m in folders[source].glob("*.asset")}
+    scenes = ASSETS / "Scenes"
+    used = set()
+    for name in ("Prologue", "Playground"):
+        scene = (scenes / f"{name}.unity").read_text()
+        filters = re.findall(r"^MeshFilter:$", scene, re.M)
+        references = re.findall(r"^  m_Mesh: \{fileID: 4300000, guid: (\w+), type: 2\}$", scene, re.M)
+        if not filters or len(filters) != len(references) or len(filters) != scene.count("\nMeshRenderer:\n"):
+            raise ValueError(f"Unbound mesh or built-in primitive in {name}")
+        if "\nSpriteRenderer:\n" in scene:
+            raise ValueError(f"Unexpected sprite in static scenery of {name}")
+        for guid in references:
+            if guids.get(guid) not in authored:
+                raise ValueError(f"Unexpected scene mesh in {name}: {guid}")
+            used.add(guids[guid])
+        print(f"{name}: {len(references)} model placements using {len(set(references))} Sculta meshes")
+    if used != authored:
+        raise ValueError(f"Unused scene meshes: {authored - used}")
+
+    maps = {}
+    for guid, path in guids.items():
+        if path.startswith("Assets/Scenery/") and path.endswith(".jpg"):
+            match = re.fullmatch(r"(.+)_(diff|arm|nor_gl)_1k", Path(path).stem)
+            if not match:
+                raise ValueError(f"Invalid surface map name: {path}")
+            maps.setdefault(match[1], {})[match[2]] = guid
+    if not maps or any(set(channels) != {"diff", "arm", "nor_gl"} for channels in maps.values()):
+        raise ValueError("Incomplete surface maps")
+    materials = [ASSETS / "Materials" / f"{name}.mat" for name in ("Staircase", "Concrete")]
+    materials.extend(folders[source / "Runtime"] / f"{name}.mat" for name in ("Selected", "Fixtures"))
+    for material in materials:
+        contents = material.read_text()
+        for surface, channels in maps.items():
+            if not all(guid in contents for guid in channels.values()):
+                raise ValueError(f"{material.stem} is missing {surface} maps")
+    print(f"{len(models)} matched Sculta modules, {len(maps)} complete surface map sets")
 
 
 def check_atlas():
@@ -82,7 +140,17 @@ def check_atlas():
     inputs = set()
     for line in (directory / "Atlas.txt").read_text().splitlines():
         sheet, key, *values = line.split()
-        left, bottom, width, height, pivot = map(int, values)
+        if len(values) not in (5, 6, 7):
+            raise ValueError(f"Unknown frame format {line}")
+        left, bottom, width, height, pivot = map(int, values[:5])
+        if len(values) > 5 and not 0 <= int(values[5]) < width:
+            raise ValueError(f"Frame pivot outside the image {line}")
+        if len(values) > 6:
+            if not 0 < int(values[6]) < height:
+                raise ValueError(f"Weak point outside the image {line}")
+            importer = (directory / f"{sheet}.png.meta").read_text()
+            if "isReadable: 1" not in importer:
+                raise ValueError(f"Unreadable hit mask for {key}")
         if key in sprites or sheet not in sizes or pivot not in (0, 1):
             raise ValueError(f"Invalid frame registration {line}")
         x, y = sizes[sheet]
@@ -97,7 +165,8 @@ def check_atlas():
 
 def main():
     check_modules()
-    check_guids()
+    guids = check_guids()
+    check_scenery(guids)
     check_atlas()
 
 

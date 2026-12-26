@@ -39,6 +39,9 @@ namespace Landing.PlayTests
             Assert.Greater(Sight.Yaw, 5);
             Assert.Less(Sight.Pitch, 3.5f);
             yield return Tap(Key.T);
+            Assert.IsTrue(Session.PlayerUse.IsActive);
+            Assert.IsFalse(Session.IsLampOn);
+            yield return AwaitCondition(() => Session.PlayerUse.IsActive == false, 2, "Flashlight stalled");
             Assert.IsTrue(Session.IsLampOn);
             yield return Tap(Key.X);
             Assert.AreEqual(Order.Follow, Session.Order);

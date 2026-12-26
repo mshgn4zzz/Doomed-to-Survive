@@ -1,0 +1,9 @@
+# Warm power plant stacks and narrow service landing
+Stack=cone(1.731,.889,33.52,segs=14,at=(0,0,16.76))|mat("cold")
+Mark=cone(1.088,1.021,2.453,segs=14,at=(0,0,27.88))|mat("scarlet")
+Upper=cone(.961,.912,2.198,segs=14,at=(0,0,32.1))|mat("scarlet")
+Flange=cyl(1.118,.36,segs=16,at=(0,0,33.43))|mat("tar")
+Landing=cyl(1.556,.168,segs=16,at=(0,0,28.814))|mat("iron")
+Brace=box(.069,.076,26.143,at=(-.247,-1.537,14.61))|mat("oxide")
+inst(Brace,at=(.464,0,0),name="Rail")
+Tip=cyl(.17,.193,segs=8,at=(0,-1,33.714))|mat("ember")

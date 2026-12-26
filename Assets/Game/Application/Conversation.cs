@@ -41,7 +41,7 @@ namespace Landing.Application
         {
             if (state.Poison > 0)
             {
-                return "После этой паутины руки трясутся. Таблетки у тебя есть?";
+                return "Меня что-то мутит. Таблетки у тебя есть?";
             }
 
             if (state.Health < 63 || state.Bleeding > 0)
@@ -79,14 +79,14 @@ namespace Landing.Application
 
         private string Remember(Breed? nearby)
         {
-            if (nearby == Breed.Weaver)
+            if (nearby == Breed.Announcer)
             {
-                return "Слышишь щелчок? Он уже прицелился. Шаг в сторону и за стенку!";
+                return "У неё прямо в груди что-то бьётся. В него стреляй, пока она вдыхает.";
             }
 
-            if (nearby == Breed.Butcher)
+            if (nearby == Breed.Porter)
             {
-                return "У неё рука застревает после удара. Дай ей промазать, я прикрою.";
+                return "Он на бегу свернуть не может. Отскочи, пусть в стену въедет.";
             }
 
             switch (_session.History.Latest)

@@ -6,6 +6,7 @@ namespace Landing.Behaviour
         CheckNoise,
         Chase,
         Windup,
+        Rush,
         Recover,
         Stagger,
         Dead

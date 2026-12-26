@@ -1,0 +1,5 @@
+# Surface mount for a paired fluorescent fitting
+Shade=box(.38,1.106,.094,at=(0,0,-.046))|bevel(all,.009)|mat("tin")
+Housing=box(.306,1.014,.054,at=(0,0,-.106))|mat("pitch")
+Strip=cyl(.025,.931,axis=y,segs=10,at=(.052,0,-.137))|mat("bone")
+inst(Strip,at=(-.113,0,0),name="SecondStrip")

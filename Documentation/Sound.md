@@ -44,7 +44,11 @@
 | Step3 | [Dry Footsteps Loop by qubodup](https://freesound.org/people/qubodup/sounds/816017/) | 0.967 | 0.29 |
 | Breath | [heavy_breathing_1.wav by ShaneF91](https://freesound.org/people/ShaneF91/sounds/386573/) | 1.52 | 1.19 |
 | Pain | [Voice_AdultMale_PainGrunts_09.wav by MrFossy](https://freesound.org/people/MrFossy/sounds/547209/) | 0 | 0.3 |
+| Switch | [TV, CRT, turning on off, static, click (2012).wav by TRP](https://freesound.org/people/TRP/sounds/616850/) | 0.05 | 0.534 |
+| Snow | [ANALOG TV Static by CHallSmith](https://freesound.org/people/CHallSmith/sounds/870607/) | 5.34 | 6.55 |
 | Wood | [Footsteps boots.wav by gpag1](https://freesound.org/people/gpag1/sounds/392483/) | 0 | 0.236 |
+
+Звук старого телевизора в проходной квартире состоит из короткого щелчка и записи помех с динамика аналогового телевизора. Концы второго фрагмента сведены с перекрытием 0,55 с. Петля длится 6 с и играет только у включённого кинескопа. Шум при включении слышат противники в радиусе 13 м.
 
 Открытые записи фоли Kenney Vleugels, CC0 1.0. [RPG Audio](https://kenney.nl/assets/rpg-audio) — bookOpen, bookFlip1, bookClose, cloth1, cloth2, beltHandle1. [Impact Sounds](https://kenney.nl/assets/impact-sounds) — impactWood_heavy_002, impactMetal_light_001, impactGlass_light_000. [Реестр исходных наборов](https://github.com/Mcamento8/open-game-sfx-index/blob/main/SOURCES.md).
 

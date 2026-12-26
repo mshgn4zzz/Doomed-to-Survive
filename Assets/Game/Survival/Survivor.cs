@@ -5,16 +5,6 @@ namespace Landing.Survival
         public Bag Pack { get; } = new Bag();
         public Vitals Body { get; } = new Vitals();
 
-        public bool TryHeal(Vitals target)
-        {
-            if (Body.IsDown || target.IsDown)
-            {
-                return false;
-            }
-
-            return target.TryUse(Pack, Item.Bandage) || target.TryUse(Pack, Item.Medkit);
-        }
-
         public bool TryChooseCare(out Item selection)
         {
             selection = default;

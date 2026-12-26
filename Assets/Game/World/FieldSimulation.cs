@@ -1,4 +1,5 @@
 using Landing.Application;
+using Landing.Survival;
 
 namespace Landing.World
 {
@@ -18,10 +19,11 @@ namespace Landing.World
         private readonly FieldFeedback _feedback;
         private readonly FieldInteraction _use;
         private readonly TrialDirector _trial;
+        private readonly SupplyActions _supplies;
 
         public FieldSimulation(Expedition session, PlayerSight sight, PaperHands hands, LootYard stock, PlayerArms arms,
             Encounter enemies, MilaDirector brain, ShootingGallery gallery, ImpactPool effects, SoundTimer voice,
-            LabActions lab, FieldFeedback feedback, FieldInteraction use, TrialDirector trial)
+            LabActions lab, FieldFeedback feedback, FieldInteraction use, TrialDirector trial, SupplyActions supplies)
         {
             _session = session;
             _sight = sight;
@@ -37,6 +39,7 @@ namespace Landing.World
             _feedback = feedback;
             _use = use;
             _trial = trial;
+            _supplies = supplies;
         }
 
         public void Advance(FieldInput input, float dt)
@@ -50,7 +53,24 @@ namespace Landing.World
                 input = default;
             }
 
-            bool isHelping = _use.IsMila && input.IsUseHeld && _session.Mila.Body.IsDown &&
+            _supplies.ReadCommands(input);
+            bool isBusy = _session.PlayerUse.IsActive;
+
+            if (isBusy)
+            {
+                input.IsAiming = false;
+                input.IsSprint = false;
+                input.Lean = 0;
+                input.Move *= .48f;
+
+                if (_session.PlayerUse.Item == Item.Bedroll)
+                {
+                    input.Move = default;
+                    input.IsCrouch = true;
+                }
+            }
+
+            bool isHelping = isBusy == false && _use.IsMila && input.IsUseHeld && _session.Mila.Body.IsDown &&
                 _session.Player.Body.IsDown == false && _session.Arms.IsAttacking() == false;
 
             if (isHelping)
@@ -70,6 +90,10 @@ namespace Landing.World
             if (isHelping)
             {
                 _use.GuideRescue(input, dt);
+            }
+
+            if (isBusy || isHelping)
+            {
                 _arms.Advance(default, dt);
             }
             else
@@ -81,6 +105,7 @@ namespace Landing.World
             _stock.Advance(dt);
             _trial.Advance(dt);
             _enemies.Advance(dt);
+            _supplies.Advance(false, dt);
             _brain.Advance(dt);
             _use.Advance(input, dt);
 

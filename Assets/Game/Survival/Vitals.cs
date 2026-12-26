@@ -17,11 +17,12 @@ namespace Landing.Survival
         public float Water { get; private set; } = 72;
         public float Rest { get; private set; } = 84;
         public float Poison { get; private set; }
-        public float Snare { get; private set; }
+        public float Stun { get; private set; }
         public float Bleeding { get; private set; }
         public float DownSeconds { get; private set; }
         public bool IsDown { get; private set; }
         public bool IsExhausted { get; private set; }
+        public int Hits { get; private set; }
 
         public void Advance(float seconds)
         {
@@ -38,7 +39,7 @@ namespace Landing.Survival
 
             SpendNeeds(seconds * .105f, seconds * .16f, seconds * .093f);
             _protection = Math.Max(0, _protection - seconds);
-            Snare = Math.Max(0, Snare - seconds);
+            Stun = Math.Max(0, Stun - seconds);
             float damage = Math.Min(Poison, seconds) * PoisonDamagePerSecond + Math.Min(Bleeding, seconds);
             Poison = Math.Max(0, Poison - seconds);
             Bleeding = Math.Max(0, Bleeding - seconds);
@@ -50,7 +51,7 @@ namespace Landing.Survival
 
             if (damage > 0)
             {
-                Hurt(damage);
+                ApplyDamage(damage);
             }
 
             _recovery = Math.Max(0, _recovery - seconds);
@@ -84,7 +85,7 @@ namespace Landing.Survival
         {
             float speed = GetEnergyFactor();
 
-            if (Snare > 0)
+            if (Stun > 0)
             {
                 speed *= .37f;
             }
@@ -133,6 +134,18 @@ namespace Landing.Survival
             return true;
         }
 
+        public void DrainStamina(float amount)
+        {
+            if (IsDown || amount <= 0)
+            {
+                return;
+            }
+
+            Stamina = Math.Max(0, Stamina - amount);
+            _recovery = RegenDelay;
+            IsExhausted = IsExhausted || Stamina < .05f;
+        }
+
         public void SpendNeeds(float food, float water, float rest)
         {
             Food = Math.Max(0, Food - Math.Max(0, food));
@@ -140,18 +153,18 @@ namespace Landing.Survival
             Rest = Math.Max(0, Rest - Math.Max(0, rest));
         }
 
-        public bool Hurt(float damage, float webSeconds = 0, float poisonSeconds = 0, float bleedSeconds = 0)
+        public bool Hurt(float damage, float stunSeconds = 0, float poisonSeconds = 0, float bleedSeconds = 0)
         {
             if (_protection > 0 || damage <= 0 || IsDown)
             {
                 return false;
             }
 
-            Snare = Math.Max(Snare, webSeconds);
+            Stun = Math.Max(Stun, stunSeconds);
             Poison = Math.Max(Poison, poisonSeconds);
             Bleeding = Math.Max(Bleeding, bleedSeconds);
-            Health = Math.Max(0, Health - damage);
-            IsDown = Health == 0;
+            Hits++;
+            ApplyDamage(damage);
             return true;
         }
 
@@ -269,9 +282,20 @@ namespace Landing.Survival
             ClearEffects();
         }
 
+        private void ApplyDamage(float damage)
+        {
+            if (_protection > 0)
+            {
+                return;
+            }
+
+            Health = Math.Max(0, Health - damage);
+            IsDown = Health == 0;
+        }
+
         private void ClearEffects()
         {
-            Snare = 0;
+            Stun = 0;
             Poison = 0;
             Bleeding = 0;
         }

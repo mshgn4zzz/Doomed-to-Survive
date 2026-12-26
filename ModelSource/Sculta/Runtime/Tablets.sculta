@@ -1,0 +1,8 @@
+# Medicine strips with two missing blisters.
+Pack=box(.191,.126,.063)|bevel(all,.006)|move(0,0,.033)|mat("ceramic")
+Band=box(.196,.129,.027,at=(0,0,.031))|mat("bottle")
+Mark=text3d("500",height=.019,depth=.002)|rot(90,0,0)|move(.009,-.065,.032)|mat("bone")
+Blister=box(.15,.089,.009)|bevel(all,.003)|move(.019,-.008,.071)|mat("tin")
+Pill=ellipsoid(.014,.016,.009,segs=10)|move(-.037,-.028,.076)|mat("chalk")
+inst(Pill,at=[(.029*i,.04*j,0) for i in range(5) for j in range(2) if i+j>0 and i+j<5],name="Dose")
+Empty=ellipsoid(.013,.015,.002,segs=8)|move(.079,.012,.076)|mat("iron")

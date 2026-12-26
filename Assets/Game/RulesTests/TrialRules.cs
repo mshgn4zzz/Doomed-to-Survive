@@ -68,11 +68,11 @@ namespace Landing.RulesTests
                 Assert.AreEqual(TrialPhase.Warning, trial.Phase);
                 Assert.IsTrue(trial.TryAdvance(trial.Remaining, true, false, false));
                 Assert.AreEqual(TrialPhase.Assault, trial.Phase);
-                Assert.AreEqual(Breed.Butcher, trial.GetAttacker(0));
+                Assert.AreEqual(Breed.Porter, trial.GetAttacker(0));
 
                 if (i > 1)
                 {
-                    Assert.AreEqual(Breed.Weaver, trial.GetAttacker(1));
+                    Assert.AreEqual(Breed.Announcer, trial.GetAttacker(1));
                 }
 
                 Assert.IsFalse(trial.TryAdvance(combatSeconds, false, false, false));

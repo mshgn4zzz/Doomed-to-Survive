@@ -23,7 +23,7 @@ namespace Landing.Presentation
         public ArmoryView(Stationery pen, Transform page)
         {
             _pen = pen;
-            pen.Title(page, "Арсенал", -318, 270, 472, 38);
+            pen.Title(page, "Арсенал", -281, 270, 414, 38);
             pen.Print.Label(page, "01 — 06", -145, 271, 164, 47, 21, pen.Art.Mono, pen.Red);
 
             for (int i = 0; i < _slots.Length; i++)

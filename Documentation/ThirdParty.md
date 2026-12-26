@@ -19,9 +19,24 @@
 - [Russo One Regular](Fonts/russoone-OFL.txt)
 - [Oswald SemiBold](Fonts/oswald-OFL.txt)
 - [IBM Plex Mono Medium](Fonts/ibmplexmono-OFL.txt)
+- [Caveat](https://fonts.google.com/specimen/Caveat) для пометок на карте, [SIL OFL](Fonts/caveat-OFL.txt)
 
 Файлы шрифтов в [Resources/Print](../Assets/Content/Resources/Print) распространяются с приложенными текстами SIL Open Font License.
 
-## Графика и звук
+## Модели и материалы
 
-Геометрия старого балкона, дальняя панорама и шейдер освещения персонажей унаследованы из исходной сцены проекта. Дизайн Милы, листы движений, предметы, противники, интерфейс и панели для испытания изготовлены для этого прототипа. [Art.md](Art.md) описывает метод и содержит запросы к ImageGen. [Sound.md](Sound.md) перечисляет музыку, звукорежиссёрские решения и первоисточники записей.
+Объёмные модули [обеих локаций](../ModelSource) собраны в [Sculta 0.5.1](https://github.com/wrong-nebula/sculta/releases/tag/v0.5.1). Для пересборки [конвертеру](../ModelSource/Sculta.py) нужен внешний исполняемый файл Sculta. Для запуска в Unity достаточно готовых ресурсов. Пропорции балкона и способ освещения персонажей унаследованы из исходного проекта.
+
+Для штукатурки, крашеных стен, оснований, металла и кафеля использованы полные наборы карт цвета, нормалей и ARM из [Poly Haven, CC0](https://polyhaven.com/en/license).
+
+| Файлы в [Scenery](../Assets/Scenery) | Источник |
+| --- | --- |
+| `cracked_concrete_wall_*` | [Cracked Concrete Wall](https://polyhaven.com/a/cracked_concrete_wall) |
+| `peeling_painted_wall_*` | [Peeling Painted Wall](https://polyhaven.com/a/peeling_painted_wall) |
+| `concrete_floor_damaged_01_*` | [Concrete Floor Damaged 01](https://polyhaven.com/a/concrete_floor_damaged_01) |
+| `rusty_metal_04_*` | [Rusty Metal 04](https://polyhaven.com/a/rusty_metal_04) |
+| `worn_tile_floor_*` | [Worn Tile Floor](https://polyhaven.com/a/worn_tile_floor) |
+
+## Иллюстрации и звук
+
+Листы Милы адаптированы по предоставленному автором проекта листу дизайна персонажа. Отдельного разрешения правообладателя исходного дизайна на коммерческую публикацию в материалах проекта нет. Листы движений, вид от первого лица при использовании припасов, противники, значки и оформление интерфейса подготовлены с помощью ImageGen. [Art.md](Art.md) описывает распределение 3D и 2D в игре. В [Sound.md](Sound.md) перечислены первоисточники записей, музыка и обработка.

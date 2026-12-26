@@ -1,0 +1,15 @@
+# Five metal hooks, a forgotten cap and a raincoat whose shoulders collapsed into the wall.
+Shelf=box(1.379,.304,.051,at=(0,.198,1.984))|bevel(all,.006)|mat("oak")
+Rail=box(1.311,.038,.193,at=(0,.037,1.74))|mat("oak")
+Plank=box(.132,.043,1.853,at=(-.572,.019,1.035))|mat("cabinet")
+inst(Plank,at=[(.285*i,0,0) for i in range(1,5)],name="Slats")
+Hook=tube([(-.563,.063,1.771),(-.563,.106,1.749),(-.563,.133,1.791),(-.563,.181,1.819)],r=.014,segs=8)|mat("brass")
+inst(Hook,at=[(.285*i,0,0) for i in range(1,5)],name="Hooks")
+# Heavy cloth, dropped over a single shoulder seam.
+Coat=sheet([[(.193-.057*i+.018*j,.17+.05*cos(1.05*i+.12*j)+.033*sin(.45*j),1.816-.159*j-.048*abs(i-3)-.009*j*rand(i,15)) for i in range(8)] for j in range(9)],t=.018)|mat("study")
+Sleeve=tube([(.11,.145,1.636),(.209,.169,1.601),(.288,.182,1.321),(.254,.292,1.073),(.237,.338,.818)],r=.082,segs=8)|mat("velvet")
+Cuff=cyl(.091,.064,segs=9,at=(.237,.338,.84))|mat("oak")
+Cap=revolve([(.001,0),(.108,0),(.111,.045),(.073,.111),(.009,.14)],segs=12)|move(.407,.144,2.012)|mat("linenBlue")
+Visor=box(.173,.113,.013)|bevel(all,.004)|move(.404,.292,2.028)|mat("study")
+Scarf=sheet([[(-.423,.072,1.31),(-.29,.072,1.311)],[(-.423,.079,1.77),(-.29,.079,1.77)],[(-.423,.138,1.83),(-.29,.138,1.831)],[(-.423,.209,1.717),(-.29,.209,1.717)],[(-.423,.278,1.119),(-.29,.278,1.119)]],t=.007)|mat("wine")
+RailFoot=box(1.266,.173,.069,at=(0,.097,.322))|mat("oak")

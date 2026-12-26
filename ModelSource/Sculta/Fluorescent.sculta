@@ -1,0 +1,3 @@
+# Two sodium tubes projected below the actual ceiling sockets.
+Tube=cyl(.0256,.796,axis=y,segs=12,at=(.052,0,0))|mat("halogen")
+inst(Tube,at=(-.113,0,0),name="Return")

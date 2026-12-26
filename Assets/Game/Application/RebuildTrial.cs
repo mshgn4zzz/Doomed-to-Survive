@@ -52,10 +52,10 @@ namespace Landing.Application
 
             if (index == 1)
             {
-                return Breed.Weaver;
+                return Breed.Announcer;
             }
 
-            return Breed.Butcher;
+            return Breed.Porter;
         }
 
         public bool TryAdvance(float seconds, bool isClear, bool isPlayerAtLift, bool isMilaAtLift)

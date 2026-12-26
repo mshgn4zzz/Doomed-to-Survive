@@ -10,7 +10,7 @@ namespace Landing.Presentation
 
         public PauseView(Stationery pen, Transform page)
         {
-            pen.Title(page, "Передышка", -307, 271, 472, 35);
+            pen.Title(page, "Передышка", -281, 270, 415, 35);
             Image poster = pen.Print.Picture(page, "Runner", -464, 46, 234, 350);
             poster.preserveAspect = true;
             poster.rectTransform.localRotation = Quaternion.Euler(0, 0, 5);

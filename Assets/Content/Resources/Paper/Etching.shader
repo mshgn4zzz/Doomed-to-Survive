@@ -32,6 +32,7 @@ Shader "Landing/Etching"
             float3 world : TEXCOORD0;
             float3 normal : TEXCOORD1;
             half4 tint : COLOR;
+            float2 grain : TEXCOORD2;
         };
         Paint Stamp(Props v)
         {
@@ -39,7 +40,19 @@ Shader "Landing/Etching"
             o.world = TransformObjectToWorld(v.position.xyz);
             o.screen = TransformWorldToHClip(o.world);
             o.normal = TransformObjectToWorldNormal(v.normal);
-            o.tint = half4(SRGBToLinear(v.color.rgb), v.color.a);
+            float3 p = v.position.xyz;
+            float3 axis = abs(v.normal);
+            float2 grain = p.yz;
+            if (axis.y > axis.x) grain = p.xz;
+            if (axis.z > max(axis.x,axis.y)) grain = p.xy;
+            o.grain = grain;
+            half3 ink = SRGBToLinear(v.color.rgb);
+            half metal = smoothstep(.34,.79,v.color.a);
+            half lacquer = step(.06,v.color.g - v.color.r) * step(.18,v.color.g);
+            half luma = dot(ink, half3(.28,.65,.07));
+            ink = lerp(ink, luma * half3(.986,.971,.976), .15 + metal*.418 + lacquer*.268);
+            ink *= 1 - metal*.37 - lacquer*.137;
+            o.tint = half4(ink,v.color.a);
             return o;
         }
         Paint Outline(Props v)
@@ -53,23 +66,79 @@ Shader "Landing/Etching"
         {
             return _Outline;
         }
+        float speck(float2 p)
+        {
+            float3 f = frac(float3(p.xyx)*float3(.165,.157,.102));
+            f += dot(f, f.yzx + 18.931);
+            return frac((f.x + f.z)*f.y);
+        }
+        float grit(float2 p)
+        {
+            float2 a = floor(p);
+            float2 t = frac(p);
+            t = t*t*(3-2*t);
+            return lerp(lerp(speck(a),speck(a+float2(1,0)),t.x),
+                lerp(speck(a+float2(0,1)),speck(a+1),t.x),t.y);
+        }
+        half3 Reflection(Light lamp, half3 n, half3 v, half3 pigment, half shine)
+        {
+            half frosted = saturate(dot(n,lamp.direction));
+            half3 h = SafeNormalize(v + lamp.direction);
+            half glint = pow(saturate(dot(h,n)),39) * shine;
+            half3 radiance = lamp.color * min(2,lamp.distanceAttenuation) * lamp.shadowAttenuation;
+            return (pigment + glint*.32) * radiance * frosted;
+        }
         half4 Shade(Paint i) : SV_Target
         {
             float3 n = normalize(i.normal);
             float3 v = normalize(GetCameraPositionWS() - i.world);
-            Light sun = GetMainLight(TransformWorldToShadowCoord(i.world));
-            float3 l = normalize(lerp(sun.direction, float3(-.37,.79,-.49), _IsHand));
-            half lit = saturate(dot(n,l)*.5+.5) * lerp(.35+.65*sun.shadowAttenuation,1,_IsHand);
-            half3 key = lerp(sun.color,half3(1,.86,.75),_IsHand);
-            half tone = .18 + .4*smoothstep(.35,.47,lit) + .58*smoothstep(.73,.85,lit);
-            half3 ink = i.tint.rgb * (half3(.33,.395,.5) + key*tone);
-            float3 h=normalize(l+v);
-            half spec = pow(saturate(dot(n,h)), 34);
-            half rim = pow(saturate(1-dot(n,v)), 3.5);
-            half stripe = smoothstep(.5,.8,saturate(dot(n,normalize(float3(.45,.19,.77)))));
-            half brush = frac(sin(dot(floor(i.screen.xy/2),float2(12.99,76.11))) * 4321.346);
-            ink += i.tint.a * (spec*.58 + rim*.135 + stripe*.093) * half3(.88,.9,1);
-            ink *= 1 + .079*(brush-.5);
+            float2 grain = i.grain;
+            half weather = grit(grain * 113);
+            half pores = grit(grain * 425);
+            half3 base = i.tint.rgb;
+            half metal = smoothstep(.24,.68,i.tint.a);
+            half uncut = smoothstep(.11,.29,i.tint.a);
+            float2 grainDir = float2(grain.x+grain.y*.033,grain.y-grain.x*.033);
+            half streak = grit(grainDir*float2(784,46));
+            half mark = smoothstep(.76,.815,streak) * (.44+weather*.64);
+            half wear = saturate(.72*weather+.28*pores);
+            base *= lerp(1, .61 + .55*wear + .13*pores,uncut);
+            base += metal * (.028*mark + .008*smoothstep(.71,.74,pores));
+            half rim = pow(1-saturate(dot(n,v)),4);
+            half shine = i.tint.a * (.56 + .48*wear + .21*mark);
+            half3 ink;
+            if (_IsHand > .5)
+            {
+                float3 l = normalize(float3(-.37,.79,-.49));
+                half key = dot(n,l);
+                half brushed = smoothstep(.386,.546,key+wear*.052);
+                half mid = smoothstep(-.32,-.17,key);
+                half3 lamp = half3(1,.928,.853);
+                ink = base * (half3(.318,.319,.342) + lamp * (.414*mid+.536*brushed));
+                half focus = saturate(dot(n,normalize(l+v)));
+                half gleam = pow(focus,42)*.156+smoothstep(.969,.987,focus)*.053;
+                ink += half3(.912,.929,1) * shine * (gleam+rim*.08);
+            }
+            else
+            {
+                Light sun = GetMainLight(TransformWorldToShadowCoord(i.world));
+                ink = base*half3(.221,.254,.293)+Reflection(sun,n,v,base,shine)*.61;
+                #if defined(_ADDITIONAL_LIGHTS) || defined(_ADDITIONAL_LIGHTS_VERTEX)
+                    #if USE_CLUSTER_LIGHT_LOOP
+                        InputData inputData = (InputData)0;
+                        inputData.positionWS = i.world;
+                        inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.screen);
+                        [loop] for (uint j=0; j<min(URP_FP_DIRECTIONAL_LIGHTS_COUNT, MAX_VISIBLE_LIGHTS); j++)
+                            ink += Reflection(GetAdditionalLight(j,i.world),n,v,base,shine);
+                    #endif
+                    uint count = GetAdditionalLightsCount();
+                    LIGHT_LOOP_BEGIN(count)
+                        Light lamp = GetAdditionalLight(lightIndex,i.world,half4(1,1,1,1));
+                        ink += Reflection(lamp,n,v,base,shine) * .75;
+                    LIGHT_LOOP_END
+                #endif
+                ink += half3(.038,.041,.045) * shine * rim;
+            }
             return half4(ink*_Exposure,1);
         }
         ENDHLSL
@@ -82,7 +151,12 @@ Shader "Landing/Etching"
             HLSLPROGRAM
             #pragma vertex Stamp
             #pragma fragment Shade
-            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #pragma target 3.5
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS _ADDITIONAL_LIGHTS_VERTEX
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
+            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT
             ENDHLSL
         }
         Pass

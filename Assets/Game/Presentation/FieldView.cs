@@ -43,7 +43,7 @@ namespace Landing.Presentation
             print.Label(_speech, "МИЛА", -273, 43, 140, 50, 23, print.Art.Title, cream);
             _speechText = print.Label(_speech, "", 0, 0, 707, 88, 24, print.Art.Text, cream);
 
-            _notice = print.Place(play, "Log", 0, -77, 681, 99, .5f, 1);
+            _notice = print.Place(play, "Log", 0, -169, 681, 99, .5f, 1);
             print.Picture(_notice, "Brush", 0, 0, 654, 93);
             _noticeText = print.Label(_notice, "", 0, 0, 555, 77, 22, print.Art.Text, cream);
 

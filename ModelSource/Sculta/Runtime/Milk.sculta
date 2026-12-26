@@ -1,0 +1,13 @@
+# Tin with embossed lid, printed wrap and short seams.
+Body=cyl(.096,.195,segs=28,at=(0,0,.101))|smooth(angle=44)|mat("tin")
+Rim=torus(.096,.005,segs=28,rings=8)|move(0,0,.006)|mat("tin")
+inst(Rim,at=(0,0,.191),name="Lip")
+Score=torus(.073,.0025,segs=26,rings=6)|move(0,0,.2)|mat("alloy")
+inst(Score,at=(0,0,-.197),name="Base")
+Wrap=cyl(.097,.154,segs=28,at=(0,0,.102))|mat("linenBlue")
+Band=cyl(.098,.087,segs=28,at=(0,0,.103))|mat("ceramic")
+Stripe=cyl(.098,.007,segs=28,at=(0,0,.031))|mat("bone")
+inst(Stripe,at=(0,0,.14),name="Strip")
+Lozenge=extrude2d([(0,-.073),(.069,0),(0,.073),(-.069,0)],-.099,-.098,plane="xz")|move(0,0,.103)|mat("linenBlue")
+Letters=text3d("8.5%",height=.022,depth=.002)|rot(90,0,0)|move(0,-.099,.103)|mat("bone")
+Stamp=text3d("09-81",height=.011,depth=.001)|move(-.018,-.029,.2)|mat("soot")

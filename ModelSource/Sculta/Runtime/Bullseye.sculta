@@ -1,0 +1,11 @@
+# Exposed iron strike plate. Actual bull radius is 187 mm.
+Base=box(.936,.047,.935)|bevel(all,.019)|mat("iron")
+Face=box(.886,.012,.886,at=(0,-.026,0))|mat("paper")
+Rings=pipe(.416,.404,.008,segs=48)|rot(90,0,0)|move(0,-.036,0)|mat("pitch")
+Mid=pipe(.342,.336,.009,segs=48)|rot(90,0,0)|move(0,-.036,0)|mat("pitch")
+Inner=pipe(.269,.264,.009,segs=48)|rot(90,0,0)|move(0,-.036,0)|mat("pitch")
+Bull=cyl(.187,.012,segs=42,axis=y,at=(0,-.038,0))|mat("ink")
+Wire=pipe(.118,.111,.008,segs=36)|rot(90,0,0)|move(0,-.047,0)|mat("ceramic")
+Core=cyl(.07,.013,segs=32,axis=y,at=(0,-.049,0))|mat("scarlet")
+Stud=cyl(.019,.02,segs=6,axis=y,at=(-.391,-.039,-.398))|mat("oxide")
+inst(Stud,at=[(.782*i,0,.796*j) for i in range(2) for j in range(2) if i+j>0],name="Nut")

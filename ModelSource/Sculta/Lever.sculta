@@ -1,0 +1,5 @@
+# Bakelite pull. Pivot axis X coincides with the transverse pin.
+Lever=box(.051,.137,.033,at=(0,-.059,0))|bevel(all,.006)|mat("alloy")
+Grip=cyl(.031,.153,axis=x,segs=10,at=(0,-.137,0))|mat("scarlet")
+Stop=cyl(.033,.014,axis=x,segs=10,at=(-.081,-.137,0))|mat("ink")
+inst(Stop,at=(.162,0,0),name="Right")

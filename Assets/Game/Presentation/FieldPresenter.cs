@@ -1,4 +1,5 @@
 using Landing.Application;
+using Landing.Behaviour;
 using Landing.Combat;
 using Landing.Survival;
 using Landing.World;
@@ -50,15 +51,44 @@ namespace Landing.Presentation
             _rig = rig;
         }
 
+        public bool IsVisible { get; private set; } = true;
+
         public void SetVisible(bool isVisible)
         {
+            if (IsVisible == isVisible)
+            {
+                return;
+            }
+
+            IsVisible = isVisible;
             _view.SetVisible(isVisible);
             _panel.SetVisible(isVisible);
             _nextStatus = 0;
         }
 
-        public void Refresh(float dt)
+        public void Refresh(float dt, bool isObserving)
         {
+            SetVisible(isObserving == false || _session.Player.Body.IsDown);
+
+            if (IsVisible == false)
+            {
+                return;
+            }
+
+            float progress = 0;
+            Item prop = Item.Bedroll;
+
+            if (_use.Focus != null)
+            {
+                progress = _use.Fraction;
+
+                if (_use.Focus.Station == Station.Clinic)
+                {
+                    prop = Item.Medkit;
+                }
+            }
+
+            _panel.Supplies.Show(_session.PlayerUse, progress, prop, _session.IsLampOn, dt);
             _nextStatus -= dt;
 
             if (_nextStatus <= 0)
@@ -67,7 +97,7 @@ namespace Landing.Presentation
                 UpdateGauges();
             }
 
-            UpdateMap();
+            UpdateCompass();
             UpdateReticle(dt);
             ShowMessages();
             ShowState();
@@ -80,7 +110,19 @@ namespace Landing.Presentation
             int distance = Mathf.RoundToInt(Vector3.Distance(_motor.Position, _mila.Position));
             int health = Mathf.CeilToInt(partner.Health);
             string info = $"МИЛА  {health}  ·  {distance}м";
-            _view.Compass.ShowPartner(info, _names.GetName(_session.Activity), partner.Health < 35);
+            string activity = _names.GetName(_session.Activity);
+
+            if (_session.MilaUse.IsActive)
+            {
+                activity = _names.GetName(_session.MilaUse.Item);
+
+                if (_session.MilaUse.IsHelping)
+                {
+                    activity = "Помогает вам";
+                }
+            }
+
+            _view.Compass.ShowPartner(info, activity, partner.Health < 35);
             _view.State.Show(body, GetSymptoms(body));
             Weapon weapon = _session.Arms.Current;
             _view.Hints.Refresh(_options.IsShowingHints, weapon.IsMelee);
@@ -108,6 +150,36 @@ namespace Landing.Presentation
                 hint = "ПЕРЕЗАРЯДКА";
             }
 
+            if (_session.PlayerUse.IsActive)
+            {
+                Item item = _session.PlayerUse.Item;
+                title = _names.GetName(item).ToUpperInvariant();
+                mode = "В РУКАХ";
+                count = _session.Player.Pack.Count(item).ToString("00");
+                reserve = "шт.";
+                hint = "ЛКМ    ПРЕРВАТЬ";
+                isEmpty = false;
+            }
+            else if (_use.Fraction > 0)
+            {
+                title = "ПОМОЩЬ";
+
+                if (_use.Focus != null && _use.Focus.Station == Station.Clinic)
+                {
+                    title = "МЕДПУНКТ";
+                }
+                else if (_use.Focus != null && _use.Focus.Station == Station.Rest)
+                {
+                    title = "ОТДЫХ";
+                }
+
+                mode = "ДЕРЖАТЬ F";
+                count = Mathf.RoundToInt(_use.Fraction * 100).ToString();
+                reserve = "%";
+                hint = "ОТПУСТИТЬ F    ПРЕРВАТЬ";
+                isEmpty = false;
+            }
+
             _view.Gear.Show(title, mode, count, reserve, hint, isEmpty);
             _view.Gear.SetTally(GetTally());
         }
@@ -132,14 +204,12 @@ namespace Landing.Presentation
             }
         }
 
-        private void UpdateMap()
+        private void UpdateCompass()
         {
-            CompassView map = _view.Compass;
+            CompassView compass = _view.Compass;
             Vector3 position = _motor.Position;
-            map.Point(position, _sight.Yaw, _mila.Position, _orders.IsHeading, _orders.Post);
-            bool isReturn = _trial.Phase == TrialPhase.Return;
-            map.ShowExit(isReturn, _rig.Exit - position, _sight.Yaw);
-            int visible = 0;
+            compass.Point(_sight.Yaw, _mila.Position - position, _orders.IsHeading, _orders.Post - position,
+                _trial.Phase == TrialPhase.Return, _rig.Exit - position);
 
             for (int i = 0; i < _enemies.Threats.Count; i++)
             {
@@ -154,12 +224,12 @@ namespace Landing.Presentation
 
                 if (threat.IsSeen || offset.sqrMagnitude < 64)
                 {
-                    map.PlaceThreat(visible, offset, _sight.Yaw);
-                    visible++;
+                    Tactic state = threat.Mind.State;
+                    compass.PlaceThreat(offset, state == Tactic.Windup || state == Tactic.Rush);
                 }
             }
 
-            map.HideThreats(visible);
+            compass.ShowBearings();
         }
 
         private void UpdateReticle(float dt)
@@ -202,6 +272,16 @@ namespace Landing.Presentation
             else
             {
                 _hitTime = Mathf.Max(0, _hitTime - dt);
+            }
+
+            if (_session.PlayerUse.IsActive)
+            {
+                fade = 0;
+                cycle = _session.PlayerUse.Phase;
+            }
+            else if (_use.Fraction > 0)
+            {
+                cycle = _use.Fraction;
             }
 
             _view.Reticle.Show(width * fade, fade, _use.Fraction);
@@ -274,9 +354,9 @@ namespace Landing.Presentation
         {
             string status = "";
 
-            if (body.Snare > 0)
+            if (body.Stun > 0)
             {
-                status += "ПАУТИНА   ";
+                status += "ОГЛУШЕНИЕ   ";
             }
 
             if (body.Poison > 0)

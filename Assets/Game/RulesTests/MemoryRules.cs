@@ -46,7 +46,7 @@ namespace Landing.RulesTests
         {
             _pair.History.Remember(SharedMoment.Escape);
             string recollection = _lines.Answer(1, null, true);
-            Assert.AreNotEqual(recollection, _lines.Answer(1, Breed.Weaver, true));
+            Assert.AreNotEqual(recollection, _lines.Answer(1, Breed.Announcer, true));
             Assert.AreNotEqual(recollection, _lines.Answer(1, null, false));
             Assert.AreEqual(recollection, _lines.Answer(1, null, true));
             _pair.History.Remember(SharedMoment.Return);

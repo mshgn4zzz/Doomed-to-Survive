@@ -66,24 +66,48 @@ namespace Landing.World
             bool isFound = false;
             cover = _mila.Position;
 
-            foreach (Vector3 spot in _positions)
-            {
-                float length = Vector3.Distance(spot, _mila.Position);
+            EncounterArea area = _rig.FindArea(_mila.Position);
 
-                if (length >= nearest || _floor.HasView(_enemy.GetEyes(), spot + Vector3.up * .76f))
+            if (area != null)
+            {
+                foreach (Transform spot in area.Points)
                 {
-                    continue;
+                    if (spot != null && TryUseCover(spot.position, ref nearest, ref cover))
+                    {
+                        isFound = true;
+                    }
                 }
 
-                if (_floor.TryFind(spot, out Vector3 valid) && _floor.CanReach(_mila.Position, valid))
+                return isFound;
+            }
+
+            foreach (Vector3 spot in _positions)
+            {
+                if (TryUseCover(spot, ref nearest, ref cover))
                 {
-                    cover = valid;
-                    nearest = length;
                     isFound = true;
                 }
             }
 
             return isFound;
+        }
+
+        private bool TryUseCover(Vector3 spot, ref float nearest, ref Vector3 cover)
+        {
+            Vector3 from = _mila.Position;
+            float length = Vector3.Distance(spot, from);
+
+            if (length >= nearest || Mathf.Abs(spot.y - from.y) > 1 ||
+                _floor.HasView(_enemy.GetEyes(), spot + Vector3.up * .76f) ||
+                _floor.TryFind(spot, out Vector3 valid, .65f) == false ||
+                _floor.TryMeasure(from, valid, out float travel) == false || travel >= nearest)
+            {
+                return false;
+            }
+
+            cover = valid;
+            nearest = travel;
+            return true;
         }
 
         private void Fight()
@@ -152,7 +176,7 @@ namespace Landing.World
             }
 
             Vector3 low = _mila.Position + Vector3.up * 1.02f;
-            bool isLow = distance > 6 && (_motor.IsDucked || _enemy.Mind.Kind == Breed.Weaver) &&
+            bool isLow = distance > 6 && (_motor.IsDucked || _enemy.Mind.Kind == Breed.Announcer) &&
                 _floor.HasView(low, target);
             _mila.Show("Aim", target, isLow);
             float aimTime = .37f;
@@ -193,7 +217,7 @@ namespace Landing.World
         private void Fire(Vector3 target)
         {
             Vector3 muzzle = _mila.GetChest() + Vector3.up * .19f;
-            bool isWeak = _enemy.Mind.Pending == AttackKind.Web || (_shots + 1) % 3 == 0;
+            bool isWeak = _enemy.Mind.Pending != AttackKind.None || (_shots + 1) % 3 == 0;
             Vector3 centre = _enemy.Position + Vector3.up * .986f;
 
             if (isWeak == false && _floor.HasView(muzzle, centre))
@@ -259,6 +283,7 @@ namespace Landing.World
         private bool IsLineBlocked(Vector3 from, Vector3 target)
         {
             Vector3 ally = _motor.Position;
+            float baseLevel = ally.y;
             ally.y = from.y;
             Vector3 end = Vector3.ProjectOnPlane(target - from, Vector3.up);
             float length = Vector3.Dot(ally - from, end.normalized);
@@ -268,8 +293,10 @@ namespace Landing.World
                 return false;
             }
 
+            float level = Mathf.Lerp(from.y, target.y, length / end.magnitude);
             Vector3 direction = from + end.normalized * length - ally;
-            return direction.sqrMagnitude < .36f;
+            return level >= baseLevel && level <= baseLevel + _motor.EyeHeight + .21f &&
+                direction.sqrMagnitude < .36f;
         }
 
         private void FindFiringLane(Vector3 axis, Vector3 target)

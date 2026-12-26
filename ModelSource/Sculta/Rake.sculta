@@ -1,0 +1,11 @@
+# A set of tapering abrasions. Deep clay and old rust in the split plaster.
+def scrape(x,z,l)=sheet([[(x+.002,.002,z+.03),(x+.014,.008,z+.023)],[(x-.019,.015,z-.065),(x+.013,.021,z-.069)],[(x-.053,.018,z-.163),(x-.031,.021,z-.168)],[(x-.068,.006,z-.197),(x-.054,.019,z-.207)],[(x-.107,.011,z-.303),(x-.083,.009,z-.307)],[(x-.127,.007,z-l),(x-.123,.006,z-l-.012)]],t=.006)
+One=scrape(-.072,.166,.367)|mat("bruise")
+Two=scrape(-.032,.21,.412)|mat("wine")
+Three=scrape(.012,.223,.486)|mat("bruise")
+Four=scrape(.059,.182,.467)|mat("bruise")
+Thumb=scrape(.139,.063,.331)|mat("wine")
+Drip=tube([(-.113,.016,-.095),(-.112,.014,-.328),(-.116,.007,-.44)],r=.003,segs=5)|mat("bruise")
+inst(Drip,at=[(.128,.002,.094),(.015,0,-.101),(-.055,0,.006)],name="Threads")
+Dot=cyl(.006,.009,axis=y,segs=6,at=(-.114,.012,-.445))|mat("wine")
+inst(Dot,at=[(-.008*i-.035*rand(i,64),0,.193*rand(i,76)) for i in range(9)],name="Drops")

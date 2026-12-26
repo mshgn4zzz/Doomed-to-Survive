@@ -10,6 +10,14 @@ namespace Landing.World
         {
             Vector3 gaze = enemy.GetEyes();
             Vector3 player = _sight.Eye.position;
+            enemy.IsSeen = _floor.HasView(player, gaze);
+
+            if (enemy.Mind.State == Tactic.Rush)
+            {
+                AdvanceRush(enemy, dt);
+                return;
+            }
+
             Vector3 partner = _mila.GetChest();
             float playerRange = Vector3.Distance(_motor.Position, enemy.Position);
             float milaRange = Vector3.Distance(_mila.Position, enemy.Position);
@@ -36,7 +44,6 @@ namespace Landing.World
                 _floor.HasView(gaze, partner);
             bool isFocusedOnMila = isMilaSeen && (isPlayerSeen == false || milaRange + 2.8f < playerRange);
             bool isVisible = isPlayerSeen || isMilaSeen;
-            enemy.IsSeen = _floor.HasView(player, gaze);
             bool isAttacking = enemy.Mind.Pending != AttackKind.None;
 
             if (isAttacking)
@@ -44,13 +51,11 @@ namespace Landing.World
                 isFocusedOnMila = enemy.IsLockedOnMila;
             }
 
-            Vector3 to = player;
             Vector3 feet = _motor.Position;
             float range = playerRange;
 
             if (isFocusedOnMila)
             {
-                to = partner;
                 feet = _mila.Position;
                 range = milaRange;
             }
@@ -66,32 +71,111 @@ namespace Landing.World
                 enemy.LastSeen = noise.Point;
             }
 
-            AttackKind hit = enemy.Mind.Advance(dt, isVisible, range);
+            bool isClear = true;
+
+            if (isVisible && isAttacking == false && enemy.Mind.CanStartRush(range))
+            {
+                Vector3 axis = Vector3.ProjectOnPlane(feet - enemy.Position, Vector3.up).normalized;
+                isClear = enemy.Actor.GetClearance(axis, 1.54f) >= 1.18f;
+            }
+
+            AttackKind hit = enemy.Mind.Advance(dt, isVisible, range, feet.y - enemy.Position.y, isClear);
 
             if (isAttacking == false && enemy.Mind.Pending != AttackKind.None)
             {
                 enemy.IsLockedOnMila = isFocusedOnMila;
-                enemy.LockedSpot = to;
+                WarnOfAttack(enemy);
 
-                if (isFocusedOnMila == false && enemy.Mind.Pending == AttackKind.Sidearm)
+                switch (enemy.Mind.Pending)
                 {
-                    Vector3 centre = _motor.Position + Vector3.up * _motor.EyeHeight * .74f;
+                    case AttackKind.Ram:
+                        enemy.Brace(_art, feet);
+                        _audio.At("Shut", gaze, .77f, .75f);
+                        break;
 
-                    if (_floor.HasView(gaze, centre))
-                    {
-                        enemy.LockedSpot = centre;
-                    }
+                    case AttackKind.Hook:
+                        enemy.DrawBack(feet);
+                        _voice.Voice("Rasp", gaze, .96f, .75f);
+                        _audio.At("cloth2", gaze, .72f, .67f);
+                        break;
+
+                    case AttackKind.Pulse:
+                        _voice.Voice("Rasp", gaze, .81f, 1.29f);
+                        _audio.At("Latch", gaze, .52f, 1.35f);
+                        break;
                 }
-
-                _voice.Voice("Rasp", gaze, .77f, 1);
             }
 
-            if (hit != AttackKind.None)
+            if (hit == AttackKind.Ram)
             {
-                Attack(hit, enemy, range, to);
+                _audio.At("Swing", gaze, .82f, .78f);
+                AdvanceRush(enemy, dt);
+                return;
+            }
+
+            if (hit == AttackKind.Hook)
+            {
+                StrikeArc(enemy);
+            }
+
+            if (hit == AttackKind.Pulse || hit == AttackKind.Echo)
+            {
+                float pitch = 1.45f;
+
+                if (hit == AttackKind.Echo)
+                {
+                    pitch = 1.17f;
+                }
+
+                _audio.At("Roar", gaze, .77f, pitch, Bus.Voice);
+                _waves.Add(new SoundWave(_art, enemy.Position));
+
+                if (enemy.Mind.Pending == AttackKind.Echo)
+                {
+                    _audio.At("Rasp", gaze, .72f, 1.24f, Bus.Voice);
+                    WarnOfAttack(enemy);
+                }
             }
 
             Navigate(enemy, feet, range);
+        }
+
+        private void WarnOfAttack(Threat enemy)
+        {
+            if (_session.Mila.Body.IsDown || _session.Mila.Body.Stun > 0 ||
+                _floor.HasView(_mila.GetChest(), enemy.GetWeakPoint()) == false)
+            {
+                return;
+            }
+
+            if (enemy.Mind.Pending == AttackKind.Echo)
+            {
+                _feedback.Say("Ещё одна! Прыгай!");
+                _warningDelay = 5;
+                return;
+            }
+
+            if (_warningDelay > 0)
+            {
+                return;
+            }
+
+            _warningDelay = 5;
+
+            switch (enemy.Mind.Pending)
+            {
+                case AttackKind.Hook:
+                    _feedback.Say("Берегись руки!");
+                    break;
+
+                case AttackKind.Ram:
+                    _feedback.Say("В сторону!");
+                    break;
+
+                case AttackKind.Pulse:
+                    _feedback.Say("Сейчас заорёт! Прыгай или за стену!");
+                    break;
+            }
         }
 
         private void Navigate(Threat enemy, Vector3 position, float distance)
@@ -105,16 +189,19 @@ namespace Landing.World
                 case Tactic.Chase:
                     float run = 3.56f;
 
-                    if (enemy.Mind.Kind == Breed.Weaver)
+                    if (enemy.Mind.Kind == Breed.Announcer)
                     {
                         run = 4.23f;
                     }
-                    else if (distance < 6.8f && distance > 2.6f)
+
+                    float stop = 1.23f;
+
+                    if (Mathf.Abs(position.y - enemy.Position.y) >= PulseFront.Height)
                     {
-                        run = 5.01f;
+                        stop = .19f;
                     }
 
-                    enemy.Actor.Move(position, run, 1.23f);
+                    enemy.Actor.Move(position, run, stop);
                     break;
 
                 case Tactic.Roam:
@@ -128,7 +215,7 @@ namespace Landing.World
                     break;
 
                 case Tactic.Recover:
-                    if (enemy.Mind.Kind == Breed.Weaver && distance < 6)
+                    if (enemy.Mind.Kind == Breed.Announcer && distance < 6)
                     {
                         Vector3 away = enemy.Position + (enemy.Position - position).normalized * 2.17f;
                         enemy.Actor.Move(away, 3.12f, .21f);
@@ -141,89 +228,6 @@ namespace Landing.World
                 default:
                     enemy.Actor.Stop();
                     break;
-            }
-        }
-
-        private void Attack(AttackKind kind, Threat attacker, float range, Vector3 current)
-        {
-            Vector3 from = attacker.GetEyes();
-            Vector3 spot = attacker.LockedSpot;
-            Vector3 axis = (spot - from).normalized;
-
-            switch (kind)
-            {
-                case AttackKind.Cleaver:
-                    _audio.At("Swing", from, .81f, .76f);
-                    Vector3 to = current - from;
-                    bool isFacing = Vector3.Dot(to.normalized, axis) > .25f;
-
-                    if (isFacing && range <= 2.24f && _floor.HasView(from, current))
-                    {
-                        ApplyImpact(attacker.IsLockedOnMila, 26, 0, 0, 7.7f);
-                        _audio.At("Cut", current, .75f);
-                    }
-                    else
-                    {
-                        _audio.At("Stone", spot, .56f, .8f);
-                        _effects.Emit("Dust", attacker.Position + axis, .65f, .41f, Vector3.up * .32f);
-                    }
-
-                    break;
-
-                case AttackKind.Web:
-                    _audio.At("Slap", from, .62f, 1.14f);
-                    _bolts.Add(new WebBolt(_art, from, spot, _sight.Eye));
-                    break;
-
-                case AttackKind.Sidearm:
-                    _effects.Fire(from + axis * .47f, false);
-                    _audio.At("Sidearm", from, .75f, .83f, Bus.Guns);
-
-                    if (Physics.Raycast(from, axis, out RaycastHit hit, 30, FieldRig.HostileMask,
-                        QueryTriggerInteraction.Collide))
-                    {
-                        if (hit.collider.gameObject.layer == 0)
-                        {
-                            _effects.HitWall(hit);
-                        }
-                        else
-                        {
-                            ApplyImpact(hit.collider, 15, 0, 0, 0);
-                        }
-                    }
-
-                    break;
-            }
-        }
-
-        private void ApplyImpact(Collider hit, float damage, float web, float poison, float bleed)
-        {
-            int layer = hit.gameObject.layer;
-
-            if (layer == FieldRig.PlayerLayer || layer == FieldRig.PartnerLayer)
-            {
-                ApplyImpact(layer == FieldRig.PartnerLayer, damage, web, poison, bleed);
-            }
-        }
-
-        private void ApplyImpact(bool isPartner, float damage, float web, float poison, float bleed)
-        {
-            if (isPartner)
-            {
-                if (_mila.TryDamage(damage, web, poison, bleed))
-                {
-                    _effects.HitFlesh(_mila.GetChest(), Vector3.up, false);
-                    _voice.Voice("Breath", _mila.Position, .52f, 1.14f);
-                }
-
-                return;
-            }
-
-            if (_session.Player.Body.Hurt(damage, web, poison, bleed))
-            {
-                _sight.Shake(1.13f);
-                _feedback.ShowDamage();
-                _audio.Play("Pain", .51f, Random.Range(.85f, 1.08f), Bus.Voice);
             }
         }
     }

@@ -23,7 +23,7 @@ namespace Landing.Presentation
         private readonly FieldFeedback _feedback;
         private readonly MilaOrders _orders;
         private readonly MilaDirector _brain;
-        private readonly Encounter _enemies;
+        private readonly SupplyActions _supplies;
         private readonly Conversation _lines;
         private readonly LabActions _lab;
         private readonly WeaponPlates _plates;
@@ -37,7 +37,7 @@ namespace Landing.Presentation
 
         public BookPresenter(FieldBook book, Stationery pen, FieldPresenter field, FieldSimulation simulation,
             Expedition session, FieldNames names, FieldOptions options, Soundstage audio, FieldFeedback feedback,
-            MilaOrders orders, MilaDirector brain, Encounter enemies, Conversation lines, LabActions lab,
+            MilaOrders orders, MilaDirector brain, SupplyActions supplies, Conversation lines, LabActions lab,
             WeaponPlates plates, RebuildTrial trial)
         {
             _book = book;
@@ -51,7 +51,7 @@ namespace Landing.Presentation
             _feedback = feedback;
             _orders = orders;
             _brain = brain;
-            _enemies = enemies;
+            _supplies = supplies;
             _lines = lines;
             _lab = lab;
             _plates = plates;
@@ -262,7 +262,7 @@ namespace Landing.Presentation
 
                 case BookAction.Use:
                     UseSelected();
-                    break;
+                    return;
 
                 case BookAction.Trade:
                     Transfer();
@@ -284,7 +284,7 @@ namespace Landing.Presentation
 
                 case BookAction.FirstAid:
                     ApplyAid(index == 1);
-                    break;
+                    return;
 
                 case BookAction.Dialogue:
                     Ask(index);

@@ -91,6 +91,21 @@ namespace Landing.Audio
             _piano.volume = Mathf.Clamp01(volume);
         }
 
+        public void AttachLoop(Transform parent, string cue, float volume, float range)
+        {
+            AudioSource voice = CreateVoice(cue);
+            voice.transform.SetParent(parent, false);
+            voice.outputAudioMixerGroup = _buses[Bus.Foley];
+            voice.spatialBlend = 1;
+            voice.minDistance = .7f;
+            voice.maxDistance = range;
+            voice.volume = Mathf.Clamp01(volume);
+            voice.clip = _clips[cue];
+            voice.playOnAwake = true;
+            voice.loop = true;
+            voice.Play();
+        }
+
         public void Play(string cue, float level = .65f, float pitch = 1, Bus bus = Bus.Foley)
         {
             Route(cue, level, pitch, bus, Vector3.zero, 0);

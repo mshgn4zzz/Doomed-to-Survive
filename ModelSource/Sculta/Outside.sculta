@@ -1,0 +1,8 @@
+# Closed side of the stair shaft.
+Panel=box(.225,9.908,3.055,at=(0,-4.832,1.52))|mat("hospital")
+Foot=box(.315,9.515,.125,at=(0,-4.895,.072))|mat("lead")
+Joint=box(.281,.117,2.063,at=(0,-8.785,1.023))|mat("iron")
+Fastener=box(.304,.122,.069,at=(0,-8.782,1.661))|mat("oxide")
+inst(Fastener,at=[(0,0,-1.176),(0,0,.319)],name="Fasteners")
+Cable=cyl(.032,9.761,segs=8,axis=y,at=(.129,-4.891,2.694))|mat("oxide")
+inst(Cable,at=[(0,0,-.085),(-.258,0,-.085),(-.258,0,0)],name="Risers")

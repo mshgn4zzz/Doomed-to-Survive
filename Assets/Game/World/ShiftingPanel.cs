@@ -35,7 +35,7 @@ namespace Landing.World
             _graphic = new GameObject("№ 9", typeof(MeshFilter), typeof(MeshRenderer)).transform;
             _graphic.SetParent(_root, false);
             _graphic.GetComponent<MeshFilter>().sharedMesh = geometry.Mesh;
-            _graphic.GetComponent<MeshRenderer>().sharedMaterials = new[] { geometry.Door, geometry.Meters };
+            _graphic.GetComponent<MeshRenderer>().sharedMaterial = geometry.Surface;
             _lamp = new GameObject("Лампа").AddComponent<Light>();
             _lamp.transform.SetParent(_graphic, false);
             _lamp.transform.localPosition = new Vector3(-.15f, 2.92f, -.62f);

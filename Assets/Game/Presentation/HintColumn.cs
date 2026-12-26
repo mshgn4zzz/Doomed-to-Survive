@@ -6,9 +6,9 @@ namespace Landing.Presentation
     public class HintColumn
     {
         private readonly RectTransform _column;
-        private readonly Text[] _keys = new Text[7];
-        private readonly Text[] _actions = new Text[7];
-        private readonly Image[] _caps = new Image[7];
+        private readonly Text[] _keys = new Text[8];
+        private readonly Text[] _actions = new Text[8];
+        private readonly Image[] _caps = new Image[8];
         private bool _isMelee;
 
         public HintColumn(PrintView print, Transform parent)
@@ -17,7 +17,7 @@ namespace Landing.Presentation
 
             for (int i = 0; i < _keys.Length; i++)
             {
-                float y = 142 - i * 47;
+                float y = 165 - i * 47;
                 _caps[i] = print.Picture(_column, "Cap", 92, y, 42, 42);
                 _keys[i] = print.Label(_column, "", 92, y + 2, 67, 41, 18, print.Art.Title, print.Ink("382D27"));
                 _actions[i] = print.Label(_column, "", -41, y + 1, 193, 40, 20, print.Art.Text,
@@ -29,7 +29,8 @@ namespace Landing.Presentation
             Set(1, "C", "Мила");
             Set(2, "Tab", "Вещмешок");
             Set(5, "Q E", "Наклон");
-            Set(6, "F1", "Полигон");
+            Set(6, "M", "Карта");
+            Set(7, "F1", "Полигон");
             ShowCombat(false);
         }
 

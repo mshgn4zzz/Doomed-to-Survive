@@ -1,0 +1,196 @@
+using Landing.Survival;
+
+namespace Landing.Application
+{
+    public partial class Expedition
+    {
+        public TransferResult StartHealing(bool isMila, bool isHelping, bool isTogether)
+        {
+            if (isHelping && isTogether == false)
+            {
+                return TransferResult.TooFar;
+            }
+
+            Survivor doctor = GetPerson(isMila);
+            Vitals target = GetPerson(isHelping != isMila).Body;
+            UseIntent intent = UseIntent.Self;
+
+            if (doctor.Body.IsDown || target.IsDown)
+            {
+                return TransferResult.Down;
+            }
+
+            if (isHelping)
+            {
+                intent = UseIntent.Assist;
+            }
+
+            if (target.Poison > 0 && target.Bleeding <= 0 && doctor.Pack.Count(Item.Tablets) > 0)
+            {
+                return StartUse(Item.Tablets, isMila, isTogether, true, intent);
+            }
+
+            if (target.CanUse(Item.Bandage) && doctor.Pack.Count(Item.Bandage) > 0)
+            {
+                return StartUse(Item.Bandage, isMila, isTogether, true, intent);
+            }
+
+            if (target.CanUse(Item.Medkit) == false)
+            {
+                return TransferResult.NotNeeded;
+            }
+
+            return StartUse(Item.Medkit, isMila, isTogether, true, intent);
+        }
+
+        public TransferResult StartUse(Item item, bool isMila, bool isTogether, bool isSafe,
+            UseIntent intent = UseIntent.Self)
+        {
+            bool isAutomatic = intent == UseIntent.Recover || intent == UseIntent.Tend;
+            bool isHelping = intent == UseIntent.Assist || intent == UseIntent.Tend;
+            bool isContact = isHelping || isMila && isAutomatic == false;
+
+            if (isContact && isTogether == false)
+            {
+                return TransferResult.TooFar;
+            }
+
+            ItemUse use = GetUse(isMila);
+            Survivor actor = GetPerson(isMila);
+            Survivor target = GetPerson(isHelping != isMila);
+
+            if (actor.Body.IsDown || target.Body.IsDown)
+            {
+                return TransferResult.Down;
+            }
+
+            if (use.IsActive || actor.Body.Stun > 0 || isMila == false && Arms.IsAttacking())
+            {
+                return TransferResult.Busy;
+            }
+
+            if (actor.Pack.Count(item) == 0)
+            {
+                return TransferResult.Missing;
+            }
+
+            if (isHelping && item != Item.Medkit && item != Item.Bandage && item != Item.Tablets)
+            {
+                return TransferResult.NotNeeded;
+            }
+
+            if (item == Item.Bedroll && isSafe == false)
+            {
+                return TransferResult.Unsafe;
+            }
+
+            bool isTool = item == Item.Bedroll || item == Item.Lamp && isMila == false;
+
+            if (isTool == false && target.Body.CanUse(item) == false)
+            {
+                return TransferResult.NotNeeded;
+            }
+
+            ItemUse other = GetUse(isMila == false);
+
+            if (other.IsActive && (other.IsHelping || isHelping))
+            {
+                if (other.IsAutomatic == false || isAutomatic)
+                {
+                    return TransferResult.Busy;
+                }
+
+                other.Cancel();
+            }
+
+            if (isMila == false)
+            {
+                Arms.Cancel();
+            }
+
+            use.Begin(item, actor.Body, isHelping, isAutomatic);
+            return TransferResult.Done;
+        }
+
+        public UseStep AdvanceUse(bool isMila, float dt, bool isTogether, bool isSafe)
+        {
+            ItemUse use = GetUse(isMila);
+
+            if (use.IsActive == false)
+            {
+                return UseStep.None;
+            }
+
+            Survivor actor = GetPerson(isMila);
+            Survivor target = GetPerson(use.IsHelping != isMila);
+            bool isInReach = isTogether && target.Body.IsDown == false;
+            UseStep step = use.Advance(dt, actor.Body, isInReach, isSafe);
+
+            if (step != UseStep.Applied)
+            {
+                return step;
+            }
+
+            if (actor.Pack.Count(use.Item) == 0)
+            {
+                use.Cancel();
+                return UseStep.Interrupted;
+            }
+
+            if (use.Item == Item.Lamp)
+            {
+                IsLampOn = IsLampOn == false;
+            }
+            else if (use.Item == Item.Bedroll)
+            {
+                actor.Body.Sleep();
+            }
+            else if (target.Body.TryUse(actor.Pack, use.Item) == false)
+            {
+                use.Cancel();
+                return UseStep.Interrupted;
+            }
+
+            use.Confirm();
+
+            if (isMila && use.IsHelping)
+            {
+                History.Remember(SharedMoment.TookCare);
+            }
+
+            return UseStep.Applied;
+        }
+
+        public void CancelUses()
+        {
+            PlayerUse.Cancel();
+            MilaUse.Cancel();
+        }
+
+        private bool IsReservedForUse(Item item, bool isMila)
+        {
+            ItemUse use = GetUse(isMila);
+            return use.IsActive && use.IsApplied == false && use.Item == item;
+        }
+
+        private Survivor GetPerson(bool isMila)
+        {
+            if (isMila)
+            {
+                return Mila;
+            }
+
+            return Player;
+        }
+
+        private ItemUse GetUse(bool isMila)
+        {
+            if (isMila)
+            {
+                return MilaUse;
+            }
+
+            return PlayerUse;
+        }
+    }
+}

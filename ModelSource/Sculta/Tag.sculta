@@ -1,0 +1,5 @@
+# Hand-sized dark label holders for the drawers.
+Trim=box(.918,.023,.228)|bevel(all,.007)|mat("tin")
+Face=box(.885,.014,.196)|bevel(all,.004)|move(0,-.011,0)|mat("olive")
+Nut=cyl(.008,.016,segs=7,axis=y,at=(-.417,-.017,0))|mat("alloy")
+inst(Nut,at=(.834,0,0),name="Clip")

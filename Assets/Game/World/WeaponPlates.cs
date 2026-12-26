@@ -30,6 +30,7 @@ namespace Landing.World
             {
                 _sheet = new RenderTexture(1600, 1440, 24, RenderTextureFormat.ARGB32);
                 _sheet.name = "Arsenal • plate";
+                _sheet.antiAliasing = 4;
             }
 
             _sheet.Create();
@@ -60,7 +61,7 @@ namespace Landing.World
             lens.backgroundColor = Color.clear;
             lens.cullingMask = 1 << FieldRig.ModelLayer;
             lens.allowHDR = false;
-            lens.allowMSAA = false;
+            lens.allowMSAA = true;
             lens.targetTexture = _sheet;
             UniversalAdditionalCameraData data = lens.GetUniversalAdditionalCameraData();
             data.renderPostProcessing = false;

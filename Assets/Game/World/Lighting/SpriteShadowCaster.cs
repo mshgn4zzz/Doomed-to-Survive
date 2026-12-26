@@ -33,6 +33,7 @@ namespace Evening
 #endif
 
         public bool IsShaded => _isShaded;
+        public float Cutoff => _cutoff;
 
         private void OnEnable()
         {

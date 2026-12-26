@@ -1,0 +1,5 @@
+# Long enamel sign. The caption is type, with four small visible bolts and turned edges.
+Face=box(3.9,.05,.663)|bevel(all,.021)|mat("bottle")
+Back=box(3.962,.051,.725)|bevel(all,.021)|move(0,.012,0)|mat("tin")
+Stud=cyl(.022,.018,axis=y,segs=8,at=(-1.817,-.031,-.216))|mat("alloy")
+inst(Stud,at=[(3.634*j,0,.433*i) for j in range(2) for i in range(2) if i+j>0],name="Nut")

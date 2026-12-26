@@ -10,7 +10,6 @@ namespace Landing.World
         private readonly Renderer[] _surfaces;
         private readonly Material _normal;
         private readonly Material _focus;
-        private readonly Vector3 _base;
         private readonly float _delay;
         private float _refill;
         private bool _isShowing;
@@ -23,7 +22,6 @@ namespace Landing.World
             _surfaces = prop.GetComponentsInChildren<Renderer>(true);
             _normal = plain;
             _focus = bright;
-            _base = prop.localPosition;
             _delay = time;
             _isShowing = true;
             Target = target;
@@ -32,6 +30,7 @@ namespace Landing.World
         public Collider Target { get; }
         public Vector3 Position => Target.transform.position;
         public Station Station { get; set; }
+        public StairLight Breaker { get; set; }
         public Item Item { get; set; }
         public WeaponId Weapon { get; set; }
         public bool IsShared { get; set; }
@@ -41,7 +40,7 @@ namespace Landing.World
         public int Amount { get; set; }
         public float Cooldown => _refill;
 
-        public void Advance(float dt, float time, Vector3 eye)
+        public void Advance(float dt)
         {
             if (_isShowing == false)
             {
@@ -55,29 +54,7 @@ namespace Landing.World
                 return;
             }
 
-            if (Drop != null)
-            {
-                Drop.Advance(dt);
-                return;
-            }
-
-            float sway = .02f * Mathf.Sin(time * 2.7f + Position.x * 2 + Position.z);
-            _prop.localPosition = _base + Vector3.up * sway;
-
-            if (Station == Station.Weapon)
-            {
-                float yaw = 10 * Mathf.Sin(time * 1.18f + Position.z);
-                _prop.localRotation = Quaternion.Euler(6, yaw, -3);
-                return;
-            }
-
-            Vector3 direction = eye - Position;
-            direction.y = 0;
-
-            if (direction.sqrMagnitude > .0001f)
-            {
-                _prop.rotation = Quaternion.LookRotation(-direction);
-            }
+            Drop?.Advance(dt);
         }
 
         public void Highlight(bool isSelected)
@@ -120,6 +97,12 @@ namespace Landing.World
 
         public void Refill()
         {
+            if (Breaker != null)
+            {
+                Breaker.Restore();
+                return;
+            }
+
             if (_isExpired)
             {
                 return;

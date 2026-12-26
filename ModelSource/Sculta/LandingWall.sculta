@@ -1,0 +1,12 @@
+# Northern front of each stair. Two usable storeys above the slab.
+Front=box(4.879,.306,3.054,at=(0,-.057,1.526))|mat("hospital")
+Reveal=box(4.832,.135,.108,at=(0,-.203,.048))|mat("lead")
+Slab=box(4.882,.144,.123,at=(0,.097,3.008))|mat("cast")
+Gap=box(4.858,.099,.063,at=(0,.112,2.887))|mat("soot")
+PipeA=cyl(.054,3.066,segs=9,at=(-2.051,-.362,1.522))|mat("oxide")
+inst(PipeA,at=[(.149,0,0),(.298,0,0)],name="Risers")
+Sleeve=cyl(.064,.12,segs=9,at=(-2.051,-.362,.295))|mat("iron")
+inst(Sleeve,at=[(.149,0,0),(.298,0,0),(0,0,1.84),(.149,0,1.84),(.298,0,1.84)],name="Cuffs")
+Belt=box(.623,.234,.072,at=(-1.982,-.297,1.747))|mat("lead")
+Cord=tube([(-2.218,-.301,2.734),(-1.405,-.429,2.659),(-.706,-.317,2.548),(.295,-.331,2.511),(1.095,-.372,2.606),(2.212,-.323,2.801)],r=.017,segs=6)|mat("wire")
+inst(Cord,at=[(0,-.054,-.074),(0,-.012,-.136)],name="Loops")

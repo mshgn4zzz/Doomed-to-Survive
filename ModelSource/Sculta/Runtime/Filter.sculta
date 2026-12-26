@@ -1,0 +1,8 @@
+# Charcoal filter cartridge and hose.
+Flask=cyl(.071,.189,segs=16,at=(0,0,.108))|bevel(all,.011)|mat("bottle")
+Seal=cyl(.079,.024,segs=16,at=(0,0,.018))|mat("oxide")
+inst(Seal,at=(0,0,.191),name="Cap")
+Thread=cyl(.031,.041,segs=14,at=(0,0,.237))|mat("tin")
+Hose=tube([(0,0,.247),(.006,0,.272),(.039,0,.288),(.091,0,.271),(.123,0,.23),(.123,0,.088)],r=.012,segs=7)|mat("rubber")
+Strip=cyl(.074,.071,segs=16,at=(0,0,.115))|mat("paper")
+Mark=text3d("C",height=.048,depth=.002)|rot(90,0,0)|move(0,-.074,.119)|mat("pitch")

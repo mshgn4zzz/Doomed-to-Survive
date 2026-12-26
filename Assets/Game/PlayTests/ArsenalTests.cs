@@ -162,7 +162,7 @@ namespace Landing.PlayTests
 
         private Threat PlaceEnemy(float x)
         {
-            Threat target = Enemies.Spawn(Breed.Butcher);
+            Threat target = Enemies.Spawn(Breed.Porter);
             target.Actor.Warp(Motor.Position + new Vector3(x, 0, 1.78f));
             return target;
         }

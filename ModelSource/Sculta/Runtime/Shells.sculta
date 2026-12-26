@@ -1,0 +1,10 @@
+# Buckshot carton, crimped tabs, ammunition class and two spare rounds on the lid.
+Carton=box(.292,.157,.129,at=(0,0,.0645))|bevel(all,.004)|mat("wine")
+Label=box(.192,.161,.097,at=(0,0,.067))|mat("paper")
+Mark=text3d("12 / 70",height=.032,depth=.002)|rot(90,0,0)|move(0,-.081,.067)|mat("pitch")
+Seam=box(.294,.159,.008,at=(0,0,.117))|mat("tin")
+Fold=box(.051,.159,.013,at=(.107,0,.007))|mat("olive")
+inst(Fold,at=(-.214,0,0),name="Other")
+def profile(a,b)=revolve([(0,0),(.014,0),(.014,.006),(.012,.008),(.014,.01),(.014,a),(.01,a+.009),(.01,b),(0,b)],segs=10)
+Casing=profile(0.084,0.104)|rot(0,90,7)|move(-.049,-.021,.144)|mat("scarlet")
+inst(Casing,at=(.012,.042,0),name="Spare")

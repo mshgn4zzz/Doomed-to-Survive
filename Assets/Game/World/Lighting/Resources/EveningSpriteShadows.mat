@@ -26,6 +26,6 @@ Material:
     m_Ints: []
     m_Floats: []
     m_Colors:
-    - _Fill: {r: 0.56999993, g: 0.56999993, b: 0.75, a: 1}
+    - _Fill: {r: 0.476, g: 0.493, b: 0.545, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

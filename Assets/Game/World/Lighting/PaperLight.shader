@@ -15,6 +15,7 @@ Shader "Evening/Paper Light"
         [PerRendererData] _CasterOptions("Shading / views / relief / cutoff", Vector) = (1,0,0,.48)
         [PerRendererData] _SpriteRect("Sprite UV", Vector) = (0,0,1,1)
         [PerRendererData] _Highlight("Interaction", Color) = (0,0,0,0)
+        [PerRendererData] _Wound("Vocal sac", Vector) = (0,0,0,0)
         _Fill("Twilight", Color) = (.57,.57,.75,1)
     }
     SubShader
@@ -44,6 +45,7 @@ Shader "Evening/Paper Light"
             float4 _CasterOptions;
             float4 _SpriteRect;
             half4 _Highlight;
+            float4 _Wound;
             half4 _Fill;
         CBUFFER_END
 
@@ -167,7 +169,7 @@ Shader "Evening/Paper Light"
                          + .35 * smoothstep(.61, .8, wrap);
                 half crest = pow(saturate(1 - dot(n,view)), 2.0);
                 half fringe = saturate(edge + .23 * crest) * saturate(incidence + .65) * _CasterOptions.x;
-                half3 diffuse = albedo * lerp(wrap, cel, .65);
+                half3 diffuse = albedo * lerp(wrap, cel, .88);
                 half3 radiance = source.color * source.distanceAttenuation * source.shadowAttenuation;
                 return (diffuse + fringe * (.105 + .98 * sqrt(albedo))) * radiance;
             }
@@ -227,10 +229,10 @@ Shader "Evening/Paper Light"
                 float3 normal = right * tilt.x + float3(0, tilt.y, 0) + float3(right.z, 0, -right.x) * map.z;
                 half3 n = SafeNormalize(normal);
                 half3 eye = GetWorldSpaceNormalizeViewDir(i.world);
-                half3 result = albedo * _Fill.rgb * (.93 + .22 * n.y) + half3(.007,.005,.014);
+                half3 result = albedo * _Fill.rgb * (.99 + .13 * n.y) + half3(.003,.001,.005);
                 float3 sunPoint = Receiver(i.world, GetMainLight().direction);
                 Light sun = GetMainLight(TransformWorldToShadowCoord(sunPoint), sunPoint, half4(1,1,1,1));
-                result += Illuminate(sun, albedo, n, eye, map.a);
+                result += Illuminate(sun, albedo, n, eye, map.a) * .81;
                 #if defined(_ADDITIONAL_LIGHTS) || defined(_ADDITIONAL_LIGHTS_VERTEX)
                     #if USE_CLUSTER_LIGHT_LOOP
                         InputData inputData = (InputData)0;
@@ -241,9 +243,17 @@ Shader "Evening/Paper Light"
                     #endif
                     uint count = GetAdditionalLightsCount();
                     LIGHT_LOOP_BEGIN(count)
-                        result += Illuminate(LocalLight(lightIndex, i.world), albedo, n, eye, map.a);
+                        result += Illuminate(LocalLight(lightIndex, i.world), albedo, n, eye, map.a) * .82;
                     LIGHT_LOOP_END
                 #endif
+                UNITY_BRANCH if (_Wound.w > .001)
+                {
+                    float3 offset = (i.world - _Wound.xyz) * float3(1,.79,1);
+                    half local = 1 - smoothstep(.034,.191,length(offset));
+                    half exposed = saturate((albedo.r - albedo.g * 1.07) * 7.5);
+                    half tissue = saturate(.16 + exposed*.95 - .16*saturate(albedo.g*7));
+                    result += half3(1.43,.116,.032) * local * tissue * _Wound.w;
+                }
                 return half4(result,1);
             }
             ENDHLSL

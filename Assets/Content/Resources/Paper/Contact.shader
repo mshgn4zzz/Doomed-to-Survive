@@ -1,0 +1,65 @@
+Shader "Landing/Contact"
+{
+    Properties
+    {
+        [PerRendererData] _MainTex("Sprite", 2D) = "white" {}
+        [PerRendererData] _Rect("UV", Vector) = (0,0,1,1)
+    }
+    SubShader
+    {
+        Tags
+        {
+            "Queue"="Transparent-50" "RenderType"="Transparent" "RenderPipeline"="UniversalPipeline"
+            "CanUseSpriteAtlas"="True" "DisableBatching"="True"
+        }
+        Pass
+        {
+            Cull Off
+            ZWrite Off
+            Blend SrcAlpha OneMinusSrcAlpha
+            HLSLPROGRAM
+            #pragma vertex Flatten
+            #pragma fragment Ink
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            TEXTURE2D(_MainTex);
+            SAMPLER(sampler_MainTex);
+            CBUFFER_START(UnityPerMaterial)
+                float4 _Rect;
+            CBUFFER_END
+            struct Varyings
+            {
+                float4 clip : SV_POSITION;
+                float2 uv : TEXCOORD0;
+            };
+
+            Varyings Flatten(float3 position : POSITION, float2 uv : TEXCOORD0)
+            {
+                Varyings o;
+                float3 foot = TransformObjectToWorld(float3(0,0,0));
+                float2 eye = GetWorldSpaceViewDir(foot).xz;
+                float2 facing = eye * rsqrt(max(.00001, dot(eye,eye)));
+                float2 right = float2(-facing.y,facing.x);
+                float scale = length(TransformObjectToWorldDir(float3(1,0,0), false));
+                o.uv = (uv - _Rect.xy) / _Rect.zw;
+                float2 across = right * (position.x * unity_SpriteProps.x);
+                float2 depth = facing * (.5 - o.uv.y) * .331;
+                foot.xz += scale * (across + depth);
+                foot.y += .008;
+                o.clip = TransformWorldToHClip(foot);
+                return o;
+            }
+
+            half4 Ink(Varyings i) : SV_Target
+            {
+                float2 p = (i.uv - .5) * 2;
+                float density = saturate(1 - dot(p,p));
+                half3 tint = half3(.018,.012,.014);
+                float2 strip = _Rect.xy + float2(i.uv.x, .028 + abs(p.y)*.055) * _Rect.zw;
+                half contact = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, strip).a;
+                half shade = density * .26 + contact * .37 * (1 - smoothstep(.08,.38,abs(p.y)));
+                return half4(tint,shade);
+            }
+            ENDHLSL
+        }
+    }
+}

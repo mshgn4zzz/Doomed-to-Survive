@@ -22,11 +22,13 @@ namespace Landing.World
         public bool IsUseHeld;
         public bool IsCommand;
         public bool IsPack;
+        public bool IsMap;
         public bool IsLight;
         public bool IsAid;
         public bool IsPause;
         public bool IsCards;
         public bool IsHint;
+        public bool IsObserving;
         public bool IsArmory;
         public bool IsRecall;
         public bool IsPoint;

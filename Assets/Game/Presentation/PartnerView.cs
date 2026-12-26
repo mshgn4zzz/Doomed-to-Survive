@@ -17,7 +17,7 @@ namespace Landing.Presentation
         public PartnerView(Stationery pen, Transform page)
         {
             _pen = pen;
-            pen.Title(page, "Мила", -312, 274, 500, 41);
+            pen.Title(page, "Мила", -281, 269, 414, 41);
             _position = pen.Print.Label(page, "", -202, 277, 261, 61, 20, pen.Art.Mono, pen.Red,
                 TextAnchor.MiddleRight);
             pen.Print.Picture(page, "Teal", -443, 20, 271, 237).rectTransform.localRotation =
@@ -27,8 +27,8 @@ namespace Landing.Presentation
             pen.Write(page, "СЕЙЧАС", -171, 183, 199, 31, 16, pen.Faint);
             _current = pen.Title(page, "", -170, 140, 212, 24);
             _mag = pen.Write(page, "", -173, 65, 202, 80, 19, pen.Ink);
-            pen.Command(page, BookAction.FirstAid, 1, "Перевязать", -171, -9, 243, 61, "Teal", 20);
-            pen.Command(page, BookAction.FirstAid, 0, "Попросить бинт", -171, -78, 243, 61, "Brush", 19);
+            pen.Command(page, BookAction.FirstAid, 1, "Помочь Миле", -171, -9, 243, 61, "Teal", 20);
+            pen.Command(page, BookAction.FirstAid, 0, "Позвать на помощь", -171, -78, 243, 61, "Brush", 19);
             pen.Command(page, BookAction.Owner, 1, "Открыть сумку", -171, -146, 243, 61, "Brush", 19);
             State = new BookState(pen, page, -313, -253);
 
