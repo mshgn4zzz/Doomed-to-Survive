@@ -1,4 +1,5 @@
 using System.Collections;
+using Landing.Application;
 using Landing.Behaviour;
 using Landing.Presentation;
 using Landing.Survival;
@@ -25,6 +26,7 @@ namespace Landing.PlayTests
             Assert.Greater(Session.Mila.Pack.Count(Item.Water), 1);
             yield return AwaitCondition(() => bag.Count(Item.Water) > 0, 12, "Did not bring the flask");
             Assert.IsTrue(Orders.IsTogether());
+            Assert.AreEqual(SharedMoment.OfferedWater, Session.History.Latest);
             Assert.GreaterOrEqual(Session.Mila.Pack.Count(Item.Water), 1);
             Assert.Less(Session.Player.Body.Water, thirst);
             LookAt(Mila.GetChest());
@@ -159,7 +161,14 @@ namespace Landing.PlayTests
             Assert.IsTrue(use.IsMila);
             Devices.Keys(Key.F);
             yield return new WaitForSeconds(1.34f);
+            Assert.IsTrue(Motor.IsDucked);
             Assert.Greater(use.Fraction, .42f);
+            int before = Session.Arms.Current.Loaded;
+            Devices.Aim(true, true);
+            yield return new WaitForSeconds(.16f);
+            Devices.Aim(false, false);
+            Assert.AreEqual(before, Session.Arms.Current.Loaded);
+            Assert.Less(Sight.Aim, .1f);
             Assert.IsTrue(Session.Mila.Body.IsDown);
             Frame.Capture("fallen");
             Devices.Keys();
@@ -171,6 +180,11 @@ namespace Landing.PlayTests
             Devices.Keys();
             Assert.IsFalse(Session.Mila.Body.IsDown);
             Assert.AreEqual(1, Session.Rescues);
+            Assert.AreEqual(SharedMoment.SavedMila, Session.History.Latest);
+            yield return new WaitForSeconds(1.09f);
+            Assert.AreEqual(Plan.Regroup, Session.Activity);
+            LookAt(Mila.GetChest());
+            Frame.Capture("reunited");
 
             yield return Tap(Key.F10);
             Assert.IsTrue(Session.Player.Body.IsDown);
@@ -178,6 +192,7 @@ namespace Landing.PlayTests
             Frame.Capture("help");
             yield return AwaitCondition(() => Session.Player.Body.IsDown == false, 10, "Player was not revived");
             Assert.AreEqual(2, Session.Rescues);
+            Assert.AreEqual(SharedMoment.SavedPlayer, Session.History.Latest);
             Assert.Greater(Session.Player.Body.Health, 20);
         }
 

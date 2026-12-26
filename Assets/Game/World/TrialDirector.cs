@@ -105,6 +105,7 @@ namespace Landing.World
 
                 case TrialPhase.Escaped:
                     _hall.Clear();
+                    _session.History.Remember(SharedMoment.Escape);
                     _audio.Play("Ready", .65f);
                     string time = $"{_trial.Elapsed:0.0} с   ·   Рекорд   {_trial.Record:0.0} с";
                     _feedback.Tell("Выбрались вдвоём   /   " + time, 6);

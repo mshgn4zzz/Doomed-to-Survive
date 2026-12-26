@@ -18,6 +18,8 @@ namespace Landing.Behaviour
         MoveTo,
         Rest,
         ShareProvisions,
-        FetchRounds
+        FetchRounds,
+        Regroup,
+        Retrieve
     }
 }

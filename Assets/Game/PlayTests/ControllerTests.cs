@@ -37,6 +37,45 @@ namespace Landing.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator AbsorbStairStepsAndSettleAtNormalEyeLevel()
+        {
+            PrepareArena();
+            Motor.Warp(new Vector3(8.65f, .05f, -.67f));
+            yield return null;
+            yield return null;
+            float last = Sight.Eye.position.y;
+            float peak = 0;
+            Devices.Keys(Key.W, Key.LeftShift);
+
+            for (int i = 0; i < 47; i++)
+            {
+                yield return null;
+                peak = Mathf.Max(peak, Sight.Eye.position.y - last);
+                last = Sight.Eye.position.y;
+            }
+
+            Devices.Keys();
+            yield return new WaitForSeconds(.46f);
+            Assert.Greater(Motor.Position.y, 1.65f);
+            Assert.Less(peak, .112f);
+            Assert.AreEqual(1.666f, Motor.EyeHeight, .012f);
+        }
+
+        [UnityTest]
+        public IEnumerator StopSpendingSprintStaminaWhenTheWallBlocksMotion()
+        {
+            PrepareArena();
+            Motor.Warp(new Vector3(13.65f, .05f, .38f));
+            Devices.Keys(Key.W, Key.LeftShift);
+            yield return new WaitForSeconds(.46f);
+            Assert.Less(Motor.Position.z, 1.5f);
+            float stamina = Session.Player.Body.Stamina;
+            yield return new WaitForSeconds(.73f);
+            Assert.IsFalse(Motor.IsRunning);
+            Assert.GreaterOrEqual(Session.Player.Body.Stamina, stamina - .02f);
+        }
+
+        [UnityTest]
         public IEnumerator RefuseToStandOrJumpBeforeClearingTheLowCeiling()
         {
             PrepareArena();

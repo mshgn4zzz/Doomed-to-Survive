@@ -22,6 +22,7 @@ namespace Landing.Application
             Mila.Body.SpendNeeds(23, 28, 17);
         }
 
+        public SharedHistory History { get; } = new SharedHistory();
         public Survivor Player { get; } = new Survivor();
         public Survivor Mila { get; } = new Survivor();
         public WeaponCycle Arms { get; }
@@ -30,7 +31,8 @@ namespace Landing.Application
         public Plan Activity { get; private set; }
         public int Kills { get; private set; }
         public int Rescues { get; private set; }
-        public int Ammunition { get; private set; } = 8;
+        public CompanionArms PartnerArms { get; } = new CompanionArms();
+        public int Ammunition => PartnerArms.Current.Loaded;
         public bool IsHoldingFire { get; private set; }
         public bool IsLampOn { get; private set; }
 
@@ -38,11 +40,13 @@ namespace Landing.Application
         {
             Player.Body.Advance(seconds);
             Mila.Body.Advance(seconds);
+            History.Advance(seconds);
         }
 
         public void Command(Order order)
         {
             Order = order;
+            History.Resume();
         }
 
         public void SetActivity(Plan plan)
@@ -66,10 +70,16 @@ namespace Landing.Application
         public void RegisterKill()
         {
             Kills++;
+            History.Remember(SharedMoment.SawFight);
         }
 
         public bool TryRescue(Survivor target)
         {
+            if (target != Player && target != Mila)
+            {
+                return false;
+            }
+
             if (target == Player && Mila.Body.IsDown || target == Mila && Player.Body.IsDown)
             {
                 return false;
@@ -81,6 +91,16 @@ namespace Landing.Application
             }
 
             Rescues++;
+
+            if (target == Mila)
+            {
+                History.Remember(SharedMoment.SavedMila);
+            }
+            else
+            {
+                History.Remember(SharedMoment.SavedPlayer);
+            }
+
             return true;
         }
 
@@ -91,17 +111,14 @@ namespace Landing.Application
                 return false;
             }
 
-            Ammunition--;
-            return true;
+            return PartnerArms.Current.TryFire();
         }
 
         public void ReloadCompanion()
         {
-            int count = Math.Min(8 - Ammunition, Mila.Pack.Count(Item.PistolRounds));
-
-            if (Mila.Pack.TryRemove(Item.PistolRounds, count))
+            if (Mila.Body.IsDown == false)
             {
-                Ammunition += count;
+                PartnerArms.Current.Load(Mila.Pack, false);
             }
         }
 

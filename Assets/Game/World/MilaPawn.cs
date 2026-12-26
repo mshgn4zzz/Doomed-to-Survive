@@ -108,6 +108,13 @@ namespace Landing.World
                 return;
             }
 
+            if (frame == "Sleep")
+            {
+                Actor.SetHeight(1.09f);
+                Actor.Ink.Show(frame, _isFacingLeft, .663f);
+                return;
+            }
+
             if (frame == "Care" || frame == "Scavenge")
             {
                 Actor.SetHeight(1.19f);
@@ -115,7 +122,16 @@ namespace Landing.World
                 return;
             }
 
-            if (frame == "Push" || frame == "Drink" || frame == "Reload")
+            bool isCarbine = _session.PartnerArms.IsCarbineEquipped();
+
+            if (frame == "Reload" && isCarbine)
+            {
+                Actor.SetHeight(1.75f);
+                Actor.Ink.Show("ReloadRifle", _isFacingLeft);
+                return;
+            }
+
+            if (frame == "Push" || frame == "Drink" || frame == "Reload" || frame == "Give")
             {
                 Actor.SetHeight(1.75f);
                 Actor.Ink.Show(frame, _isFacingLeft);
@@ -132,7 +148,11 @@ namespace Landing.World
 
             if (isCrouching)
             {
-                if (frame == "Aim")
+                if (frame == "Aim" && isCarbine)
+                {
+                    Actor.Ink.Show("KneelRifle", _isFacingLeft, .746f);
+                }
+                else if (frame == "Aim")
                 {
                     Actor.Ink.Show("Kneel", _isFacingLeft, .746f);
                 }
@@ -142,6 +162,15 @@ namespace Landing.World
                 }
 
                 return;
+            }
+
+            if (isCarbine && frame == "Ready")
+            {
+                frame = "WatchRifle";
+            }
+            else if (isCarbine && frame == "Aim")
+            {
+                frame = "AimRifle";
             }
 
             Actor.Ink.Show(frame, _isFacingLeft);

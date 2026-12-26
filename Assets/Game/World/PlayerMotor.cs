@@ -95,7 +95,7 @@ namespace Landing.World
             UpdatePosture(input, yaw, delta);
             Vector2 axis = Vector2.ClampMagnitude(input.Move, 1);
             Vector3 direction = _pivot.rotation * new Vector3(axis.x, 0, axis.y);
-            float speed = GetSpeed(input, isReadyToRun, delta);
+            float speed = GetSpeed(input, isReadyToRun);
             float acceleration = 10.1f;
 
             if (_isGrounded)
@@ -119,9 +119,30 @@ namespace Landing.World
             }
 
             Vector3 moved = Position - previous;
-            UpdateSteps(flags, new Vector2(moved.x, moved.z).magnitude, delta);
-            _eye = Mathf.Lerp(_eye, _controller.height - .154f, 1 - Mathf.Exp(-21 * delta));
+            float horizontal = new Vector2(moved.x, moved.z).magnitude;
+
+            if (IsRunning && _isGrounded && delta > 0)
+            {
+                float progress = Mathf.Clamp01(horizontal / (delta * BaseSpeed));
+                IsRunning = progress > .05f && _body.TrySprint(delta * progress);
+            }
+
+            UpdateSteps(flags, horizontal, delta);
+            UpdateEyeHeight(moved.y, delta);
             Tilt = Mathf.Lerp(Tilt, axis.x, 1 - Mathf.Exp(-8 * delta));
+        }
+
+        private void UpdateEyeHeight(float rise, float dt)
+        {
+            float target = _controller.height - .154f;
+
+            if (_vertical <= 0 && rise > 0 && rise <= StepAllowance + .03f)
+            {
+                _eye = Mathf.Max(target - .36f, _eye - rise);
+            }
+
+            _eye = Mathf.Lerp(_eye, target, 1 - Mathf.Exp(-16.5f * dt));
+            _eye = Mathf.Min(_eye, _controller.height - .085f);
         }
 
         private void UpdatePosture(FieldInput input, float yaw, float dt)
@@ -187,16 +208,11 @@ namespace Landing.World
                 QueryTriggerInteraction.Ignore);
         }
 
-        private float GetSpeed(FieldInput input, bool isReady, float dt)
+        private float GetSpeed(FieldInput input, bool isReady)
         {
             IsRunning = isReady && input.IsSprint && input.Move.y > .18f && IsDucked == false &&
                 input.Lean == 0 && input.IsAiming == false && _body.Snare <= 0 && _body.IsExhausted == false;
             float speed = BaseSpeed;
-
-            if (IsRunning && _isGrounded)
-            {
-                IsRunning = _body.TrySprint(dt);
-            }
 
             if (IsRunning)
             {

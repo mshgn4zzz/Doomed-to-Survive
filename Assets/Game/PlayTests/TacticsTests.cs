@@ -12,6 +12,29 @@ namespace Landing.PlayTests
     public class TacticsTests : LiveRun
     {
         [UnityTest]
+        public IEnumerator StayLowAndSilentUntilThePlayerBreaksCover()
+        {
+            Orders.Direct(Order.Follow);
+            Orders.ToggleFire();
+            Devices.Keys(Key.LeftCtrl);
+            yield return AwaitCondition(() => Mila.IsCrouching && Orders.IsTogether(), 4, "Not sneaking");
+            Assert.IsTrue(Motor.IsDucked);
+            Threat butcher = Enemies.Spawn(Breed.Butcher);
+            butcher.Actor.Warp(new Vector3(0, .05f, 4.93f));
+            yield return new WaitForSeconds(.51f);
+            Assert.AreEqual(Plan.Follow, Session.Activity);
+            Assert.IsTrue(Mila.IsCrouching);
+            Assert.AreEqual(8, Session.Ammunition);
+            Assert.AreEqual(Tactic.CheckNoise, butcher.Mind.State);
+            Assert.IsTrue(butcher.IsSeen);
+            Frame.Capture("stealth");
+            Devices.Keys();
+            yield return new WaitForSeconds(.39f);
+            Assert.AreEqual(Tactic.Chase, butcher.Mind.State);
+            Assert.AreEqual(8, Session.Ammunition);
+        }
+
+        [UnityTest]
         public IEnumerator RefuseToShootThroughThePlayerThenFindAnOpenLane()
         {
             Mila.Actor.Warp(new Vector3(0, .05f, -11.26f));

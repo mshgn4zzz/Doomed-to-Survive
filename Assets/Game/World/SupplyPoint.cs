@@ -35,6 +35,7 @@ namespace Landing.World
         public Item Item { get; set; }
         public WeaponId Weapon { get; set; }
         public bool IsShared { get; set; }
+        public LooseMagazine Drop { get; set; }
         public bool IsShowing => _isShowing;
         public bool IsExpired => _isExpired;
         public int Amount { get; set; }
@@ -51,6 +52,12 @@ namespace Landing.World
                     Refill();
                 }
 
+                return;
+            }
+
+            if (Drop != null)
+            {
+                Drop.Advance(dt);
                 return;
             }
 

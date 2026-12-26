@@ -239,7 +239,12 @@ namespace Landing.Presentation
                 log = "Мила ранена. Подойдите и удерживайте F";
             }
 
-            _view.Notify(log, speech, _use.Prompt);
+            if (_use.IsMila && _use.Fraction > 0)
+            {
+                log = "Поднимаете Милу   ·   держите F";
+            }
+
+            _view.Notify(log, speech, _use.Prompt, _use.CanRequestSupply());
         }
 
         private void ShowState()

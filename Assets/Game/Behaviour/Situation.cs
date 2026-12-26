@@ -11,9 +11,13 @@ namespace Landing.Behaviour
         public bool IsAmmoAvailable;
         public bool IsProvisionAvailable;
         public bool IsSelfCareNeeded;
+        public bool IsReuniting;
         public bool IsPointAssigned;
+        public bool IsSupplyAssigned;
         public bool IsLootNear;
         public bool IsThreatVisible;
+        public bool IsHoldingFire;
+        public bool IsPartnerCrouched;
         public bool IsUnderFire;
         public bool IsCoverAvailable;
         public bool IsOutOfRounds;

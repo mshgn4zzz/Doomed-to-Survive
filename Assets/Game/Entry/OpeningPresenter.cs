@@ -74,7 +74,7 @@ namespace Landing.Entry
             }
 
             _view.HideLine();
-            await RunBeat(9, 3.56f, cancellation);
+            await RunBeat(9, 5.34f, cancellation);
             _view.Fade(1);
             cancellation.ThrowIfCancellationRequested();
             await SceneManager.LoadSceneAsync("Playground");
@@ -85,6 +85,7 @@ namespace Landing.Entry
             Beat = index;
             float time = 0;
             bool isCuePlayed = false;
+            bool isExitSeen = false;
 
             while (time < duration && _isSkipping == false)
             {
@@ -101,10 +102,21 @@ namespace Landing.Entry
                 }
 
                 bool isNext = keys != null && (keys.spaceKey.wasPressedThisFrame || keys.enterKey.wasPressedThisFrame);
-                isNext |= mouse != null && mouse.leftButton.wasPressedThisFrame;
+                bool isClick = mouse != null && mouse.leftButton.wasPressedThisFrame;
 
                 if (index == 3 || index == 6)
                 {
+                    if (mouse != null)
+                    {
+                        int option = _view.Hover(mouse.position.ReadValue());
+
+                        if (isClick && option > 0)
+                        {
+                            _answer = option - 1;
+                            break;
+                        }
+                    }
+
                     if (keys != null && (keys.digit1Key.wasPressedThisFrame || keys.digit2Key.wasPressedThisFrame))
                     {
                         _answer = 0;
@@ -116,6 +128,10 @@ namespace Landing.Entry
 
                         break;
                     }
+                }
+                else
+                {
+                    isNext |= isClick;
                 }
 
                 if (index == 0)
@@ -163,7 +179,14 @@ namespace Landing.Entry
                         _audio.Play("Rasp", .23f, .74f, Bus.Voice);
                     }
 
-                    float fade = Mathf.Clamp01((time - 2.67f) / .69f);
+                    if (time >= 3.32f && isExitSeen == false)
+                    {
+                        isExitSeen = true;
+                        _view.Say("МИЛА", "Здесь же лифт был.");
+                        _audio.Play("Breath", .39f, 1.17f, Bus.Voice);
+                    }
+
+                    float fade = Mathf.Clamp01((time - 4.65f) / .66f);
                     _view.Fade(fade);
                     _audio.SetMusicVolume(.62f * (1 - fade));
                 }
@@ -199,7 +222,7 @@ namespace Landing.Entry
                 case 0:
                     _answer = 0;
                     _view.Say("НЕЗНАКОМКА", "Привет. Можно с тобой? У нас дома за дым убьют.",
-                        "1   Конечно, вставай.          2   Балкон вроде общий.");
+                        "1   Конечно, вставай.", "2   Балкон вроде общий.");
                     break;
 
                 case 1:
@@ -219,7 +242,7 @@ namespace Landing.Entry
                 case 3:
                     _answer = 0;
                     _view.Say("ВЫ", "Да всю жизнь, считай. Просто я редко выхожу.",
-                        "1   С работой глухо.          2   А ты где пряталась?");
+                        "1   С работой глухо.", "2   А ты где пряталась?");
                     break;
 
                 case 4:

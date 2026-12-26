@@ -121,6 +121,7 @@ namespace Landing.World
             _orders.Direct(Order.Explore);
             _brain.Reset();
             _feedback.ShowRest();
+            _session.History.Remember(SharedMoment.Return);
             _feedback.Say("Мы опять у лифта… Ты это помнишь?");
             _feedback.Tell("Площадка № 9   ·   вещи сохранены");
         }
@@ -153,11 +154,6 @@ namespace Landing.World
                 {
                     _orders.Direct(Order.Follow);
                 }
-            }
-
-            if (input.IsPoint)
-            {
-                _orders.SendToSight();
             }
 
             if (input.IsFireOrder)

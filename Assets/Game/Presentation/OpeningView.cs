@@ -15,7 +15,10 @@ namespace Landing.Presentation
         private readonly Text _status;
         private readonly Text _speaker;
         private readonly Text _line;
-        private readonly Text _choices;
+        private readonly Text _first;
+        private readonly Text _second;
+        private readonly Color _gold;
+        private readonly Color _highlight;
         private readonly Text _tip;
         private readonly Image _fade;
         private readonly CanvasGroup _dialogue;
@@ -47,7 +50,10 @@ namespace Landing.Presentation
             _dialogue.alpha = 0;
             _speaker = Caption(group, 55, 18, sea, _art.Mono);
             _line = Caption(group, 12, 30, Color.white, _art.Text);
-            _choices = Caption(group, -44, 21, print.Ink("FFE3AA"), _art.Text);
+            _gold = print.Ink("FFE3AA");
+            _highlight = print.Ink("A4F5DB");
+            _first = CreateOption(group, -168);
+            _second = CreateOption(group, 168);
             _tip = print.Label(_root, "ПРОПУСТИТЬ    F10", 0, 0, 412, 42, 15, _art.Mono, Color.white);
             _tip.rectTransform.anchorMin = new Vector2(1, 1);
             _tip.rectTransform.anchorMax = new Vector2(1, 1);
@@ -74,15 +80,16 @@ namespace Landing.Presentation
         public void ShowBalcony()
         {
             _desktop.gameObject.SetActive(false);
-            _tip.text = "ДАЛЬШЕ    ПРОБЕЛ      /      F10";
+            _tip.text = "ДАЛЬШЕ   ПРОБЕЛ     /     ПРОПУСТИТЬ   F10";
         }
 
-        public void Say(string speaker, string line, string options = "")
+        public void Say(string speaker, string line, string first = "", string second = "")
         {
             _typeTween?.Kill();
             _speaker.text = speaker;
             _line.text = line;
-            _choices.text = options;
+            _first.text = first;
+            _second.text = second;
             _dialogue.alpha = 0;
             _typeTween = DOTween.To(ReadAlpha, SetAlpha, 1, .2f).SetEase(Ease.OutSine).SetLink(_root.gameObject);
         }
@@ -91,6 +98,27 @@ namespace Landing.Presentation
         {
             _typeTween?.Kill();
             _dialogue.alpha = 0;
+            _line.text = "";
+        }
+
+        public int Hover(Vector2 pointer)
+        {
+            bool isFirst = RectTransformUtility.RectangleContainsScreenPoint(_first.rectTransform, pointer);
+            bool isSecond = RectTransformUtility.RectangleContainsScreenPoint(_second.rectTransform, pointer);
+            Highlight(_first, isFirst);
+            Highlight(_second, isSecond);
+
+            if (isFirst)
+            {
+                return 1;
+            }
+
+            if (isSecond)
+            {
+                return 2;
+            }
+
+            return 0;
         }
 
         public void Fade(float opacity)
@@ -106,6 +134,28 @@ namespace Landing.Presentation
         private void SetAlpha(float alpha)
         {
             _dialogue.alpha = alpha;
+        }
+
+        private Text CreateOption(Transform parent, float x)
+        {
+            Text option = _print.Label(parent, "", x, -47, 327, 56, 23, _art.Text, _gold);
+            _print.Shadow(option, 2);
+            return option;
+        }
+
+        private void Highlight(Text option, bool isSelected)
+        {
+            Color ink = _gold;
+            int size = 23;
+
+            if (isSelected)
+            {
+                ink = _highlight;
+                size = 25;
+            }
+
+            option.fontSize = size;
+            option.color = ink;
         }
 
         private Text Caption(Transform parent, float y, int size, Color ink, Font font)

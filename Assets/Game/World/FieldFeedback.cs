@@ -4,6 +4,9 @@ namespace Landing.World
 {
     public class FieldFeedback
     {
+        private const float Decay = 80;
+        private readonly NoiseTrace[] _traces = new NoiseTrace[12];
+
         public string Message { get; private set; }
         public string Line { get; private set; }
         public float Notice { get; private set; }
@@ -19,8 +22,6 @@ namespace Landing.World
         public int ShotCount { get; private set; }
         public int Strikes { get; private set; }
         public int Connections { get; private set; }
-        public float Hearing { get; private set; }
-        public Vector3 NoisePoint { get; private set; }
 
         public void Say(string line, float seconds = 3.2f)
         {
@@ -36,8 +37,50 @@ namespace Landing.World
 
         public void Hear(Vector3 point, float radius)
         {
-            Hearing = radius;
-            NoisePoint = point;
+            int weakest = 0;
+
+            for (int i = 0; i < _traces.Length; i++)
+            {
+                if (_traces[i].Radius <= 0)
+                {
+                    weakest = i;
+                    break;
+                }
+
+                if (_traces[i].Radius < _traces[weakest].Radius)
+                {
+                    weakest = i;
+                }
+            }
+
+            if (radius > _traces[weakest].Radius)
+            {
+                _traces[weakest] = new NoiseTrace(point, radius);
+            }
+        }
+
+        public bool TryListen(Vector3 position, out NoiseTrace heard)
+        {
+            heard = default;
+            float strongest = 0;
+
+            foreach (NoiseTrace trace in _traces)
+            {
+                if (trace.Radius <= strongest)
+                {
+                    continue;
+                }
+
+                float energy = trace.Radius - Vector3.Distance(position, trace.Point);
+
+                if (energy > strongest)
+                {
+                    strongest = energy;
+                    heard = trace;
+                }
+            }
+
+            return strongest > 0;
         }
 
         public void Mark(float amount, bool isWeak, bool isKill, bool isTarget = false)
@@ -92,7 +135,13 @@ namespace Landing.World
             Notice = Mathf.Max(0, Notice - dt);
             Resting = Mathf.Max(0, Resting - dt);
             Speech = Mathf.Max(0, Speech - dt);
-            Hearing = Mathf.Max(0, Hearing - dt * 80);
+            for (int i = 0; i < _traces.Length; i++)
+            {
+                if (_traces[i].Radius > 0)
+                {
+                    _traces[i].Radius -= dt * Decay;
+                }
+            }
         }
     }
 }

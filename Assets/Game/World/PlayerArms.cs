@@ -258,18 +258,7 @@ namespace Landing.World
 
             if ((signal & CycleEvent.Dropped) != 0)
             {
-                Vector3 aim = Vector3.ProjectOnPlane(_sight.Eye.forward, Vector3.up).normalized;
-                Vector3 from = _motor.Position + Vector3.up * .39f;
-                float distance = .78f;
-
-                if (Physics.SphereCast(from, .19f, aim, out RaycastHit hit, distance, FieldRig.BuildingMask))
-                {
-                    distance = Mathf.Max(.066f, hit.distance - .037f);
-                }
-
-                Vector3 at = _motor.Position + aim * distance;
-                _stock.Scatter(at, _cycle.Current.Ammo, _cycle.Dropped);
-                _audio.At("Metal", at, .71f, 1.14f);
+                _stock.DropMagazine(_cycle.Current, _cycle.Dropped, _motor.Position);
                 _feedback.Tell("Не удержал магазин. Подберите его под ногами", 3);
             }
         }

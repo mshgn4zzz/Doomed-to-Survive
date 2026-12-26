@@ -44,13 +44,30 @@ namespace Landing.World
 
         public string Prompt { get; private set; }
         public bool IsTalking { get; private set; }
+        public bool IsTaking { get; private set; }
         public float Fraction => _clock.Fraction;
         public SupplyPoint Focus => _point;
         public bool IsMila { get; private set; }
 
+        public bool CanRequestSupply()
+        {
+            return _orders.CanRequest(_point);
+        }
+
+        public void GuideRescue(FieldInput input, float dt)
+        {
+            if (input.Look.sqrMagnitude > .81f || _clock.Fraction <= 0)
+            {
+                return;
+            }
+
+            _sight.Face(_mila.GetChest(), dt);
+        }
+
         public void Advance(FieldInput input, float dt)
         {
             IsTalking = false;
+            IsTaking = false;
 
             if (_session.Player.Body.IsDown || _session.Arms.IsAttacking())
             {
@@ -60,9 +77,21 @@ namespace Landing.World
 
             Collider target = Trace();
 
-            if (target != _current)
+            if (target != _current || target == null && _point != null)
             {
                 ChangeTarget(target);
+            }
+
+            if (input.IsPoint)
+            {
+                if (CanRequestSupply())
+                {
+                    _orders.AssignSupply(_point);
+                }
+                else
+                {
+                    _orders.SendToSight();
+                }
             }
 
             if (_current == null)
@@ -83,6 +112,13 @@ namespace Landing.World
 
             if (_point.Station == Station.Rest)
             {
+                Prompt = "Отдохнуть   ·   держать";
+
+                if (input.IsUseHeld)
+                {
+                    Prompt = "";
+                }
+
                 if (_clock.TryComplete(_point, input.IsUseHeld, dt, 1.28f))
                 {
                     Rest();
@@ -101,6 +137,7 @@ namespace Landing.World
         {
             ChangeTarget(null);
             IsTalking = false;
+            IsTaking = false;
         }
 
         private void InteractWithMila(FieldInput input, float dt)
@@ -109,6 +146,11 @@ namespace Landing.World
             {
                 _isReviving = true;
                 Prompt = "Поднять Милу  ·  держать";
+
+                if (_clock.Fraction > 0)
+                {
+                    Prompt = "";
+                }
 
                 if (_clock.TryComplete(_mila, input.IsUseHeld, dt, 2.45f) && _session.TryRescue(_session.Mila))
                 {
@@ -126,6 +168,11 @@ namespace Landing.World
             }
 
             Prompt = "Мила   ·   поговорить";
+
+            if (_session.History.Pause > 0)
+            {
+                Prompt = "";
+            }
 
             if (input.IsUse)
             {
@@ -209,6 +256,12 @@ namespace Landing.World
             {
                 case Station.Supplies:
                     Prompt = _names.GetName(_point.Item) + "   ×" + _point.Amount;
+
+                    if (_point.Drop != null)
+                    {
+                        Prompt = "Магазин   ·   " + Prompt;
+                    }
+
                     break;
 
                 case Station.Weapon:
@@ -250,6 +303,7 @@ namespace Landing.World
             if (_orders.IsTogether() && _session.Mila.Body.IsDown == false)
             {
                 _session.Mila.Body.Sleep();
+                _session.History.Remember(SharedMoment.SharedSleep);
                 _feedback.Say("Всю ночь снились лестницы. А тебе?");
             }
 
@@ -264,6 +318,7 @@ namespace Landing.World
                 case Station.Supplies:
                     if (point.TryTake(_session.Player))
                     {
+                        IsTaking = true;
                         _audio.Play("cloth2", .63f, Random.Range(.94f, 1.09f));
                         _feedback.Tell(_names.GetName(point.Item) + "   +" + point.Amount, 1.34f);
                         ChangeTarget(null);

@@ -15,14 +15,25 @@ namespace Landing.World
             float milaRange = Vector3.Distance(_mila.Position, enemy.Position);
             float vision = 23.8f;
 
-            if (_motor.IsDucked && _feedback.Hearing < 4 && enemy.Attention <= 0)
+            const float SilentRange = 7.84f;
+            float partnerVision = 22;
+            bool isAudible = _feedback.TryListen(enemy.Position, out NoiseTrace noise);
+            bool isQuiet = (isAudible == false || noise.Radius < 4) && enemy.Attention <= 0;
+
+            if (_motor.IsDucked && isQuiet)
             {
-                vision = 7.84f;
+                vision = SilentRange;
+            }
+
+            if (_mila.IsCrouching && _session.IsHoldingFire && isQuiet)
+            {
+                partnerVision = SilentRange;
             }
 
             bool isPlayerSeen = _session.Player.Body.IsDown == false && playerRange <= vision &&
                 _floor.HasView(gaze, player);
-            bool isMilaSeen = _session.Mila.Body.IsDown == false && milaRange <= 22 && _floor.HasView(gaze, partner);
+            bool isMilaSeen = _session.Mila.Body.IsDown == false && milaRange <= partnerVision &&
+                _floor.HasView(gaze, partner);
             bool isFocusedOnMila = isMilaSeen && (isPlayerSeen == false || milaRange + 2.8f < playerRange);
             bool isVisible = isPlayerSeen || isMilaSeen;
             enemy.IsSeen = _floor.HasView(player, gaze);
@@ -48,15 +59,11 @@ namespace Landing.World
             {
                 enemy.LastSeen = feet;
             }
-            else if (_feedback.Hearing > 0)
+            else if (isAudible)
             {
-                float sound = Vector3.Distance(_feedback.NoisePoint, enemy.Position);
-
-                if (sound < _feedback.Hearing)
-                {
-                    enemy.Mind.Hear(sound, _feedback.Hearing);
-                    enemy.LastSeen = _feedback.NoisePoint;
-                }
+                float distance = Vector3.Distance(noise.Point, enemy.Position);
+                enemy.Mind.Hear(distance, noise.Radius);
+                enemy.LastSeen = noise.Point;
             }
 
             AttackKind hit = enemy.Mind.Advance(dt, isVisible, range);

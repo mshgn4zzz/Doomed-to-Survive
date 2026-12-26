@@ -102,3 +102,10 @@ Yard Cap 1097 584 373 368 0
 Yard Runner 19 1 459 525 0
 Yard Worker 537 2 462 524 0
 Yard Warning 1046 2 463 523 0
+Partner WatchRifle 189 524 182 498 1
+Partner AimRifle 632 525 284 496 1
+Partner KneelRifle 1068 544 365 370 1
+Partner ReloadRifle 174 7 215 503 1
+Partner Give 655 8 169 501 1
+Partner Sleep 1115 9 235 330 1
+Beyond Beyond 0 0 941 1672 0

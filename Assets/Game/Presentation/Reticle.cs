@@ -10,6 +10,7 @@ namespace Landing.Presentation
         private readonly CanvasGroup _cross;
         private readonly Text _hit;
         private readonly Text _result;
+        private readonly Image _track;
         private readonly Image _hold;
         private readonly Color _crit;
         private readonly Color _death;
@@ -36,7 +37,10 @@ namespace Landing.Presentation
                 TextAnchor.MiddleLeft);
             print.Shadow(_hit);
             print.Shadow(_result);
-            _hold = print.Picture(parent, "Tape", 0, -42, 167, 14);
+            _track = print.Picture(parent, "Brush", 0, -116, 254, 50);
+            _track.enabled = false;
+            _hold = print.Picture(parent, "Tape", 0, -116, 214, 18);
+            _hold.color = print.Ink("FFDC91");
             _hold.type = Image.Type.Filled;
             _hold.fillMethod = Image.FillMethod.Horizontal;
         }
@@ -44,6 +48,7 @@ namespace Landing.Presentation
         public void Show(float spread, float fade, float progress)
         {
             _cross.alpha = fade;
+            _track.enabled = progress > 0;
             _hold.fillAmount = progress;
 
             for (int i = 0; i < _rays.Length; i++)

@@ -11,6 +11,7 @@ namespace Landing.Presentation
         private readonly RectTransform _speech;
         private readonly RectTransform _notice;
         private readonly RectTransform _prompt;
+        private readonly RectTransform _request;
         private readonly RectTransform _down;
         private readonly Text _speechText;
         private readonly Text _noticeText;
@@ -52,6 +53,12 @@ namespace Landing.Presentation
             print.Label(_prompt, "F", -178, 2, 43, 43, 21, print.Art.Title, print.Ink("231E1C"));
             _promptText = print.Label(_prompt, "", 43, 0, 366, 63, 23, print.Art.Text, cream);
 
+            _request = print.Place(_prompt, "Ask Mila", 4, -59, 356, 70);
+            print.Picture(_request, "Teal", 2, 0, 333, 68);
+            print.Picture(_request, "Cap", -111, 1, 38, 38);
+            print.Label(_request, "G", -111, 3, 37, 37, 19, print.Art.Title, print.Ink("231E1C"));
+            print.Label(_request, "Попросить Милу", 23, 1, 213, 55, 22, print.Art.Text, cream);
+
             _down = print.Place(_root, "Blackout", 0, 25, 906, 223);
             print.Picture(_down, "Red", 0, 40, 709, 137);
             print.Label(_down, "ТЫ ТЕРЯЕШЬ СОЗНАНИЕ", 0, 45, 621, 80, 38, print.Art.Title, cream);
@@ -81,8 +88,13 @@ namespace Landing.Presentation
             }
         }
 
-        public void Notify(string message, string speech, string prompt)
+        public void Notify(string message, string speech, string prompt, bool isRequestAvailable)
         {
+            if (_request.gameObject.activeSelf != isRequestAvailable)
+            {
+                _request.gameObject.SetActive(isRequestAvailable);
+            }
+
             ShowLine(_notice, _noticeText, message);
             ShowLine(_speech, _speechText, speech);
             ShowLine(_prompt, _promptText, prompt);

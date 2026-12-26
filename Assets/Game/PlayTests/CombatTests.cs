@@ -44,6 +44,8 @@ namespace Landing.PlayTests
             int before = Session.Player.Pack.Count(ammo.Item);
             Frame.Capture("ammunition");
             yield return Tap(Key.F);
+            yield return new WaitForSeconds(.15f);
+            Frame.Capture("take-ammunition");
             Assert.AreEqual(before + ammo.Amount, Session.Player.Pack.Count(ammo.Item));
             Assert.IsFalse(ammo.IsShowing);
             yield return new WaitForSeconds(4.21f);
@@ -165,7 +167,7 @@ namespace Landing.PlayTests
             Bag pack = Session.Player.Pack;
             int reserve = pack.Count(Item.PistolRounds);
             Session.Player.Body.SpendNeeds(0, 0, 81);
-            var arms = Session.Arms;
+            WeaponCycle arms = Session.Arms;
 
             for (int i = 0; i < 8; i++)
             {
@@ -177,12 +179,23 @@ namespace Landing.PlayTests
             yield return WaitUntilReady();
             Assert.AreEqual(reserve - 8, pack.Count(Item.PistolRounds));
             Assert.AreEqual(0, arms.Current.Loaded);
-            LookAt(Motor.Position + Vector3.forward * .78f + Vector3.up * .22f);
+            var yard = Scope.Resolve<LootYard>();
+            SupplyPoint loose = yard.Points[yard.Points.Count - 1];
+            Assert.IsNotNull(loose.Drop);
+            Assert.IsFalse(loose.Drop.IsAtRest);
+            Assert.Greater(loose.Position.y, .64f);
+            LookAt(Motor.Position + Vector3.forward * .78f + Vector3.up * .047f);
+            yield return new WaitForSeconds(.7f);
+            Assert.IsTrue(loose.Drop.IsAtRest);
+            Assert.Less(loose.Position.y, .08f);
             yield return null;
             yield return null;
             var use = Scope.Resolve<FieldInteraction>();
-            Assert.IsNotNull(use.Focus, use.Prompt);
+            Assert.AreSame(loose, use.Focus, use.Prompt);
+            Frame.Capture("dropped");
             yield return Tap(Key.F);
+            yield return new WaitForSeconds(.15f);
+            Frame.Capture("take-magazine");
             Assert.AreEqual(reserve, pack.Count(Item.PistolRounds));
         }
     }

@@ -107,7 +107,9 @@ namespace Landing.RulesTests
             Assert.IsTrue(_cycle.TryReload(.13f));
             _cycle.Advance(.2f);
             Assert.AreEqual(14, _owner.Pack.Count(Item.PistolRounds));
-            Assert.IsTrue(_cycle.Advance(2.6f).HasFlag(CycleEvent.Dropped));
+            CycleEvent finish = _cycle.Advance(2.6f);
+            Assert.IsTrue(finish.HasFlag(CycleEvent.Dropped));
+            Assert.IsFalse(finish.HasFlag(CycleEvent.Insert));
             Assert.AreEqual(8, _cycle.Dropped);
             Assert.AreEqual(0, _cycle.Current.Loaded);
             Assert.AreEqual(6, _owner.Pack.Count(Item.PistolRounds));

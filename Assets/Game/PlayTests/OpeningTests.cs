@@ -7,6 +7,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 using VContainer;
 
 namespace Landing.PlayTests
@@ -57,6 +58,14 @@ namespace Landing.PlayTests
                     last = _opening.Beat;
                     yield return new WaitForSecondsRealtime(1.16f);
                     _render.Capture("opening-" + last);
+
+                    if (last == 9)
+                    {
+                        yield return new WaitForSecondsRealtime(1.95f);
+                        _render.Capture("ninth-floor");
+                        yield return new WaitForSecondsRealtime(.88f);
+                        _render.Capture("lost-lift");
+                    }
                 }
 
                 yield return null;
@@ -101,6 +110,54 @@ namespace Landing.PlayTests
             yield return null;
             _devices.Keys();
             yield return VerifyTransfer();
+        }
+
+        [UnityTest]
+        public IEnumerator SelectAnAnswerByClickingOnItsText()
+        {
+            _devices.Keys(Key.Space);
+            yield return null;
+            _devices.Keys();
+            float limit = Time.realtimeSinceStartup + 15;
+
+            while (_opening.Beat < 3 && Time.realtimeSinceStartup < limit)
+            {
+                yield return null;
+            }
+
+            Assert.AreEqual(3, _opening.Beat);
+            yield return new WaitForSecondsRealtime(.45f);
+            Text answer = FindCaption("Балкон вроде общий.");
+            Assert.IsNotNull(answer);
+            Vector2 point = RectTransformUtility.WorldToScreenPoint(null, answer.transform.position);
+            _devices.Point(point, false);
+            yield return null;
+            yield return null;
+            _render.Capture("hover");
+            Assert.AreEqual(25, answer.fontSize);
+            _devices.Point(point, true);
+            yield return null;
+            _devices.Point(point, false);
+            yield return new WaitForSecondsRealtime(.2f);
+            Assert.AreEqual(4, _opening.Beat);
+            Assert.IsNotNull(FindCaption("Балкон вроде общий. Заходи."));
+            _devices.Keys(Key.F10);
+            yield return null;
+            _devices.Keys();
+            yield return VerifyTransfer();
+        }
+
+        private Text FindCaption(string part)
+        {
+            foreach (Text label in Object.FindObjectsByType<Text>())
+            {
+                if (label.text.Contains(part))
+                {
+                    return label;
+                }
+            }
+
+            return null;
         }
 
         private bool IsInPrologue()

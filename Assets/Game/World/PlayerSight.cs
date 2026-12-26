@@ -121,6 +121,23 @@ namespace Landing.World
             Present(zoom);
         }
 
+        public void Face(Vector3 point, float dt)
+        {
+            Vector3 direction = point - Eye.position;
+
+            if (direction.sqrMagnitude < .01f || Vector3.Dot(direction.normalized, Eye.forward) < .846f)
+            {
+                return;
+            }
+
+            const float DegreesPerSecond = 34;
+            Vector3 angles = Quaternion.LookRotation(direction).eulerAngles;
+            float limit = DegreesPerSecond * dt;
+            _yaw = Mathf.MoveTowardsAngle(_yaw, angles.y, limit);
+            _pitch = Mathf.MoveTowardsAngle(_pitch, angles.x, limit);
+            Present(Mathf.SmoothStep(0, 1, Aim));
+        }
+
         public void Fire(Kick kick, float weight)
         {
             float control = 1 - Aim * .17f;

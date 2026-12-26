@@ -1,3 +1,4 @@
+using Landing.Combat;
 using Landing.Survival;
 using UnityEngine;
 
@@ -120,7 +121,25 @@ namespace Landing.Presentation
                 frame = "Ready";
             }
 
-            string gear = $"Пистолет\n{_session.Ammunition} / {_session.Mila.Pack.Count(Item.PistolRounds)}";
+            if (_session.PartnerArms.IsCarbineEquipped() && body.IsDown == false)
+            {
+                frame = "WatchRifle";
+            }
+
+            Weapon weapon = _session.PartnerArms.Current;
+            string gear = $"{_names.GetName(weapon.Id)}\n{weapon.Loaded} / {_session.Mila.Pack.Count(weapon.Ammo)}";
+
+            if (_session.PartnerArms.IsCarbineAvailable)
+            {
+                string backup = "пистолет";
+
+                if (_session.PartnerArms.IsCarbineEquipped() == false)
+                {
+                    backup = "карабин";
+                }
+
+                gear += "\n+ " + backup;
+            }
             view.State.Show(body.Health, body.Stamina, body.Food, body.Water, body.Rest);
             view.Show(frame, location, _names.GetName(_session.Activity), gear, _reply);
             view.ShowOrders((int)_session.Order, fire);

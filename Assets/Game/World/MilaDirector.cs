@@ -51,6 +51,7 @@ namespace Landing.World
         private int _revision;
         private int _index;
         private int _shots;
+        private int _burst;
         private bool _isReserved;
 
         public MilaDirector(Expedition session, CompanionMind mind, WalkSurface floor, MilaPawn mila,
@@ -105,6 +106,7 @@ namespace Landing.World
             if (_orders.Revision != _revision)
             {
                 _revision = _orders.Revision;
+                _isReserved = false;
                 _action = 0;
                 _linger = 0;
                 _holdCover = 0;
@@ -153,6 +155,20 @@ namespace Landing.World
                     Fight();
                     break;
 
+                case Plan.Regroup:
+                    _mila.Actor.Stop();
+
+                    if (_session.History.Pause > 2.02f)
+                    {
+                        _mila.Show("Care", _motor.Position);
+                    }
+                    else
+                    {
+                        _mila.Show("Smile", _motor.Position);
+                    }
+
+                    break;
+
                 case Plan.Recover:
                     Recover();
                     break;
@@ -164,6 +180,10 @@ namespace Landing.World
 
                 case Plan.Follow:
                     Follow();
+                    break;
+
+                case Plan.Retrieve:
+                    Retrieve();
                     break;
 
                 case Plan.Collect:
@@ -185,6 +205,8 @@ namespace Landing.World
         {
             _linger = 5.3f;
             _nextShot = 0;
+            _burst = 0;
+            _orders.ClearRequest();
             _action = 0;
             _dash = 0;
             _stepTime = 0;
@@ -210,8 +232,21 @@ namespace Landing.World
             Vitals player = _session.Player.Body;
             _enemy = SelectEnemy();
 
+            if (_enemy != null && body.IsDown == false && player.IsDown == false && _session.IsHoldingFire == false)
+            {
+                float distance = Vector3.Distance(_mila.Position, _enemy.Position);
+
+                if (_session.PartnerArms.TrySwitch(mila.Pack, distance))
+                {
+                    _nextShot = .47f;
+                    _burst = 0;
+                    _action = 0;
+                    _audio.At("beltHandle1", _mila.Position, .46f);
+                }
+            }
+
             bool isEmpty = _session.Ammunition == 0 && _session.IsHoldingFire == false;
-            bool isReserveAvailable = mila.Pack.Count(Item.PistolRounds) > 0;
+            bool isReserveAvailable = mila.Pack.Count(_session.PartnerArms.Current.Ammo) > 0;
             bool isSeekingAmmo = isEmpty && isReserveAvailable == false && _enemy != null &&
                 _session.Order != Order.Hold && _waitToLoot <= 0;
 
@@ -258,6 +293,8 @@ namespace Landing.World
                 IsDown = body.IsDown,
                 IsPartnerDown = player.IsDown,
                 IsThreatVisible = _enemy != null || _holdCover > 0 && _enemies.Alive > 0,
+                IsHoldingFire = _session.IsHoldingFire,
+                IsPartnerCrouched = _motor.IsDucked,
                 IsUnderFire = isUnderFire || isCover,
                 IsCoverAvailable = isCover,
                 IsOutOfRounds = isEmpty,
@@ -265,12 +302,14 @@ namespace Landing.World
                 IsCacheSafe = isSeekingAmmo && _target != null && _target.Item == Item.PistolRounds &&
                     IsCacheSafe(_target.Position, _enemy),
                 IsSelfCareNeeded = mila.TryChooseCare(out _),
+                IsReuniting = _session.History.Pause > 0 && _orders.IsTogether(),
                 IsPartnerHurt = player.Health < 51 || player.Bleeding > 0 || player.Poison > 0,
                 IsPartnerLow = _session.IsShortOfAmmo(),
                 IsAidAvailable = _session.TryChooseTreatment(out _),
                 IsAmmoAvailable = _session.GetSpareRounds() > 0,
                 IsProvisionAvailable = _session.TryChooseProvision(out _),
                 IsPointAssigned = _orders.IsHeading,
+                IsSupplyAssigned = _orders.Request != null,
                 IsLootNear = _target != null && _linger <= 0 && _waitToLoot <= 0,
                 IsBedNear = _enemies.IsSafe() && Vector3.Distance(_mila.Position, _stock.RestPoint) < 14.72f,
                 IsTired = body.Rest < 21,

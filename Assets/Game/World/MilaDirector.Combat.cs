@@ -147,7 +147,7 @@ namespace Landing.World
 
             if (_session.IsHoldingFire || _session.Ammunition == 0)
             {
-                _mila.Show("Ready", target);
+                _mila.Show("Ready", target, _motor.IsDucked && _session.Order == Order.Follow);
                 return;
             }
 
@@ -223,12 +223,37 @@ namespace Landing.World
                 return;
             }
 
+            _shots++;
+            _feedback.Hear(muzzle, 28);
+
+            if (_session.PartnerArms.IsCarbineEquipped())
+            {
+                ShootBurst(muzzle, target, axis);
+                return;
+            }
+
             _nextShot = .72f + Random.Range(-.075f, .21f);
             _aim = -.24f;
-            _shots++;
             _audio.At("Sidearm", muzzle, .59f, 1.15f, Bus.Guns);
             _effects.Fire(muzzle + axis * .57f, false);
             _enemies.Damage(_enemy, 20, target, axis, 0, false);
+        }
+
+        private void ShootBurst(Vector3 muzzle, Vector3 target, Vector3 axis)
+        {
+            _burst++;
+            _nextShot = .119f;
+
+            if (_burst >= 3 || _session.Ammunition == 0)
+            {
+                _burst = 0;
+                _nextShot = Random.Range(1.12f, 1.38f);
+                _aim = -.38f;
+            }
+
+            _audio.At("Automatic", muzzle, .51f, Random.Range(.94f, 1.04f), Bus.Guns);
+            _effects.Fire(muzzle + axis * .763f, false);
+            _enemies.Damage(_enemy, 14, target, axis, 0, false);
         }
 
         private bool IsLineBlocked(Vector3 from, Vector3 target)
@@ -286,7 +311,14 @@ namespace Landing.World
                 _audio.At("MagazineOut", _mila.Position, .42f, 1.11f, Bus.Guns);
             }
 
-            if (_action >= 1.62f * _session.Mila.Body.GetReloadScale())
+            float duration = 1.62f;
+
+            if (_session.PartnerArms.IsCarbineEquipped())
+            {
+                duration = 2.13f;
+            }
+
+            if (_action >= duration * _session.Mila.Body.GetReloadScale())
             {
                 _session.ReloadCompanion();
                 _audio.At("MagazineIn", _mila.Position, .59f, 1.03f, Bus.Guns);

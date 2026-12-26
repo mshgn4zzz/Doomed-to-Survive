@@ -21,6 +21,12 @@ namespace Landing.Behaviour
 
             if (scene.IsThreatVisible)
             {
+                if (scene.Order == Order.Follow && scene.IsHoldingFire && scene.IsPartnerCrouched &&
+                    scene.IsUnderFire == false && scene.EnemyDistance > 4)
+                {
+                    return Plan.Follow;
+                }
+
                 if (scene.Order != Order.Hold && scene.EnemyDistance < 3.5f)
                 {
                     return Plan.Withdraw;
@@ -39,6 +45,11 @@ namespace Landing.Behaviour
                 return Plan.Engage;
             }
 
+            if (scene.IsReuniting)
+            {
+                return Plan.Regroup;
+            }
+
             if (scene.IsSelfCareNeeded)
             {
                 return Plan.Recover;
@@ -52,6 +63,11 @@ namespace Landing.Behaviour
             if (scene.IsOutOfRounds && scene.IsReserveAvailable)
             {
                 return Plan.Reload;
+            }
+
+            if (scene.IsSupplyAssigned)
+            {
+                return Plan.Retrieve;
             }
 
             if (scene.IsPointAssigned)

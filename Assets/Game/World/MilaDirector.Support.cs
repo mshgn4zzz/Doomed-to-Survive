@@ -52,7 +52,7 @@ namespace Landing.World
             }
 
             _mila.Actor.Stop();
-            _mila.Show("Down", _motor.Position);
+            _mila.Show("Sleep", _motor.Position);
 
             if (_action >= 5.5f)
             {
@@ -94,7 +94,14 @@ namespace Landing.World
             }
 
             _mila.Actor.Stop();
-            _mila.Show("Care", _motor.Position);
+            string pose = "Give";
+
+            if (_session.Activity == Plan.GiveAid)
+            {
+                pose = "Care";
+            }
+
+            _mila.Show(pose, _motor.Position);
 
             if (_action < 1.09f)
             {

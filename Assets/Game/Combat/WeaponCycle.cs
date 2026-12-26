@@ -181,7 +181,7 @@ namespace Landing.Combat
                 signal |= CycleEvent.Pumped;
             }
 
-            if (Action == WeaponMotion.Reload && before < .58f && phase >= .58f)
+            if (Action == WeaponMotion.Reload && _isDropPending == false && before < .58f && phase >= .58f)
             {
                 signal |= CycleEvent.Insert;
             }

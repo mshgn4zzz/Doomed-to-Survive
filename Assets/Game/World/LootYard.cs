@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Landing.Audio;
 using Landing.Combat;
 using Landing.Survival;
 using UnityEngine;
@@ -13,6 +14,7 @@ namespace Landing.World
         private readonly Dictionary<Collider, SupplyPoint> _index = new Dictionary<Collider, SupplyPoint>();
         private readonly Material _plain;
         private readonly Material _accent;
+        private readonly Soundstage _audio;
         private readonly ArtLibrary _art;
         private readonly PlayerSight _sight;
         private readonly Transform _root;
@@ -20,9 +22,10 @@ namespace Landing.World
         private readonly MaterialPropertyBlock _data = new MaterialPropertyBlock();
         private float _time;
 
-        public LootYard(ArtLibrary art, PlayerSight sight, PropLibrary props, FieldRig rig)
+        public LootYard(ArtLibrary art, PlayerSight sight, PropLibrary props, FieldRig rig, Soundstage audio)
         {
             _art = art;
+            _audio = audio;
             _sight = sight;
             _props = props;
             _root = new GameObject("Renewable stock").transform;
@@ -88,6 +91,54 @@ namespace Landing.World
 
             position.y += .22f;
             AddItem(position, item, amount, 0, false);
+        }
+
+        public void DropMagazine(Weapon weapon, int amount, Vector3 feet)
+        {
+            if (amount <= 0 || weapon.IsMelee || weapon.Id == WeaponId.Pump)
+            {
+                return;
+            }
+
+            Vector3 aim = Quaternion.Euler(0, _sight.Yaw, 0) * Vector3.forward;
+            Vector3 from = feet + Vector3.up * .32f;
+            float distance = .78f;
+
+            if (Physics.SphereCast(from, .18f, aim, out RaycastHit wall, distance, FieldRig.BuildingMask))
+            {
+                distance = Mathf.Max(.066f, wall.distance - .037f);
+            }
+
+            Vector3 at = feet + aim * distance;
+            Vector3 release = _sight.Eye.position + aim * Mathf.Min(.31f, distance) - Vector3.up * .34f;
+
+            if (Physics.Raycast(at + Vector3.up * .29f, Vector3.down, out RaycastHit floor, 20, FieldRig.BuildingMask))
+            {
+                at = floor.point;
+            }
+
+            float scale = 1.18f;
+
+            if (weapon.Id == WeaponId.Pistol)
+            {
+                scale = 1.53f;
+            }
+
+            BoxCollider collider = CreateHitbox(at);
+            collider.size = new Vector3(.268f, .34f, .348f);
+            Transform body = _props.Add(weapon.Id + ".Mag", collider.transform, FieldRig.LootLayer);
+            Bounds bounds = body.GetComponent<MeshFilter>().sharedMesh.bounds;
+            body.localScale = Vector3.one * scale;
+            body.localPosition = -bounds.center * scale;
+            at.y += bounds.extents.x * scale + .003f;
+            var point = new SupplyPoint(body, collider, _props.World, _props.Selected, 0)
+            {
+                Station = Station.Supplies,
+                Item = weapon.Ammo,
+                Amount = amount,
+                Drop = new LooseMagazine(collider.transform, _audio, release, at, _sight.Yaw)
+            };
+            Register(point);
         }
 
         public void RefillAll()

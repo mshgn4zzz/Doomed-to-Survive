@@ -50,16 +50,48 @@ namespace Landing.World
                 input = default;
             }
 
+            bool isHelping = _use.IsMila && input.IsUseHeld && _session.Mila.Body.IsDown &&
+                _session.Player.Body.IsDown == false && _session.Arms.IsAttacking() == false;
+
+            if (isHelping)
+            {
+                _arms.CancelInput();
+                _session.Arms.Cancel();
+                input.IsCrouch = true;
+                input.IsJump = false;
+                input.IsAiming = false;
+                input.IsSprint = false;
+                input.Lean = 0;
+            }
+
             _sight.Advance(input, dt);
             _lab.Handle(input);
-            _arms.Advance(input, dt);
+
+            if (isHelping)
+            {
+                _use.GuideRescue(input, dt);
+                _arms.Advance(default, dt);
+            }
+            else
+            {
+                _arms.Advance(input, dt);
+            }
+
             _gallery.Advance(dt);
             _stock.Advance(dt);
             _trial.Advance(dt);
             _enemies.Advance(dt);
             _brain.Advance(dt);
             _use.Advance(input, dt);
-            _hands.Advance(dt);
+
+            float aid = 0;
+
+            if (_use.IsMila)
+            {
+                aid = _use.Fraction;
+            }
+
+            _hands.Advance(dt, aid, _use.IsTaking);
             _effects.Advance(dt);
         }
 

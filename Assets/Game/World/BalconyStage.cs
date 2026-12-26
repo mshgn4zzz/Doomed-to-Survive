@@ -13,12 +13,19 @@ namespace Landing.World
         private readonly PaperActor _mila;
         private readonly SpriteRenderer _smoke;
         private readonly Light _flame;
+        private readonly Light _spill;
+        private readonly SpriteRenderer _hall;
+        private readonly string[] _steps = { "Walk1", "Walk2", "Walk3", "Walk4" };
+        private readonly string[] _depart = { "Away1", "Away2", "Away3", "Away4" };
         private readonly Vector3 _start = new Vector3(3.28f, .008f, -1.85f);
         private readonly Vector3 _end = new Vector3(.21f, .008f, 1.79f);
         private readonly Vector3 _eye = new Vector3(-1.88f, 1.56f, .03f);
         private int _step;
         private float _elapsed;
         private bool _isReturning;
+        private Vector3 _lastEye;
+        private Quaternion _lastLook;
+        private float _lastFov;
 
         public BalconyStage(BalconyRig rig, ArtLibrary art, Soundstage audio)
         {
@@ -26,6 +33,19 @@ namespace Landing.World
             _camera.fieldOfView = 48;
             _audio = audio;
             _door = Hinge(rig.Entrance);
+            _hall = new GameObject("Ninth landing").AddComponent<SpriteRenderer>();
+            _hall.transform.SetParent(rig.Entrance, false);
+            _hall.transform.localPosition = new Vector3(0, 1.082f, .046f);
+            _hall.transform.localRotation = Quaternion.Euler(0, 180, 0);
+            _hall.transform.localScale = new Vector3(2.018f, 2.051f, 1);
+            _hall.sprite = art.Get("Beyond");
+            _hall.enabled = false;
+            _spill = new GameObject("Light beyond the stair").AddComponent<Light>();
+            _spill.transform.SetParent(rig.Entrance, false);
+            _spill.transform.localPosition = new Vector3(.14f, 1.61f, .21f);
+            _spill.range = 2.46f;
+            _spill.color = new Color(1, .52f, .176f);
+            _spill.enabled = false;
             _hero = new GameObject("Mila").transform;
             _mila = new PaperActor(art, _hero, 1.77f, "Idle");
             _hero.gameObject.SetActive(false);
@@ -152,26 +172,43 @@ namespace Landing.World
             {
                 _isReturning = true;
                 _step = 0;
+                _lastEye = _camera.transform.position;
+                _lastLook = _camera.transform.rotation;
+                _lastFov = _camera.fieldOfView;
+                _hall.enabled = true;
+                _spill.enabled = true;
             }
 
-            float curve = Smooth(time / 2.67f);
             _smoke.enabled = false;
             _flame.enabled = false;
-            _hero.position = Vector3.Lerp(_end, _start + Vector3.forward * .15f, curve);
-            FollowSteps(curve * 8, false);
-            Vector3 finish = new Vector3(2.94f, 1.53f, -.98f);
-            Vector3 eye = Vector3.Lerp(new Vector3(-1.14f, 1.53f, .41f), finish, Smooth(time / 3.44f));
-            _camera.transform.position = eye;
-            Vector3 focus = Vector3.Lerp(_hero.position + Vector3.up * 1.35f,
-                _start + Vector3.up * 1.39f, Smooth(time / 2.8f));
-            _camera.transform.LookAt(focus);
-            _camera.fieldOfView = 38 + 13 * curve;
-            _door.localRotation = Quaternion.Euler(0, -78 * Smooth((time - 2.18f) / .84f), 0);
+            float walk = Smooth(time / 2.72f);
+            float approach = Smooth(time / 3.18f);
+            float reveal = Smooth((time - 2.18f) / 1.06f);
+            float lean = Smooth((time - 3.16f) / 1.92f);
 
-            if (time > 2.23f)
+            _hero.position = Vector3.Lerp(_end, new Vector3(4.055f, .008f, -1.42f), walk);
+            FollowSteps(walk * 8, false);
+
+            if (walk > .954f)
             {
                 _mila.Show("Back");
+                _mila.Pivot.localPosition = Vector3.up * (.005f * Mathf.Sin(time * 2.4f));
             }
+
+            Vector3 eye = Vector3.Lerp(_lastEye, new Vector3(3.47f, 1.53f, .084f), approach);
+            eye = Vector3.Lerp(eye, new Vector3(3.354f, 1.44f, -.547f), lean);
+            _camera.transform.position = eye;
+            Vector3 focus = Vector3.Lerp(_hero.position + Vector3.up * 1.35f,
+                new Vector3(3.28f, 1.239f, -2.056f), Smooth((time - 1.47f) / 2.02f));
+            Quaternion gaze = Quaternion.LookRotation(focus - eye);
+            _camera.transform.rotation = Quaternion.Slerp(_lastLook, gaze, Smooth(time / .56f));
+            _camera.fieldOfView = Mathf.Lerp(_lastFov, 49, approach) - lean * 10;
+            _door.localRotation = Quaternion.Euler(0, -95 * reveal, 0);
+
+            float light = .81f + .19f * Mathf.Sin(time * 11);
+            float blink = Mathf.Clamp01(1 - Mathf.Abs(time - 3.39f) * 11);
+            _spill.intensity = reveal * (1.28f + light) * (1 - blink);
+            _hall.color = Color.white * (1 - blink * .72f);
         }
 
         private float Smooth(float value)
@@ -182,7 +219,15 @@ namespace Landing.World
         private void FollowSteps(float gait, bool isLeft)
         {
             int phase = Mathf.FloorToInt(gait * 2) % 4;
-            _mila.Show("Walk" + (phase + 1), isLeft);
+            if (isLeft == false && gait > 4)
+            {
+                _mila.Show(_depart[phase], false, .965f);
+            }
+            else
+            {
+                _mila.Show(_steps[phase], isLeft);
+            }
+
             _mila.Pivot.localPosition = Vector3.up * (.023f * Mathf.Abs(Mathf.Sin(Mathf.PI * gait)));
             int step = Mathf.FloorToInt(gait);
 

@@ -42,7 +42,7 @@ namespace Landing.Presentation
             }
 
             _fire = pen.Command(page, BookAction.Fire, 0, "Не стрелять", 312, 120, 472, 61, "Teal", 20);
-            pen.Write(page, "G   К указанному месту       X   Следовать / ждать", 310, 63, 485, 42, 18, pen.Ink);
+            pen.Write(page, "G   Идти или взять вещь      X   За мной / стой", 310, 63, 485, 42, 18, pen.Ink);
             _quote = pen.Write(page, "", 311, -23, 474, 111, 23, pen.Teal);
             string[] options = { "Ты в порядке?", "Ты это видела?", "Что нам сейчас пригодится?" };
 

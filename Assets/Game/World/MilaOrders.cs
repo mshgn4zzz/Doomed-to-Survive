@@ -1,11 +1,12 @@
 using Landing.Application;
 using Landing.Audio;
 using Landing.Behaviour;
+using Landing.Combat;
 using UnityEngine;
 
 namespace Landing.World
 {
-    public class MilaOrders
+    public partial class MilaOrders
     {
         private readonly Expedition _session;
         private readonly MilaPawn _mila;
@@ -14,9 +15,10 @@ namespace Landing.World
         private readonly Soundstage _audio;
         private readonly PlayerMotor _motor;
         private readonly PlayerSight _sight;
+        private readonly LootYard _stock;
 
         public MilaOrders(Expedition session, MilaPawn mila, WalkSurface floor, FieldFeedback feedback,
-            Soundstage audio, PlayerMotor motor, PlayerSight sight)
+            Soundstage audio, PlayerMotor motor, PlayerSight sight, LootYard stock)
         {
             _session = session;
             _mila = mila;
@@ -25,6 +27,7 @@ namespace Landing.World
             _audio = audio;
             _motor = motor;
             _sight = sight;
+            _stock = stock;
             Post = mila.Position;
         }
 
@@ -50,6 +53,7 @@ namespace Landing.World
             _mila.Actor.Stop();
             Post = _mila.Position;
             IsHeading = false;
+            Request = null;
             Revision++;
 
             switch (order)
@@ -76,6 +80,24 @@ namespace Landing.World
             }
 
             Transform eye = _sight.Eye;
+            if (Physics.Raycast(eye.position, eye.forward, out RaycastHit selected, 20, FieldRig.UseMask,
+                QueryTriggerInteraction.Collide))
+            {
+                SupplyPoint supply = _stock.Find(selected.collider);
+
+                if (CanRequest(supply))
+                {
+                    AssignSupply(supply);
+                    return;
+                }
+
+                if (supply != null && supply.Station == Station.Weapon && supply.Weapon == WeaponId.Carbine)
+                {
+                    _feedback.Say("Карабин уже у меня. Лучше глянь, остались ли патроны.");
+                    return;
+                }
+            }
+
             Vector3 point = eye.position + eye.forward * 9;
             point.y = _motor.Position.y;
 
@@ -99,6 +121,7 @@ namespace Landing.World
             }
 
             Post = post;
+            Request = null;
             _session.Command(Order.Hold);
             IsHeading = true;
             Revision++;

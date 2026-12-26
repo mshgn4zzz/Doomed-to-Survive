@@ -6,7 +6,6 @@ namespace Landing.Application
 {
     public partial class Expedition
     {
-        private const int ProtectedClip = 8;
         private const int ProvisionThreshold = 29;
         private const float UrgentWeight = .13f;
         private const float UsefulWeight = .34f;
@@ -28,12 +27,8 @@ namespace Landing.Application
 
             int stock = Mila.Pack.Count(gun.Ammo);
 
-            if (gun.Ammo == Item.PistolRounds)
-            {
-                stock -= ProtectedClip;
-            }
-
-            return Math.Max(0, stock);
+            int magazine = PartnerArms.GetReserveSize(gun.Ammo);
+            return Math.Max(0, stock - magazine);
         }
 
         public bool CanShareAmmo()
@@ -50,7 +45,13 @@ namespace Landing.Application
 
             Weapon weapon = Arms.Current;
             int count = Math.Min(weapon.Capacity, GetSpareRounds());
-            return Mila.Pack.TrySend(Player.Pack, weapon.Ammo, count);
+            if (Mila.Pack.TrySend(Player.Pack, weapon.Ammo, count) == false)
+            {
+                return false;
+            }
+
+            History.Remember(SharedMoment.OfferedRounds);
+            return true;
         }
 
         public bool TryChooseProvision(out Item food)
@@ -85,7 +86,21 @@ namespace Landing.Application
 
         public bool TryShareProvision(out Item food)
         {
-            return TryChooseProvision(out food) && Mila.Pack.TrySend(Player.Pack, food, 1);
+            if (TryChooseProvision(out food) == false || Mila.Pack.TrySend(Player.Pack, food, 1) == false)
+            {
+                return false;
+            }
+
+            if (food == Item.Water)
+            {
+                History.Remember(SharedMoment.OfferedWater);
+            }
+            else
+            {
+                History.Remember(SharedMoment.OfferedFood);
+            }
+
+            return true;
         }
 
         public bool TryChooseTreatment(out Item remedy)
@@ -119,7 +134,13 @@ namespace Landing.Application
 
         public bool TryTendPartner(out Item remedy)
         {
-            return TryChooseTreatment(out remedy) && Player.Body.TryUse(Mila.Pack, remedy);
+            if (TryChooseTreatment(out remedy) == false || Player.Body.TryUse(Mila.Pack, remedy) == false)
+            {
+                return false;
+            }
+
+            History.Remember(SharedMoment.TookCare);
+            return true;
         }
 
         public float GetSupplyWeight(Item item)
@@ -160,7 +181,7 @@ namespace Landing.Application
                 case Item.PistolRounds:
                 case Item.RifleRounds:
                 case Item.Shells:
-                    if (item == Item.PistolRounds && Ammunition == 0 && Mila.Pack.Count(item) == 0)
+                    if (item == PartnerArms.Current.Ammo && Ammunition == 0 && Mila.Pack.Count(item) == 0)
                     {
                         return UrgentWeight;
                     }

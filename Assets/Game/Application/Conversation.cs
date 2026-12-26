@@ -64,9 +64,14 @@ namespace Landing.Application
                 return "Я уже на ходу засыпаю. Посидишь рядом, пока я на койке?";
             }
 
-            if (_session.Mila.Pack.Count(Item.PistolRounds) == 0)
+            if (_session.Mila.Pack.Count(_session.PartnerArms.Current.Ammo) == 0)
             {
-                return "Я в порядке. Только всё, что у меня в стволе, — это последние.";
+                if (_session.Ammunition == 0)
+                {
+                    return "Щёлкает впустую. Одолжишь патронов или идём тихо?";
+                }
+
+                return "Вроде цела. Патроны почти кончились, только в магазине осталось.";
             }
 
             return "Да вроде цела. Ты сам как? Если прихватит, не геройствуй, скажи.";
@@ -84,17 +89,46 @@ namespace Landing.Application
                 return "У неё рука застревает после удара. Дай ей промазать, я прикрою.";
             }
 
-            if (_session.Rescues > 0)
+            switch (_session.History.Latest)
             {
-                return "Как мы тогда друг друга вытащили… Ты ведь тоже думал, что всё?";
-            }
+                case SharedMoment.SavedPlayer:
+                    return "Я тебя звала, а ты даже не моргал. Давай ты больше так не будешь.";
 
-            if (_session.Kills > 0)
-            {
-                return "Мне всё кажется, сейчас кто-нибудь из них заговорит. Обычным голосом.";
-            }
+                case SharedMoment.SavedMila:
+                    return "Тогда, на полу, я слышала твои шаги. Думала, что ты уходишь. А ты вернулся.";
 
-            return "Там же был наш подъезд. Я за этой дверью каждый день мусор выносила.";
+                case SharedMoment.TookCare:
+                    return "Сейчас уже смешно. Пока бинтовала, сама чуть в обморок не грохнулась.";
+
+                case SharedMoment.OfferedFood:
+                    return "Мы с тобой даже поесть нормально не успели. Прямо как дома.";
+
+                case SharedMoment.OfferedWater:
+                    return "Флягу сохрани. На ней кто-то нацарапал номер моей квартиры.";
+
+                case SharedMoment.OfferedRounds:
+                    return "Себе я оставила. Просто дай знать, когда будешь перезаряжаться.";
+
+                case SharedMoment.SharedSleep:
+                    return "Мне снилось, что я опять на том балконе. Я даже сигарету не успела достать.";
+
+                case SharedMoment.Return:
+                    if (_session.History.Returns > 1)
+                    {
+                        return "Опять этот этаж. Я метку на стене сделала. Вон, прямо за тобой.";
+                    }
+
+                    return "Мы же ушли от лифта. Скажи, что тебе тоже страшно.";
+
+                case SharedMoment.Escape:
+                    return "Двери открылись, а я всё ещё держала тебя за рукав. Ты заметил?";
+
+                case SharedMoment.SawFight:
+                    return "Мне всё кажется, сейчас кто-нибудь из них заговорит. Обычным голосом.";
+
+                default:
+                    return "Там же был наш подъезд. Я за этой дверью каждый день мусор выносила.";
+            }
         }
 
         private string Suggest()
