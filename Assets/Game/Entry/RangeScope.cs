@@ -17,12 +17,18 @@ namespace Landing.Entry
         [SerializeField] private StairLight[] _switches;
         [SerializeField] private EncounterArea[] _areas;
         [SerializeField] private Color _outlineColor = new Color(1, .79f, .25f);
+        [SerializeField] private FieldOptions _fieldOptions = new FieldOptions();
 
         protected override void Configure(IContainerBuilder builder)
         {
             if (_camera == null)
             {
                 throw new MissingReferenceException("The playground requires a camera.");
+            }
+
+            if (_fieldOptions == null)
+            {
+                throw new MissingReferenceException("The playground requires field options.");
             }
 
             builder.RegisterInstance(new FieldRig(_camera, _outlineColor, _switches, _areas));
@@ -49,7 +55,7 @@ namespace Landing.Entry
 
         private void RegisterInfrastructure(IContainerBuilder builder)
         {
-            builder.Register<FieldOptions>(Lifetime.Scoped);
+            builder.RegisterInstance(_fieldOptions);
             builder.Register<FieldFeedback>(Lifetime.Scoped);
             builder.Register<DeviceInput>(Lifetime.Scoped);
             builder.Register<ArtLibrary>(Lifetime.Scoped);

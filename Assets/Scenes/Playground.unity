@@ -436,6 +436,8 @@ MonoBehaviour:
     - {fileID: 460002786}
     - {fileID: 460002788}
   _outlineColor: {r: 1, g: 0.79, b: 0.25, a: 1}
+  _fieldOptions:
+    _obscuredEnemyRange: 8
 --- !u!1 &1330440453
 GameObject:
   m_ObjectHideFlags: 0

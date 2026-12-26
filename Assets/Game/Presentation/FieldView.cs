@@ -5,6 +5,8 @@ namespace Landing.Presentation
 {
     public class FieldView
     {
+        private const float LogPosition = -169;
+        private const float DirectionRow = 40;
         private readonly RectTransform _root;
         private readonly Image _tint;
         private readonly CanvasGroup _active;
@@ -43,7 +45,7 @@ namespace Landing.Presentation
             print.Label(_speech, "МИЛА", -273, 43, 140, 50, 23, print.Art.Title, cream);
             _speechText = print.Label(_speech, "", 0, 0, 707, 88, 24, print.Art.Text, cream);
 
-            _notice = print.Place(play, "Log", 0, -169, 681, 99, .5f, 1);
+            _notice = print.Place(play, "Log", 0, LogPosition, 681, 99, .5f, 1);
             print.Picture(_notice, "Brush", 0, 0, 654, 93);
             _noticeText = print.Label(_notice, "", 0, 0, 555, 77, 22, print.Art.Text, cream);
 
@@ -95,6 +97,14 @@ namespace Landing.Presentation
                 _request.gameObject.SetActive(isRequestAvailable);
             }
 
+            float y = LogPosition;
+
+            if (Compass.IsDestinationActive)
+            {
+                y -= DirectionRow;
+            }
+
+            _notice.anchoredPosition = new Vector2(0, y);
             ShowLine(_notice, _noticeText, message);
             ShowLine(_speech, _speechText, speech);
             ShowLine(_prompt, _promptText, prompt);

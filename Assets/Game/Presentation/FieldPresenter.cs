@@ -222,7 +222,7 @@ namespace Landing.Presentation
 
                 Vector3 offset = threat.Position - position;
 
-                if (threat.IsSeen || offset.sqrMagnitude < 64)
+                if (_options.CanMarkThreat(threat.IsSeen, offset.sqrMagnitude))
                 {
                     Tactic state = threat.Mind.State;
                     compass.PlaceThreat(offset, state == Tactic.Windup || state == Tactic.Rush);

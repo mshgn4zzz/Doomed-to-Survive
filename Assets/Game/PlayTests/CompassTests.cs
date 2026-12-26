@@ -100,6 +100,94 @@ namespace Landing.PlayTests
             Assert.Zero(compass.Groups);
         }
 
+#if UNITY_EDITOR
+        [UnityTest]
+        public IEnumerator HideDistantThreatsBehindWallsAndChangeTheProximityRangeWhilePlaying()
+        {
+            PrepareArena();
+            CompassView compass = Scope.Resolve<FieldView>().Compass;
+            var scope = Object.FindAnyObjectByType<Landing.Entry.RangeScope>();
+            using var inspector = new UnityEditor.SerializedObject(scope);
+            UnityEditor.SerializedProperty range = inspector.FindProperty("_fieldOptions._obscuredEnemyRange");
+            Assert.IsNotNull(range);
+            range.floatValue = 8;
+            inspector.ApplyModifiedPropertiesWithoutUndo();
+            Threat porter = Enemies.Spawn(Breed.Porter);
+            porter.Actor.Warp(new Vector3(0, .05f, 4.93f));
+            yield return null;
+            Assert.IsTrue(porter.IsSeen);
+            Assert.AreEqual(1, compass.Contacts);
+            porter.Actor.Warp(new Vector3(-6.92f, 3.12f, -17.37f));
+            yield return null;
+            yield return null;
+            Assert.IsFalse(porter.IsSeen);
+            Assert.Zero(compass.Contacts);
+            Motor.Warp(new Vector3(-5.45f, .05f, -17.54f));
+            yield return null;
+            yield return null;
+            Assert.IsFalse(porter.IsSeen);
+            Assert.AreEqual(1, compass.Contacts);
+            range.floatValue = 0;
+            inspector.ApplyModifiedPropertiesWithoutUndo();
+            yield return null;
+            Assert.Zero(compass.Contacts);
+            range.floatValue = 4;
+            inspector.ApplyModifiedPropertiesWithoutUndo();
+            yield return null;
+            Assert.AreEqual(1, compass.Contacts);
+            range.floatValue = 0;
+            inspector.ApplyModifiedPropertiesWithoutUndo();
+            Motor.Warp(new Vector3(-7.21f, 3.12f, -19.37f));
+            yield return null;
+            yield return null;
+            Assert.IsTrue(porter.IsSeen);
+            Assert.AreEqual(1, compass.Contacts);
+        }
+#endif
+
+        [UnityTest]
+        public IEnumerator KeepTheNearestBearingAndAllWarningsWhenThreeDirectionsOverlap()
+        {
+            yield return null;
+            FieldView view = Scope.Resolve<FieldView>();
+            CompassView compass = view.Compass;
+            var strip = Object.FindAnyObjectByType<BearingStrip>();
+            Transform enemy = strip.transform.Find("Contact");
+            Transform mila = strip.transform.Find("Mila");
+            Transform order = strip.transform.Find("Order");
+            var log = strip.transform.parent.Find("Log") as RectTransform;
+            Vector3 left = Quaternion.Euler(0, -6.1f, 0) * Vector3.forward * 10;
+            Vector3 right = Quaternion.Euler(0, 6.1f, 0) * Vector3.forward * 8;
+            Vector3 front = Vector3.forward * 2 + Vector3.up * 3.07f;
+            Vector3[] nearby = { left, right, front };
+
+            for (int i = 0; i < nearby.Length; i++)
+            {
+                compass.Point(0, Vector3.forward, true, Vector3.forward, false, Vector3.zero);
+
+                for (int j = 0; j < nearby.Length; j++)
+                {
+                    int index = (i + j) % nearby.Length;
+                    compass.PlaceThreat(nearby[index], index == 0);
+                }
+
+                compass.ShowBearings();
+                view.Notify("Мила идёт к отметке", "", "", false);
+                Canvas.ForceUpdateCanvases();
+                Assert.AreEqual(3, compass.Contacts);
+                Assert.AreEqual(1, compass.Groups);
+                Assert.That(enemy.localPosition.x, Is.EqualTo(0).Within(.1f));
+                Assert.IsTrue(HasText(enemy, "3"));
+                Assert.IsTrue(HasText(enemy, "↑"));
+                Assert.Greater(enemy.GetComponent<BearingGem>().canvasRenderer.GetMesh().vertexCount, 12);
+                Assert.Greater(enemy.localPosition.y - mila.localPosition.y, 26);
+                Assert.Greater(mila.localPosition.y - order.localPosition.y, 26);
+                Assert.Greater(order.position.y, log.TransformPoint(0, log.rect.yMax + 10, 0).y);
+            }
+
+            Frame.Capture("compass-column");
+        }
+
         private bool HasText(Transform from, string glyph)
         {
             foreach (Text label in from.GetComponentsInChildren<Text>())

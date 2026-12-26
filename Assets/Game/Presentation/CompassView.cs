@@ -10,9 +10,8 @@ namespace Landing.Presentation
         private readonly string[] _points = { "С", "СВ", "В", "ЮВ", "Ю", "ЮЗ", "З", "СЗ" };
         private readonly Text[] _directions = new Text[8];
         private readonly BearingMark[] _enemies = new BearingMark[Encounter.MaximumEnemies];
-        private readonly int[] _sizes = new int[Encounter.MaximumEnemies];
-        private readonly Vector3[] _offsets = new Vector3[Encounter.MaximumEnemies];
-        private readonly bool[] _warnings = new bool[Encounter.MaximumEnemies];
+        private readonly ThreatBearing[] _targets = new ThreatBearing[Encounter.MaximumEnemies];
+        private readonly ThreatBearing[] _stacks = new ThreatBearing[Encounter.MaximumEnemies];
         private readonly BearingStrip _scale;
         private readonly BearingMark _partner;
         private readonly BearingMark _post;
@@ -75,6 +74,7 @@ namespace Landing.Presentation
 
         public int Contacts { get; private set; }
         public int Groups => _groups;
+        public bool IsDestinationActive { get; private set; }
         public float PartnerOffset => _partner.Offset;
 
         public void Point(float heading, Vector3 ally, bool isSent, Vector3 post, bool isLeaving, Vector3 exit)
@@ -106,6 +106,7 @@ namespace Landing.Presentation
                 }
             }
 
+            IsDestinationActive = isLeaving || isSent;
             _goal = null;
 
             if (isLeaving)
@@ -131,49 +132,40 @@ namespace Landing.Presentation
 
         public void PlaceThreat(Vector3 offset, bool isPreparing)
         {
-            float angle = GetBearing(offset);
-
-            for (int i = 0; i < _groups; i++)
-            {
-                if (GetGap(angle, _offsets[i].x) < GroupWidth)
-                {
-                    _sizes[i]++;
-                    Contacts++;
-                    _warnings[i] |= isPreparing;
-
-                    if (offset.sqrMagnitude < _offsets[i].z)
-                    {
-                        _offsets[i] = new Vector3(angle, offset.y, offset.sqrMagnitude);
-                    }
-
-                    return;
-                }
-            }
-
-            if (_groups == _enemies.Length)
+            if (Contacts == _targets.Length)
             {
                 return;
             }
 
-            _offsets[_groups] = new Vector3(angle, offset.y, offset.sqrMagnitude);
-            _sizes[_groups] = 1;
-            _warnings[_groups] = isPreparing;
-            _groups++;
+            float angle = GetBearing(offset);
+            int index = Contacts;
+
+            while (index > 0 && _targets[index - 1].Angle > angle)
+            {
+                _targets[index] = _targets[index - 1];
+                index--;
+            }
+
+            _targets[index] = new ThreatBearing(angle, offset.y, offset.sqrMagnitude, isPreparing);
             Contacts++;
         }
 
         public void ShowBearings()
         {
+            const float PawGap = 8.6f;
+            const float RowHeight = 33;
+
+            GroupThreats();
             float shift = 0;
 
             for (int i = 0; i < _groups; i++)
             {
-                Vector3 point = _offsets[i];
-                _enemies[i].Place(point.x, point.y, _sizes[i], _warnings[i]);
+                ThreatBearing point = _stacks[i];
+                _enemies[i].Place(point.Angle, point.Rise, point.Count, point.IsPreparing);
 
-                if (GetGap(_partnerAngle, point.x) < 8.6f)
+                if (GetGap(_partnerAngle, point.Angle) < PawGap + GetPadding(point))
                 {
-                    shift = -33;
+                    shift = -RowHeight;
                 }
             }
 
@@ -185,7 +177,7 @@ namespace Landing.Presentation
 
                 if (shift < 0 && GetGap(_destination, _partnerAngle) < 9)
                 {
-                    offset = -33;
+                    offset = -RowHeight;
                 }
 
                 _goal.Place(_destination, _elevation, shift: offset);
@@ -211,6 +203,45 @@ namespace Landing.Presentation
             }
 
             _partner.SetPaw(_badge.color);
+        }
+
+        private void GroupThreats()
+        {
+            _groups = 0;
+
+            for (int i = 0; i < Contacts; i++)
+            {
+                ThreatBearing next = _targets[i];
+
+                while (_groups > 0)
+                {
+                    ThreatBearing left = _stacks[_groups - 1];
+                    float space = GroupWidth + GetPadding(left) + GetPadding(next);
+
+                    if (GetGap(left.Angle, next.Angle) >= space)
+                    {
+                        break;
+                    }
+
+                    next = left.Merge(next);
+                    _groups--;
+                }
+
+                _stacks[_groups] = next;
+                _groups++;
+            }
+        }
+
+        private float GetPadding(ThreatBearing point)
+        {
+            const float LabelWidth = 3.2f;
+
+            if (point.Count > 1 || Mathf.Abs(point.Rise) > BearingMark.FloorThreshold)
+            {
+                return LabelWidth;
+            }
+
+            return 0;
         }
 
         private float GetGap(float first, float second)

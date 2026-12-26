@@ -5,6 +5,7 @@ namespace Landing.Presentation
 {
     public class BearingMark
     {
+        public const float FloorThreshold = 1.82f;
         private const float LevelOffset = 19;
         private readonly Image _paw;
         private readonly RectTransform _root;
@@ -149,7 +150,7 @@ namespace Landing.Presentation
         {
             int level = 0;
 
-            if (Mathf.Abs(height) > 1.82f)
+            if (Mathf.Abs(height) > FloorThreshold)
             {
                 level = (int)Mathf.Sign(height);
             }
