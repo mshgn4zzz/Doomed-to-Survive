@@ -1,0 +1,7 @@
+{
+  "name": "DOTween.Modules",
+  "versionDefines": [
+    {"name":"Unity","expression":"6000","define":"DOTWEEN_NOPHYSICS"},
+    {"name":"Unity","expression":"6000","define":"DOTWEEN_NOPHYSICS2D"}
+  ]
+}

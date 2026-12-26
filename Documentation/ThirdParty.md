@@ -9,9 +9,9 @@
 | Unity 6000.7.0f1, Universal RP 17.7, Input System, uGUI, Test Framework и модули движка | Unity Package Manager, [manifest.json](../Packages/manifest.json) | [Unity](https://unity.com/legal). Условия каждого пакета находятся в его LICENSE.md |
 | UniTask 2.5.11 | Git UPM | [Cysharp, MIT](https://github.com/Cysharp/UniTask/blob/2.5.11/LICENSE) |
 | VContainer 1.19.0 | Git UPM | [hadashiA, MIT](https://github.com/hadashiA/VContainer/blob/1.19.0/LICENSE) |
-| DOTween Free | [DLL, readme и лицензия](../Assets/Plugins/Demigiant/DOTween) плюс [локальный UPM-архив](../Packages/DOTween.Modules-1.0.2.tgz) | [Daniele Giardini, Demigiant](https://dotween.demigiant.com/license.php), [файл лицензии](../Assets/Plugins/Demigiant/DOTween/License.txt) |
+| DOTween Free 1.3.045 | [DLL, readme и лицензия](../Assets/Plugins/Demigiant/DOTween) и [модуль DOTweenModuleUtils](../Assets/Plugins/Demigiant/DOTween/Modules/DOTweenModuleUtils.cs) | [Daniele Giardini, Demigiant](https://dotween.demigiant.com/license.php), [файл лицензии](../Assets/Plugins/Demigiant/DOTween/License.txt) |
 
-У DOTween в архиве лежат неизменённый модуль DOTweenModuleUtils.cs, readme, лицензия, метаданные, манифест Unity и определение сборки. Версия 1.0.2 относится к локальной упаковке. Дополнительные физические расширения отключены в определении сборки. Компоненты Pro не используются.
+Модуль лежит в исходном виде в папке плагина. Unity подключает его через [DOTween.Modules.asmdef](../Assets/Plugins/Demigiant/DOTween/Modules/DOTween.Modules.asmdef). Дополнительные физические расширения отключены в определении сборки. Компоненты Pro не используются.
 
 ## Шрифты
 

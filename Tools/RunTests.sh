@@ -67,6 +67,17 @@ if f"Unity Editor version:    {version} " not in messages:
 errors = re.findall(r"^.*(?:error CS\d+|warning CS\d+|Shader error in|[A-Za-z]+Exception:).*$", messages, re.M)
 if errors:
     raise SystemExit("\n".join(errors[:12]))
+package_issues = re.findall(
+    r"^(?:Package '[^']+' [^\n]*(?:without a signature|invalid signature|security compliance|Limited Trust)|"
+    r"\[Package Manager\] (?:Error|Failed to resolve packages))[^\n]*",
+    messages, re.M | re.I,
+)
+upm = Path("Logs/upm.log")
+if upm.is_file():
+    session = upm.read_text(errors="replace").rsplit("[INFO] Command-line:", 1)[-1]
+    package_issues.extend(re.findall(r"^.*\[(?:WARN|ERROR)\] (Package \[[^\]]+\] .+)$", session, re.M))
+if package_issues:
+    raise SystemExit("\n".join(dict.fromkeys(package_issues)))
 if run.get("result") != "Passed" or run.get("total") != run.get("passed") or not int(run.get("total")):
     raise SystemExit("Some tests were missing or failed")
 PY
