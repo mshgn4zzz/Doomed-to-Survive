@@ -28,6 +28,8 @@ Shader "Evening/Paper Light"
         [PerRendererData] _MilaDetails("Expression atlas", 2D) = "white" {}
         [PerRendererData] _MilaTurn("Drawing and body axes", Vector) = (0,0,0,0)
         [PerRendererData] _MilaSeams("Shoulder seams", 2D) = "black" {}
+        [PerRendererData] _MilaTail("Tuft drawing", 2D) = "black" {}
+        [PerRendererData] _MilaTuft("Tuft axis", Vector) = (0,0,0,0)
         [PerRendererData] _MilaJoints("Sleeve controls", Vector) = (0,0,0,0)
         [PerRendererData] _MilaStance("Brace", Vector) = (0,0,0,0)
         [PerRendererData] _MilaIntent("Focus landmarks", Vector) = (0,0,0,0)
@@ -55,6 +57,7 @@ Shader "Evening/Paper Light"
         TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
         TEXTURE2D(_Relief); SAMPLER(sampler_Relief);
         TEXTURE2D(_MilaDetails);
+        TEXTURE2D(_MilaTail);
         TEXTURE2D(_MilaSeams); SAMPLER(sampler_MilaSeams);
         TEXTURE2D(_View45);
         TEXTURE2D(_View90);
@@ -69,7 +72,7 @@ Shader "Evening/Paper Light"
             float4 _SpriteRect;
             half4 _Highlight;
             float4 _Wound;
-            float4 _MilaBody, _MilaTurn, _MilaCup, _MilaStance;
+            float4 _MilaBody, _MilaTurn, _MilaCup, _MilaStance, _MilaTuft;
             float4 _MilaFace, _MilaMood, _MilaLips, _MilaLids;
             float4 _MilaPupils, _MilaGlance, _MilaSpeechPlane, _MilaIntent;
             float _MilaSectors, _MilaRadius;
@@ -239,6 +242,13 @@ Shader "Evening/Paper Light"
             half4 control = GetSeam(frameUV);
             half3 shirt = lerp(half3(.021,.017,.024),half3(.048,.040,.048),saturate(control.b*3));
             half3 fur = half3(.239,.081,.057) * lerp(.55,1.08,saturate((frameUV.y-.441)*17));
+            UNITY_BRANCH if (_MilaTuft.y > 0 && control.b > .41 && control.b < .695)
+            {
+                float2 uv = frameUV * _MilaTuft.xy + _MilaTuft.zw;
+                half4 tuft = SAMPLE_TEXTURE2D_LOD(_MilaTail,sampler_MainTex,uv,0);
+                if (tuft.r > .023 && tuft.r < .467 && tuft.r > tuft.g * 1.49)
+                    fur = lerp(fur,tuft.rgb,tuft.a);
+            }
             half3 tint = lerp(shirt,fur,smoothstep(.39,.57,control.b));
             tint = lerp(tint,half3(.976,.509,.347),smoothstep(.685,.876,control.b));
             tint = lerp(tint,half3(.005,.003,.006),control.a);
@@ -250,7 +260,12 @@ Shader "Evening/Paper Light"
         half4 SamplePaint(Varyings i)
         {
             UNITY_BRANCH if (_MilaStride.w > .5)
-                return SampleStride(i);
+            {
+                half4 step = SampleStride(i);
+                UNITY_BRANCH if (_MilaJoints.z > 0)
+                    return LiftArms(i.frameUV,step);
+                return step;
+            }
             float sector = i.rightAndFrame.w;
             UNITY_BRANCH if (sector == 0)
             {

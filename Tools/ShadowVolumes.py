@@ -165,6 +165,9 @@ def fit_body(group, shapes, samples, is_mounted=False):
                                [.123,.108,.086,.061,.084,.085,.108])
             boundary = np.maximum(radius-np.abs(x),np.maximum(.398-y,y-.758))
         body = np.minimum(body,boundary)
+        if is_walk:
+            depth = np.interp(y,[.38,.49,.59,.65,.72,.76],[.121,.105,.067,.083,.086,.129])
+            body = np.minimum(body,np.maximum(depth-np.abs(z),np.maximum(.393-y,y-.758)))
     if is_walk:
         lower = stride(x, y, z, int(pose[-1]))
         body = np.maximum(np.minimum(body, y - .455), lower)
@@ -245,7 +248,7 @@ def all_meshes():
     for group in ROWS_OF_ART:
         samples = 134
         yield group[0], surface(fit_body(group, shapes, samples), samples, .43)
-        if group[0] in ('Idle','LowFront'):
+        if group[0] in ('Idle','LowFront') or group[0].startswith('Front'):
             mounted = fit_body(group, shapes, samples, True)
             yield group[0]+'Armed', surface(mounted, samples, .43)
     for name in sorted(shapes):

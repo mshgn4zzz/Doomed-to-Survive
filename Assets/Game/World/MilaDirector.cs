@@ -424,7 +424,16 @@ namespace Landing.World
             }
 
             _mila.Actor.Move(position, speed * factor, halt);
-            _mila.Show("Ready", position, _motor.IsDucked && _session.Order == Order.Follow);
+            bool isDucking = _motor.IsDucked && _session.Order == Order.Follow;
+            if (isDucking == false && _enemy != null && _mila.Actor.IsMoving &&
+                _session.Activity != Plan.Revive && _session.Activity != Plan.Follow)
+            {
+                Vector3 target = _mila.Position + _mila.Actor.Velocity.normalized * 6 + Vector3.up;
+                _mila.Aim(target, false, .24f);
+                return;
+            }
+
+            _mila.Show("Ready", position, isDucking);
         }
 
         private bool IsNear(Vector3 at, float radius)

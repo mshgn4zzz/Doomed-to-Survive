@@ -12,7 +12,7 @@ namespace Landing.Presentation
         private readonly Text _caption;
         private readonly string[] _actions =
         {
-            "Стойка", "Шаг", "Шорох", "Присед", "Бег", "Крадётся", "Пистолет", "Карабин"
+            "Стойка", "Шаг", "Шорох", "Присед", "Бег", "Крадётся", "Пистолет", "Карабин", "Дозор"
         };
         private float _time = HintDuration;
         private StudyMotion _motion;
@@ -26,7 +26,7 @@ namespace Landing.Presentation
             print.Picture(band, "Brush", 0, 0, 1169, 118);
             const string Second = "V   Обход     Колесо   Ракурс     R   Вращение     F   Свет     T   Фонарь" +
                 "     F9   Сброс     Z   Клавиши";
-            _caption = print.Label(band, "", 0, 16, 1072, 34, 18, print.Art.Title, print.Ink("FFF0D4"));
+            _caption = print.Label(band, "", 0, 16, 1072, 34, 17, print.Art.Title, print.Ink("FFF0D4"));
             print.Label(band, Second, 0, -16, 920, 30, 18, print.Art.Text, print.Ink("CFDBD8"));
         }
 

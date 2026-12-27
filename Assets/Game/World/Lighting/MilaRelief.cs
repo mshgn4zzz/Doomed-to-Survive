@@ -90,6 +90,7 @@ namespace Landing.World
                 seams = _art.Seams.GetRect(_frameName);
                 _properties.SetTexture("_MilaSeams", _art.Seams.Grid);
                 _properties.SetVector("_MilaIntent", GetFocus(_frameName));
+                BindTail(sprite);
             }
 
             _properties.SetVector("_MilaJoints", seams);
@@ -200,10 +201,87 @@ namespace Landing.World
             return new Vector4(frame.rect.width, frame.rect.height, iris, kind);
         }
 
+        private void BindTail(Sprite frame)
+        {
+            string key;
+            float offset = 0;
+
+            switch (_frameName)
+            {
+                case "Near1":
+                case "Near3":
+                    key = "Near2";
+                    break;
+
+                case "Walk1":
+                case "Walk3":
+                    key = "Walk2";
+                    offset = -5;
+                    break;
+
+                case "Far1":
+                case "Far3":
+                    key = "Far2";
+                    offset = 1;
+                    break;
+
+                default:
+                    _properties.SetVector("_MilaTuft", Vector4.zero);
+                    return;
+            }
+
+            Sprite source = _art.Get(key);
+            Texture texture = source.texture;
+            float width = texture.width;
+            float height = texture.height;
+            float scale = source.rect.height / frame.rect.height;
+            float shift = source.pivot.x - scale * frame.pivot.x;
+            float shiftY = offset * source.rect.height / 500;
+            _properties.SetTexture("_MilaTail", texture);
+            _properties.SetVector("_MilaTuft", new Vector4(frame.rect.width * scale / width,
+                source.rect.height / height, (source.rect.x + shift) / width, (source.rect.y - shiftY) / height));
+        }
+
         private Vector4 GetFocus(string pose)
         {
             switch (pose)
             {
+                case "Front1":
+                    return new Vector4(80.3f, 106, 7.63f, 0);
+
+                case "Front2":
+                    return new Vector4(100.5f, 105.6f, 7.5f, 0);
+
+                case "Front3":
+                    return new Vector4(96.2f, 105.2f, 7.6f, 0);
+
+                case "Front4":
+                    return new Vector4(84.4f, 106, 7.55f, 0);
+
+                case "Near1":
+                    return new Vector4(147.1f, 110, 6.65f, 0);
+
+                case "Near2":
+                    return new Vector4(102.6f, 109.8f, 6.74f, 0);
+
+                case "Near3":
+                    return new Vector4(341.8f, 213.2f, 13.61f, 0);
+
+                case "Near4":
+                    return new Vector4(92.3f, 109.7f, 6.66f, 0);
+
+                case "Walk1":
+                    return new Vector4(242, 165.4f, 9, 1);
+
+                case "Walk2":
+                    return new Vector4(167.8f, 162, 9, 1);
+
+                case "Walk3":
+                    return new Vector4(251.4f, 164, 9.3f, 1);
+
+                case "Walk4":
+                    return new Vector4(147, 164.5f, 9, 1);
+
                 case "Idle":
                     return new Vector4(149.5f, 182.3f, 12.5f, 0);
 
@@ -225,6 +303,42 @@ namespace Landing.World
         {
             switch (pose)
             {
+                case "Front1":
+                    return new Vector4(65.4f, 88.3f, 95.1f, 88.3f);
+
+                case "Front2":
+                    return new Vector4(85.8f, 87.6f, 114, 87.6f);
+
+                case "Front3":
+                    return new Vector4(82, 87.8f, 110.8f, 87.8f);
+
+                case "Front4":
+                    return new Vector4(70.2f, 87.4f, 99, 87.4f);
+
+                case "Near1":
+                    return new Vector4(131, 92.9f, 158.4f, 92.9f);
+
+                case "Near2":
+                    return new Vector4(86.6f, 92, 113, 92);
+
+                case "Near3":
+                    return new Vector4(309, 179, 362.1f, 178.1f);
+
+                case "Near4":
+                    return new Vector4(75, 92.1f, 103, 92);
+
+                case "Walk1":
+                    return new Vector4(242.1f, 141.2f, 242.1f, 141.2f);
+
+                case "Walk2":
+                    return new Vector4(167, 139.5f, 167, 139.5f);
+
+                case "Walk3":
+                    return new Vector4(251, 138.6f, 251, 138.6f);
+
+                case "Walk4":
+                    return new Vector4(147.5f, 140, 147.5f, 140);
+
                 case "Idle":
                     return new Vector4(124.3f, 153.7f, 172.6f, 153.6f);
 

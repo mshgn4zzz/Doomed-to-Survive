@@ -26,6 +26,16 @@ namespace Landing.World
             }
 
             IsRelief = playback.Relief;
+
+            if (playback.Motion == StudyMotion.Escort)
+            {
+                _fired = 1;
+                _isEmpty = false;
+                _breath = time * Mathf.PI;
+                Aim(target, false, true, .39f, playback.Phase);
+                return;
+            }
+
             _breath = time * Mathf.PI;
             _isEmpty = time > Start;
             _fired = after;

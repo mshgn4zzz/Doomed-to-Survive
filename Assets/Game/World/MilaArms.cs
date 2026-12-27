@@ -64,7 +64,7 @@ namespace Landing.World
             _isEmpty = isEmpty;
         }
 
-        public void Aim(Vector3 target, bool isLow, bool isCarbine, float readiness)
+        public void Aim(Vector3 target, bool isLow, bool isCarbine, float readiness, float step = -1)
         {
             float raised = Mathf.SmoothStep(0, 1, readiness);
             float time = _fired;
@@ -88,7 +88,7 @@ namespace Landing.World
             float lean = raised * .043f - snap * .023f;
             float bend = -.016f * raised + .005f * recoil;
             float tuck = .018f * raised + .014f * snap;
-            FaceTarget(target, isLow, isCarbine, lean, bend, tuck);
+            FaceTarget(target, isLow, isCarbine, lean, bend, tuck, step);
             float lift = .115f + .0034f * Mathf.Sin(_breath);
             Vector3 line = _base + new Vector3(lateral, lift, reach);
             line += (1 - raised) * new Vector3(.027f, -.181f, -.141f);
@@ -111,7 +111,8 @@ namespace Landing.World
             ShowHands(0, .044f + .11f * snap);
         }
 
-        private void FaceTarget(Vector3 target, bool isLow, bool isCarbine, float lean, float bend, float tuck)
+        private void FaceTarget(Vector3 target, bool isLow, bool isCarbine, float lean, float bend, float tuck,
+            float step = -1)
         {
             Vector3 forward = Vector3.ProjectOnPlane(target - _ink.Pivot.position, Vector3.up);
             if (forward.sqrMagnitude < .001f)
@@ -124,6 +125,7 @@ namespace Landing.World
             _base = new Vector3(0, 1.261f, .011f);
             float height = 1;
             string[] row = _ink.Views.Standing;
+            Vector4 stride = Vector4.zero;
 
             if (isLow)
             {
@@ -131,11 +133,21 @@ namespace Landing.World
                 row = _ink.Views.Crouch;
                 height = .704f;
             }
+            else if (step >= 0)
+            {
+                step = Mathf.Repeat(step, 4);
+                row = _ink.Views.Walking[Mathf.FloorToInt(step)];
+                height = .982f;
+                stride = new Vector4(step, 1, 0, 0);
+                float beat = Mathf.Sin((step - .5f) * Mathf.PI * .5f);
+                _base = new Vector3(.012f * beat, 1.204f + .022f * beat * beat, .023f);
+            }
 
             float scale = 1.77f * height;
             var stance = new Vector4(lean / scale, bend / scale, tuck / scale, height);
             _base += new Vector3(0, bend, lean);
-            _ink.ShowDirection(row, forward, _observer.position, height, isRelief: IsRelief, stance: stance);
+            _ink.ShowDirection(row, forward, _observer.position, height, isRelief: IsRelief, stride: stride,
+                stance: stance);
             MilaFirearm next = _pistol;
 
             if (isCarbine)

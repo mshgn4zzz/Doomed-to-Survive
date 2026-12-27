@@ -275,6 +275,7 @@ def check_armholes():
     if signature != b"SEW1" or (w, h) != (153, 241) or across < 1 or count % across:
         raise ValueError("Invalid shoulder grid")
     expected = set("Idle Turn30 Turn60 Side Turn120 Turn150 Back LowFront LowNear LowSide LowFar LowBack".split())
+    expected.update(f"{side}{n}" for side in ("Front","Near","Walk","Far","Away") for n in range(1,5))
     offset = 12
     for _ in range(count):
         size = data[offset]
@@ -294,7 +295,7 @@ def check_armholes():
 def check_shadow_volumes():
     root = ASSETS / "Content/Resources"
     atlas = set(character_drawings(root))
-    mounted = {"IdleArmed", "LowFrontArmed"}
+    mounted = {"IdleArmed", "LowFrontArmed", *(f"Front{n}Armed" for n in range(1,5))}
     data = memoryview((root / "Paper/MilaShadows.bytes").read_bytes())
     signature, count = struct.unpack_from("<4sH", data)
     if signature != b"UMB1" or count < 8:

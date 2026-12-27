@@ -164,7 +164,17 @@ namespace Landing.World
             }
 
             Actor.SetHeight(height);
-            Arms.Aim(target, isLow, _session.PartnerArms.IsCarbineEquipped(), readiness);
+            float phase = -1;
+            if (Actor.IsMoving && isLow == false)
+            {
+                phase = _gait.Phase;
+                if (Vector3.Dot(Actor.Velocity, target - Position) < 0)
+                {
+                    phase = 4 - phase;
+                }
+            }
+
+            Arms.Aim(target, isLow, _session.PartnerArms.IsCarbineEquipped(), readiness, phase);
         }
 
         public void Defend(Vector3 direction, float phase)

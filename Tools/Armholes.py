@@ -5,12 +5,14 @@ frame of each pose, from the top left. Run with Python 3 and numpy.
 """
 import numpy as np
 from TurnSurfaces import ROOT, STILL, ROWS_OF_ART
+from MarchingSleeves import following, tuft
 import struct
 
 COLUMNS, ROWS, ACROSS = 153, 241, 4
 UPPER, LOWER = .238, .701
 OUTPUT = ROOT / 'Paper/Armholes.bytes'
-COATS = STILL + ROWS_OF_ART[1]
+ARMED_STEPS = [pose for row in ROWS_OF_ART[4:] for pose in row]
+COATS = STILL + ROWS_OF_ART[1] + ARMED_STEPS
 
 
 def ease(t):
@@ -234,9 +236,15 @@ def marks(name,x,y):
     return body(name,x,y)
 
 
-def controls(name,w,h):
+def controls(name,w,h,pivot):
     y,x=np.meshgrid(np.linspace(LOWER,UPPER,ROWS)*h,np.linspace(0,w,COLUMNS),indexing='ij')
-    outer,old,seam,hem,middle=marks(name,x,y)
+    if name in ARMED_STEPS:
+        x=(x-pivot)*(500/h)
+        y=y*(500/h)
+        h=500
+        outer,old,seam,hem,middle=following(name,x,y)
+    else:
+        outer,old,seam,hem,middle=marks(name,x,y)
     ready=ease(middle/(.020*h))
     edge=np.clip(outer,-10,10)
     coverage=ease(middle/(.021*h))
@@ -272,6 +280,12 @@ def controls(name,w,h):
         blend = np.where(bridge>.24,.61,blend)
         edge = np.maximum(edge,np.minimum(10,join))
         pen = np.where(bridge>.24,(1-ease((np.minimum(y-start,end-y)-1)/2)),pen)
+    if name in ARMED_STEPS and name.startswith(('Near','Far','Walk')) and name[-1] in '13':
+        edge_tail,tint=tuft(name,x,y)
+        fill=edge_tail>-.6
+        lift=np.where(fill,1,lift)
+        blend=np.where(fill,tint,blend)
+        pen=np.where(fill,1-ease((edge_tail-.8)/2.1),pen)
     if name in LOW:
         # Keep a softly shaded top plane between the chin, cuff and belt.
         zone=np.maximum(0,1-np.abs(x/w-.545)*1.46)
@@ -286,7 +300,8 @@ def controls(name,w,h):
 def main():
     grid=np.zeros((ROWS*(len(COATS)//ACROSS),COLUMNS*ACROSS,4),'u1')
     atlas=(ROOT / 'Frames/Atlas.txt').read_text().splitlines()
-    rects={p[1]:(int(p[4]),int(p[5])) for p in (line.split() for line in atlas) if p}
+    rects={p[1]:(int(p[4]),int(p[5]),int(p[7]) if len(p)>7 else .5*int(p[4]))
+           for p in (line.split() for line in atlas) if p}
     with OUTPUT.open('wb') as stream:
         stream.write(struct.pack('<4s4H',b'SEW1',COLUMNS,ROWS,ACROSS,len(COATS)))
         for i,name in enumerate(COATS):

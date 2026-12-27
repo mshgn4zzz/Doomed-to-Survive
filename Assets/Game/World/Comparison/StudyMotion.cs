@@ -9,6 +9,7 @@ namespace Landing.World
         Run,
         Sneak,
         Pistol,
-        Carbine
+        Carbine,
+        Escort
     }
 }

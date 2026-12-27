@@ -452,6 +452,59 @@ namespace Landing.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator MarchUnderTheCarbineAtEachBearingWithoutSpinningTheGunTowardTheCamera()
+        {
+            yield return OpenMap();
+            yield return Press(Key.Digit9);
+            Assert.AreEqual(StudyMotion.Escort, _playback.Motion);
+            Assert.IsTrue(_sprite.Arms.IsRaised);
+            Assert.IsTrue(_sprite.Arms.Weapon.IsCarbine);
+            var view = new StudyPlayback();
+            view.Advance(new FieldInput { Selected = 9 }, 0);
+            bool isSeries = System.Environment.GetEnvironmentVariable("MILA_CONTACTS") == "1";
+
+            for (int step = 0; step < 4; step++)
+            {
+                Vector3 aim = Vector3.zero;
+                for (int bearing = 0; bearing < 8; bearing++)
+                {
+                    _floor.Illustration.rotation = Quaternion.Euler(0, 180f + 45f * bearing, 0);
+                    _sprite.Show(view, _sight.Eye.position);
+                    int column = Mathf.Min(bearing, 8 - bearing);
+                    string expected = _rows.Walking[step][column];
+                    Assert.AreEqual(expected, _sprite.Surface.sprite.name);
+                    Assert.Greater(Properties().GetVector("_MilaJoints").z, 0);
+                    Assert.AreEqual(1, Properties().GetVector("_MilaStride").y);
+                    Vector3 grip = _sprite.Arms.Weapon.Frame.forward;
+                    Vector3 local = _floor.Illustration.InverseTransformDirection(grip);
+
+                    if (bearing == 0)
+                    {
+                        aim = local;
+                    }
+                    else
+                    {
+                        Assert.Less(Vector3.Distance(aim, local), .005f);
+                    }
+
+                    Assert.Less(_sprite.Arms.Left.Reach, 1.09f);
+                    Assert.Less(_sprite.Arms.Right.Reach, 1.09f);
+
+                    if (isSeries || bearing == 2 && step == 0)
+                    {
+                        _frame.Capture("Mila-Carry-" + step + "-" + bearing, 545, 937);
+                    }
+                }
+
+                view.Advance(default, 1.0002f / 5.2f);
+            }
+
+            yield return Press(Key.Digit2);
+            Assert.IsFalse(_sprite.Arms.IsRaised);
+            Assert.AreEqual(Vector4.zero, Properties().GetVector("_MilaJoints"));
+        }
+
+        [UnityTest]
         public IEnumerator MoveTheLegsInProfileFromTheFrontAndFromBehind()
         {
             yield return OpenMap();
