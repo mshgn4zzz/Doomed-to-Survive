@@ -261,7 +261,13 @@ namespace Landing.World
 
             Prompt = "Мила   ·   поговорить";
 
-            if (_session.History.Pause > 0 || _session.MilaUse.IsActive)
+            if (_session.MilaUse.IsActive || _mila.IsJumping || _session.Mila.Body.Stun > 0)
+            {
+                Prompt = "";
+                return;
+            }
+
+            if (_enemies.IsSafe() == false)
             {
                 Prompt = "";
             }

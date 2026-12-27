@@ -125,6 +125,22 @@ namespace Landing.World
             Present(zoom);
         }
 
+        public void WatchSpeaker(Vector3 feet, float elapsed)
+        {
+            Vector3 point = feet + Vector3.up * 1.29f;
+            Vector3 direction = point - Eye.position;
+            float fraction = Mathf.SmoothStep(0, 1, elapsed / .49f);
+            float distance = Mathf.Max(.23f, direction.magnitude);
+            float tangent = .692f / distance;
+            float lens = Mathf.Clamp(2 * Mathf.Rad2Deg * Mathf.Atan(tangent), 24, 89);
+            float aspect = Mathf.Min(1.84f, _camera.aspect);
+            float angle = Mathf.Atan(.387f * aspect * Mathf.Tan(lens * Mathf.Deg2Rad * .5f));
+            Quaternion pan = Quaternion.AngleAxis(angle * Mathf.Rad2Deg, Vector3.up);
+            Quaternion gaze = Quaternion.LookRotation(pan * direction, Vector3.up);
+            Eye.rotation = Quaternion.Slerp(Eye.rotation, gaze, fraction);
+            _camera.fieldOfView = Mathf.Lerp(_options.Fov, lens, fraction);
+        }
+
         public void Face(Vector3 point, float dt)
         {
             Vector3 direction = point - Eye.position;

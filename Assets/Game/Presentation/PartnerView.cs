@@ -11,7 +11,7 @@ namespace Landing.Presentation
         private readonly Image _portrait;
         private readonly Text _position;
         private readonly Text _current;
-        private readonly Text _quote;
+        private readonly Text _pocket;
         private readonly Text _mag;
 
         public PartnerView(Stationery pen, Transform page)
@@ -43,25 +43,21 @@ namespace Landing.Presentation
 
             _fire = pen.Command(page, BookAction.Fire, 0, "Не стрелять", 312, 120, 472, 61, "Teal", 20);
             pen.Write(page, "G   Идти или взять вещь      X   За мной / стой", 310, 63, 485, 42, 18, pen.Ink);
-            _quote = pen.Write(page, "", 311, -23, 474, 111, 23, pen.Teal);
-            string[] options = { "Ты в порядке?", "Ты это видела?", "Что нам сейчас пригодится?" };
-
-            for (int i = 0; i < options.Length; i++)
-            {
-                pen.Command(page, BookAction.Dialogue, i, (i + 1) + "     " + options[i], 312, -132 - i * 72,
-                    509, 68, "Tape", 21);
-            }
+            pen.Write(page, "У МИЛЫ С СОБОЙ", 310, -13, 468, 43, 16, pen.Faint);
+            _pocket = pen.Write(page, "", 310, -91, 488, 111, 22, pen.Teal);
+            pen.Print.Picture(page, "Tape", 310, -223, 527, 129);
+            pen.Write(page, "Подойди и нажми F,\nчтобы поговорить с Милой.", 310, -221, 464, 87, 22, pen.Ink);
         }
 
         public BookState State { get; }
 
-        public void Show(string frame, string position, string plan, string equipment, string answer)
+        public void Show(string frame, string position, string plan, string equipment, string supplies)
         {
             _portrait.sprite = _pen.Art.Get(frame);
             _position.text = position;
             _current.text = plan;
             _mag.text = equipment;
-            _quote.text = answer;
+            _pocket.text = supplies;
         }
 
         public void ShowOrders(int selected, string fire)

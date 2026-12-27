@@ -24,12 +24,10 @@ namespace Landing.Presentation
         private readonly MilaOrders _orders;
         private readonly MilaDirector _brain;
         private readonly SupplyActions _supplies;
-        private readonly Conversation _lines;
         private readonly LabActions _lab;
         private readonly WeaponPlates _plates;
         private readonly RebuildTrial _trial;
         private Item _selection;
-        private string _reply;
         private int _closedAt = -4;
         private bool _isMila;
         private bool _isLeaving;
@@ -37,7 +35,7 @@ namespace Landing.Presentation
 
         public BookPresenter(FieldBook book, Stationery pen, FieldPresenter field, FieldSimulation simulation,
             Expedition session, FieldNames names, FieldOptions options, Soundstage audio, FieldFeedback feedback,
-            MilaOrders orders, MilaDirector brain, SupplyActions supplies, Conversation lines, LabActions lab,
+            MilaOrders orders, MilaDirector brain, SupplyActions supplies, LabActions lab,
             WeaponPlates plates, RebuildTrial trial)
         {
             _book = book;
@@ -52,7 +50,6 @@ namespace Landing.Presentation
             _orders = orders;
             _brain = brain;
             _supplies = supplies;
-            _lines = lines;
             _lab = lab;
             _plates = plates;
             _trial = trial;
@@ -120,12 +117,22 @@ namespace Landing.Presentation
                 return false;
             }
 
-            if (Current == BookPage.Partner && input.Selected >= 1 && input.Selected <= 3)
+            if (input.IsPreviousPage != input.IsNextPage)
             {
-                Ask(input.Selected - 1);
-                Refresh();
+                int step = 1;
+
+                if (input.IsPreviousPage)
+                {
+                    step = -1;
+                }
+
+                int count = (int)BookPage.Pause;
+                int next = ((int)Current - 1 + step + count) % count + 1;
+                Open((BookPage)next);
+                return true;
             }
-            else if (Current == BookPage.Armory && input.Selected >= 1)
+
+            if (Current == BookPage.Armory && input.Selected >= 1)
             {
                 _inspected = (WeaponId)(input.Selected - 1);
                 Refresh();
@@ -178,13 +185,9 @@ namespace Landing.Presentation
             }
 
             _audio.Play(cue, .65f, 1, Bus.Interface);
-            _book.Write("Игра остановлена     ·     Esc   вернуться на площадку");
+            _book.Write("Q   /   E     листать       ·       Esc     закрыть");
 
-            if (Current == BookPage.Partner)
-            {
-                _reply = GetAnswer(0);
-            }
-            else if (Current == BookPage.Armory)
+            if (Current == BookPage.Armory)
             {
                 _inspected = _session.Arms.Current.Id;
                 _book.Write("1 — 6    выбрать оружие      ·      Enter    взять в руки");
@@ -280,16 +283,11 @@ namespace Landing.Presentation
 
                 case BookAction.Fire:
                     _orders.ToggleFire();
-                    _reply = _feedback.Line;
                     break;
 
                 case BookAction.FirstAid:
                     ApplyAid(index == 1);
                     return;
-
-                case BookAction.Dialogue:
-                    Ask(index);
-                    break;
 
                 case BookAction.Inspect:
                     _inspected = (WeaponId)index;

@@ -3,7 +3,7 @@ using Landing.Survival;
 
 namespace Landing.Application
 {
-    public class Conversation
+    public partial class Conversation
     {
         private readonly Expedition _session;
 
@@ -118,7 +118,7 @@ namespace Landing.Application
                         return "Опять этот этаж. Я метку на стене сделала. Вон, прямо за тобой.";
                     }
 
-                    return "Мы же ушли от лифта. Скажи, что тебе тоже страшно.";
+                    return "Ты до лифта картавил. Совсем чуть-чуть. А сейчас нет. Я проверила.";
 
                 case SharedMoment.Escape:
                     return "Двери открылись, а я всё ещё держала тебя за рукав. Ты заметил?";

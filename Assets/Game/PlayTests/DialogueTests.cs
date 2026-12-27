@@ -1,0 +1,187 @@
+using System.Collections;
+using System.Collections.Generic;
+using Landing.Application;
+using Landing.Audio;
+using Landing.Behaviour;
+using Landing.Combat;
+using Landing.Presentation;
+using Landing.Survival;
+using Landing.World;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.TestTools;
+using VContainer;
+
+namespace Landing.PlayTests
+{
+    public class DialogueTests : LiveRun
+    {
+        private Conversation _lines;
+        private DialogueView _view;
+
+        [UnityTest]
+        public IEnumerator SeeMilaTurnToSpeakAskHerAboutTheRescueAndMakeAPlan()
+        {
+            Session.History.Remember(SharedMoment.SavedMila);
+            yield return Meet(2.4f);
+            Assert.AreEqual(Mood.Grateful, _lines.Expression);
+            Assert.AreEqual(BookPage.Closed, Book.Current);
+            Assert.AreEqual(1, Time.timeScale);
+            Assert.IsFalse(Scope.Resolve<FieldPresenter>().IsVisible);
+            Assert.IsFalse(Scope.Resolve<FieldInteraction>().IsMila);
+            var position = Mila.Position;
+            var camera = Scope.Resolve<FieldRig>().Camera;
+            var styles = new HashSet<string>();
+            int phrases = Scope.Resolve<Soundstage>().Speech.Count;
+
+            for (int i = 0; i < 74; i++)
+            {
+                yield return null;
+                styles.Add(Mila.Actor.Ink.Current);
+            }
+
+            Assert.Contains("Speak", new List<string>(styles));
+            Assert.Contains("Smile", new List<string>(styles));
+            Assert.Greater(Scope.Resolve<Soundstage>().Speech.Count, phrases);
+            Vector3 face = camera.WorldToViewportPoint(position + Vector3.up * 1.48f);
+            Assert.That(face.x, Is.InRange(.22f, .391f));
+            Assert.That(face.y, Is.InRange(.45f, .81f));
+            Assert.Less(Vector3.Distance(Mila.Position, position), .14f);
+            Frame.Capture("talk-greeting");
+            Frame.Capture("talk-narrow", 1024, 768);
+            Frame.Capture("talk-wide", 2100, 900);
+            yield return Tap(Key.Digit2);
+            Frame.Capture("talk-player");
+            yield return new WaitForSeconds(.98f);
+            StringAssert.Contains("шаги", _lines.Line);
+            Frame.Capture("talk-rescue");
+            yield return Tap(Key.Digit1);
+            yield return new WaitForSeconds(1.09f);
+            Assert.AreEqual(Mood.Relieved, _lines.Expression);
+            Assert.AreEqual(Topic.Approach, _lines.GetReply(0).Topic);
+            yield return Tap(Key.Digit1);
+            yield return AwaitCondition(() => _lines.IsActive == false, 1.4f, "Dialogue did not finish");
+            yield return null;
+            Assert.AreEqual(Order.Follow, Session.Order);
+            Assert.IsTrue(Scope.Resolve<FieldPresenter>().IsVisible);
+            Assert.AreEqual(WeaponId.Pistol, Session.Arms.Current.Id);
+            Assert.AreEqual(0, Feedback.ShotCount);
+        }
+
+        [UnityTest]
+        public IEnumerator HoldMouseOverTheLastAnswerWithoutFiringAndLeaveOnARealThreat()
+        {
+            yield return Meet(1.52f);
+            yield return new WaitForSeconds(.64f);
+            var screenPoint = _view.GetCentre(2);
+            Devices.Point(screenPoint, false);
+            yield return null;
+            Frame.Capture("talk-hover");
+            Devices.Point(screenPoint, true);
+            yield return new WaitForSeconds(1.13f);
+            Assert.AreEqual(Topic.Fire, _lines.GetReply(2).Topic);
+            Devices.Point(screenPoint, false);
+            yield return null;
+            Devices.Point(screenPoint, true);
+            yield return new WaitForSeconds(1.32f);
+            Assert.IsFalse(_lines.IsActive);
+            Assert.IsTrue(Session.IsHoldingFire);
+            Assert.AreEqual(0, Feedback.ShotCount);
+            Devices.Point(screenPoint, false);
+            yield return null;
+            yield return Meet(2.13f);
+            Enemies.Spawn(Breed.Porter);
+            yield return null;
+            yield return null;
+            Assert.IsFalse(_lines.IsActive);
+            Assert.IsTrue(Scope.Resolve<FieldPresenter>().IsVisible);
+            Assert.AreEqual(BookPage.Closed, Book.Current);
+            yield return Tap(Key.F);
+            Assert.IsFalse(_lines.IsActive);
+        }
+
+        [UnityTest]
+        public IEnumerator HandOverWaterAndSeeTheActualDrink()
+        {
+            yield return Meet(1.85f);
+            int before = Session.Player.Pack.Count(Item.Water);
+            int hers = Session.Mila.Pack.Count(Item.Water);
+            float water = Session.Mila.Body.Water;
+            yield return Tap(Key.Digit1);
+            yield return new WaitForSeconds(1.1f);
+            Assert.AreEqual(Topic.OfferWater, _lines.GetReply(0).Topic);
+            yield return Tap(Key.Digit1);
+            yield return AwaitCondition(() => Session.MilaUse.IsActive, 1.6f, "Mila never reached for the bottle");
+            Assert.IsFalse(_lines.IsActive);
+            Assert.AreEqual(before - 1, Session.Player.Pack.Count(Item.Water));
+            Assert.AreEqual(hers + 1, Session.Mila.Pack.Count(Item.Water));
+            Assert.AreEqual(Item.Water, Session.MilaUse.Item);
+            yield return new WaitForSeconds(.8f);
+            Frame.Capture("talk-bottle");
+            yield return new WaitForSeconds(1);
+            Assert.AreEqual(hers, Session.Mila.Pack.Count(Item.Water));
+            Assert.Greater(Session.Mila.Body.Water, water);
+        }
+
+        [UnityTest]
+        public IEnumerator DoNotSpendWhenEitherPersonIsHurtOrMovesAwayMidReply()
+        {
+            yield return Meet(1.72f);
+            int available = Session.Player.Pack.Count(Item.Water);
+            yield return Tap(Key.Digit1);
+            yield return new WaitForSeconds(1);
+            yield return Tap(Key.Digit1);
+            Mila.TryDamage(10, .2f, 0, 0);
+            yield return null;
+            Assert.IsFalse(_lines.IsActive);
+            yield return new WaitForSeconds(.8f);
+            Assert.AreEqual(available, Session.Player.Pack.Count(Item.Water));
+            Assert.IsFalse(Session.MilaUse.IsActive);
+            yield return Meet(1.92f);
+            Motor.Warp(new Vector3(3, .04f, -8.8f));
+            yield return null;
+            Assert.IsFalse(_lines.IsActive);
+            Assert.AreEqual(Time.timeScale, 1);
+        }
+
+        [UnityTest]
+        public IEnumerator CycleJournalPagesOncePerPressWithoutLeaningOrPickingAWeapon()
+        {
+            yield return Tap(Key.Tab);
+            Assert.AreEqual(BookPage.Supplies, Book.Current);
+            Devices.Keys(Key.E);
+            yield return new WaitForSecondsRealtime(.29f);
+            Assert.AreEqual(BookPage.Partner, Book.Current);
+            Devices.Keys();
+            yield return null;
+            yield return Tap(Key.E);
+            Assert.AreEqual(BookPage.Armory, Book.Current);
+            yield return Tap(Key.Q);
+            Assert.AreEqual(BookPage.Partner, Book.Current);
+            yield return Tap(Key.Q);
+            yield return Tap(Key.Q);
+            Assert.AreEqual(BookPage.Pause, Book.Current);
+            yield return Tap(Key.E);
+            Assert.AreEqual(BookPage.Supplies, Book.Current);
+            yield return Tap(Key.Escape);
+            Assert.AreEqual(BookPage.Closed, Book.Current);
+            Assert.AreEqual(0, Motor.Lean);
+            Assert.AreEqual(WeaponId.Pistol, Session.Arms.Current.Id);
+        }
+
+        private IEnumerator Meet(float distance)
+        {
+            _view = Scope.Resolve<DialogueView>();
+            _lines = Scope.Resolve<Conversation>();
+            Orders.Direct(Order.Hold);
+            Motor.Warp(Mila.Position + Vector3.back * distance);
+            yield return null;
+            LookAt(Mila.GetChest());
+            yield return null;
+            Assert.IsTrue(Scope.Resolve<FieldInteraction>().IsMila);
+            yield return Tap(Key.F);
+            Assert.IsTrue(_lines.IsActive);
+        }
+    }
+}

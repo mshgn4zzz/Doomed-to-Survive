@@ -1,6 +1,5 @@
 using Landing.Application;
 using Landing.Audio;
-using Landing.Behaviour;
 using Landing.Survival;
 using UnityEngine;
 
@@ -70,28 +69,6 @@ namespace Landing.Presentation
         private void ApplyAid(bool isForMila)
         {
             FinishRequest(_supplies.Aid(isForMila == false, true));
-        }
-
-        private string GetAnswer(int question)
-        {
-            Breed? breed = null;
-
-            if (_brain.Target != null && _brain.Target.Mind.IsDead == false)
-            {
-                breed = _brain.Target.Mind.Kind;
-            }
-
-            return _lines.Answer(question, breed, _orders.IsTogether());
-        }
-
-        private void Ask(int question)
-        {
-            _reply = GetAnswer(question);
-
-            if (_session.Mila.Body.IsDown == false)
-            {
-                _feedback.Say(_reply, 4.1f);
-            }
         }
 
         private void Adjust(int index, int delta)

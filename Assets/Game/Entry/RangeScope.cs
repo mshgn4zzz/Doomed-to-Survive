@@ -86,6 +86,7 @@ namespace Landing.Entry
             builder.Register<MilaOrders>(Lifetime.Scoped);
             builder.Register<MilaVoice>(Lifetime.Scoped);
             builder.Register<MilaDirector>(Lifetime.Scoped);
+            builder.Register<PartnerDialogue>(Lifetime.Scoped);
             builder.Register<Encounter>(Lifetime.Scoped);
         }
 
@@ -111,6 +112,8 @@ namespace Landing.Entry
             builder.Register<Wayfinding>(Lifetime.Scoped);
             builder.Register<FieldView>(Lifetime.Scoped);
             builder.Register<FieldPresenter>(Lifetime.Scoped);
+            builder.Register<DialogueView>(Lifetime.Scoped);
+            builder.Register<DialoguePresenter>(Lifetime.Scoped);
             builder.Register<Stationery>(Lifetime.Scoped);
             builder.Register<FieldBook>(Lifetime.Scoped);
             builder.Register<BookPresenter>(Lifetime.Scoped);

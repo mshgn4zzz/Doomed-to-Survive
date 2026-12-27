@@ -17,10 +17,11 @@ namespace Landing.Entry
         private readonly FieldInteraction _use;
         private readonly Surveyor _survey;
         private readonly ChartPresenter _chart;
+        private readonly DialoguePresenter _dialogue;
 
         public RangePresenter(DeviceInput input, Soundstage audio, FieldSimulation simulation,
             FieldPresenter field, BookPresenter book, FieldInteraction use, Surveyor survey,
-            ChartPresenter chart)
+            ChartPresenter chart, DialoguePresenter dialogue)
         {
             _input = input;
             _audio = audio;
@@ -30,6 +31,7 @@ namespace Landing.Entry
             _use = use;
             _survey = survey;
             _chart = chart;
+            _dialogue = dialogue;
         }
 
         public void Start()
@@ -42,7 +44,7 @@ namespace Landing.Entry
 
         public void Tick()
         {
-            FieldInput input = _input.Read();
+            FieldInput input = _dialogue.Read(_input.Read());
 
             if (_book.Current == BookPage.Closed)
             {
@@ -58,12 +60,13 @@ namespace Landing.Entry
             _simulation.Advance(input, dt);
             _survey.Explore();
             _chart.Advance(dt);
-            _field.Refresh(Time.deltaTime, input.IsObserving || _chart.IsVisible);
-
             if (_use.IsTalking)
             {
-                _book.Open(BookPage.Partner);
+                _dialogue.Begin();
             }
+
+            _dialogue.Advance(dt);
+            _field.Refresh(Time.deltaTime, input.IsObserving || _chart.IsVisible || _dialogue.IsVisible);
         }
 
         public void Dispose()

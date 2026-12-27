@@ -9,6 +9,7 @@ namespace Landing.World
     public partial class MilaDirector
     {
         private readonly FieldRig _rig;
+        private readonly Conversation _conversation;
         private readonly Expedition _session;
         private readonly CompanionMind _mind;
         private readonly WalkSurface _floor;
@@ -58,12 +59,14 @@ namespace Landing.World
         private bool _isReserved;
 
         public MilaDirector(Expedition session, CompanionMind mind, WalkSurface floor, MilaPawn mila,
+            Conversation conversation,
             MilaOrders orders, PlayerMotor motor, Encounter enemies, LootYard stock,
             Soundstage audio, ImpactPool effects, FieldFeedback feedback, FieldNames names, SupplyActions supplies,
             FieldRig rig)
         {
             _rig = rig;
             _session = session;
+            _conversation = conversation;
             _mind = mind;
             _floor = floor;
             _mila = mila;
@@ -85,6 +88,15 @@ namespace Landing.World
         public void Advance(float dt)
         {
             _mila.Advance(dt);
+
+            if (_conversation.IsActive && _enemies.IsSafe() && _session.Mila.Body.IsDown == false &&
+                _session.Player.Body.IsDown == false)
+            {
+                _mila.Actor.Stop();
+                _update = 0;
+                _action = 0;
+                return;
+            }
 
             if (_mila.Actor.Velocity.sqrMagnitude > 23.04f)
             {

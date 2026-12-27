@@ -12,7 +12,6 @@ namespace Landing.Presentation
         Order,
         Fire,
         FirstAid,
-        Dialogue,
         Test,
         Increase,
         Decrease,

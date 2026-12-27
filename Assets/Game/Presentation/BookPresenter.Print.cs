@@ -141,7 +141,10 @@ namespace Landing.Presentation
                 gear += "\n+ " + backup;
             }
             view.State.Show(body.Health, body.Stamina, body.Food, body.Water, body.Rest);
-            view.Show(frame, location, _names.GetName(_session.Activity), gear, _reply);
+            Bag stock = _session.Mila.Pack;
+            string supplies = $"Вода  ×{stock.Count(Item.Water)}       Тушёнка  ×{stock.Count(Item.Stew)}";
+            supplies += $"\nБинты  ×{stock.Count(Item.Bandage)}       Аптечки  ×{stock.Count(Item.Medkit)}";
+            view.Show(frame, location, _names.GetName(_session.Activity), gear, supplies);
             view.ShowOrders((int)_session.Order, fire);
         }
 

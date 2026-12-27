@@ -89,7 +89,9 @@ namespace Landing.PlayTests
             Assert.IsTrue(use.IsMila, use.Prompt);
             Frame.Capture("focus");
             yield return Tap(Key.F);
-            Assert.AreEqual(BookPage.Partner, Book.Current);
+            Assert.AreEqual(BookPage.Closed, Book.Current);
+            Assert.IsTrue(Scope.Resolve<Conversation>().IsActive);
+            Assert.AreEqual(1, Time.timeScale);
             yield return Tap(Key.Escape);
             yield return new WaitForSeconds(.11f);
             yield return Tap(Key.X);

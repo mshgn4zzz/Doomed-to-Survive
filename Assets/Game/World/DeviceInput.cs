@@ -41,6 +41,8 @@ namespace Landing.World
             {
                 input.Move = new Vector2(GetAxis(keyboard.aKey, keyboard.dKey), GetAxis(keyboard.sKey, keyboard.wKey));
                 input.Lean = GetAxis(keyboard.qKey, keyboard.eKey);
+                input.IsPreviousPage = keyboard.qKey.wasPressedThisFrame;
+                input.IsNextPage = keyboard.eKey.wasPressedThisFrame;
                 input.IsSprint = keyboard.leftShiftKey.isPressed;
                 input.IsCrouch = keyboard.leftCtrlKey.isPressed;
                 input.IsJump = keyboard.spaceKey.wasPressedThisFrame;
@@ -68,6 +70,7 @@ namespace Landing.World
 
             if (mouse != null)
             {
+                input.Pointer = mouse.position.ReadValue();
                 input.Look = mouse.delta.ReadValue();
                 input.IsHeld = mouse.leftButton.isPressed;
                 input.IsPressed = mouse.leftButton.wasPressedThisFrame;

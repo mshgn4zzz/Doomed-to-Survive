@@ -52,7 +52,7 @@ namespace Landing.PlayTests
             Assert.AreEqual(stock + 1, player.Count(Item.Water));
             Assert.AreEqual(0, player.Count(Item.Filter));
             Click(BookAction.Page, (int)BookPage.Partner);
-            Click(BookAction.Dialogue, 1);
+            Assert.AreEqual(BookPage.Partner, Book.Current);
             yield return new WaitForSecondsRealtime(.26f);
             Frame.Capture("book-mila");
             Click(BookAction.Fire);
