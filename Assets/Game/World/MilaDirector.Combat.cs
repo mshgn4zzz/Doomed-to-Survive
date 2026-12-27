@@ -112,6 +112,11 @@ namespace Landing.World
 
         private void Fight(float dt)
         {
+            if (TryStartPush())
+            {
+                return;
+            }
+
             if (_session.Activity == Plan.SeekCover)
             {
                 if (IsNear(_cover, .55f))
@@ -151,7 +156,7 @@ namespace Landing.World
 
             if (_session.Activity == Plan.Withdraw)
             {
-                Withdraw(target, distance);
+                Withdraw(target);
             }
             else if (_stepTime > 0 && IsNear(_firingLane, .34f) == false)
             {
@@ -163,21 +168,15 @@ namespace Landing.World
                 _mila.Actor.Stop();
             }
 
-            if (_dash > 3.06f)
-            {
-                _mila.Show("Push", target);
-                return;
-            }
-
             if (_session.IsHoldingFire || _session.Ammunition == 0)
             {
                 _mila.Show("Ready", target, _motor.IsDucked && _session.Order == Order.Follow);
                 return;
             }
 
-            Vector3 low = _mila.Position + Vector3.up * 1.02f;
+            Vector3 low = _mila.Position + Vector3.up * .835f;
             bool isLow = distance > 6 && (_motor.IsDucked || _enemy.Mind.Kind == Breed.Announcer) &&
-                _floor.HasView(low, target);
+                _floor.HasView(low, target) && IsLineBlocked(low, target) == false;
             float aimTime = .37f;
 
             if (distance > 11)
@@ -191,7 +190,7 @@ namespace Landing.World
 
             if (isLow)
             {
-                sight = _mila.Position + Vector3.up * .844f;
+                sight = low;
             }
 
             if (isWeak == false && _floor.HasView(sight, centre))
@@ -209,7 +208,7 @@ namespace Landing.World
             Fire(sight, target);
         }
 
-        private void Withdraw(Vector3 target, float distance)
+        private void Withdraw(Vector3 target)
         {
             Vector3 away = Vector3.ProjectOnPlane(_mila.Position - target, Vector3.up).normalized;
             Vector3 escape = _mila.Position + away * 3.36f;
@@ -220,13 +219,6 @@ namespace Landing.World
             }
 
             _mila.Actor.Move(valid, 4.26f * _session.Mila.Body.GetMovementFactor(), .51f);
-
-            if (distance < 1.84f && _dash <= 0 && _session.Mila.Body.TryExert(24))
-            {
-                _dash = 3.45f;
-                _audio.At("Swing", _mila.Position, .48f);
-                _enemies.Damage(_enemy, 13, _enemy.Position + Vector3.up, -away, 7.26f, false);
-            }
         }
 
         private void Fire(Vector3 sight, Vector3 target)

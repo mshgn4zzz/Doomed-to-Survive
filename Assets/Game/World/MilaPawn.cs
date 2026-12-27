@@ -167,6 +167,14 @@ namespace Landing.World
             Arms.Aim(target, isLow, _session.PartnerArms.IsCarbineEquipped(), readiness);
         }
 
+        public void Defend(Vector3 direction, float phase)
+        {
+            IsCrouching = false;
+            _restFacing = Vector3.zero;
+            Actor.SetHeight(1.75f);
+            Arms.Defend(Position + direction * 2, _session.PartnerArms.IsCarbineEquipped(), phase);
+        }
+
         public void Reload(Vector3 target, float phase)
         {
             _restFacing = Vector3.zero;

@@ -7,6 +7,8 @@ namespace Landing.World
     {
         private Vector3 _safeSide;
         private float _dodge;
+        private Threat _passing;
+        private Vector3 _exit;
 
         private bool TryAvoidAttack(float dt)
         {
@@ -43,6 +45,14 @@ namespace Landing.World
 
             if (_dodge <= 0 && TryFindEscape() == false)
             {
+                if (_passing != null && _passing.Lane != null && _passing.Lane.IsInPath(_exit))
+                {
+                    _mila.Actor.Stop();
+                    _mila.Show("Ready", _passing.Position);
+                    return true;
+                }
+
+                _passing = null;
                 return false;
             }
 
@@ -69,7 +79,8 @@ namespace Landing.World
                     continue;
                 }
 
-                if (_dash <= 0 && Vector3.Distance(_mila.Position, threat.Position) < 1.84f)
+                if (_dash <= 0 && Vector3.Distance(_mila.Position, threat.Position) < GuardReach &&
+                    _session.Mila.Body.Stamina >= 24 && _session.Mila.Body.IsExhausted == false)
                 {
                     continue;
                 }
@@ -83,6 +94,8 @@ namespace Landing.World
 
                 if (TryStepAside(side, lane) || TryStepAside(-side, lane))
                 {
+                    _passing = threat;
+                    _exit = _mila.Position;
                     return true;
                 }
             }
@@ -109,6 +122,7 @@ namespace Landing.World
                 return false;
             }
 
+            _passing = null;
             _safeSide = valid;
             _dodge = .48f;
             return true;

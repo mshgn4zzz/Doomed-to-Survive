@@ -131,11 +131,33 @@ namespace Landing.World
 
                 _revision = _orders.Revision;
                 _dodge = 0;
+                _passing = null;
                 _isReserved = false;
                 _action = 0;
                 _linger = 0;
                 _holdCover = 0;
                 _update = 0;
+            }
+
+            if (AdvancePush(dt))
+            {
+                return;
+            }
+
+            if (_session.Mila.Body.Stun > 0 && _session.Mila.Body.IsDown == false && _mila.IsJumping == false)
+            {
+                if (_session.MilaUse.IsActive)
+                {
+                    _supplies.Interrupt(_session.MilaUse);
+                }
+
+                _mila.Actor.Stop();
+                _mila.Show("Alarm", _motor.Position);
+                _update = 0;
+                _action = 0;
+                _aid = 0;
+                _dodge = 0;
+                return;
             }
 
             if (_update <= 0 || _session.Mila.Body.IsDown || _session.Player.Body.IsDown)
@@ -257,6 +279,9 @@ namespace Landing.World
             _orders.ClearRequest();
             _action = 0;
             _dash = 0;
+            _pressing = null;
+            _passing = null;
+            _pushTime = 0;
             _stepTime = 0;
             _waitToLoot = 0;
             _sweep = 0;

@@ -185,7 +185,17 @@ namespace Landing.PlayTests
             Assert.Less(Session.Mila.Body.Stamina, 93);
             LookAt(Mila.GetChest());
             Frame.Capture("mila-sidestep");
-            yield return new WaitForSeconds(.85f);
+
+            for (int i = 0; i < 51; i++)
+            {
+                yield return null;
+                if (porter.Lane != null)
+                {
+                    Assert.IsFalse(porter.Lane.IsInPath(Mila.Position), "Crossed back on frame " + i);
+                }
+            }
+
+
             Assert.AreEqual(100, Session.Mila.Body.Health);
         }
 
