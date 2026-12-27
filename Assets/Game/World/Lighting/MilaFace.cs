@@ -12,6 +12,7 @@ namespace Landing.World
         private readonly Vector4 _lips;
         private readonly Vector4 _lids;
         private Vector4 _shape;
+        private Vector2 _glance;
         private Sprite _drawing;
         private Sprite _cupPose;
         private bool _isApplied;
@@ -68,9 +69,10 @@ namespace Landing.World
             _paint.SetPropertyBlock(_properties);
         }
 
-        public void Pose(Mood mood, float mouth, bool isBlinking)
+        public void Pose(Mood mood, float mouth, bool isBlinking, float seconds, bool isListening)
         {
             Vector4 shape = GetShape(mood);
+            Vector2 glance = GetGlance(mood, seconds, isListening);
             shape.z = mouth;
 
             if (isBlinking)
@@ -78,7 +80,7 @@ namespace Landing.World
                 shape.w = 1;
             }
 
-            if (_isApplied && _shape == shape && _drawing == _paint.sprite)
+            if (_isApplied && _shape == shape && _drawing == _paint.sprite && _glance == glance)
             {
                 return;
             }
@@ -92,11 +94,13 @@ namespace Landing.World
             }
 
             _shape = shape;
+            _glance = glance;
             _drawing = _paint.sprite;
             IsSpeaking = mouth > 0;
             _paint.GetPropertyBlock(_properties);
             _properties.SetVector("_MilaFace", region);
             _properties.SetVector("_MilaMood", shape);
+            _properties.SetVector("_MilaGlance", glance);
             _properties.SetVector("_MilaLips", _lips);
             _properties.SetVector("_MilaLids", _lids);
             _properties.SetTexture("_MilaDetails", _details);
@@ -169,6 +173,64 @@ namespace Landing.World
                 default:
                     return Vector4.zero;
             }
+        }
+
+        private Vector2 GetGlance(Mood mood, float seconds, bool isListening)
+        {
+            if (isListening)
+            {
+                return new Vector2(.53f, -.62f);
+            }
+
+            float time = Mathf.Repeat(seconds, 5.37f);
+
+            switch (mood)
+            {
+                case Mood.Offended:
+                    if (time < 1.28f || time > 4.3f)
+                    {
+                        return new Vector2(-3.29f, -.57f);
+                    }
+
+                    break;
+
+                case Mood.Worried:
+                    if (time > .88f && time < 1.52f)
+                    {
+                        return new Vector2(3.14f, -.79f);
+                    }
+
+                    if (time >= 1.52f && time < 1.89f)
+                    {
+                        return new Vector2(2.46f, .31f);
+                    }
+
+                    break;
+
+                case Mood.Grateful:
+                case Mood.Relieved:
+                    if (time < .38f || time > 2.58f && time < 3.19f)
+                    {
+                        return new Vector2(-1.72f, 1.42f);
+                    }
+
+                    break;
+
+                case Mood.Exhausted:
+                    if (time > 1.09f && time < 3.55f)
+                    {
+                        return new Vector2(1.13f, 1.61f);
+                    }
+
+                    break;
+            }
+
+            if (time > 2.23f && time < 2.61f)
+            {
+                return new Vector2(-.83f, .45f);
+            }
+
+            return Vector2.zero;
         }
 
         private Vector4 GetShape(Mood mood)

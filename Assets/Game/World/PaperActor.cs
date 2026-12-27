@@ -58,11 +58,12 @@ namespace Landing.World
             _mila?.Apply(null, Vector3.zero, true);
         }
 
-        public void ShowExpression(string frame, Mood mood, float mouth, bool isBlinking)
+        public void ShowExpression(string frame, Mood mood, float mouth, bool isBlinking, float seconds,
+            bool isListening)
         {
             SetFrame(frame, false, 1);
             _mila.Apply(null, Vector3.zero, true);
-            _face.Pose(mood, mouth, isBlinking);
+            _face.Pose(mood, mouth, isBlinking, seconds, isListening);
         }
 
         public void ShowDirection(string[] row, Vector3 forward, Vector3 observer, float factor = 1,

@@ -92,6 +92,7 @@ namespace Landing.PlayTests
             Assert.AreEqual(ShadowCastingMode.ShadowsOnly, caster.shadowCastingMode);
             Assert.IsTrue(caster.sharedMaterial.shader.isSupported);
             Assert.AreEqual(42, art.Guides.Count);
+            Assert.AreEqual(105, art.Relief.FormCount);
             Assert.IsFalse(art.Guides.Grid.isReadable);
             var rows = new[] { _rows.Standing, _rows.Crouch, _rows.Pistol,
                 _rows.Rifle, _rows.Walking[0], _rows.Walking[1],
@@ -444,13 +445,13 @@ namespace Landing.PlayTests
                 _sprite.Show(_playback, camera.transform.position);
                 _frame.Capture("Mila-Ceiling", 960, 960);
                 _sprite.Surface.enabled = false;
-                Color32[] first = ReadFloor(camera);
+                Color32[] first = ReadScene(camera);
                 _frame.Capture("Mila-Cast", 800, 800);
                 _sprite.Show(_playback, centre + Vector3.forward * 2.5f);
                 Assert.AreEqual(6, _sprite.ViewIndex);
-                Color32[] after = ReadFloor(camera);
+                Color32[] after = ReadScene(camera);
                 volume.enabled = false;
-                Color32[] bare = ReadFloor(camera);
+                Color32[] bare = ReadScene(camera);
                 int covered = 0;
                 int changed = 0;
 
@@ -484,7 +485,88 @@ namespace Landing.PlayTests
             }
         }
 
-        private Color32[] ReadFloor(Camera camera)
+        [UnityTest]
+        public IEnumerator MoveSmallEyeReflectionsWithTheLampAndHideThemUnderClosedLids()
+        {
+            yield return OpenMap();
+            yield return Press(Key.Z);
+            Camera camera = Camera.main;
+            Vector3 face = _floor.Centre + Vector3.up * 1.468f;
+            camera.transform.position = face + Vector3.back * 1.12f;
+            camera.transform.LookAt(face);
+            camera.fieldOfView = 28;
+            _sprite.Show(_playback, camera.transform.position);
+            Light lamp = GameObject.Find("Mila • test light").GetComponent<Light>();
+            var props = Properties();
+            Vector4 irises = props.GetVector("_MilaPupils");
+            Assert.Greater(irises.x, 100);
+            Assert.Greater(irises.z, irises.x + 35);
+
+            lamp.intensity = 5.57f;
+            lamp.transform.position = face + new Vector3(-1.26f, .52f, -1.32f);
+            lamp.transform.LookAt(face);
+            _frame.Capture("Mila-Eyes-Left", 720, 720);
+            float left = GetReflectionCentre(camera, irises);
+            lamp.transform.position = face + new Vector3(1.26f, .52f, -1.32f);
+            lamp.transform.LookAt(face);
+            _frame.Capture("Mila-Eyes-Right", 720, 720);
+            float right = GetReflectionCentre(camera, irises);
+            Assert.Greater(right - left, 1.2f);
+
+            var holder = new GameObject("Blink");
+            holder.transform.position = _floor.Centre;
+            var actor = new PaperActor(_scope.Resolve<ArtLibrary>(), holder.transform, 1.77f, "Idle", true);
+            _sprite.Surface.enabled = false;
+            actor.ShowExpression("Idle", Mood.Listening, 0, true, .6f, true);
+            _frame.Capture("Mila-Eyes-Shut", 720, 720);
+            actor.Surface.GetPropertyBlock(props);
+            Color32[] before = ReadScene(camera);
+            props.SetVector("_MilaPupils", Vector4.zero);
+            actor.Surface.SetPropertyBlock(props);
+            Color32[] after = ReadScene(camera);
+            int variation = 0;
+            for (int i = 0; i < before.Length; i++)
+            {
+                if (Mathf.Abs(before[i].r - after[i].r) > 5)
+                {
+                    variation++;
+                }
+            }
+
+            Assert.Less(variation, 5);
+            Object.Destroy(holder);
+        }
+
+        private float GetReflectionCentre(Camera camera, Vector4 irises)
+        {
+            const int Size = 384;
+            var props = Properties();
+            props.SetVector("_MilaPupils", irises);
+            _sprite.Surface.SetPropertyBlock(props);
+            Color32[] lit = ReadScene(camera);
+            props.SetVector("_MilaPupils", Vector4.zero);
+            _sprite.Surface.SetPropertyBlock(props);
+            Color32[] matte = ReadScene(camera);
+            props.SetVector("_MilaPupils", irises);
+            _sprite.Surface.SetPropertyBlock(props);
+            int highlights = 0;
+            int x = 0;
+
+            for (int i = 0; i < lit.Length; i++)
+            {
+                int column = i % Size;
+                if (column < Size / 2 && lit[i].r - matte[i].r > 15)
+                {
+                    x += column;
+                    highlights++;
+                }
+            }
+
+            Assert.That(highlights, Is.InRange(4, 120));
+            return (float)x / highlights;
+        }
+
+        private Color32[] ReadScene(Camera camera)
         {
             const int Size = 384;
             var pixels = new Texture2D(Size, Size, TextureFormat.RGBA32, false);

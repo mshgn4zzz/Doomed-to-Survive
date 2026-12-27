@@ -35,7 +35,7 @@ namespace Landing.World
 
             bool isBlinking = Mathf.Repeat(elapsed + 1.74f, interval) < hold;
             isBlinking |= mood == Mood.Relieved && utterance < .21f;
-            Actor.Ink.ShowExpression(stance, mood, mouth, isBlinking);
+            Actor.Ink.ShowExpression(stance, mood, mouth, isBlinking, utterance, isListening);
         }
     }
 }

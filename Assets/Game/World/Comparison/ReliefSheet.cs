@@ -4,20 +4,28 @@ using UnityEngine;
 
 namespace Landing.World
 {
-    // Subdivide the original sprite in pixel space. Unity keeps its original
-    // pivot, texels and outline. PaperLight bends this grid in world space.
-    public sealed class ReliefSheet : IDisposable
+    public class ReliefSheet : IDisposable
     {
         private const int Rows = 96;
         private const int Columns = 48;
         private readonly HashSet<Sprite> _prepared = new HashSet<Sprite>();
         private readonly Dictionary<Sprite, RenderTexture> _maps = new Dictionary<Sprite, RenderTexture>();
-        private Material _bake;
         private readonly Vector2[] _points = new Vector2[(Rows + 1) * (Columns + 1)];
         private readonly ushort[] _triangles = new ushort[Rows * Columns * 6];
+        private readonly DrawingGrid _forms = new DrawingGrid("MilaForms", "FRM1", TextureFormat.RG16);
+        private readonly Material _bake;
 
         public ReliefSheet()
         {
+            var bake = Resources.Load<Shader>("MilaSurface");
+
+            if (bake == null || bake.isSupported == false)
+            {
+                throw new MissingReferenceException("The Mila surface shader is unavailable.");
+            }
+
+            _bake = new Material(bake);
+            _bake.SetTexture("_Control", _forms.Grid);
             int at = 0;
             for (int row = 0; row < Rows; row++)
             {
@@ -34,9 +42,11 @@ namespace Landing.World
             }
         }
 
+        public int FormCount => _forms.Count;
+
         public void Prepare(Sprite frame)
         {
-            if (!_prepared.Add(frame))
+            if (_prepared.Add(frame) == false)
             {
                 return;
             }
@@ -53,11 +63,9 @@ namespace Landing.World
             frame.OverrideGeometry(_points, _triangles);
         }
 
-        // Compute once per drawing, including both mirrored views. Keep the source
-        // atlas on the GPU and share the surface between all instances of Mila.
-        public RenderTexture Surface(Sprite frame, Vector4 profile)
+        public RenderTexture GetSurface(Sprite frame, Vector4 profile, Vector4 pupils)
         {
-            if (!_maps.TryGetValue(frame, out RenderTexture map))
+            if (_maps.TryGetValue(frame, out RenderTexture map) == false)
             {
                 const int Height = 448;
                 int width = Mathf.RoundToInt(Height * frame.rect.width / frame.rect.height);
@@ -72,16 +80,18 @@ namespace Landing.World
             }
 
             if (map.IsCreated())
+            {
                 return map;
+            }
 
-            if (_bake == null)
-                _bake = new Material(Resources.Load<Shader>("MilaSurface"));
+            _bake.SetVector("_ControlRect", _forms.GetRect(frame.name));
 
             Rect rect = frame.rect;
             Texture2D sheet = frame.texture;
             _bake.SetVector("_Region", new Vector4(rect.x / sheet.width, rect.y / sheet.height,
                 rect.width / sheet.width, rect.height / sheet.height));
             _bake.SetVector("_Profile", profile);
+            _bake.SetVector("_Pupils", pupils);
             _bake.SetFloat("_Aspect", rect.width / rect.height);
             _bake.SetFloat("_Pixels", rect.height);
             RenderTexture previous = RenderTexture.active;
@@ -112,6 +122,7 @@ namespace Landing.World
 
             _maps.Clear();
             _prepared.Clear();
+            _forms.Dispose();
             UnityEngine.Object.Destroy(_bake);
         }
     }

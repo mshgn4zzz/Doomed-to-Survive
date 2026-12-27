@@ -1,69 +1,11 @@
 #ifndef LANDING_MILA_RELIEF_INCLUDED
 #define LANDING_MILA_RELIEF_INCLUDED
 
-// All dimensions are fractions of the frame height. A rounded section has
-// a broad centre and steeper sides without an infinite slope at its edge.
-float Cap(float2 delta, float2 radius)
-{
-    float2 q = delta / radius;
-    float h = saturate(1 - dot(q, q));
-    return h * rsqrt(.12 + .88 * h);
-}
-
-float JoinDepth(float a, float b, float width)
-{
-    float t = saturate(.5 + .5 * (b - a) / width);
-    return lerp(a, b, t) + width * t * (1 - t);
-}
-
 float BodyDepth(float2 uv)
 {
-    float y = uv.y;
-    float x = (uv.x - _Profile.y) * _Aspect;
-    float headX = (uv.x - _Profile.x) * _Aspect;
-    float split = _Profile.z;
-    if (_Profile.w == 5)
-        return 0; // For irregular poses use only the painted contour.
-
-    if (_Profile.w == 2)
-    {
-        float head = .128 * Cap(float2(headX, y - .785), float2(.235, .207));
-        float shoulders = .081 * Cap(float2(x, y - .515), float2(.23, .19));
-        float knees = .119 * Cap(float2(abs(x) - split, y - .304), float2(.141, .157));
-        float shoes = .065 * Cap(float2(abs(x) - split, y - .083), float2(.118, .096));
-        return JoinDepth(max(head, shoes), JoinDepth(shoulders, knees, .05), .025);
-    }
-
-    float head = .103 * Cap(float2(headX, y - .846), float2(.15, .12));
-    float face = .013 * Cap(float2(headX, y - .823), float2(.075, .068));
-    float ears = .021 * Cap(float2(abs(headX) - .069, y - .904), float2(.044, .058));
-    float collar = .044 * Cap(float2(x, y - .74), float2(.042, .07));
-    float shirt = .072 * Cap(float2(x, y - .657), float2(.105, .135));
-    float waist = .055 * Cap(float2(x, y - .54), float2(.091, .164));
-    float hip = .067 * Cap(float2(x, y - .49), float2(.113, .09));
-    float torso = JoinDepth(JoinDepth(shirt, waist, .035), hip, .026);
-
-    // Keep the forearm separate from the sleeve. The near arm crosses
-    // the torso in profile. The feet move farther apart during a stride.
-    float sleeveX = .075 + .021 * saturate((.754 - y) / .123);
-    float armX = .084 + .038 * saturate((.632 - y) / .185);
-    float sleeve = .049 * Cap(float2(abs(x) - sleeveX, y - .678), float2(.037, .105));
-    float arm = .035 * Cap(float2(abs(x) - armX, y - .536), float2(.026, .15));
-    float hands = _Profile.w == 4 ? .088 * Cap(float2(x - .026, y - .57), float2(.099, .067)) : 0;
-    float armDepth = JoinDepth(sleeve, arm, .018);
-    if (split < .025)
-        armDepth = .094 * Cap(float2(x + .032, y - .59), float2(.052, .207));
-    torso = JoinDepth(torso, max(armDepth, hands), .012);
-
-    float stance = lerp(split, min(split, .052), smoothstep(.035, .46, y));
-    float knee = 1 - smoothstep(.0, .14, abs(y - .31));
-    float legX = abs(x) - stance * (1 - .2 * knee);
-    float thigh = .051 * Cap(float2(legX, y - .422), float2(.057, .195));
-    float calf = .042 * Cap(float2(legX, y - .222), float2(.043, .143));
-    float shoe = .056 * Cap(float2(legX, y - .057), float2(.044, .085));
-    float leg = JoinDepth(JoinDepth(thigh, calf, .033), shoe, .027);
-    float body = JoinDepth(torso, leg, .031);
-    return JoinDepth(head + face + ears, max(collar, body), .014);
+    float2 controlUV = _ControlRect.xy + saturate(uv) * _ControlRect.zw;
+    float2 sampleDepth = tex2Dlod(_Control, float4(controlUV, 0, 0)).rg;
+    return dot(sampleDepth, float2(1./257., 256./257.)) * .2;
 }
 
 // Smooth the silhouette at several scales. The filtered alpha gives local
@@ -71,7 +13,10 @@ float BodyDepth(float2 uv)
 float4 Paint(float2 uv, float scale)
 {
     float mip = max(0, log2(_Pixels * scale));
-    return tex2Dlod(_MainTex, float4(_Region.xy + uv * _Region.zw, 0, mip));
+    float4 ink = tex2Dlod(_MainTex, float4(_Region.xy + uv * _Region.zw, 0, mip));
+    if (_Profile.w == 4)
+        ink.a = smoothstep(.5, .92, ink.a);
+    return ink;
 }
 
 float Density(float2 uv, float r)
@@ -95,10 +40,13 @@ float4 DrawingDepth(v2f_img i) : SV_Target
     float middle = Density(uv, .038);
     float broad = Density(uv, .08);
     float thickness = .016 * border + .028 * middle + .038 * broad;
-    float guide = BodyDepth(uv);
-    float weight = _Profile.w == 5 ? 0 : (_Profile.w == 3 || _Profile.w == 4 ? .49 : .84);
-    float z = lerp(thickness, guide + .024 * middle, weight);
-    z *= .62 + .38 * smoothstep(.42, .99, border);
+    float z = thickness;
+    if (_ControlRect.z > 0)
+    {
+        float guide = BodyDepth(uv);
+        z = lerp(guide, thickness, .055);
+    }
+    z *= .83 + .17 * smoothstep(.3, .92, border);
 
     // Raised tufts over the face, recessed ink seams and cloth folds. Keep
     // eyes and other high contrast lines from embossing into hard ridges.
@@ -106,7 +54,15 @@ float4 DrawingDepth(v2f_img i) : SV_Target
     float skin = smoothstep(.17, .4, soft.g);
     float hair = head * (1 - skin);
     float seam = clamp(Tone(ink.rgb) - Tone(soft.rgb), -.19, .12);
-    float detail = (.005 * hair + .011 * seam * (1 - .9 * head * skin)) * smoothstep(.3, .92, ink.a);
+    float detail = (.006 * hair + .010 * seam * (1 - .9 * head * skin)) * smoothstep(.3, .92, ink.a);
+    if (_Pupils.x > 0)
+    {
+        float2 at = float2(uv.x, 1 - uv.y) * _Profile.xy;
+        float2 pupil = at.x < (_Pupils.x + _Pupils.z) * .5 ? _Pupils.xy : _Pupils.zw;
+        float2 eye = (at - pupil) / _Profile.z;
+        float2 mask = 1 - smoothstep(float2(1.48,1.08), float2(2.42,1.9), abs(eye));
+        detail *= 1 - min(mask.x, mask.y);
+    }
     return float4(z, detail, ink.a, border);
 }
 

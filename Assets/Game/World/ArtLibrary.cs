@@ -91,7 +91,7 @@ namespace Landing.World
 
         public Material Caption { get; }
         public ReliefSheet Relief { get; } = new ReliefSheet();
-        public TurnGuides Guides { get; } = new TurnGuides();
+        public DrawingGrid Guides { get; } = new DrawingGrid("TurnGuides", "ARC1", TextureFormat.RGBA32);
         public ShadowBank Shadows { get; } = new ShadowBank();
         public Material Signal { get; }
         public Material Contact { get; }

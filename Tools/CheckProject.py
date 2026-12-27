@@ -201,15 +201,56 @@ def check_turn_guides():
     print(f"{count} turn guides, {count * w * h} control points checked")
 
 
-def check_shadow_volumes():
-    root = ASSETS / "Content/Resources"
-    atlas = set()
+def character_drawings(root):
+    atlas = {}
     for entry in (root / "Frames/Atlas.txt").read_text().splitlines():
-        page, name, *_ = entry.split()
+        page, name, _, _, width, height, *_ = entry.split()
         if page in {"Mila", "MilaTurn", "MilaLow", "MilaStride", "MilaPass", "MilaGuard", "Talk", "Armed",
                     "Step", "Stride", "DashInk", "Cover", "Partner", "Reflex", "Rations", "Remedies", "FirstAid",
                     "Passage", "Balustrade"}:
-            atlas.add(name)
+            atlas[name] = int(width)/int(height)
+    return atlas
+
+
+def check_body_forms():
+    root = ASSETS / "Content/Resources"
+    atlas = character_drawings(root)
+    data = (root / "Paper/MilaForms.bytes").read_bytes()
+    signature, w, h, across, count = struct.unpack_from("<4s4H", data)
+    if signature != b"FRM1" or (w, h) != (81, 185) or across < 1 or count % across:
+        raise ValueError("Invalid surface control grid")
+    offset, keys = 12, []
+    for _ in range(count):
+        size = data[offset]
+        key = data[offset+1:offset+1+size].decode("ascii")
+        if key in keys or key not in atlas:
+            raise ValueError(f"{key}: unknown or repeated relief")
+        keys.append(key)
+        offset += size + 1
+    if set(keys) != set(atlas) or offset + w*h*2*count != len(data):
+        raise ValueError("Missing or incomplete relief controls")
+    line = struct.Struct(f"<{w}H")
+    for index,key in enumerate(keys):
+        start = offset + 2*w*(index//across*h*across+index%across)
+        max_slope = 1.4 * 5 * 65535 * atlas[key] / (w-1) + 2
+        peak = 0
+        previous = None
+        for row in range(h):
+            strip = line.unpack_from(data, start + row * 2 * w * across)
+            peak = max(peak,max(strip))
+            if max(abs(a-b) for a,b in zip(strip,strip[1:])) > max_slope:
+                raise ValueError(f"{key}: surface discontinuity at row {row}")
+            if previous and max(abs(a-b) for a,b in zip(previous,strip)) > 2700:
+                raise ValueError(f"{key}: vertical discontinuity at row {row}")
+            previous = strip
+        if peak < 16000 or peak > 57345:
+            raise ValueError(f"{key}: body surface out of bounds")
+    print(f"{count} pose surfaces, {count*w*h} height samples checked")
+
+
+def check_shadow_volumes():
+    root = ASSETS / "Content/Resources"
+    atlas = set(character_drawings(root))
     data = memoryview((root / "Paper/MilaShadows.bytes").read_bytes())
     signature, count = struct.unpack_from("<4sH", data)
     if signature != b"UMB1" or count < 8:
@@ -303,6 +344,7 @@ def main():
     check_scenery(guids)
     check_atlas()
     check_turn_guides()
+    check_body_forms()
     check_shadow_volumes()
     check_hand_models()
 

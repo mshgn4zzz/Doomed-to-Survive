@@ -196,7 +196,7 @@ namespace Landing.World
                 }
 
                 bool isBlinking = Mathf.Repeat(time + .54f, 3.14f) < .128f;
-                _mila.ShowExpression(frame, mood, _audio.Speech.GetOpening(), isBlinking);
+                _mila.ShowExpression(frame, mood, _audio.Speech.GetOpening(), isBlinking, time, line == 1);
             }
             else
             {

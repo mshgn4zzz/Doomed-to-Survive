@@ -9,9 +9,10 @@ Shader "Hidden/Landing/Mila Surface"
         Cull Off ZWrite Off ZTest Always
         CGINCLUDE
         #include "UnityCG.cginc"
-        sampler2D _MainTex;
+        sampler2D _MainTex, _Control;
+        float4 _ControlRect;
         float4 _MainTex_TexelSize;
-        float4 _Region, _Profile;
+        float4 _Region, _Profile, _Pupils;
         float _Aspect, _Pixels;
         #include "../MilaRelief.hlsl"
         ENDCG

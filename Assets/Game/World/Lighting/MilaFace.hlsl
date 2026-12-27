@@ -18,6 +18,36 @@ half3 ReadCup(Varyings i, half3 original)
     return lerp(original, enamel * i.tint.rgb, mask);
 }
 
+float2 ToIris(Varyings i)
+{
+    float2 at = float2(i.frameUV.x, 1 - i.frameUV.y) * _MilaBody.xy;
+    float2 pupil = at.x < (_MilaPupils.x + _MilaPupils.z) * .5 ? _MilaPupils.xy : _MilaPupils.zw;
+    return at - pupil;
+}
+
+half3 IrisLight(Varyings i, half3 halfway, half incidence)
+{
+    bool animated = _MilaFace.z > 0;
+    UNITY_BRANCH if (_MilaPupils.x <= 0 || i.frameUV.y < .74 || (animated && _MilaMood.w > .9))
+        return 0;
+
+    float2 delta = ToIris(i);
+    if (animated)
+    {
+        delta -= _MilaGlance.xy;
+        delta.y -= 2.4 * _MilaMood.w;
+    }
+
+    delta /= max(_MilaBody.z, .001);
+    float2 local = float2(dot(halfway, i.rightAndFrame.xyz) * i.normalSign.x, -halfway.y);
+    float2 fleck = delta - local * .83;
+    float energy = 1 - smoothstep(.012,.097,dot(fleck,fleck));
+    energy *= saturate((incidence + .06)*1.8);
+    if (animated)
+        energy *= 1 - .9 * max(0, _MilaMood.w);
+    return half3(.39,.335,.283) * energy;
+}
+
 half3 ReadExpression(Varyings i, half3 original)
 {
     float2 p = float2(i.frameUV.x, 1 - i.frameUV.y) * _MilaFace.zw - _MilaFace.xy;
@@ -34,6 +64,9 @@ half3 ReadExpression(Varyings i, half3 original)
     float lid = min(zone.x, zone.y);
     float slant = _MilaMood.w > .9 ? .08 : _MilaMood.w;
     q.y += (eye.y - 7) * slant * lid;
+    float2 iris = ToIris(i) / float2(14.8,11.2);
+    float focus = 1 - smoothstep(.43, 1.24, dot(iris,iris));
+    q -= _MilaGlance.xy * focus;
 
     float2 delta = saturate(float2(1 - abs(p.x) / 22, 1 - abs(p.y) / 12));
     float frown = 1 - smoothstep(0, .7, dot(p * float2(.045,.065), p * float2(.045,.065)));
@@ -43,9 +76,14 @@ half3 ReadExpression(Varyings i, half3 original)
     half3 ink = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv + (q - p) * direction).rgb * i.tint.rgb;
     UNITY_BRANCH if (_MilaMood.w > .9 && p.y < -12)
     {
-        float2 loc = float2((p.x + 1) * .626, eye.y * .48 - 1.31);
-        float2 cover = 1 - smoothstep(float2(17.2,12.5), float2(21,17.4), abs(eye));
+        float2 loc = float2((p.x + 1) * .626, eye.y * .65 - 1.65);
+        loc.y = clamp(loc.y, -5.3, 5.5);
+        float2 cover = 1 - smoothstep(float2(17.9,12.8), float2(21.3,17.4), abs(eye));
         half3 blink = SAMPLE_TEXTURE2D(_MilaDetails, sampler_MainTex, _MilaLids.xy + loc * _MilaLids.zw).rgb;
+        float2 cheek = float2(sign(p.x)*15.2, -17.9);
+        half3 skin = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, i.uv + (cheek-p)*direction, 0).rgb;
+        float lash = 1 - smoothstep(.032, .42, blink.r);
+        blink = lerp(skin * (.927 + .065 * smoothstep(-10,6,eye.y)), blink, lash);
         float fringe = smoothstep(-18, -13, eye.y - saturate((22 - dx) * .11) * 7.8);
         fringe *= smoothstep(5, 11, dx) * (1 - smoothstep(42, 48, dx));
         ink = lerp(ink, blink * i.tint.rgb, min(cover.x, cover.y) * fringe);

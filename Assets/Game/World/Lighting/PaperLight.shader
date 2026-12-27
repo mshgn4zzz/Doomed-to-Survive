@@ -19,6 +19,8 @@ Shader "Evening/Paper Light"
         [PerRendererData] _MilaBody("Drawing profile", Vector) = (0,0,0,0)
         [PerRendererData] _MilaFace("Eye and mouth space", Vector) = (0,0,0,0)
         [PerRendererData] _MilaMood("Brows, mouth, opening, lids", Vector) = (0,0,0,0)
+        [PerRendererData] _MilaPupils("Iris centres", Vector) = (0,0,0,0)
+        [PerRendererData] _MilaGlance("Gaze", Vector) = (0,0,0,0)
         [PerRendererData] _MilaCup("Enamel mug", Vector) = (0,0,0,0)
         [PerRendererData] _MilaLips("Vowel drawing", Vector) = (0,0,0,0)
         [PerRendererData] _MilaLids("Eyelid drawing", Vector) = (0,0,0,0)
@@ -62,6 +64,7 @@ Shader "Evening/Paper Light"
             float4 _Wound;
             float4 _MilaBody, _MilaTurn, _MilaCup;
             float4 _MilaFace, _MilaMood, _MilaLips, _MilaLids;
+            float4 _MilaPupils, _MilaGlance;
             float _MilaSectors, _MilaRadius;
             float4 _MilaAspects, _MilaGrid;
             half4 _Fill;
@@ -264,10 +267,15 @@ Shader "Evening/Paper Light"
                     half form = lerp(wrap, smoothstep(.04, 1, wrap), .38);
                     form *= (.72 + .28 * map.a) * (.73 + .27 * saturate(dot(n, view)));
                     half3 halfway = SafeNormalize(view + source.direction);
-                    half gloss = pow(saturate(dot(halfway, n)), 26.0);
+                    half hair = smoothstep(.71h,.82h,i.frameUV.y) * (1 - smoothstep(.16h,.35h, albedo.g));
+                    half skin = smoothstep(.24h,.56h,albedo.r) * smoothstep(.044h,.18h,albedo.r - albedo.b);
+                    half hard = max(hair * .76, .52 * (1 - skin));
+                    half gloss = pow(saturate(dot(halfway, n)), lerp(21.0,41.0,hard));
                     half edge = pow(1 - saturate(dot(n, view)), 2.0) * saturate(incidence * 2);
                     half3 pigment = sqrt(albedo);
-                    half3 lit = albedo * form + pigment * (.128 * gloss + .32 * edge);
+                    half sheen = lerp(.063h, .184h, hard) * gloss;
+                    half3 lit = albedo * form + pigment * (sheen + (.31 + .076 * hair) * edge);
+                    lit += IrisLight(i, halfway, incidence);
                     return lit * radiance * Visibility(i, source.direction, map.b);
                 }
                 half cel = .27 * smoothstep(.03, .14, wrap) + .38 * smoothstep(.28, .42, wrap)
