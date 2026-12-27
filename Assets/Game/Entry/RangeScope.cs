@@ -34,6 +34,13 @@ namespace Landing.Entry
             builder.RegisterInstance(new FieldRig(_camera, _outlineColor, _switches, _areas));
             RegisterRules(builder);
             RegisterInfrastructure(builder);
+
+            if (Parent is MilaComparisonScope comparison)
+            {
+                comparison.RegisterStudy(builder);
+                return;
+            }
+
             RegisterActors(builder);
             RegisterPlayground(builder);
             RegisterInterface(builder);

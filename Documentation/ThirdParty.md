@@ -37,6 +37,14 @@
 | `rusty_metal_04_*` | [Rusty Metal 04](https://polyhaven.com/a/rusty_metal_04) |
 | `worn_tile_floor_*` | [Worn Tile Floor](https://polyhaven.com/a/worn_tile_floor) |
 
+### Модель Милы
+
+В [сцене сравнения](MilaComparison.md) используются [модель и спрайты](../Assets/Content/MilaComparison), сделанные по предоставленному рисунку Милы. Исходная сетка *Pup Street Style* создана в [Meshy](https://www.meshy.ai/) с помощью Meshy 6 Lite. Условия исходной сетки — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Условия бесплатного плана](https://help.meshy.ai/en/articles/15696428-what-is-included-on-the-free-plan) и [разъяснение Meshy](https://help.meshy.ai/en/articles/16102098-can-i-use-meshy-assets-commercially).
+
+> Base mesh “Pup Street Style” by [Meshy](https://www.meshy.ai/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Modified for Mila. Changes include sculpting, replacement hands and shoes, face, hair, ears, tail, clothing details, vertex colors, rigging, poses, animation and sprite renders.
+
+Разрешение на коммерческую публикацию исходного дизайна, связанного с Mimi by Typh, в материалах проекта отсутствует. Указание Meshy относится к базовой сетке.
+
 ## Иллюстрации и звук
 
 Листы Милы адаптированы по предоставленному автором проекта листу дизайна персонажа. Отдельного разрешения правообладателя исходного дизайна на коммерческую публикацию в материалах проекта нет. Листы движений, вид от первого лица при использовании припасов, противники, значки и оформление интерфейса подготовлены с помощью ImageGen. [Art.md](Art.md) описывает распределение 3D и 2D в игре. В [Sound.md](Sound.md) перечислены первоисточники записей, музыка и обработка.
