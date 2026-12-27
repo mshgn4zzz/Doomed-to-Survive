@@ -83,7 +83,7 @@ namespace Landing.Presentation
         private string GetFirearmReadout(Weapon weapon)
         {
             int ammo = _session.Player.Pack.Count(weapon.Ammo);
-            float reload = weapon.Reload * _session.Player.Body.GetReloadScale();
+            float reload = weapon.GetReloadDuration() * _session.Player.Body.GetReloadScale();
             string strength = weapon.Damage.ToString();
             string unit = "Перезарядка";
 

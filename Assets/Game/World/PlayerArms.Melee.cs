@@ -76,7 +76,7 @@ namespace Landing.World
                 if (Physics.Raycast(eye.position, eye.forward, out RaycastHit wall, reach, FieldRig.ShootingMask,
                     QueryTriggerInteraction.Collide))
                 {
-                    _cycle.RegisterImpact();
+                    _cycle.RegisterImpact(true);
                     StrikeSurface(wall, _cycle.GetStrikeDamage());
                     _sight.Shake(.39f);
                 }

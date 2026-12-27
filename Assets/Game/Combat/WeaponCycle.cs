@@ -6,6 +6,10 @@ namespace Landing.Combat
     public class WeaponCycle
     {
         public const float HeavyCostScale = 1.72f;
+        public const float WithdrawPoint = .162f;
+        public const float InsertPoint = .68f;
+        public const float ChamberPoint = .836f;
+        public const float PumpPoint = .46f;
         private const float ResetPatternAfter = .39f;
         private const float ShoveCost = 16;
         private readonly Survivor _owner;
@@ -15,7 +19,6 @@ namespace Landing.Combat
         private float _carry;
         private float _resistance;
         private bool _isContactPending;
-        private bool _isDropPending;
         private int _step;
 
         public WeaponCycle(Survivor owner, Loadout kit)
@@ -31,6 +34,12 @@ namespace Landing.Combat
         public Kick LastKick { get; private set; }
         public int Dropped { get; private set; }
         public int SwingCount { get; private set; }
+        public bool IsDryReload { get; private set; }
+        public bool IsDropping { get; private set; }
+        public bool IsFirstShell { get; private set; }
+        public bool IsLastShell { get; private set; }
+        public bool IsRebounding { get; private set; }
+        public bool IsSolidHit { get; private set; }
 
         public float GetPhase()
         {
@@ -88,8 +97,11 @@ namespace Landing.Combat
                 return false;
             }
 
-            StartMotion(WeaponMotion.Reload, Current.Reload * _owner.Body.GetReloadScale());
-            _isDropPending = Current.Id != WeaponId.Pump && _owner.Body.Rest < 18 && roll < .32f;
+            StartMotion(WeaponMotion.Reload, Current.GetReloadDuration() * _owner.Body.GetReloadScale());
+            IsDropping = Current.Id != WeaponId.Pump && _owner.Body.Rest < 18 && roll < .32f;
+            IsDryReload = Current.Id != WeaponId.Pump && Current.Loaded == 0;
+            IsFirstShell = Current.Id == WeaponId.Pump;
+            IsLastShell = IsFirstShell && CheckLastShell();
             return true;
         }
 
@@ -118,7 +130,7 @@ namespace Landing.Combat
             if (isShove)
             {
                 price = ShoveCost;
-                length = .49f;
+                length = .44f;
             }
             else if (move == WeaponMotion.Heavy)
             {
@@ -170,20 +182,26 @@ namespace Landing.Combat
             float phase = GetPhase();
             CycleEvent signal = CycleEvent.None;
 
+            if (_isContactPending && before < GetSwingPoint() && phase >= GetSwingPoint())
+            {
+                signal |= CycleEvent.Swing;
+            }
+
             if (_isContactPending && phase >= GetContactPoint())
             {
                 _isContactPending = false;
                 signal |= CycleEvent.Strike;
             }
 
-            if (Action == WeaponMotion.Fire && Current.Id == WeaponId.Pump && before < .42f && phase >= .42f)
+            if (Action == WeaponMotion.Fire && Current.Id == WeaponId.Pump &&
+                before < PumpPoint && phase >= PumpPoint)
             {
                 signal |= CycleEvent.Pumped;
             }
 
-            if (Action == WeaponMotion.Reload && _isDropPending == false && before < .58f && phase >= .58f)
+            if (Action == WeaponMotion.Reload)
             {
-                signal |= CycleEvent.Insert;
+                signal |= AdvanceReload(before, phase);
             }
 
             if (phase < 1 || signal.HasFlag(CycleEvent.Strike))
@@ -191,28 +209,13 @@ namespace Landing.Combat
                 return signal;
             }
 
-            if (Action == WeaponMotion.Reload)
+            if (Action == WeaponMotion.Reload && Current.Id == WeaponId.Pump &&
+                Current.GetLoadAmount(_owner.Pack) > 0)
             {
-                int amount = Current.Load(_owner.Pack, _isDropPending);
-
-                if (amount > 0)
-                {
-                    if (_isDropPending)
-                    {
-                        signal |= CycleEvent.Dropped;
-                        Dropped = amount;
-                    }
-                    else
-                    {
-                        signal |= CycleEvent.Loaded;
-                    }
-                }
-
-                if (Current.Id == WeaponId.Pump && Current.GetLoadAmount(_owner.Pack) > 0)
-                {
-                    _elapsed = 0;
-                    return signal;
-                }
+                _elapsed = Math.Clamp(_elapsed - _length, 0, _length * .18f);
+                IsFirstShell = false;
+                IsLastShell = CheckLastShell();
+                return signal;
             }
 
             if (Action == WeaponMotion.Fire)
@@ -229,7 +232,12 @@ namespace Landing.Combat
             Action = WeaponMotion.Ready;
             _length = 0;
             _elapsed = 0;
-            _isDropPending = false;
+            IsDryReload = false;
+            IsDropping = false;
+            IsFirstShell = false;
+            IsLastShell = false;
+            IsRebounding = false;
+            IsSolidHit = false;
             _isContactPending = false;
             _resistance = 0;
         }
@@ -240,11 +248,24 @@ namespace Landing.Combat
                 Action == WeaponMotion.Shove || Action == WeaponMotion.Fire;
         }
 
+        public float GetSwingPoint()
+        {
+            float point = GetContactPoint();
+            float lead = Math.Min(.138f, _length * .24f);
+
+            if (Action == WeaponMotion.Shove || Current.Id == WeaponId.Knife)
+            {
+                lead *= .81f;
+            }
+
+            return Math.Max(0, point - lead / Math.Max(.001f, _length));
+        }
+
         public float GetContactPoint()
         {
             if (Action == WeaponMotion.Shove)
             {
-                return .32f;
+                return .337f;
             }
 
             if (Action == WeaponMotion.Heavy)
@@ -252,13 +273,13 @@ namespace Landing.Combat
                 switch (Current.Id)
                 {
                     case WeaponId.Knife:
-                        return .52f;
+                        return .47f;
 
                     case WeaponId.Pipe:
-                        return .57f;
+                        return .528f;
 
                     default:
-                        return .63f;
+                        return .562f;
                 }
             }
 
@@ -300,9 +321,9 @@ namespace Landing.Combat
             return .61f;
         }
 
-        public void RegisterImpact()
+        public void RegisterImpact(bool isSolid = false)
         {
-            if (_isContactPending || Action == WeaponMotion.Ready || Action == WeaponMotion.Fire)
+            if (IsRebounding || _isContactPending || IsAttacking() == false || Action == WeaponMotion.Fire)
             {
                 return;
             }
@@ -310,7 +331,9 @@ namespace Landing.Combat
             switch (Action)
             {
                 case WeaponMotion.Shove:
-                    _resistance = .032f;
+                    IsRebounding = true;
+                    IsSolidHit = isSolid;
+                    _resistance = .036f;
                     return;
 
                 case WeaponMotion.Heavy:
@@ -322,9 +345,12 @@ namespace Landing.Combat
                     break;
             }
 
+            IsRebounding = true;
+            IsSolidHit = isSolid;
+
             if (Current.Id == WeaponId.Knife)
             {
-                _resistance *= .46f;
+                _resistance *= .56f;
             }
         }
 
@@ -363,6 +389,60 @@ namespace Landing.Combat
             }
 
             return strength;
+        }
+
+        private CycleEvent AdvanceReload(float before, float phase)
+        {
+            CycleEvent signal = CycleEvent.None;
+
+            if (before < WithdrawPoint && phase >= WithdrawPoint && Current.Id != WeaponId.Pump)
+            {
+                signal = CycleEvent.Withdraw;
+            }
+
+            if (IsDropping)
+            {
+                if (phase >= 1)
+                {
+                    Dropped = Current.Load(_owner.Pack, true);
+
+                    if (Dropped > 0)
+                    {
+                        signal |= CycleEvent.Dropped;
+                    }
+                }
+
+                return signal;
+            }
+
+            float feed = InsertPoint;
+
+            if (IsDryReload)
+            {
+                feed = ChamberPoint;
+            }
+
+            if (before < InsertPoint && phase >= InsertPoint && Current.GetLoadAmount(_owner.Pack) > 0)
+            {
+                signal |= CycleEvent.Insert;
+            }
+
+            if (before < feed && phase >= feed && Current.Load(_owner.Pack, false) > 0)
+            {
+                signal |= CycleEvent.Loaded;
+
+                if (IsDryReload)
+                {
+                    signal |= CycleEvent.Chamber;
+                }
+            }
+
+            return signal;
+        }
+
+        private bool CheckLastShell()
+        {
+            return Current.Loaded >= Current.Capacity - 1 || _owner.Pack.Count(Current.Ammo) <= 1;
         }
 
         private void StartMotion(WeaponMotion action, float length)

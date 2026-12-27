@@ -196,6 +196,105 @@ namespace Landing.RulesTests
             Assert.IsFalse(_cycle.TryStrike(WeaponMotion.Quick));
         }
 
+        [Test]
+        public void PreserveTheRoundIfATopUpIsInterruptedAndSeatOnlyOnce()
+        {
+            _owner.Pack.Add(Item.PistolRounds, 8);
+            Assert.IsTrue(_cycle.TryFire());
+            _cycle.Advance(.4f);
+            Weapon gun = _cycle.Current;
+            float topUp = gun.GetReloadDuration();
+            Assert.Less(topUp, gun.Reload);
+            Assert.IsTrue(_cycle.TryReload(.8f));
+            Assert.IsFalse(_cycle.IsDryReload);
+            Assert.AreEqual(CycleEvent.Withdraw, _cycle.Advance(topUp * .28f));
+            _cycle.Cancel();
+            Assert.AreEqual(7, gun.Loaded);
+            Assert.AreEqual(8, _owner.Pack.Count(gun.Ammo));
+            Assert.IsTrue(_cycle.TryReload(.8f));
+            CycleEvent feed = _cycle.Advance(topUp * .699f);
+            Assert.AreEqual(CycleEvent.Withdraw | CycleEvent.Insert | CycleEvent.Loaded, feed);
+            Assert.AreEqual(8, gun.Loaded);
+            Assert.AreEqual(7, _owner.Pack.Count(gun.Ammo));
+            Assert.AreEqual(CycleEvent.None, _cycle.Advance(topUp * .38f));
+            Assert.AreEqual(8, gun.Loaded);
+            Assert.AreEqual(7, _owner.Pack.Count(gun.Ammo));
+        }
+
+        [Test]
+        public void CloseTheSlideOnlyWithAnEmptyWeapon()
+        {
+            _owner.Pack.Add(Item.PistolRounds, 7);
+            EmptyPistol();
+            float duration = _cycle.Current.Reload;
+            Assert.IsTrue(_cycle.TryReload(.9f));
+            Assert.IsTrue(_cycle.IsDryReload);
+            CycleEvent click = _cycle.Advance(duration * .723f);
+            Assert.AreEqual(CycleEvent.Withdraw | CycleEvent.Insert, click);
+            Assert.AreEqual(0, _cycle.Current.Loaded);
+            Assert.AreEqual(7, _owner.Pack.Count(Item.PistolRounds));
+            CycleEvent lockup = _cycle.Advance(duration * .12f);
+            Assert.AreEqual(CycleEvent.Chamber | CycleEvent.Loaded, lockup);
+            Assert.AreEqual(7, _cycle.Current.Loaded);
+            Assert.AreEqual(0, _owner.Pack.Count(Item.PistolRounds));
+            Assert.IsTrue(_cycle.TryStrike(WeaponMotion.Shove));
+            Assert.AreEqual(7, _cycle.Current.Loaded);
+            Assert.IsFalse(_cycle.IsDryReload);
+        }
+
+        [Test]
+        public void FireTheNewShellBeforeTheSupportingHandReturns()
+        {
+            Equip(WeaponId.Pump);
+            Weapon gun = _cycle.Current;
+            _owner.Pack.Add(Item.Shells, 2);
+
+            for (int i = 0; i < gun.Capacity; i++)
+            {
+                Assert.IsTrue(_cycle.TryFire());
+                _cycle.Advance(1);
+            }
+
+            Assert.IsTrue(_cycle.TryReload(.1f));
+            Assert.IsTrue(_cycle.IsFirstShell);
+            Assert.IsFalse(_cycle.IsLastShell);
+            Assert.IsFalse(_cycle.TryFire());
+            Assert.AreEqual(CycleEvent.Insert | CycleEvent.Loaded, _cycle.Advance(gun.Reload * .71f));
+            Assert.IsTrue(_cycle.TryFire());
+            Assert.AreEqual(0, gun.Loaded);
+            Assert.AreEqual(1, _owner.Pack.Count(gun.Ammo));
+            _cycle.Advance(1);
+            Assert.IsTrue(_cycle.TryReload(.1f));
+            Assert.IsTrue(_cycle.IsFirstShell);
+            Assert.IsTrue(_cycle.IsLastShell);
+            _cycle.Advance(1);
+            Assert.AreEqual(WeaponMotion.Ready, _cycle.Action);
+            Assert.AreEqual(1, gun.Loaded);
+            Assert.AreEqual(0, _owner.Pack.Count(gun.Ammo));
+        }
+
+        [Test]
+        public void SignalTheFastPartOfTheSwingAndReboundOnlyAfterContact()
+        {
+            Equip(WeaponId.Pipe);
+            Assert.IsTrue(_cycle.TryStrike(WeaponMotion.Heavy));
+            float length = _cycle.Current.GetHeavyInterval();
+            float sound = _cycle.GetSwingPoint();
+            float contact = _cycle.GetContactPoint();
+            Assert.Less(sound, contact);
+            Assert.AreEqual(CycleEvent.None, _cycle.Advance((sound - .05f) * length));
+            _cycle.RegisterImpact();
+            Assert.IsFalse(_cycle.IsRebounding);
+            Assert.AreEqual(CycleEvent.Swing, _cycle.Advance(length * .063f));
+            Assert.AreEqual(CycleEvent.Strike, _cycle.Advance((contact - sound) * length));
+            _cycle.RegisterImpact(true);
+            Assert.IsTrue(_cycle.IsRebounding);
+            Assert.IsTrue(_cycle.IsSolidHit);
+            Assert.AreEqual(CycleEvent.None, _cycle.Advance(1));
+            Assert.IsFalse(_cycle.IsRebounding);
+            Assert.IsFalse(_cycle.IsSolidHit);
+        }
+
         private void Equip(WeaponId weapon)
         {
             Assert.IsTrue(_cycle.TryEquip(weapon));

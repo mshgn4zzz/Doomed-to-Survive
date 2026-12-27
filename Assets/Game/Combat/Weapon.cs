@@ -60,9 +60,19 @@ namespace Landing.Combat
         public float Climb { get; }
         public float Cost { get; }
 
+        public float GetReloadDuration()
+        {
+            if (Id == WeaponId.Pump || Loaded == 0)
+            {
+                return Reload;
+            }
+
+            return Reload * .84f;
+        }
+
         public float GetHeavyInterval()
         {
-            return Interval * 1.38f + .2f;
+            return Interval * 1.35f + .17f;
         }
 
         public float GetHeavyReach()

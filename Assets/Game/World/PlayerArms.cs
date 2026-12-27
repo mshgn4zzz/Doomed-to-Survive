@@ -116,7 +116,7 @@ namespace Landing.World
 
                 if (_cycle.TryReload(Random.value))
                 {
-                    _audio.Play("MagazineOut", .53f, 1, Bus.Guns);
+                    _audio.Play("cloth2", .23f, 1.07f, Bus.Guns);
                     _buffer = 0;
                 }
             }
@@ -210,20 +210,6 @@ namespace Landing.World
             {
                 _buffer = 0;
                 _feedback.CountStrike();
-                float tone = 1.06f;
-
-                switch (move)
-                {
-                    case WeaponMotion.Heavy:
-                        tone = .74f;
-                        break;
-
-                    case WeaponMotion.Shove:
-                        tone = .93f;
-                        break;
-                }
-
-                _audio.Play("Swing", .52f, tone, Bus.Guns);
                 return true;
             }
 
@@ -236,11 +222,51 @@ namespace Landing.World
             return false;
         }
 
+        private void Swing()
+        {
+            float pitch = 1.07f;
+            float volume = .48f;
+
+            switch (_cycle.Current.Id)
+            {
+                case WeaponId.Knife:
+                    pitch = 1.32f;
+                    volume = .39f;
+                    break;
+
+                case WeaponId.Hatchet:
+                    pitch = .87f;
+                    break;
+
+                case WeaponId.Pipe:
+                    pitch = .99f;
+                    break;
+            }
+
+            if (_cycle.Action == WeaponMotion.Heavy)
+            {
+                pitch *= .85f;
+                volume += .13f;
+            }
+            else if (_cycle.Action == WeaponMotion.Shove)
+            {
+                pitch = 1.17f;
+                volume = .34f;
+            }
+
+            _audio.Play("Swing", volume, pitch * Random.Range(.984f, 1.018f), Bus.Guns);
+        }
+
         private void ResolveEvents(CycleEvent signal)
         {
             if (signal == CycleEvent.None)
             {
                 return;
+            }
+
+            if ((signal & CycleEvent.Swing) != 0)
+            {
+                Swing();
             }
 
             if ((signal & CycleEvent.Strike) != 0)
@@ -254,11 +280,16 @@ namespace Landing.World
                 _audio.Play("Pump", .78f, .98f, Bus.Guns);
             }
 
+            if ((signal & CycleEvent.Withdraw) != 0)
+            {
+                _audio.Play("MagazineOut", .53f, .98f, Bus.Guns);
+            }
+
             if ((signal & CycleEvent.Insert) != 0)
             {
                 if (_cycle.Current.Id == WeaponId.Pump)
                 {
-                    _audio.Play("Shell", .63f, 1.07f, Bus.Guns);
+                    _audio.Play("Shell", .61f, Random.Range(.994f, 1.078f), Bus.Guns);
                 }
                 else
                 {
@@ -266,7 +297,7 @@ namespace Landing.World
                 }
             }
 
-            if ((signal & CycleEvent.Loaded) != 0 && _cycle.Action == WeaponMotion.Ready)
+            if ((signal & CycleEvent.Chamber) != 0)
             {
                 _audio.Play("Ready", .49f, 1, Bus.Guns);
             }
