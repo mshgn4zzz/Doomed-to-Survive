@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Landing.World
 {
-    public struct HandPose
+    public partial struct HandPose
     {
         public Vector3 Position;
         public Vector3 Euler;
@@ -13,25 +13,35 @@ namespace Landing.World
         public Vector3 Muzzle;
         public Vector3 Sight;
         public float Weight;
-        public bool IsHolding;
+        public GripShape Left;
+        public Quaternion SupportSpin;
+        public Quaternion FeedSpin;
+        public float SupportScale;
+        public bool IsMagazineVisible;
 
         public void SetRest(WeaponId slot)
         {
             Weight = 1;
-            IsHolding = true;
+            Left = GripShape.Support;
+            SupportScale = 1;
+            SupportSpin = Quaternion.identity;
+            FeedSpin = Quaternion.identity;
+            IsMagazineVisible = slot != WeaponId.Pump;
 
             switch (slot)
             {
                 case WeaponId.Pistol:
-                    Position = new Vector3(.149f, -.205f, .372f);
-                    Euler = new Vector3(-2, -11, -7);
+                    Position = new Vector3(.138f, -.18f, .387f);
+                    Euler = new Vector3(-3.3f, -12.6f, -8);
                     Sight = new Vector3(0, -.138f, .374f);
-                    Support = new Vector3(-.039f, -.014f, .017f);
+                    Support = new Vector3(-.033f, -.013f, .016f);
+                    SupportSpin = Quaternion.Euler(53, 26, -16);
+                    SupportScale = .94f;
                     Muzzle = new Vector3(0, .093f, .22f);
                     break;
 
                 case WeaponId.Carbine:
-                    Position = new Vector3(.172f, -.247f, .318f);
+                    Position = new Vector3(.164f, -.227f, .353f);
                     Euler = new Vector3(-3.3f, -9, -6);
                     Sight = new Vector3(0, -.171f, .324f);
                     Muzzle = new Vector3(0, .099f, .627f);
@@ -40,32 +50,32 @@ namespace Landing.World
                     break;
 
                 case WeaponId.Pump:
-                    Position = new Vector3(.183f, -.232f, .335f);
+                    Position = new Vector3(.171f, -.221f, .356f);
                     Euler = new Vector3(-3, -9, -5);
                     Sight = new Vector3(0, -.151f, .345f);
                     Muzzle = new Vector3(0, .106f, .653f);
-                    Support = new Vector3(-.012f, .055f, .302f);
+                    Support = new Vector3(0, .056f, .306f);
                     Weight = 1.56f;
                     break;
 
                 case WeaponId.Knife:
                     Position = new Vector3(.211f, -.177f, .393f);
                     Euler = new Vector3(49, -19, 3.6f);
-                    IsHolding = false;
+                    Left = GripShape.Free;
                     Weight = .64f;
                     break;
 
                 case WeaponId.Hatchet:
                     Position = new Vector3(.244f, -.221f, .427f);
                     Euler = new Vector3(27, -18, 3);
-                    IsHolding = false;
+                    Left = GripShape.Free;
                     Weight = 1.36f;
                     break;
 
                 case WeaponId.Pipe:
                     Position = new Vector3(.247f, -.249f, .441f);
                     Euler = new Vector3(38, -13, -2);
-                    IsHolding = false;
+                    Left = GripShape.Free;
                     Weight = 1.2f;
                     break;
             }
@@ -74,6 +84,11 @@ namespace Landing.World
         public void SetMotion(WeaponCycle cycle, float intensity)
         {
             float t = cycle.GetPhase();
+
+            if (cycle.Current.Id == WeaponId.Pistol && cycle.Current.Loaded == 0)
+            {
+                Action.z = -.049f;
+            }
 
             switch (cycle.Action)
             {
@@ -84,11 +99,11 @@ namespace Landing.World
                     break;
 
                 case WeaponMotion.Fire:
-                    SetShot(cycle.Current.Id, t, intensity);
+                    SetShot(cycle, t, intensity);
                     break;
 
                 case WeaponMotion.Reload:
-                    SetReload(cycle.Current.Id, t);
+                    SetReload(cycle, t);
                     break;
 
                 case WeaponMotion.Quick:
@@ -99,65 +114,57 @@ namespace Landing.World
             }
         }
 
-        private void SetShot(WeaponId id, float t, float impulse)
+        private void SetShot(WeaponCycle cycle, float phase, float impulse)
         {
             float kick = Weight * impulse;
-            Euler += new Vector3(-10.2f, 1.1f, 3.3f) * kick;
-            Position += new Vector3(.005f, .019f, -.064f) * kick;
+            float settle = Window(phase, .31f, .61f, .64f, .95f);
+            float rise = .169f;
+            float angle = 9.6f;
 
-            if (id == WeaponId.Pistol || id == WeaponId.Carbine)
-            {
-                Action.z -= .052f * Mathf.Sin(Mathf.PI * Mathf.Min(1, t * 1.77f));
-            }
-
-            if (id == WeaponId.Pump)
-            {
-                float rack = Mathf.Sin(Mathf.PI * Mathf.Clamp01((t - .36f) / .42f));
-                Action.z -= .091f * rack;
-                Support.z += Action.z;
-                Euler.z -= 15 * rack;
-                Euler.x -= 7 * rack;
-            }
-        }
-
-        private void SetReload(WeaponId id, float phase)
-        {
-            float lift = Window(phase, 0, .21f, .71f, 1);
-            float release = Window(phase, .15f, .38f, .46f, .668f);
-            float click = Window(phase, .71f, .805f, .839f, .927f);
-            float push = Mathf.Sin(Mathf.PI * Mathf.Clamp01((phase - .543f) / .17f));
-
-            switch (id)
+            switch (cycle.Current.Id)
             {
                 case WeaponId.Pistol:
-                    Euler += new Vector3(-24, -23, 36) * lift;
-                    Position += new Vector3(.011f, .085f, -.041f) * lift;
-                    Shift += new Vector3(-.023f, -.314f, -.067f) * release;
-                    Support += new Vector3(.031f, -.082f, -.032f) * lift + Shift;
-                    Support += new Vector3(-.024f, .175f, .061f) * click;
-                    Action.z -= .047f * click;
+                    if (cycle.Current.Loaded != 0)
+                    {
+                        Action.z = -.049f * Window(phase, 0, .13f, .23f, .43f);
+                    }
+
+                    Euler.z += 2.4f * kick - settle;
                     break;
 
                 case WeaponId.Carbine:
-                    Euler += new Vector3(-18, -36, 44) * lift;
-                    Position += new Vector3(.062f, .111f, .047f) * lift;
-                    Shift += new Vector3(-.021f, -.29f, .062f) * release;
-                    Support += new Vector3(-.016f, -.14f, -.161f) * lift + Shift;
-                    Action.z -= .091f * click;
-                    Support += new Vector3(-.058f, .157f, -.051f) * click;
+                    Action.z = -.078f * Window(phase, 0, .22f, .36f, .86f);
+                    Euler.y += cycle.LastKick.Side * 1.24f * kick;
+                    angle = 5.2f;
+                    rise = .109f;
+                    settle *= .46f;
                     break;
 
                 case WeaponId.Pump:
-                    Euler += new Vector3(-14, -25, 62) * lift;
-                    Position += new Vector3(.052f, .089f, .049f) * lift;
-                    Shift = new Vector3(0, .052f, .006f) * push;
-                    Shift.y -= .151f * (1 - Window(phase, .19f, .51f, .72f, .91f));
-                    Support += new Vector3(-.016f, -.097f, -.199f) * lift + Shift;
+                    float back = Window(phase, .28f, .51f, .547f, .728f);
+                    float lockup = Window(phase, .62f, .71f, .718f, .85f);
+                    Action.z = -.101f * back;
+                    Support.z += Action.z;
+                    Euler += new Vector3(-4, 3, -13) * back + new Vector3(2.4f, -1.6f, 4) * lockup;
+                    Position += new Vector3(-.033f, .027f, -.051f) * back + Vector3.forward * (.017f * lockup);
+                    rise = .27f;
                     break;
             }
 
-            Position.y += .011f * push;
-            Euler.x += push * 4.5f;
+            Euler += new Vector3(-angle, .88f, 1.3f) * kick + new Vector3(1.02f, -.31f, -.47f) * settle;
+            Position += new Vector3(.004f, rise * .086f, -.057f) * kick;
+            Position += new Vector3(0, -.0036f, .006f) * settle;
+        }
+
+        private void MoveGrip(Vector3 point, Vector3 spin, float weight)
+        {
+            Position = Vector3.Lerp(Position, point, weight);
+            Euler = Vector3.Lerp(Euler, spin, weight);
+        }
+
+        private float Ramp(float phase, float start, float stop)
+        {
+            return Mathf.SmoothStep(0, 1, Mathf.InverseLerp(start, stop, phase));
         }
 
         private void SetSwing(WeaponCycle arms, float t)

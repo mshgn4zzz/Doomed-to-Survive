@@ -14,10 +14,7 @@ namespace Landing.World
         private readonly PropLibrary _props;
         private readonly Camera _camera;
         private readonly Transform[] _tools;
-        private readonly Transform _rightArm;
-        private readonly Transform _leftArm;
-        private readonly Transform _glove;
-        private readonly Transform _support;
+        private readonly WeaponGrip _hands;
         private readonly Transform _flash;
         private readonly SpriteRenderer _flare;
         private readonly Transform _smoke;
@@ -50,10 +47,7 @@ namespace Landing.World
             _camera.targetTexture = _sheet;
             _pivot = new GameObject("Grip").transform;
             _pivot.SetParent(_camera.transform, false);
-            _leftArm = props.Add("Sleeve", _camera.transform, FieldRig.ModelLayer, true);
-            _rightArm = props.Add("Sleeve", _camera.transform, FieldRig.ModelLayer, true);
-            _glove = props.Add("Fist", _pivot, FieldRig.ModelLayer, true);
-            _support = props.Add("Support", _pivot, FieldRig.ModelLayer, true);
+            _hands = new WeaponGrip(props, _camera.transform, _pivot);
             _tools = new Transform[session.Arms.Kit.Size];
 
             for (int i = 0; i < _tools.Length; i++)
@@ -99,17 +93,6 @@ namespace Landing.World
             pose.SetMotion(arms, _recoil * (1 - .5f * aim));
             _pivot.localPosition = pose.Position;
             _pivot.localRotation = Quaternion.Euler(pose.Euler);
-            _support.gameObject.SetActive(pose.IsHolding);
-            _support.localPosition = pose.Support;
-
-            if (slot == WeaponId.Pistol)
-            {
-                _support.localRotation = Quaternion.Euler(56, 23, -18);
-            }
-            else
-            {
-                _support.localRotation = Quaternion.identity;
-            }
 
             if (_slide != null)
             {
@@ -119,18 +102,13 @@ namespace Landing.World
             if (_magazine != null)
             {
                 _magazine.localPosition = pose.Shift;
-                _magazine.gameObject.SetActive(slot != WeaponId.Pump ||
-                    arms.Action == WeaponMotion.Reload && arms.GetPhase() > .2f && arms.GetPhase() < .72f);
+                _magazine.localRotation = pose.FeedSpin;
+                _magazine.gameObject.SetActive(pose.IsMagazineVisible);
             }
 
             bool isArmed = Equipment.Lowering < .92f;
             _pivot.gameObject.SetActive(isArmed);
-            _leftArm.gameObject.SetActive(pose.IsHolding && isArmed);
-            _rightArm.gameObject.SetActive(isArmed);
-
-            var socket = new Vector3(-.042f, -.059f, -.04f);
-            PlaceSleeve(_leftArm, _support, socket, new Vector3(-.29f, -.57f, -.14f));
-            PlaceSleeve(_rightArm, _glove, new Vector3(.045f, -.047f, -.083f), new Vector3(.36f, -.52f, -.18f));
+            _hands.Place(pose, arms.Current.IsMelee, isArmed);
             UpdateFlash(pose, dt);
         }
 
@@ -160,7 +138,6 @@ namespace Landing.World
             _slide = null;
             _recoil = 0;
             _fireTime = 3;
-            _glove.localRotation = Quaternion.identity;
 
             switch (slot)
             {
@@ -179,9 +156,6 @@ namespace Landing.World
                     _magazine = _current.Find("Pump.Shell");
                     break;
 
-                default:
-                    _glove.localRotation = Quaternion.Euler(-22, 0, 3);
-                    break;
             }
         }
 
@@ -220,14 +194,6 @@ namespace Landing.World
             pose.Euler = Vector3.Lerp(pose.Euler, Vector3.zero, aim);
             pose.Position.y -= _down * .57f + Equipment.Lowering * .44f;
             pose.Euler.x += Equipment.Lowering * 32;
-        }
-
-        private void PlaceSleeve(Transform arm, Transform hand, Vector3 socket, Vector3 elbow)
-        {
-            arm.position = hand.TransformPoint(socket);
-            Vector3 axis = arm.localPosition - elbow;
-            arm.localRotation = Quaternion.LookRotation(axis);
-            arm.localScale = new Vector3(1, 1, axis.magnitude / .48f);
         }
 
         private void UpdateFlash(HandPose pose, float dt)

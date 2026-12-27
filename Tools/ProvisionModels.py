@@ -11,7 +11,7 @@ if not bpy.app.background:
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
 import Forge as forge
-from Forge import part, surface, link, profile, box, oval
+from Forge import part, surface, link, profile, box, oval, finger, seam
 
 forge.target = here.parent / "Assets/Content/Resources/Paper/Handling.bytes"
 forge.palette.update({
@@ -426,25 +426,6 @@ def rattle():
     link((0,-.03,.057),(0,.033,.059),.0052,"leather")
     link((0,-.032,.057),(0,.031,.061),.0032,"ribbon")
     ring(.056,.013,.009,"rust",16)
-
-
-def finger(knots, girths, pad="glove", nail=None):
-    """Three phalanges with the pads turned toward the grasped object."""
-    for i, (start, end) in enumerate(zip(knots, knots[1:])):
-        ink = ["glove", "leather", pad][i]
-        link(start, end, girths[i], ink, girths[i+1], 10, .0009)
-        oval(start, (girths[i]*1.05, girths[i]*1.03, girths[i]), ink)
-    oval(knots[-1], (girths[-1],girths[-1]*1.07,girths[-1]), pad)
-    if nail:
-        pos, radius, angles = nail
-        oval(pos, radius, "nail", angles)
-
-
-def seam(start, end, ink="goldthread"):
-    a = Vector(start)
-    d = Vector(end)-a
-    for i in range(5):
-        link(a + d*i*.2,a + d*(i+.58)*.2,.00115,ink,steps=6,edge=0)
 
 
 def carry():
