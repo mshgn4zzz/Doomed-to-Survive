@@ -86,7 +86,7 @@ namespace Landing.Entry
             _playback.Advance(input, playbackDelta);
             _lamp.Advance(input, playbackDelta);
             _floor.Show(_playback, _sight.Eye.position);
-            _labels.Refresh(input, _floor, _playback, delta);
+            _labels.Refresh(input, _playback, delta);
         }
 
         public void Dispose()
@@ -115,7 +115,7 @@ namespace Landing.Entry
             _floor.Reset();
             _playback.Reset();
             _floor.Show(_playback, _sight.Eye.position);
-            _labels.Refresh(default, _floor, _playback, 0);
+            _labels.Refresh(default, _playback, 0);
         }
 
         private void SetPause(bool isPaused)

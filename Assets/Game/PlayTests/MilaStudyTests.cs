@@ -48,124 +48,185 @@ namespace Landing.PlayTests
         public void VisitEachHeadingInBothDirectionsAndHoldAtTheBoundary()
         {
             var views = new DirectionalFrames();
-            Assert.AreEqual(64, DirectionalFrames.Count);
-
-            for (int i = 0; i < DirectionalFrames.Count; i++)
+            foreach (var row in new[] { DirectionalFrames.Standing, DirectionalFrames.Walking[0],
+                DirectionalFrames.Crouch, DirectionalFrames.Pistol, DirectionalFrames.Rifle })
             {
-                Assert.AreEqual(i, views.Select(GetBearing(i)));
-                Assert.AreEqual(i, views.Select(GetBearing(i + .6f)));
+                views.Reset();
+                int count = 2 * (row.Length - 1);
+                float step = 360f / count;
+                for (int i = 0; i < count; i++)
+                {
+                    views.Select(row, Vector3.forward, GetBearing(i * step));
+                    Assert.AreEqual(i, views.Index);
+                    Assert.AreEqual(Mathf.Min(i, count - i), views.Column);
+                    Assert.AreEqual(i > count / 2, views.Mirror);
+                    views.Select(row, Vector3.forward, GetBearing((i + .5f) * step + 1));
+                    Assert.AreEqual(i, views.Index);
+                }
+
+                for (int i = count - 1; i >= 0; i--)
+                {
+                    views.Select(row, Vector3.forward, GetBearing(i * step));
+                    views.Select(row, Vector3.forward, GetBearing((i - .5f) * step - 1));
+                    Assert.AreEqual(i, views.Index);
+                }
             }
 
-            Assert.AreEqual(0, views.Select(GetBearing(63.65f)));
-            Assert.AreEqual(0, views.Select(GetBearing(-.6f)));
-
-            for (int i = DirectionalFrames.Count - 1; i >= 0; i--)
-            {
-                Assert.AreEqual(i, views.Select(GetBearing(i)));
-                Assert.AreEqual(i, views.Select(GetBearing(i - .6f)));
-            }
-
-            Assert.AreEqual(1, views.Select(GetBearing(.64f)));
-            Assert.AreEqual(1, views.Select(GetBearing(.42f)));
-            Assert.AreEqual(1, views.Select(Vector3.up));
-            Assert.AreEqual(0, views.Select(GetBearing(.36f)));
-            views.Reset();
-            Assert.AreEqual(1, views.Select(GetBearing(.55f)));
+            views.Select(DirectionalFrames.Standing, Vector3.forward, GetBearing(18));
+            Assert.AreEqual(1, views.Index);
+            views.Select(DirectionalFrames.Standing, Vector3.forward, Vector3.up);
+            Assert.AreEqual(1, views.Index);
         }
 
         [UnityTest]
-        public IEnumerator KeepTheSpriteStillWhenLookingAroundAndChangeViewsWhenWalking()
+        public IEnumerator MatchDrawingsAndDepthWhenCrossingTheCentreInOneFrame()
+        {
+            yield return OpenMap();
+            var art = _scope.Resolve<ArtLibrary>();
+            var ink = new PaperActor(art, _floor.Illustration, 1.77f, "Idle", true);
+            var block = new MaterialPropertyBlock();
+            var rows = new[] { DirectionalFrames.Standing, DirectionalFrames.Crouch, DirectionalFrames.Pistol,
+                DirectionalFrames.Rifle, DirectionalFrames.Walking[0], DirectionalFrames.Walking[1],
+                DirectionalFrames.Walking[2], DirectionalFrames.Walking[3] };
+            foreach (string[] row in rows)
+            {
+                float step = 180f / (row.Length - 1);
+                for (int i = 0; i < row.Length; i++)
+                {
+                    for (int sign = 1; sign >= -1; sign -= 2)
+                    {
+                        Vector3 ray = GetBearing(i * step * sign);
+                        ink.ShowDirection(row, Vector3.forward, ink.Pivot.position + ray);
+                        ink.Surface.GetPropertyBlock(block);
+                        Vector4 axes = block.GetVector("_MilaTurn");
+                        Assert.AreSame(art.Get(row[i]), ink.Surface.sprite);
+                        Assert.AreEqual(ray.x, axes.x, .001f);
+                        Assert.AreEqual(ray.z, axes.y, .001f);
+                        Assert.AreSame(art.Get(row[row.Length / 2]).texture, block.GetTexture("_View90"));
+                    }
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ReuseTheRoundedSurfaceWhenComparingTheSamePortrait()
+        {
+            yield return OpenMap();
+            var surface = Properties().GetTexture("_Relief") as RenderTexture;
+            Assert.IsNotNull(surface);
+            Assert.IsTrue(surface.IsCreated());
+            Assert.IsTrue(surface.useMipMap);
+            Assert.IsTrue(Shader.Find("Hidden/Landing/Mila Surface").isSupported);
+
+            var strip = new Texture2D(surface.width, 1, TextureFormat.RGBA32, false, true);
+            var previous = RenderTexture.active;
+            try
+            {
+                RenderTexture.active = surface;
+                strip.ReadPixels(new Rect(0, (int)(surface.height * .85f), surface.width, 1), 0, 0);
+                Color left = strip.GetPixel((int)(strip.width * .28f), 0);
+                Color centre = strip.GetPixel((int)(strip.width * .53f), 0);
+                Color right = strip.GetPixel((int)(strip.width * .78f), 0);
+                Assert.Less(left.r, .49f, "Left normal must face outwards.");
+                Assert.Greater(right.r, .51f, "Right normal must face outwards.");
+                Assert.Greater(centre.b, Mathf.Max(left.b, right.b) + .04f, "The face must sit above the sides.");
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+                Object.Destroy(strip);
+            }
+
+            _scope.Resolve<PlayerMotor>().Warp(_floor.Centre + Vector3.back * 1.12f);
+            yield return null;
+            _sight.Face(_floor.Centre + Vector3.up * 1.37f, 1);
+            yield return Press(Key.Z);
+            _frame.Capture("Mila-Portrait", 860, 920);
+            yield return Press(Key.C);
+            yield return Press(Key.Z);
+            _frame.Capture("Mila-Portrait-Flat", 860, 920);
+            yield return Press(Key.C);
+            Assert.AreSame(surface, Properties().GetTexture("_Relief"));
+        }
+
+        [UnityTest]
+        public IEnumerator KeepTheDrawingStillWhenLookingAroundAndChangeViewsWhenWalking()
         {
             yield return OpenMap();
             Transform sprite = _floor.Illustration;
-            Transform model = _floor.Model;
             Vector3 position = sprite.position;
             Quaternion rotation = sprite.rotation;
             float yaw = _sight.Yaw;
-            int first = _sprite.ViewIndex;
-            Assert.IsTrue(sprite.gameObject.activeSelf && model.gameObject.activeSelf);
-            Assert.AreEqual(sprite.position.y, model.position.y, .005f);
-            Assert.Less(sprite.position.x, _floor.Centre.x);
-            Assert.Greater(model.position.x, _floor.Centre.x);
-            Assert.AreEqual(rotation, model.rotation);
             Assert.IsNull(sprite.GetComponentInChildren<SkinnedMeshRenderer>());
             Assert.IsNull(sprite.GetComponentInParent<Canvas>());
             Assert.IsFalse(_scope.TryResolve<MilaPawn>(out _));
-            Mesh sheet = sprite.GetComponent<MeshFilter>().sharedMesh;
-            Assert.IsTrue(sheet.bounds.Contains(Vector3.up));
+            Assert.AreEqual(_floor.Centre, position);
+            Assert.AreEqual(0, _sprite.ViewIndex);
+            Assert.AreSame(_scope.Resolve<ArtLibrary>().Get("Idle"), _sprite.Surface.sprite);
+            Assert.AreEqual("Mila", _sprite.Surface.sprite.texture.name);
+            Assert.Greater(_sprite.Surface.sprite.vertices.Length, 1000);
+            Assert.AreEqual(1, Properties().GetVector("_MilaBody").w);
+            Assert.IsTrue(_sprite.Surface.sharedMaterial.shader.isSupported);
             _frame.Capture("Mila-Comparison");
+            yield return Press(Key.Z);
+            yield return Press(Key.F);
+            yield return new WaitForSeconds(1.71f);
+            _devices.Aim(true, false);
+            yield return null;
+            _frame.Capture("Mila-Light");
+            yield return Press(Key.C);
+            yield return Press(Key.Z);
+            _frame.Capture("Mila-Flat");
+            _devices.Aim(false, false);
+            yield return Press(Key.F9);
 
             _devices.Aim(false, false, 105, -54);
             yield return null;
             _devices.Aim(false, false);
             yield return null;
             Assert.Greater(Mathf.Abs(Mathf.DeltaAngle(_sight.Yaw, yaw)), 4);
-            Assert.AreEqual(first, _sprite.ViewIndex);
-
+            Assert.AreEqual(0, _sprite.ViewIndex);
             _devices.Keys(Key.D);
-            yield return new WaitForSeconds(.23f);
+            yield return new WaitForSeconds(.49f);
             _devices.Keys();
             yield return null;
-            Assert.AreNotEqual(first, _sprite.ViewIndex);
+            Assert.AreNotEqual(0, _sprite.ViewIndex);
             Assert.AreEqual(position, sprite.position);
             Assert.AreEqual(rotation, sprite.rotation);
-            Assert.AreEqual(rotation, model.rotation);
-
             yield return Press(Key.F9);
-            yield return Press(Key.C);
-            Assert.IsTrue(sprite.gameObject.activeSelf);
-            Assert.IsFalse(model.gameObject.activeSelf);
-            Assert.AreEqual(_floor.Centre, sprite.position);
             Assert.AreEqual(0, _sprite.ViewIndex);
-            _devices.Scroll(-1);
-            yield return null;
-            _devices.Scroll(0);
-            yield return null;
-            Assert.AreEqual(1, _sprite.ViewIndex);
-            rotation = sprite.rotation;
-
-            yield return Press(Key.C);
-            Assert.IsFalse(sprite.gameObject.activeSelf);
-            Assert.IsTrue(model.gameObject.activeSelf);
-            Assert.AreEqual(_floor.Centre, model.position);
-            Assert.AreEqual(rotation, model.rotation);
-
-            yield return Press(Key.C);
-            Assert.AreEqual(StudyLayout.Pair, _playback.Layout);
-            Assert.AreEqual(position, sprite.position);
-            yield return Press(Key.F9);
         }
 
         [UnityTest]
-        public IEnumerator MoveTheObserverThroughEverySectorWithBothSubjectsFixed()
+        public IEnumerator OrbitEveryDrawingWithoutMovingTheActorOrPlayer()
         {
             yield return OpenMap();
-            yield return Press(Key.C);
             var orbit = _scope.Resolve<StudyOrbit>();
             var motor = _scope.Resolve<PlayerMotor>();
-            Vector3 position = _floor.Illustration.position;
-            Quaternion rotation = _floor.Illustration.rotation;
             Vector3 player = motor.Position;
             Vector3 eye = _sight.Eye.position;
-            var seen = new bool[DirectionalFrames.Count];
-            int previous = _sprite.ViewIndex;
+            Quaternion rotation = _floor.Illustration.rotation;
             Time.captureDeltaTime = 1f / 24;
+            yield return Press(Key.Z);
             yield return Press(Key.V);
             Assert.IsTrue(orbit.IsActive);
-            const int RevolutionFrames = 12 * 24;
-
-            for (int i = 0; i < RevolutionFrames; i++)
+            var seen = new bool[12];
+            var art = _scope.Resolve<ArtLibrary>();
+            for (int i = 0; i < 12 * 24; i++)
             {
                 int index = _sprite.ViewIndex;
-                Assert.IsTrue(index == previous || index == (previous + 1) % DirectionalFrames.Count);
-                Assert.AreEqual(position, _floor.Illustration.position);
+                Assert.AreEqual(_floor.Centre, _floor.Illustration.position);
                 Assert.AreEqual(rotation, _floor.Illustration.rotation);
-                Assert.AreEqual(rotation, _floor.Model.rotation);
                 Assert.Less(Vector3.Distance(player, motor.Position), .005f);
                 Assert.IsFalse(Physics.Linecast(_sight.Eye.position, _floor.FocusPoint, FieldRig.BuildingMask,
                     QueryTriggerInteraction.Ignore));
+                Assert.AreEqual(index > 6, _sprite.Surface.flipX);
+                string name = DirectionalFrames.Standing[Mathf.Min(index, 12 - index)];
+                Assert.AreSame(art.Get(name), _sprite.Surface.sprite);
+                Assert.AreSame(art.Get("Side").texture, Properties().GetTexture("_View90"));
+                if (i % 24 == 0)
+                    _frame.Capture("Mila-Turn-" + index, 1280, 720);
                 seen[index] = true;
-                previous = index;
                 yield return null;
             }
 
@@ -182,149 +243,109 @@ namespace Landing.PlayTests
             Assert.IsFalse(_playback.IsRotating);
             yield return Press(Key.F9);
             Assert.IsFalse(orbit.IsActive);
-            Assert.AreEqual(StudyLayout.Pair, _playback.Layout);
         }
 
         [UnityTest]
-        public IEnumerator HoldOneStepAtTheSameAngleAndToggleOnlyTheRepresentation()
+        public IEnumerator FreezeWalkAndLightAndSwitchReliefOnTheSameDrawing()
         {
             yield return OpenMap();
             yield return Press(Key.Digit2);
             yield return Press(Key.V);
             yield return Press(Key.F);
-            yield return new WaitForSeconds(.45f);
+            yield return new WaitForSeconds(1.34f);
             _devices.Aim(true, false);
             yield return null;
-            yield return Press(Key.C);
-            Assert.AreEqual(StudyLayout.Sprite, _playback.Layout);
-            Vector3 eye = _sight.Eye.position;
-            int index = _sprite.ViewIndex;
-            int sample = _playback.Sample;
             var lamp = _scope.Resolve<StudyLamp>();
             Vector3 lightPosition = lamp.Position;
+            Vector3 eye = _sight.Eye.position;
+            int index = _sprite.ViewIndex;
+            Sprite drawing = _sprite.Surface.sprite;
             Assert.IsTrue(lamp.IsMoving);
-            Assert.Greater(sample, 1);
-            Assert.AreEqual(_floor.Centre, _floor.Illustration.position);
+            Assert.AreSame(_scope.Resolve<ArtLibrary>().Get(DirectionalFrames.Walking[_playback.Sample][1]), drawing);
+            Assert.AreEqual(3, Properties().GetVector("_MilaBody").w);
+            _frame.Capture("Mila-Step");
+            yield return Press(Key.C);
+            Assert.IsFalse(_playback.Relief);
+            Assert.AreEqual(Vector4.zero, Properties().GetVector("_MilaBody"));
             yield return new WaitForSeconds(.29f);
-            yield return Press(Key.C);
-            Assert.AreEqual(StudyLayout.Model, _playback.Layout);
-            Assert.AreEqual(_floor.Centre, _floor.Model.position);
-            yield return new WaitForSeconds(.21f);
-            yield return Press(Key.C);
-            Assert.AreEqual(StudyLayout.Sprite, _playback.Layout);
+            Assert.AreSame(drawing, _sprite.Surface.sprite);
             Assert.AreEqual(index, _sprite.ViewIndex);
-            Assert.AreEqual(sample, _playback.Sample);
             Assert.AreEqual(eye, _sight.Eye.position);
             Assert.AreEqual(lightPosition, lamp.Position);
+            yield return Press(Key.C);
+            Assert.IsTrue(_playback.Relief);
+            Assert.AreSame(drawing, _sprite.Surface.sprite);
             _devices.Aim(false, false);
-            yield return new WaitForSeconds(.27f);
-            Assert.AreNotEqual(sample, _playback.Sample);
+            yield return new WaitForSeconds(1.13f);
             Assert.AreNotEqual(index, _sprite.ViewIndex);
             Assert.AreNotEqual(eye, _sight.Eye.position);
             Assert.AreNotEqual(lightPosition, lamp.Position);
-            yield return Press(Key.C);
-            yield return Press(Key.C);
-            Assert.AreEqual(StudyLayout.Pair, _playback.Layout);
-
             yield return Press(Key.R);
             _devices.Aim(true, false);
             yield return null;
-            float rotation = _playback.Yaw;
+            float yaw = _playback.Yaw;
             yield return new WaitForSeconds(.31f);
-            Assert.AreEqual(rotation, _playback.Yaw);
+            Assert.AreEqual(yaw, _playback.Yaw);
             _devices.Aim(false, false);
             yield return null;
-            Assert.Greater(_playback.Yaw, rotation);
+            Assert.Greater(_playback.Yaw, yaw);
             yield return Press(Key.F9);
         }
 
         [UnityTest]
-        public IEnumerator PlayMatchingPosesWithMovingAndHandheldLights()
+        public IEnumerator PlayDrawnActionsWithMovingAndHandheldLights()
         {
             yield return OpenMap();
-            var assets = _scope.Resolve<StudyAssets>();
             var lamp = _scope.Resolve<StudyLamp>();
             var session = _scope.Resolve<Expedition>();
-            Material material = _floor.Illustration.GetComponent<MeshRenderer>().sharedMaterial;
-            MeshFilter filter = _floor.Illustration.GetComponent<MeshFilter>();
-            Mesh standing = filter.sharedMesh;
-            SkinnedMeshRenderer tail = FindPart("CH_Mila_Tail");
-            SkinnedMeshRenderer face = FindPart("CH_Mila_Face");
-            Assert.AreEqual(100, tail.GetBlendShapeWeight(0), .1f);
-            Assert.AreSame(assets.GetInk(0), material.GetTexture("_Paint"));
-            Assert.AreEqual(Vector4.zero, material.GetVector("_ArmCentres"));
-
             yield return Press(Key.Digit2);
-            var samples = new bool[StudyPlayback.SampleCount];
-            int frames = Mathf.CeilToInt(1.05f / Step);
-
-            for (int i = 0; i < frames; i++)
+            var samples = new bool[4];
+            for (int i = 0; i < 42; i++)
             {
-                int sample = _playback.Sample;
-                samples[sample] = true;
-                Assert.AreSame(assets.GetInk(sample), material.GetTexture("_Paint"));
-                Assert.AreSame(assets.GetSurface(sample), material.GetTexture("_Surface"));
-                Assert.AreEqual(assets.GetLegCentres(sample), material.GetVector("_LegCentres"));
-                Assert.AreEqual(0, tail.GetBlendShapeWeight(0), .1f);
+                int phase = _playback.Sample;
+                samples[phase] = true;
+                Assert.AreEqual("Front" + (phase + 1), _sprite.Surface.sprite.name);
                 yield return null;
             }
-
-            for (int sample = 1; sample <= 8; sample++)
-            {
-                Assert.IsTrue(samples[sample]);
-            }
-
+            CollectionAssert.DoesNotContain(samples, false);
             yield return Press(Key.Digit3);
-            frames = Mathf.CeilToInt(4.05f / Step);
-
-            for (int i = 0; i < frames; i++)
+            var poses = new System.Collections.Generic.HashSet<string>();
+            for (int i = 0; i < 246; i++)
             {
-                samples[_playback.Sample] = true;
-
-                if (_playback.Sample == 10)
-                {
-                    Assert.AreEqual(100, face.GetBlendShapeWeight(0), .1f);
-                }
-
+                poses.Add(_sprite.Surface.sprite.name);
                 yield return null;
             }
 
-            for (int sample = 9; sample <= 13; sample++)
-            {
-                Assert.IsTrue(samples[sample]);
-            }
-
+            CollectionAssert.IsSubsetOf(new[] { "Blink", "Idle", "Turn60", "Alarm" }, poses);
             yield return Press(Key.Digit4);
-            Assert.AreEqual(14, _playback.Sample);
-            Assert.AreEqual(89, face.GetBlendShapeWeight(1), .1f);
-            Assert.AreSame(assets.GetSurface(14), material.GetTexture("_Surface"));
-            Assert.AreEqual(assets.CrouchArmCentres, material.GetVector("_ArmCentres"));
-            Assert.AreNotSame(standing, filter.sharedMesh);
-            Assert.AreEqual(1, filter.sharedMesh.subMeshCount);
-            Assert.AreEqual(standing.GetIndexCount(0), filter.sharedMesh.GetIndexCount(0));
-            Assert.Greater(filter.sharedMesh.vertexCount, standing.vertexCount);
-
+            Assert.AreEqual("LowFront", _sprite.Surface.sprite.name);
+            Assert.AreEqual(2, Properties().GetVector("_MilaBody").w);
             yield return Press(Key.R);
             yield return Press(Key.F);
             yield return Press(Key.T);
-            yield return new WaitForSeconds(.8f);
+            yield return new WaitForSeconds(1.42f);
+            Assert.AreEqual("LowNear", _sprite.Surface.sprite.name);
             Assert.IsTrue(lamp.IsMoving);
             Assert.IsTrue(session.IsLampOn);
             Assert.Greater(_playback.Yaw, 15);
-            Assert.AreEqual(_floor.Illustration.rotation, _floor.Model.rotation);
+            _frame.Capture("Mila-Crouch");
             yield return Press(Key.F);
             Assert.IsFalse(lamp.IsEnabled);
-
             yield return Press(Key.F9);
-            Assert.AreEqual(0, _playback.Sample);
-            Assert.AreSame(standing, filter.sharedMesh);
-            Assert.AreEqual(Vector4.zero, material.GetVector("_ArmCentres"));
+            Assert.IsTrue(_playback.Relief);
+            Assert.AreEqual("Idle", _sprite.Surface.sprite.name);
             Assert.AreEqual(0, _playback.Yaw);
             Assert.IsFalse(_playback.IsRotating);
             Assert.IsFalse(session.IsLampOn);
             Assert.IsFalse(lamp.IsMoving);
             Assert.IsTrue(lamp.IsEnabled);
-            Assert.AreEqual(100, tail.GetBlendShapeWeight(0), .1f);
+        }
+
+        private MaterialPropertyBlock Properties()
+        {
+            var block = new MaterialPropertyBlock();
+            _sprite.Surface.GetPropertyBlock(block);
+            return block;
         }
 
         private IEnumerator OpenMap()
@@ -363,23 +384,9 @@ namespace Landing.PlayTests
             yield return null;
         }
 
-        private Vector3 GetBearing(float sector)
+        private Vector3 GetBearing(float degrees)
         {
-            float angle = sector * DirectionalFrames.Angle * Mathf.Deg2Rad;
-            return new Vector3(-Mathf.Sin(angle), 1.65f, Mathf.Cos(angle));
-        }
-
-        private SkinnedMeshRenderer FindPart(string name)
-        {
-            foreach (SkinnedMeshRenderer part in _floor.Model.GetComponentsInChildren<SkinnedMeshRenderer>())
-            {
-                if (part.name == name)
-                {
-                    return part;
-                }
-            }
-
-            throw new MissingReferenceException(name);
+            return Quaternion.AngleAxis(degrees, Vector3.up) * Vector3.forward + Vector3.up * 1.65f;
         }
     }
 }

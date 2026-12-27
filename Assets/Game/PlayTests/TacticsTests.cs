@@ -12,6 +12,31 @@ namespace Landing.PlayTests
     public class TacticsTests : LiveRun
     {
         [UnityTest]
+        public IEnumerator SeeTheGuardFromBothSidesWithoutTurningHerTowardThePlayer()
+        {
+            Orders.Direct(Order.Hold);
+            yield return AwaitCondition(() => Session.Activity == Plan.Guard, 2, "Guard order was not applied");
+            Vector3 post = Mila.Position;
+            Vector3 front = Vector3.ProjectOnPlane(Motor.Position - post, Vector3.up).normalized;
+            Assert.AreEqual("Ready", Mila.Actor.Ink.Current);
+            Devices.Keys(Key.LeftAlt);
+            for (int i = 1; i <= 8; i++)
+            {
+                Motor.Warp(post + Quaternion.AngleAxis(i * 45f, Vector3.up) * front * 1.94f);
+                yield return null;
+                yield return null;
+                LookAt(Mila.GetChest());
+                yield return null;
+                Assert.AreEqual(DirectionalFrames.Pistol[Mathf.Min(i, 8 - i)], Mila.Actor.Ink.Current);
+                Assert.AreEqual(i > 4 && i < 8, Mila.Actor.Ink.Surface.flipX);
+                Assert.Less(Vector3.Distance(post, Mila.Position), .04f);
+                if (i <= 4)
+                    Frame.Capture("Mila-Guard-" + i);
+            }
+            Devices.Keys();
+        }
+
+        [UnityTest]
         public IEnumerator StayLowAndSilentUntilThePlayerBreaksCover()
         {
             Orders.Direct(Order.Follow);

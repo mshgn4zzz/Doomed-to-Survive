@@ -90,6 +90,7 @@ namespace Landing.World
         }
 
         public Material Caption { get; }
+        public ReliefSheet Relief { get; } = new ReliefSheet();
         public Material Signal { get; }
         public Material Contact { get; }
         public Font Text { get; }
@@ -116,6 +117,7 @@ namespace Landing.World
 
         public void Dispose()
         {
+            Relief.Dispose();
             foreach (Sprite frame in _frames.Values)
             {
                 UnityEngine.Object.Destroy(frame);

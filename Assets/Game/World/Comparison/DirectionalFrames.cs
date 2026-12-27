@@ -2,44 +2,54 @@ using UnityEngine;
 
 namespace Landing.World
 {
-    public class DirectionalFrames
+    // One row runs from front to back. Mirror only the intermediate directions.
+    public sealed class DirectionalFrames
     {
-        public const int Count = 64;
-        public const float Angle = 360f / Count;
-        private const float HoldMargin = .12f;
-        private const float MinimumRadius = .08f;
-        private bool _isSet;
+        public static readonly string[] Standing = { "Idle", "Turn30", "Turn60", "Side", "Turn120", "Turn150", "Back" };
+        public static readonly string[] Crouch = { "LowFront", "LowNear", "LowSide", "LowFar", "LowBack" };
+        public static readonly string[] Pistol = { "Ready", "PistolNear", "PistolSide", "PistolFar", "PistolBack" };
+        public static readonly string[] Rifle = { "WatchRifle", "RifleNear", "RifleSide", "RifleFar", "RifleBack" };
+        public static readonly string[][] Walking =
+        {
+            new[] { "Front1", "Near1", "Walk1", "Far1", "Away1" },
+            new[] { "Front2", "Near2", "Walk2", "Far2", "Away2" },
+            new[] { "Front3", "Near3", "Walk3", "Far3", "Away3" },
+            new[] { "Front4", "Near4", "Walk4", "Far4", "Away4" }
+        };
+
+        private const float Hysteresis = 2f;
+        private int _count;
 
         public int Index { get; private set; }
+        public bool Mirror => Index > _count / 2;
+        public int Column => Mirror ? _count - Index : Index;
+        public float Angle => _count == 0 ? 0 : Index * (360f / _count);
 
         public void Reset()
         {
             Index = 0;
-            _isSet = false;
+            _count = 0;
         }
 
-        public int Select(Vector3 observerInLocalSpace)
+        public void Select(string[] row, Vector3 forward, Vector3 toEye)
         {
-            float x = observerInLocalSpace.x;
-            float z = observerInLocalSpace.z;
-
-            if (x * x + z * z < MinimumRadius * MinimumRadius)
+            int count = 2 * (row.Length - 1);
+            float step = 360f / count;
+            toEye.y = 0;
+            forward.y = 0;
+            float bearing = Angle;
+            if (toEye.sqrMagnitude > .0064f && forward.sqrMagnitude > .0001f)
             {
-                return Index;
+                bearing = Vector3.SignedAngle(forward, toEye, Vector3.up);
             }
 
-            float yaw = Mathf.Atan2(-x, z) * Mathf.Rad2Deg;
-            float delta = Mathf.DeltaAngle(Index * Angle, yaw);
-
-            if (_isSet && Mathf.Abs(delta) <= Angle * (.5f + HoldMargin))
+            if (_count == count && Mathf.Abs(Mathf.DeltaAngle(Angle, bearing)) <= step * .5f + Hysteresis)
             {
-                return Index;
+                return;
             }
 
-            int closest = Mathf.FloorToInt(yaw / Angle + .5f);
-            Index = (closest + Count) % Count;
-            _isSet = true;
-            return Index;
+            Index = (Mathf.FloorToInt(bearing / step + .5f) + count) % count;
+            _count = count;
         }
     }
 }

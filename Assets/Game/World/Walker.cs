@@ -35,7 +35,7 @@ namespace Landing.World
             Body.isTrigger = true;
             Body.radius = radius;
             SetHeight(height);
-            Ink = new PaperActor(art, _root, height, frame);
+            Ink = new PaperActor(art, _root, height, frame, layer == FieldRig.PartnerLayer);
             _previous = _root.position;
         }
 

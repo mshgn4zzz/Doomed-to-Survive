@@ -44,7 +44,7 @@ namespace Landing.World
             _spill.color = new Color(1, .52f, .176f);
             _spill.enabled = false;
             _hero = new GameObject("Mila").transform;
-            _mila = new PaperActor(art, _hero, 1.77f, "Idle");
+            _mila = new PaperActor(art, _hero, 1.77f, "Idle", true);
             _hero.gameObject.SetActive(false);
             _smoke = new GameObject("Drift").AddComponent<SpriteRenderer>();
             _smoke.sprite = art.Get("Smoke");

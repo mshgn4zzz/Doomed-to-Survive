@@ -16,6 +16,13 @@ Shader "Evening/Paper Light"
         [PerRendererData] _SpriteRect("Sprite UV", Vector) = (0,0,1,1)
         [PerRendererData] _Highlight("Interaction", Color) = (0,0,0,0)
         [PerRendererData] _Wound("Vocal sac", Vector) = (0,0,0,0)
+        [PerRendererData] _MilaBody("Drawing profile", Vector) = (0,0,0,0)
+        [PerRendererData] _MilaTurn("Drawing and body axes", Vector) = (0,0,0,0)
+        [PerRendererData] _MilaFront("Front silhouette", Vector) = (0,0,0,0)
+        [PerRendererData] _MilaSide("Side silhouette", Vector) = (0,0,0,0)
+        [PerRendererData] _MilaBack("Back silhouette", Vector) = (0,0,0,0)
+        [PerRendererData] _MilaPivots("Silhouette pivots", Vector) = (0,0,0,0)
+        [PerRendererData] _MilaAspects("Drawing aspects", Vector) = (0,0,0,0)
         _Fill("Twilight", Color) = (.57,.57,.75,1)
     }
     SubShader
@@ -32,7 +39,7 @@ Shader "Evening/Paper Light"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
         TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
-        TEXTURE2D(_Relief);
+        TEXTURE2D(_Relief); SAMPLER(sampler_Relief);
         TEXTURE2D(_View45);
         TEXTURE2D(_View90);
         TEXTURE2D(_View135);
@@ -46,6 +53,9 @@ Shader "Evening/Paper Light"
             float4 _SpriteRect;
             half4 _Highlight;
             float4 _Wound;
+            float4 _MilaBody, _MilaTurn;
+            float4 _MilaFront, _MilaSide, _MilaBack, _MilaPivots;
+            float4 _MilaAspects;
             half4 _Fill;
         CBUFFER_END
 
@@ -63,6 +73,7 @@ Shader "Evening/Paper Light"
             float2 uv : TEXCOORD1;
             nointerpolation float4 rightAndFrame : TEXCOORD2;
             nointerpolation float2 normalSign : TEXCOORD3;
+            float2 frameUV : TEXCOORD4;
             half4 tint : COLOR;
         };
 
@@ -72,10 +83,13 @@ Shader "Evening/Paper Light"
             return lengthSq > 1e-8 ? ray.xz * rsqrt(lengthSq) : float2(0, -1);
         }
 
-        Varyings Face(Vertex v, float3 origin, float3 ray)
+        Varyings Face(Vertex v, float3 origin, float3 ray, bool caster)
         {
             Varyings o;
             float2 direction = Horizontal(ray);
+            bool directional = dot(_MilaTurn.xy, _MilaTurn.xy) > .5;
+            if (directional && !caster)
+                direction = _MilaTurn.xy;
             float3 right = float3(-direction.y, 0, direction.x);
             float2 forward = Horizontal(TransformObjectToWorldDir(float3(0, 0, 1)));
             float cosine = dot(forward, direction);
@@ -88,11 +102,33 @@ Shader "Evening/Paper Light"
             float2 flip = unity_SpriteProps.xy * float2(GetOddNegativeScale() * signY, signY);
             float2 size = float2(length(TransformObjectToWorldDir(float3(1,0,0), false)), length(up));
             float2 offset = v.position.xy * size * flip;
-            o.world = origin + right * offset.x + float3(0, offset.y, 0);
-            o.clipPos = TransformWorldToHClip(o.world);
+            float2 frameUV = (v.uv - _SpriteRect.xy) / max(1e-6, _SpriteRect.zw - _SpriteRect.xy);
             o.uv = v.uv;
             if (mirror < 0)
                 o.uv.x = _SpriteRect.x + _SpriteRect.z - v.uv.x;
+            // Choose the shadow from the light's bearing, not the viewer's drawing.
+            if (directional && caster)
+            {
+                float alignment = dot(direction, _MilaTurn.zw);
+                bool profile = abs(alignment) < .707107;
+                bool rear = alignment < 0;
+                float4 rect = profile ? _MilaSide : (rear ? _MilaBack : _MilaFront);
+                float pivot = profile ? _MilaPivots.y : (rear ? _MilaPivots.z : _MilaPivots.x);
+                sector = profile ? 2 : (rear ? 4 : 1);
+                float side = dot(direction, float2(_MilaTurn.w, -_MilaTurn.z));
+                float aspect = profile ? _MilaAspects.z : (rear ? _MilaAspects.w : _MilaAspects.y);
+                offset.x = (frameUV.x - pivot) * aspect * size.x * (profile && side < 0 ? -1 : 1);
+                o.uv = rect.xy + frameUV * rect.zw;
+            }
+            o.world = origin + right * offset.x + float3(0, offset.y, 0);
+            o.frameUV = frameUV;
+            UNITY_BRANCH if (!caster && _MilaBody.w > .5)
+            {
+                float depth = SAMPLE_TEXTURE2D_LOD(_Relief, sampler_Relief, frameUV, 2).b * .2;
+                float displacement = (depth - .055) * smoothstep(0, .085, frameUV.y);
+                o.world.xz += direction * displacement * size.y;
+            }
+            o.clipPos = TransformWorldToHClip(o.world);
             o.rightAndFrame = float4(right, sector);
             o.normalSign = flip * float2(mirror, 1);
             o.tint = v.color * unity_SpriteColor;
@@ -102,7 +138,7 @@ Shader "Evening/Paper Light"
         Varyings Draw(Vertex v)
         {
             float3 origin = TransformObjectToWorld(float3(0,0,0));
-            return Face(v, origin, GetWorldSpaceViewDir(origin));
+            return Face(v, origin, GetWorldSpaceViewDir(origin), false);
         }
 
         half4 SamplePaint(Varyings i)
@@ -115,10 +151,16 @@ Shader "Evening/Paper Light"
             return SAMPLE_TEXTURE2D(_View180, sampler_MainTex, i.uv);
         }
 
+        half InkCutoff()
+        {
+            // Low-contrast pixels around the guard poses belong to the paper, not the silhouette.
+            return _MilaBody.w == 4 ? .68h : _CasterOptions.w;
+        }
+
         half4 Cutout(Varyings i)
         {
             half4 paint = SamplePaint(i) * i.tint;
-            clip(paint.a - _CasterOptions.w);
+            clip(paint.a - InkCutoff());
             return paint;
         }
         ENDHLSL
@@ -142,6 +184,12 @@ Shader "Evening/Paper Light"
             {
                 if (_CasterOptions.x == 0)
                     return half4(.5, .5, 1, 0);
+                UNITY_BRANCH if (_MilaBody.w > .5)
+                {
+                    return SAMPLE_TEXTURE2D(_Relief, sampler_Relief, i.frameUV);
+                }
+                if (_MilaAspects.x > 0)
+                    return half4(.5, .5, 1, 0);
                 if (_CasterOptions.z == 0)
                 {
                     float2 uv = (i.uv - _SpriteRect.xy) / max(1e-5, _SpriteRect.zw - _SpriteRect.xy);
@@ -157,7 +205,27 @@ Shader "Evening/Paper Light"
                 return SAMPLE_TEXTURE2D(_Relief180, sampler_MainTex, i.uv);
             }
 
-            half3 Illuminate(Light source, half3 albedo, half3 n, half3 view, half edge)
+            // Trace in the drawing's local coordinates so hair, sleeves and
+            // the chin cast short moving shadows on the layers behind them.
+            half Visibility(Varyings i, half3 direction, half depth)
+            {
+                float3 right = i.rightAndFrame.xyz;
+                float front = dot(direction.xz, float2(right.z, -right.x));
+                float2 ray = float2(dot(direction, right) / _MilaAspects.x, direction.y) * i.normalSign;
+                half occlusion = 0;
+                [unroll] for (int k = 1; k <= 6; k++)
+                {
+                    float t = .003 * k + .0021 * k * k;
+                    float2 uv = i.frameUV + ray * t;
+                    half2 layer = SAMPLE_TEXTURE2D_LOD(_Relief, sampler_Relief, uv, 1).ba;
+                    half gap = (layer.x - depth) * .2 - t * max(.08, front);
+                    half inside = all(abs(uv - .5) < .5) ? layer.y : 0;
+                    occlusion = max(occlusion, inside * smoothstep(.003, .009 + t * .24, gap));
+                }
+                return 1 - .63 * occlusion;
+            }
+
+            half3 Illuminate(Light source, half3 albedo, half3 n, half3 view, half4 map, Varyings i)
             {
                 #if defined(_LIGHT_LAYERS)
                 if (!IsMatchingLightLayer(source.layerMask, GetMeshRenderingLayer()))
@@ -165,12 +233,26 @@ Shader "Evening/Paper Light"
                 #endif
                 half incidence = dot(n, source.direction);
                 half wrap = saturate((incidence + .22) / 1.22);
+                half3 radiance = source.color * source.distanceAttenuation * source.shadowAttenuation;
+                UNITY_BRANCH if (_MilaBody.w > .5)
+                {
+                    if (incidence < -.24 || max(radiance.r, max(radiance.g, radiance.b)) < .003)
+                        return 0;
+
+                    half form = lerp(wrap, smoothstep(.04, 1, wrap), .38);
+                    form *= (.72 + .28 * map.a) * (.73 + .27 * saturate(dot(n, view)));
+                    half3 halfway = SafeNormalize(view + source.direction);
+                    half gloss = pow(saturate(dot(halfway, n)), 26.0);
+                    half edge = pow(1 - saturate(dot(n, view)), 2.0) * saturate(incidence * 2);
+                    half3 pigment = sqrt(albedo);
+                    half3 lit = albedo * form + pigment * (.128 * gloss + .32 * edge);
+                    return lit * radiance * Visibility(i, source.direction, map.b);
+                }
                 half cel = .27 * smoothstep(.03, .14, wrap) + .38 * smoothstep(.28, .42, wrap)
                          + .35 * smoothstep(.61, .8, wrap);
                 half crest = pow(saturate(1 - dot(n,view)), 2.0);
-                half fringe = saturate(edge + .23 * crest) * saturate(incidence + .65) * _CasterOptions.x;
+                half fringe = saturate(map.a + .23 * crest) * saturate(incidence + .65) * _CasterOptions.x;
                 half3 diffuse = albedo * lerp(wrap, cel, .88);
-                half3 radiance = source.color * source.distanceAttenuation * source.shadowAttenuation;
                 return (diffuse + fringe * (.105 + .98 * sqrt(albedo))) * radiance;
             }
 
@@ -219,31 +301,41 @@ Shader "Evening/Paper Light"
                         edge.uv += float2(cos(theta),sin(theta))*radius;
                         inner = min(inner,SamplePaint(edge).a);
                     }
-                    if (alpha >= _CasterOptions.w && inner < _CasterOptions.w)
+                    if (alpha >= InkCutoff() && inner < InkCutoff())
                         return half4(_Highlight.rgb*1.72,1);
                 }
                 half3 albedo = Cutout(i).rgb;
                 half4 map = SampleRelief(i);
                 half2 tilt = (map.xy * 2 - 1) * i.normalSign;
                 float3 right = i.rightAndFrame.xyz;
-                float3 normal = right * tilt.x + float3(0, tilt.y, 0) + float3(right.z, 0, -right.x) * map.z;
+                half front = _MilaBody.w > .5 ? sqrt(saturate(1 - dot(tilt, tilt))) : map.z;
+                float3 normal = right * tilt.x + float3(0, tilt.y, 0) + float3(right.z, 0, -right.x) * front;
                 half3 n = SafeNormalize(normal);
                 half3 eye = GetWorldSpaceNormalizeViewDir(i.world);
                 half3 result = albedo * _Fill.rgb * (.99 + .13 * n.y) + half3(.003,.001,.005);
+                UNITY_BRANCH if (_MilaBody.w > .5)
+                {
+                    // Sky bounce and grazing reflection stay visible outside the study scene.
+                    half sky = saturate(.5 + .5 * n.y);
+                    half rim = pow(1 - saturate(dot(n, eye)), 2.0);
+                    half3 tint = lerp(half3(.66,.53,.58), half3(.97,1.12,1.37), sky);
+                    result *= tint * lerp(.41, 1, map.a) * (.55 + .45 * front);
+                    result += sqrt(albedo) * half3(.15,.23,.33) * rim * (.24 + sky);
+                }
                 float3 sunPoint = Receiver(i.world, GetMainLight().direction);
                 Light sun = GetMainLight(TransformWorldToShadowCoord(sunPoint), sunPoint, half4(1,1,1,1));
-                result += Illuminate(sun, albedo, n, eye, map.a) * .81;
+                result += Illuminate(sun, albedo, n, eye, map, i) * .81;
                 #if defined(_ADDITIONAL_LIGHTS) || defined(_ADDITIONAL_LIGHTS_VERTEX)
                     #if USE_CLUSTER_LIGHT_LOOP
                         InputData inputData = (InputData)0;
                         inputData.positionWS = i.world;
                         inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.clipPos);
                         [loop] for (uint j = 0; j < min(URP_FP_DIRECTIONAL_LIGHTS_COUNT, MAX_VISIBLE_LIGHTS); j++)
-                            result += Illuminate(GetAdditionalLight(j, i.world), albedo, n, eye, map.a);
+                            result += Illuminate(GetAdditionalLight(j, i.world), albedo, n, eye, map, i);
                     #endif
                     uint count = GetAdditionalLightsCount();
                     LIGHT_LOOP_BEGIN(count)
-                        result += Illuminate(LocalLight(lightIndex, i.world), albedo, n, eye, map.a) * .82;
+                        result += Illuminate(LocalLight(lightIndex, i.world), albedo, n, eye, map, i) * .82;
                     LIGHT_LOOP_END
                 #endif
                 UNITY_BRANCH if (_Wound.w > .001)
@@ -281,7 +373,7 @@ Shader "Evening/Paper Light"
                     float3 light = _LightDirection;
                 #endif
 
-                Varyings o = Face(v, origin, light);
+                Varyings o = Face(v, origin, light, true);
                 #if _CASTING_PUNCTUAL_LIGHT_SHADOW
                     light = SafeNormalize(_LightPosition - o.world);
                 #endif

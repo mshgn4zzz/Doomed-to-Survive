@@ -4,6 +4,7 @@ Shader "Landing/Contact"
     {
         [PerRendererData] _MainTex("Sprite", 2D) = "white" {}
         [PerRendererData] _Rect("UV", Vector) = (0,0,1,1)
+        [PerRendererData] _SoleWeight("Sole contact", Float) = 0
     }
     SubShader
     {
@@ -25,6 +26,7 @@ Shader "Landing/Contact"
             SAMPLER(sampler_MainTex);
             CBUFFER_START(UnityPerMaterial)
                 float4 _Rect;
+                float _SoleWeight;
             CBUFFER_END
             struct Varyings
             {
@@ -55,8 +57,11 @@ Shader "Landing/Contact"
                 float density = saturate(1 - dot(p,p));
                 half3 tint = half3(.018,.012,.014);
                 float2 strip = _Rect.xy + float2(i.uv.x, .028 + abs(p.y)*.055) * _Rect.zw;
-                half contact = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, strip).a;
+                float bias = _SoleWeight * (1.5 + 4 * saturate(abs(p.y)));
+                half contact = SAMPLE_TEXTURE2D_BIAS(_MainTex, sampler_MainTex, strip, bias).a;
                 half shade = density * .26 + contact * .37 * (1 - smoothstep(.08,.38,abs(p.y)));
+                half sole = .34 * density + .57 * contact * exp2(-28 * p.y * p.y);
+                shade = lerp(shade, sole, _SoleWeight);
                 return half4(tint,shade);
             }
             ENDHLSL

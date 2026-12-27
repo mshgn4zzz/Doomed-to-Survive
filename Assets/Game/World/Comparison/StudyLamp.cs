@@ -19,7 +19,7 @@ namespace Landing.World
             _light.type = LightType.Spot;
             _light.color = new Color(1f, .795f, .631f);
             _light.range = 6f;
-            _light.intensity = 9.2f;
+            _light.intensity = 11.4f;
             _light.spotAngle = 80f;
             _light.innerSpotAngle = 55f;
             _light.shadows = LightShadows.Soft;
@@ -35,7 +35,8 @@ namespace Landing.World
 
         public void Reset()
         {
-            _phase = 0;
+            // Start across the face. The first sweep then passes through the front.
+            _phase = -.71f;
             IsMoving = false;
             _light.enabled = true;
             SetPosition();

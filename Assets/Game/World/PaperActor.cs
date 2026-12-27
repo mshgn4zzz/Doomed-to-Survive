@@ -12,10 +12,11 @@ namespace Landing.World
         private readonly SpriteShadowCaster _shadow;
         private readonly MaterialPropertyBlock _ink = new MaterialPropertyBlock();
         private readonly float _height;
+        private readonly MilaRelief _mila;
         private string _current;
         private float _flash;
 
-        public PaperActor(ArtLibrary art, Transform parent, float height, string frame)
+        public PaperActor(ArtLibrary art, Transform parent, float height, string frame, bool isMila = false)
         {
             _art = art;
             _height = height;
@@ -26,19 +27,48 @@ namespace Landing.World
             mark.transform.SetParent(parent, false);
             _contact = mark.AddComponent<SpriteRenderer>();
             _contact.sharedMaterial = art.Contact;
-            Show(frame);
+            if (isMila)
+            {
+                _mila = new MilaRelief(art, _paint);
+                _mark.SetFloat("_SoleWeight", 1);
+            }
+
             _shadow = child.AddComponent<SpriteShadowCaster>();
+            Show(frame);
         }
 
         public Transform Pivot => _paint.transform;
         public SpriteRenderer Surface => _paint;
         public string Current => _current;
+        public DirectionalFrames Views => _mila.Views;
 
         public void Show(string frame, bool isFlipped = false, float factor = 1)
+        {
+            SetFrame(frame, isFlipped, factor);
+            _mila?.Apply(null, Vector3.zero, true);
+        }
+
+        public void ShowDirection(string[] row, Vector3 forward, Vector3 observer, float factor = 1,
+            string expression = null, bool relief = true)
+        {
+            forward.y = 0;
+            forward = forward.sqrMagnitude > .0001f ? forward.normalized : Vector3.back;
+            Views.Select(row, forward, observer - Pivot.position);
+            string frame = Views.Index == 0 && expression != null ? expression : row[Views.Column];
+            SetFrame(frame, Views.Mirror, factor);
+            _mila.Apply(row, forward, relief);
+        }
+
+        private void SetFrame(string frame, bool isFlipped, float factor)
         {
             if (_current != frame)
             {
                 Sprite sprite = _art.Get(frame);
+                if (_mila != null)
+                {
+                    _art.Relief.Prepare(sprite);
+                }
+
                 _paint.sprite = sprite;
                 _contact.sprite = sprite;
                 Rect rect = sprite.rect;

@@ -1,4 +1,5 @@
 using Landing.Application;
+using Landing.Behaviour;
 using UnityEngine;
 
 namespace Landing.World
@@ -9,9 +10,7 @@ namespace Landing.World
         private readonly Expedition _session;
         private readonly FieldRig _rig;
         private readonly SoundTimer _voice;
-        private readonly string[] _steps = { "Walk1", "Walk2", "Walk3", "Walk4" };
-        private readonly string[] _approach = { "Front1", "Front2", "Front3", "Front4" };
-        private readonly string[] _depart = { "Away1", "Away2", "Away3", "Away4" };
+        private Vector3 _restFacing;
         private readonly string[] _sprint = { "Sprint1", "Sprint2", "Sprint3", "Sprint4" };
         private readonly string[] _creep = { "Sneak1", "Sneak2", "Sneak3", "Sneak4" };
         private float _jumpTime;
@@ -104,6 +103,8 @@ namespace Landing.World
         public void Reset()
         {
             Land();
+            _restFacing = Vector3.zero;
+            Actor.Ink.Views.Reset();
             _hurt = 0;
             IsCrouching = false;
             _duck = 0;
@@ -152,7 +153,26 @@ namespace Landing.World
             }
 
             Transform camera = _rig.Camera.transform;
-            float slide = Vector3.Dot(movement.normalized, camera.right);
+            Vector3 eye = camera.position - Position;
+            eye.y = 0;
+            Vector3 right = Vector3.Cross(eye.normalized, Vector3.up);
+            float slide = Vector3.Dot(movement.normalized, right);
+
+            // Choose a heading when she stops. Circling a stationary companion
+            // must reveal her profile and back, even when her target is the player.
+            bool holding = frame == "Ready" && (_session.Activity == Plan.Guard || _session.Activity == Plan.MoveTo);
+            if (Actor.IsMoving || (!holding && frame != "Idle" && frame != "Smile" && !isCrouching))
+            {
+                _restFacing = Vector3.zero;
+            }
+            else if (_restFacing == Vector3.zero)
+            {
+                _restFacing = Vector3.ProjectOnPlane(lookAt - Position, Vector3.up).normalized;
+                if (_restFacing == Vector3.zero)
+                {
+                    _restFacing = eye.normalized;
+                }
+            }
 
             if (Mathf.Abs(slide) > .09f)
             {
@@ -216,22 +236,31 @@ namespace Landing.World
                 }
                 else
                 {
-                    Actor.Ink.Show("Crouch", _isFacingLeft, .71f);
+                    Actor.Ink.ShowDirection(DirectionalFrames.Crouch, _restFacing, camera.position, .646f);
                 }
 
                 return;
             }
 
-            if (isCarbine && frame == "Ready")
+            if (frame == "Idle" || frame == "Smile")
             {
-                frame = "WatchRifle";
+                Actor.Ink.ShowDirection(DirectionalFrames.Standing, _restFacing, camera.position, 1, frame);
+                return;
             }
-            else if (isCarbine && frame == "Aim")
+
+            if (frame == "Ready")
+            {
+                string[] row = isCarbine ? DirectionalFrames.Rifle : DirectionalFrames.Pistol;
+                Actor.Ink.ShowDirection(row, holding ? _restFacing : movement, camera.position);
+                return;
+            }
+
+            if (isCarbine && frame == "Aim")
             {
                 frame = "AimRifle";
             }
 
-            bool isProfile = frame == "Aim" || frame == "AimRifle" || frame == "WatchRifle" || frame == "Side";
+            bool isProfile = frame == "Aim" || frame == "AimRifle" || frame == "Side";
             Actor.Ink.Show(frame, isProfile && _isFacingLeft);
         }
 
@@ -256,7 +285,7 @@ namespace Landing.World
                 cadence = 1.94f;
             }
 
-            int step = Mathf.FloorToInt(Actor.Phase * cadence) % _steps.Length;
+            int step = Mathf.FloorToInt(Actor.Phase * cadence) % DirectionalFrames.Walking.Length;
 
             if (IsCrouching)
             {
@@ -264,26 +293,13 @@ namespace Landing.World
                 return;
             }
 
-            if (_isProfile == false)
-            {
-                string[] cycle = _approach;
-
-                if (Vector3.Dot(camera.forward, Actor.Velocity) > 0)
-                {
-                    cycle = _depart;
-                }
-
-                Actor.Ink.Show(cycle[step], false, .965f);
-                return;
-            }
-
-            if (_isFast)
+            if (_isFast && _isProfile)
             {
                 Actor.Ink.Show(_sprint[step], _isFacingLeft, .91f);
                 return;
             }
 
-            Actor.Ink.Show(_steps[step], _isFacingLeft);
+            Actor.Ink.ShowDirection(DirectionalFrames.Walking[step], Actor.Velocity, camera.position, .982f);
         }
     }
 }
