@@ -59,7 +59,12 @@ namespace Landing.World
             Message = line;
         }
 
-        public void Hear(Vector3 point, float radius)
+        public void ClearNoise()
+        {
+            System.Array.Clear(_traces, 0, _traces.Length);
+        }
+
+        public void Hear(Vector3 point, float radius, bool isLure = false)
         {
             int weakest = 0;
 
@@ -79,7 +84,7 @@ namespace Landing.World
 
             if (radius > _traces[weakest].Radius)
             {
-                _traces[weakest] = new NoiseTrace(point, radius);
+                _traces[weakest] = new NoiseTrace(point, radius, isLure);
             }
         }
 

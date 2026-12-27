@@ -26,7 +26,7 @@ namespace Landing.World
             const float SilentRange = 7.84f;
             float partnerVision = 22;
             bool isAudible = _feedback.TryListen(enemy.Position, out NoiseTrace noise);
-            bool isQuiet = (isAudible == false || noise.Radius < 4) && enemy.Attention <= 0;
+            bool isQuiet = (isAudible == false || noise.IsLure || noise.Radius < 4) && enemy.Attention <= 0;
 
             if (_motor.IsDucked && isQuiet)
             {

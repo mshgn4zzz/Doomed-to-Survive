@@ -28,7 +28,8 @@ namespace Landing.Survival
 
         public bool CanMake(Bag bag)
         {
-            return bag.Count(First) >= Cost && bag.Count(Second) >= Extra;
+            return bag.Count(First) >= Cost && bag.Count(Second) >= Extra &&
+                bag.Count(Result) <= int.MaxValue - Amount;
         }
 
         public bool TryMake(Bag bag)

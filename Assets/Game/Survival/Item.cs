@@ -17,6 +17,10 @@ namespace Landing.Survival
         Milk,
         RawWater,
         Tablets,
-        Lamp
+        Lamp,
+        Broth,
+        SweetDrink,
+        Dressing,
+        Rattle
     }
 }

@@ -14,13 +14,15 @@ namespace Landing.Application
         public bool IsApplied { get; private set; }
         public bool IsHelping { get; private set; }
         public bool IsAutomatic { get; private set; }
+        public bool IsReceived { get; private set; }
         public float Phase { get; private set; }
 
-        public void Begin(Item item, Vitals actor, bool isHelping, bool isAutomatic)
+        public void Begin(Item item, Vitals actor, bool isHelping, bool isAutomatic, bool isReceived = false)
         {
             Item = item;
             IsHelping = isHelping;
             IsAutomatic = isAutomatic;
+            IsReceived = isReceived;
             _hits = actor.Hits;
             _elapsed = 0;
             Phase = 0;
@@ -72,6 +74,18 @@ namespace Landing.Application
         {
             switch (item)
             {
+                case Item.Rattle:
+                    return .86f;
+
+                case Item.Dressing:
+                    return 2.03f;
+
+                case Item.SweetDrink:
+                    return 1.38f;
+
+                case Item.Broth:
+                    return 1.89f;
+
                 case Item.Lamp:
                     return .56f;
 
@@ -108,6 +122,7 @@ namespace Landing.Application
                 case Item.Lamp:
                     return .49f;
 
+                case Item.Dressing:
                 case Item.Bandage:
                 case Item.Medkit:
                     return .73f;

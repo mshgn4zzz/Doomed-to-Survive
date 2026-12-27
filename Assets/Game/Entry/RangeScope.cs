@@ -97,6 +97,7 @@ namespace Landing.Entry
             builder.Register<PanelGeometry>(Lifetime.Scoped);
             builder.Register<ShiftingHall>(Lifetime.Scoped);
             builder.Register<TrialDirector>(Lifetime.Scoped);
+            builder.Register<RattleRack>(Lifetime.Scoped);
             builder.Register<SupplyActions>(Lifetime.Scoped);
             builder.Register<LabActions>(Lifetime.Scoped);
             builder.Register<FieldInteraction>(Lifetime.Scoped);

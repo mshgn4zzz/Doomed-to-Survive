@@ -109,6 +109,9 @@ namespace Landing.Application
                 case SharedMoment.OfferedRounds:
                     return "Себе я оставила. Просто дай знать, когда будешь перезаряжаться.";
 
+                case SharedMoment.SharedCup:
+                    return "В школе такие же кружки были. Я всё думала, зачем на них номера. А сейчас вон, моя — сорок вторая.";
+
                 case SharedMoment.SharedSleep:
                     return "Мне снилось, что я опять на том балконе. Я даже сигарету не успела достать.";
 
@@ -140,12 +143,17 @@ namespace Landing.Application
                 return "Ты глянь, как у тебя руки ходят. На койку давай. Я посторожу.";
             }
 
-            if (bag.Count(Item.Water) == 0 && bag.Count(Item.RawWater) > 0)
+            if (_session.Player.CountDrinks() == 0 && bag.Count(Item.RawWater) > 0)
             {
                 return "Из трубы сразу не пей. Дай ткань и кусок металла, сделаем фильтр.";
             }
 
-            if (bag.Count(Item.Bandage) < 1)
+            if (_session.IsHoldingFire && bag.Count(Item.Rattle) > 0)
+            {
+                return "А брось банку подальше, за пролёт. Если они пойдут на звон, проскочим по-тихому.";
+            }
+
+            if (bag.Count(Item.Bandage) + bag.Count(Item.Dressing) < 1)
             {
                 return "Бинтов бы с запасом. На один хватит двух лоскутов.";
             }

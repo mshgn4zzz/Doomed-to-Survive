@@ -19,6 +19,7 @@ Shader "Evening/Paper Light"
         [PerRendererData] _MilaBody("Drawing profile", Vector) = (0,0,0,0)
         [PerRendererData] _MilaFace("Eye and mouth space", Vector) = (0,0,0,0)
         [PerRendererData] _MilaMood("Brows, mouth, opening, lids", Vector) = (0,0,0,0)
+        [PerRendererData] _MilaCup("Enamel mug", Vector) = (0,0,0,0)
         [PerRendererData] _MilaLips("Vowel drawing", Vector) = (0,0,0,0)
         [PerRendererData] _MilaLids("Eyelid drawing", Vector) = (0,0,0,0)
         [PerRendererData] _MilaDetails("Expression atlas", 2D) = "white" {}
@@ -59,7 +60,7 @@ Shader "Evening/Paper Light"
             float4 _SpriteRect;
             half4 _Highlight;
             float4 _Wound;
-            float4 _MilaBody, _MilaTurn;
+            float4 _MilaBody, _MilaTurn, _MilaCup;
             float4 _MilaFace, _MilaMood, _MilaLips, _MilaLids;
             float4 _MilaFront, _MilaSide, _MilaBack, _MilaPivots;
             float4 _MilaAspects;
@@ -326,6 +327,8 @@ Shader "Evening/Paper Light"
                 half3 albedo = Cutout(i).rgb;
                 UNITY_BRANCH if (_MilaFace.z > 0)
                     albedo = ReadExpression(i, albedo);
+                UNITY_BRANCH if (_MilaCup.z > 0)
+                    albedo = ReadCup(i, albedo);
                 half4 map = SampleRelief(i);
                 half2 tilt = (map.xy * 2 - 1) * i.normalSign;
                 float3 right = i.rightAndFrame.xyz;

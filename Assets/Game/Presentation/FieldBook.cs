@@ -1,5 +1,6 @@
 using System;
 using DG.Tweening;
+using Landing.Survival;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -19,7 +20,7 @@ namespace Landing.Presentation
         private float _size;
         private float _spread;
 
-        public FieldBook(Stationery pen)
+        public FieldBook(Stationery pen, Workshop workshop)
         {
             _pen = pen;
             var events = new GameObject("Notebook • pointer", typeof(EventSystem), typeof(InputSystemUIInputModule));
@@ -40,7 +41,7 @@ namespace Landing.Presentation
                     73, "Brush", 19);
             }
 
-            Pack = new PackView(pen, _pages[0]);
+            Pack = new PackView(pen, _pages[0], workshop);
             Partner = new PartnerView(pen, _pages[1]);
             Armory = new ArmoryView(pen, _pages[2]);
             Exercises = new ExerciseView(pen, _pages[3]);

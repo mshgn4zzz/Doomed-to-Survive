@@ -4,31 +4,63 @@ namespace Landing.Application
 {
     public partial class Expedition
     {
-        public TransferResult Assemble(int index, bool isMila, bool isTogether)
+        public TransferResult CheckRecipe(int index, bool isMila, bool isTogether)
         {
-            Survivor source = Player;
-
-            if (isMila)
+            if (isMila && isTogether == false)
             {
-                if (isTogether == false)
-                {
-                    return TransferResult.TooFar;
-                }
-
-                source = Mila;
+                return TransferResult.TooFar;
             }
 
-            if (Player.Body.IsDown || source.Body.IsDown)
+            Survivor owner = GetPerson(isMila);
+
+            if (Player.Body.IsDown || owner.Body.IsDown)
             {
                 return TransferResult.Down;
             }
 
-            if (index >= 0 && index < Workshop.Recipes.Count && Workshop.Recipes[index].TryMake(source.Pack))
+            if (index < 0 || index >= Workshop.Recipes.Count)
             {
-                return TransferResult.Done;
+                return TransferResult.Missing;
             }
 
-            return TransferResult.Missing;
+            Recipe recipe = Workshop.Recipes[index];
+
+            if (recipe.CanMake(owner.Pack) == false)
+            {
+                return TransferResult.Missing;
+            }
+
+            if (WillConsumeHeld(owner.Pack, recipe.First, recipe.Cost, isMila) ||
+                WillConsumeHeld(owner.Pack, recipe.Second, recipe.Extra, isMila))
+            {
+                return TransferResult.Busy;
+            }
+
+            return TransferResult.Done;
+        }
+
+        public TransferResult Assemble(int index, bool isMila, bool isTogether)
+        {
+            TransferResult result = CheckRecipe(index, isMila, isTogether);
+
+            if (result != TransferResult.Done)
+            {
+                return result;
+            }
+
+            Bag pack = GetPerson(isMila).Pack;
+
+            if (Workshop.Recipes[index].TryMake(pack) == false)
+            {
+                return TransferResult.Missing;
+            }
+
+            return TransferResult.Done;
+        }
+
+        private bool WillConsumeHeld(Bag pack, Item item, int cost, bool isMila)
+        {
+            return cost > 0 && IsReservedForUse(item, isMila) && pack.Count(item) <= cost;
         }
     }
 }

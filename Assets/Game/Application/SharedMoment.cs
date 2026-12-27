@@ -12,6 +12,7 @@ namespace Landing.Application
         OfferedWater,
         OfferedFood,
         OfferedRounds,
-        SharedSleep
+        SharedSleep,
+        SharedCup
     }
 }

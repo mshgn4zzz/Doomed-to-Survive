@@ -1,4 +1,5 @@
 using Landing.Application;
+using Landing.Survival;
 using UnityEngine;
 
 namespace Landing.World
@@ -12,6 +13,7 @@ namespace Landing.World
         private float _remaining;
         private bool _isCollecting;
         private bool _isReviving;
+        private bool _isOffering;
 
         private bool UpdateReach(FieldInteraction use, Expedition session, PlayerSight sight, float dt, bool isTreating)
         {
@@ -28,6 +30,17 @@ namespace Landing.World
             {
                 _remaining = 0;
                 _phase = use.Fraction;
+                return true;
+            }
+
+            ItemUse gift = session.MilaUse;
+            _isOffering = gift.IsActive && gift.IsReceived && gift.Phase < .352f && sight.Aim < .05f;
+
+            if (_isOffering)
+            {
+                _remaining = 0;
+                Item = gift.Item;
+                _phase = Mathf.Clamp01(gift.Phase / .352f);
                 return true;
             }
 
@@ -93,6 +106,10 @@ namespace Landing.World
             {
                 RaisePartner();
             }
+            else if (_isOffering)
+            {
+                OfferSupply();
+            }
             else if (_isCollecting)
             {
                 PocketSupply();
@@ -118,6 +135,53 @@ namespace Landing.World
             Transform right = Set("RescuePalm", position, spin);
             right.localScale = new Vector3(-1, 1, 1);
             Grasp(right, Vector3.zero, false);
+        }
+
+        private void OfferSupply()
+        {
+            float reach = Ramp(.18f, .622f);
+            float drop = Ramp(.635f, .878f);
+            var position = new Vector3(-.052f + reach * .048f, -.105f + reach * .032f, .355f + reach * .235f);
+            var spin = Quaternion.Euler(6 - 13 * reach, -10 + 16 * reach, 4 - 9 * reach);
+
+            if (_phase > .64f)
+            {
+                position += new Vector3(-.111f, -.053f - drop * .067f, -.087f - drop * .11f);
+                Transform open = Set("OpenPalm", position, Quaternion.Euler(7, 24, 43 - 15 * drop));
+                Grasp(open, Vector3.zero, true);
+                return;
+            }
+
+            switch (Item)
+            {
+                case Item.Water:
+                    Prop = Set("WaterBottle", position, spin);
+                    Set("BottleCap", Local(Prop, Vector3.up * .1262f), spin);
+                    Cradle(Prop, .9f);
+                    break;
+
+                case Item.Broth:
+                    Prop = Set("BrothCup", position, spin);
+                    SupportCup();
+                    break;
+
+                case Item.SweetDrink:
+                    Prop = Set("SweetCup", position, spin);
+                    SupportCup();
+                    break;
+
+                case Item.Milk:
+                    Prop = Set("MilkTin", position, spin);
+                    Set("MilkTop", Local(Prop, Vector3.up * .051f), spin);
+                    Cradle(Prop);
+                    break;
+
+                case Item.Stew:
+                    Prop = Set("StewTin", position, spin);
+                    Set("PullTop", Local(Prop, Vector3.up * .051f), spin);
+                    Cradle(Prop);
+                    break;
+            }
         }
 
         private void PocketSupply()

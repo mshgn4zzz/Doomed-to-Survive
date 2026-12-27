@@ -21,11 +21,12 @@ namespace Landing.World
         private readonly FieldInteraction _use;
         private readonly TrialDirector _trial;
         private readonly SupplyActions _supplies;
+        private readonly RattleRack _rattles;
 
         public FieldSimulation(Expedition session, PlayerSight sight, PaperHands hands, LootYard stock, PlayerArms arms,
             Encounter enemies, MilaDirector brain, ShootingGallery gallery, ImpactPool effects, SoundTimer voice,
             LabActions lab, FieldFeedback feedback, FieldInteraction use, TrialDirector trial, SupplyActions supplies,
-            MilaVoice speech)
+            MilaVoice speech, RattleRack rattles)
         {
             _session = session;
             _sight = sight;
@@ -43,6 +44,7 @@ namespace Landing.World
             _trial = trial;
             _supplies = supplies;
             _speech = speech;
+            _rattles = rattles;
         }
 
         public void Advance(FieldInput input, float dt)
@@ -107,6 +109,7 @@ namespace Landing.World
             _gallery.Advance(dt);
             _stock.Advance(dt);
             _trial.Advance(dt);
+            _rattles.Advance(dt);
             _enemies.Advance(dt);
             _supplies.Advance(false, dt);
             _brain.Advance(dt);

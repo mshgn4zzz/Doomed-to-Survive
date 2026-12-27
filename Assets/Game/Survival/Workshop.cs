@@ -13,7 +13,11 @@ namespace Landing.Survival
             new Recipe(Item.Medkit, 1, Item.Bandage, 2, Item.Tablets, 1),
             new Recipe(Item.PistolRounds, 12, Item.Scrap, 2, Item.Tape, 1),
             new Recipe(Item.RifleRounds, 20, Item.Scrap, 3, Item.Tape, 1),
-            new Recipe(Item.Shells, 6, Item.Scrap, 2, Item.Tape, 1)
+            new Recipe(Item.Shells, 6, Item.Scrap, 2, Item.Tape, 1),
+            new Recipe(Item.Broth, 2, Item.Stew, 1, Item.Water, 1),
+            new Recipe(Item.SweetDrink, 2, Item.Milk, 1, Item.Water, 1),
+            new Recipe(Item.Dressing, 1, Item.Bandage, 1, Item.Tape, 1),
+            new Recipe(Item.Rattle, 1, Item.Scrap, 1, Item.Tape, 1)
         }.AsReadOnly();
     }
 }

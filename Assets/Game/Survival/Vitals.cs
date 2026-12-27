@@ -8,6 +8,7 @@ namespace Landing.Survival
         private const float RegenDelay = .85f;
         private const float RestThreshold = 22f;
         private const float PoisonDamagePerSecond = 2.5f;
+        private const float GuardDuration = 75;
         private float _recovery;
         private float _protection;
 
@@ -19,6 +20,7 @@ namespace Landing.Survival
         public float Poison { get; private set; }
         public float Stun { get; private set; }
         public float Bleeding { get; private set; }
+        public float GuardSeconds { get; private set; }
         public float DownSeconds { get; private set; }
         public bool IsDown { get; private set; }
         public bool IsExhausted { get; private set; }
@@ -39,6 +41,7 @@ namespace Landing.Survival
 
             SpendNeeds(seconds * .105f, seconds * .16f, seconds * .093f);
             _protection = Math.Max(0, _protection - seconds);
+            GuardSeconds = Math.Max(0, GuardSeconds - seconds);
             Stun = Math.Max(0, Stun - seconds);
             float damage = Math.Min(Poison, seconds) * PoisonDamagePerSecond + Math.Min(Bleeding, seconds);
             Poison = Math.Max(0, Poison - seconds);
@@ -162,7 +165,15 @@ namespace Landing.Survival
 
             Stun = Math.Max(Stun, stunSeconds);
             Poison = Math.Max(Poison, poisonSeconds);
-            Bleeding = Math.Max(Bleeding, bleedSeconds);
+            if (GuardSeconds > 0 && bleedSeconds > 0)
+            {
+                GuardSeconds = 0;
+            }
+            else
+            {
+                Bleeding = Math.Max(Bleeding, bleedSeconds);
+            }
+
             Hits++;
             ApplyDamage(damage);
             return true;
@@ -179,6 +190,7 @@ namespace Landing.Survival
             DownSeconds = 0;
             _protection = 3;
             IsDown = false;
+            GuardSeconds = 0;
             Stamina = 44;
             IsExhausted = false;
             ClearEffects();
@@ -202,6 +214,15 @@ namespace Landing.Survival
 
             switch (item)
             {
+                case Item.Dressing:
+                    return Health < 100 || Bleeding > 0 || GuardSeconds <= 0;
+
+                case Item.Broth:
+                    return Food < 100 || Water < 100;
+
+                case Item.SweetDrink:
+                    return Food < 100 || Water < 100 || Stamina < 100;
+
                 case Item.Bandage:
                     return Health < 100 || Bleeding > 0;
 
@@ -232,6 +253,29 @@ namespace Landing.Survival
 
             switch (item)
             {
+                case Item.Dressing:
+                    Health = Math.Min(100, Health + 18);
+                    Bleeding = 0;
+                    GuardSeconds = GuardDuration;
+                    break;
+
+                case Item.Broth:
+                    Food = Math.Min(100, Food + 28);
+                    Water = Math.Min(100, Water + 19);
+                    break;
+
+                case Item.SweetDrink:
+                    Food = Math.Min(100, Food + 14);
+                    Water = Math.Min(100, Water + 24);
+                    Stamina = Math.Min(100, Stamina + 24);
+
+                    if (Stamina >= RestThreshold)
+                    {
+                        IsExhausted = false;
+                    }
+
+                    break;
+
                 case Item.Bandage:
                     Health = Math.Min(100, Health + 32);
                     Bleeding = 0;
@@ -272,6 +316,7 @@ namespace Landing.Survival
         {
             TryRevive();
             EndProtection();
+            GuardSeconds = 0;
             _recovery = 0;
             Health = 100;
             Stamina = 100;

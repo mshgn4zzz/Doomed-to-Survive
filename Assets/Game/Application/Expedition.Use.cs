@@ -25,14 +25,9 @@ namespace Landing.Application
                 intent = UseIntent.Assist;
             }
 
-            if (target.Poison > 0 && target.Bleeding <= 0 && doctor.Pack.Count(Item.Tablets) > 0)
+            if (doctor.TryChooseRemedy(target, 100, out Item choice))
             {
-                return StartUse(Item.Tablets, isMila, isTogether, true, intent);
-            }
-
-            if (target.CanUse(Item.Bandage) && doctor.Pack.Count(Item.Bandage) > 0)
-            {
-                return StartUse(Item.Bandage, isMila, isTogether, true, intent);
+                return StartUse(choice, isMila, isTogether, true, intent);
             }
 
             if (target.CanUse(Item.Medkit) == false)
@@ -49,6 +44,14 @@ namespace Landing.Application
             bool isAutomatic = intent == UseIntent.Recover || intent == UseIntent.Tend;
             bool isHelping = intent == UseIntent.Assist || intent == UseIntent.Tend;
             bool isContact = isHelping || isMila && isAutomatic == false;
+
+            bool isReceived = intent == UseIntent.Share;
+
+            if (isReceived && (isMila == false || item != Item.Water && item != Item.Stew &&
+                item != Item.Milk && item != Item.Broth && item != Item.SweetDrink))
+            {
+                return TransferResult.NotNeeded;
+            }
 
             if (isContact && isTogether == false)
             {
@@ -74,7 +77,8 @@ namespace Landing.Application
                 return TransferResult.Missing;
             }
 
-            if (isHelping && item != Item.Medkit && item != Item.Bandage && item != Item.Tablets)
+            if (isHelping && item != Item.Medkit && item != Item.Bandage &&
+                item != Item.Dressing && item != Item.Tablets)
             {
                 return TransferResult.NotNeeded;
             }
@@ -84,7 +88,7 @@ namespace Landing.Application
                 return TransferResult.Unsafe;
             }
 
-            bool isTool = item == Item.Bedroll || item == Item.Lamp && isMila == false;
+            bool isTool = item == Item.Bedroll || (item == Item.Lamp || item == Item.Rattle) && isMila == false;
 
             if (isTool == false && target.Body.CanUse(item) == false)
             {
@@ -108,7 +112,7 @@ namespace Landing.Application
                 Arms.Cancel();
             }
 
-            use.Begin(item, actor.Body, isHelping, isAutomatic);
+            use.Begin(item, actor.Body, isHelping, isAutomatic, isReceived);
             return TransferResult.Done;
         }
 
@@ -141,6 +145,10 @@ namespace Landing.Application
             {
                 IsLampOn = IsLampOn == false;
             }
+            else if (use.Item == Item.Rattle)
+            {
+                actor.Pack.TryRemove(Item.Rattle, 1);
+            }
             else if (use.Item == Item.Bedroll)
             {
                 actor.Body.Sleep();
@@ -156,6 +164,10 @@ namespace Landing.Application
             if (isMila && use.IsHelping)
             {
                 History.Remember(SharedMoment.TookCare);
+            }
+            else if (use.IsReceived && (use.Item == Item.Broth || use.Item == Item.SweetDrink))
+            {
+                History.Remember(SharedMoment.SharedCup);
             }
 
             return UseStep.Applied;

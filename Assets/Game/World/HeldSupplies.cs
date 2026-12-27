@@ -126,6 +126,18 @@ namespace Landing.World
                     DrinkWater();
                     break;
 
+                case Item.Rattle:
+                    ThrowCan();
+                    break;
+
+                case Item.Broth:
+                    EatBroth();
+                    break;
+
+                case Item.SweetDrink:
+                    LiftCup();
+                    break;
+
                 case Item.Stew:
                     EatStew();
                     break;
@@ -138,6 +150,7 @@ namespace Landing.World
                     TakeTablet();
                     break;
 
+                case Item.Dressing:
                 case Item.Bandage:
                     DressArm();
                     break;

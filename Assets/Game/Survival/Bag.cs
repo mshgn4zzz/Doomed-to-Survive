@@ -38,7 +38,8 @@ namespace Landing.Survival
 
         public bool TrySend(Bag other, Item item, int amount)
         {
-            if (other == null || other == this || TryRemove(item, amount) == false)
+            if (other == null || other == this || amount <= 0 ||
+                other.Count(item) > int.MaxValue - amount || TryRemove(item, amount) == false)
             {
                 return false;
             }

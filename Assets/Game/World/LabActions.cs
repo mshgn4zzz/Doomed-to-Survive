@@ -19,10 +19,11 @@ namespace Landing.World
         private readonly LootYard _stock;
         private readonly Soundstage _audio;
         private readonly TrialDirector _trial;
+        private readonly RattleRack _rattles;
 
         public LabActions(FieldRig rig, FieldFeedback feedback, PlayerMotor motor, PlayerSight sight,
             Expedition session, MilaPawn mila, MilaDirector brain, MilaOrders orders, Encounter enemies, LootYard stock,
-            Soundstage audio, TrialDirector trial)
+            Soundstage audio, TrialDirector trial, RattleRack rattles)
         {
             _rig = rig;
             _feedback = feedback;
@@ -36,6 +37,7 @@ namespace Landing.World
             _stock = stock;
             _audio = audio;
             _trial = trial;
+            _rattles = rattles;
         }
 
         public void Execute(int key)
@@ -77,6 +79,8 @@ namespace Landing.World
                 case 8:
                     _trial.Reset();
                     _enemies.Clear();
+                    _rattles.Reset();
+                    _feedback.ClearNoise();
                     _brain.Reset();
                     _session.CancelUses();
                     _stock.RefillAll();
@@ -88,6 +92,7 @@ namespace Landing.World
                     _session.Player.Pack.Add(Item.Scrap, 4);
                     _session.Player.Pack.Add(Item.Tape, 2);
                     _session.Player.Pack.Add(Item.RawWater, 2);
+                    _session.Player.Pack.Add(Item.Milk, 1);
                     _feedback.Tell("Полигон свободен. Припасы восстановлены");
                     _audio.Play("Ready", .44f);
                     break;
@@ -120,6 +125,8 @@ namespace Landing.World
         {
             _trial.Reset();
             _enemies.Clear();
+            _rattles.Reset();
+            _feedback.ClearNoise();
             _session.Player.Body.Restore();
             _session.Mila.Body.Restore();
             _session.CancelUses();

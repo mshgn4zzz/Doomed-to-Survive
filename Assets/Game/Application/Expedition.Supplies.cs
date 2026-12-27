@@ -63,25 +63,38 @@ namespace Landing.Application
                 return false;
             }
 
-            if (IsThirstyWithoutWater() && Mila.Pack.Count(Item.Water) > 1)
+            bool isHungry = IsHungryWithoutFood() && Mila.CountMeals() > 1;
+            bool isThirsty = IsThirstyWithoutWater() && Mila.CountDrinks() > 1;
+
+            if (Mila.TryPickRation(Player.Body, isHungry, isThirsty, out food) == false)
             {
-                food = Item.Water;
-                return true;
+                return false;
             }
 
-            if (IsHungryWithoutFood() && Mila.Pack.Count(Item.Stew) + Mila.Pack.Count(Item.Milk) > 1)
+            if (food == Item.Broth || food == Item.SweetDrink)
             {
-                food = Item.Stew;
-
-                if (Mila.Pack.Count(food) < 1)
+                if (Mila.CountMeals() < 2 || Mila.CountDrinks() < 2)
                 {
-                    food = Item.Milk;
+                    if (isHungry && Mila.Pack.Count(Item.Stew) > 0)
+                    {
+                        food = Item.Stew;
+                    }
+                    else if (isHungry && Mila.Pack.Count(Item.Milk) > 0)
+                    {
+                        food = Item.Milk;
+                    }
+                    else if (isThirsty && Mila.Pack.Count(Item.Water) > 0)
+                    {
+                        food = Item.Water;
+                    }
+                    else
+                    {
+                        return false;
+                    }
                 }
-
-                return true;
             }
 
-            return false;
+            return IsReservedForUse(food, true) == false;
         }
 
         public bool TryShareProvision(out Item food)
@@ -91,7 +104,7 @@ namespace Landing.Application
                 return false;
             }
 
-            if (food == Item.Water)
+            if (food == Item.Water || food == Item.SweetDrink)
             {
                 History.Remember(SharedMoment.OfferedWater);
             }
@@ -112,24 +125,7 @@ namespace Landing.Application
                 return false;
             }
 
-            Vitals target = Player.Body;
-            bool isWounded = target.Health < 51 || target.Bleeding > 0;
-            bool isPoisoned = target.Poison > 0;
-
-            if (isWounded && Mila.Pack.Count(Item.Bandage) > 0)
-            {
-                remedy = Item.Bandage;
-                return true;
-            }
-
-            if (isPoisoned && Mila.Pack.Count(Item.Tablets) > 0)
-            {
-                remedy = Item.Tablets;
-                return true;
-            }
-
-            remedy = Item.Medkit;
-            return (isWounded || isPoisoned) && Mila.Pack.Count(remedy) > 0;
+            return Mila.TryChooseRemedy(Player.Body, 51, out remedy);
         }
 
         public float GetSupplyWeight(Item item)
@@ -141,11 +137,21 @@ namespace Landing.Application
             {
                 case Item.Medkit:
                 case Item.Bandage:
+                case Item.Dressing:
                 case Item.Tablets:
                     if ((NeedsRemedy(mila, item) && Mila.Pack.Count(item) == 0) ||
                         (NeedsRemedy(player, item) && TryChooseTreatment(out _) == false))
                     {
                         return UrgentWeight;
+                    }
+
+                    break;
+
+                case Item.Broth:
+                case Item.SweetDrink:
+                    if (mila.Water <= 32 || mila.Food <= 32 || IsHungryWithoutFood() || IsThirstyWithoutWater())
+                    {
+                        return UsefulWeight;
                     }
 
                     break;
@@ -188,7 +194,7 @@ namespace Landing.Application
 
         private bool NeedsRemedy(Vitals body, Item item)
         {
-            if (body.Poison > 0 && item != Item.Bandage)
+            if (body.Poison > 0 && (item == Item.Tablets || item == Item.Medkit))
             {
                 return true;
             }
@@ -198,13 +204,12 @@ namespace Landing.Application
 
         private bool IsHungryWithoutFood()
         {
-            return Player.Body.Food <= ProvisionThreshold &&
-                Player.Pack.Count(Item.Stew) + Player.Pack.Count(Item.Milk) == 0;
+            return Player.Body.Food <= ProvisionThreshold && Player.CountMeals() == 0;
         }
 
         private bool IsThirstyWithoutWater()
         {
-            return Player.Body.Water <= ProvisionThreshold && Player.Pack.Count(Item.Water) == 0;
+            return Player.Body.Water <= ProvisionThreshold && Player.CountDrinks() == 0;
         }
 
         private bool IsPairStanding()

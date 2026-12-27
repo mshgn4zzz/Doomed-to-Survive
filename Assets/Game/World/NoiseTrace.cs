@@ -6,11 +6,13 @@ namespace Landing.World
     {
         public Vector3 Point;
         public float Radius;
+        public bool IsLure;
 
-        public NoiseTrace(Vector3 point, float radius)
+        public NoiseTrace(Vector3 point, float radius, bool isLure = false)
         {
             Point = point;
             Radius = radius;
+            IsLure = isLure;
         }
     }
 }

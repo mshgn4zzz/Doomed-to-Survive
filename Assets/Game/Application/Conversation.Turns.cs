@@ -15,6 +15,7 @@ namespace Landing.Application
         public int Count { get; private set; }
         public string Line { get; private set; }
         public Mood Expression { get; private set; }
+        public Item Provision { get; private set; }
 
         public void Begin()
         {
@@ -194,6 +195,10 @@ namespace Landing.Application
                     question = "Что ты заметила? Скажи честно.";
                     break;
 
+                case SharedMoment.SharedCup:
+                    question = "Чего ты на эту кружку так смотрела?";
+                    break;
+
                 case SharedMoment.SharedSleep:
                     question = "Ты во сне что-то говорила.";
                     break;
@@ -222,7 +227,6 @@ namespace Landing.Application
         {
             Vitals mila = _session.Mila.Body;
             Vitals player = _session.Player.Body;
-            Bag pack = _session.Player.Pack;
             Mood mood = Mood.Amused;
 
             if (mila.Health < 63 || mila.Bleeding > 0 || mila.Poison > 0 || mila.Rest < 33)
@@ -235,23 +239,18 @@ namespace Landing.Application
             }
 
             Say(mood, DescribeNeeds(mila));
-            bool isMealAvailable = mila.Food <= 70 && pack.Count(Item.Stew) > 0;
 
-            if ((mila.Health < 95 || mila.Bleeding > 0 || mila.Poison > 0) && CanTreat(mila, pack))
+            if ((mila.Health < 95 || mila.Bleeding > 0 || mila.Poison > 0) &&
+                _session.Player.TryChooseRemedy(mila, 95, out _))
             {
                 Offer(Topic.TendMila, "Покажи. Дай я помогу.");
             }
-            else if (mila.Water <= 66 && pack.Count(Item.Water) > 0 &&
-                (isMealAvailable == false || mila.Water <= mila.Food))
+            else if (_session.Player.TryPickRation(mila, mila.Food <= 70, mila.Water <= 66, out Item choice))
             {
-                Offer(Topic.OfferWater, "Вот, попей. У меня есть вода.");
-            }
-            else if (isMealAvailable)
-            {
-                Offer(Topic.OfferMeal, "Держи тушёнку. Я потом поем.");
+                ShareRation(choice);
             }
 
-            if (CanTreat(player, _session.Mila.Pack))
+            if (_session.Mila.TryChooseRemedy(player, 100, out _))
             {
                 Offer(Topic.TendPlayer, "Мне бы твою помощь. Перевяжешь?");
             }
@@ -268,11 +267,32 @@ namespace Landing.Application
             }
         }
 
-        private bool CanTreat(Vitals person, Bag pack)
+        private void ShareRation(Item choice)
         {
-            return person.CanUse(Item.Bandage) && pack.Count(Item.Bandage) > 0 ||
-                person.CanUse(Item.Medkit) && pack.Count(Item.Medkit) > 0 ||
-                person.Poison > 0 && person.Bleeding <= 0 && pack.Count(Item.Tablets) > 0;
+            Provision = choice;
+
+            switch (choice)
+            {
+                case Item.Water:
+                    Offer(Topic.OfferWater, "Вот, попей. У меня есть вода.");
+                    break;
+
+                case Item.Broth:
+                    Offer(Topic.OfferMeal, "Держи кружку. Похлёбка, пока тёплая.");
+                    break;
+
+                case Item.SweetDrink:
+                    Offer(Topic.OfferWater, "Я сгущёнку развёл. Будешь?");
+                    break;
+
+                case Item.Milk:
+                    Offer(Topic.OfferMeal, "Хочешь сгущёнки? На, доедай.");
+                    break;
+
+                default:
+                    Offer(Topic.OfferMeal, "Держи тушёнку. Я потом поем.");
+                    break;
+            }
         }
 
         private void Recall()
@@ -280,7 +300,7 @@ namespace Landing.Application
             Mood mood = Mood.Worried;
 
             if (_memory == SharedMoment.SharedSleep || _memory == SharedMoment.OfferedFood ||
-                _memory == SharedMoment.Escape)
+                _memory == SharedMoment.Escape || _memory == SharedMoment.SharedCup)
             {
                 mood = Mood.Amused;
             }
@@ -303,6 +323,10 @@ namespace Landing.Application
             else if (_memory == SharedMoment.Return)
             {
                 support = "У меня тоже ощущение, что я что-то забыл.";
+            }
+            else if (_memory == SharedMoment.SharedCup)
+            {
+                support = "Забирай с собой. Теперь точно твоя.";
             }
             else if (mood == Mood.Amused)
             {
@@ -328,6 +352,10 @@ namespace Landing.Application
 
                 case SharedMoment.Return:
                     Say(Mood.Worried, "Вот опять. Ты на балконе по-другому говорил. И голос… чуть ниже был.");
+                    break;
+
+                case SharedMoment.SharedCup:
+                    Say(Mood.Amused, "Тогда не стучи по ней ложкой. Вдруг ещё завуч придёт.");
                     break;
 
                 case SharedMoment.SawFight:

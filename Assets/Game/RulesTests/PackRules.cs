@@ -90,7 +90,7 @@ namespace Landing.RulesTests
         public void RequireAndConsumeIngredientsForAllRecipes()
         {
             var workshop = new Workshop();
-            Assert.AreEqual(8, workshop.Recipes.Count);
+            Assert.AreEqual(12, workshop.Recipes.Count);
 
             foreach (Recipe recipe in workshop.Recipes)
             {

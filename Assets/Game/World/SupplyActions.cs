@@ -15,9 +15,12 @@ namespace Landing.World
         private readonly FieldFeedback _feedback;
         private readonly FieldNames _names;
         private readonly Soundstage _audio;
+        private readonly RattleRack _rattles;
+        private readonly PlayerSight _sight;
 
         public SupplyActions(Expedition session, PlayerArms arms, Encounter enemies, MilaPawn mila,
-            MilaOrders orders, FieldFeedback feedback, FieldNames names, Soundstage audio)
+            MilaOrders orders, FieldFeedback feedback, FieldNames names, Soundstage audio,
+            RattleRack rattles, PlayerSight sight)
         {
             _session = session;
             _arms = arms;
@@ -27,6 +30,8 @@ namespace Landing.World
             _feedback = feedback;
             _names = names;
             _audio = audio;
+            _rattles = rattles;
+            _sight = sight;
         }
 
         public TransferResult Start(Item item, bool isMila, UseIntent intent = UseIntent.Self)
@@ -62,6 +67,10 @@ namespace Landing.World
             if (input.IsLight)
             {
                 Explain(Start(Item.Lamp, false));
+            }
+            else if (input.IsLure)
+            {
+                Explain(Start(Item.Rattle, false));
             }
             else if (input.IsAid)
             {
@@ -148,6 +157,8 @@ namespace Landing.World
         {
             switch (item)
             {
+                case Item.Broth:
+                case Item.SweetDrink:
                 case Item.Stew:
                 case Item.Milk:
                     Play("impactMetal_light_001", isMila, .48f);
@@ -163,6 +174,8 @@ namespace Landing.World
                     Play("impactGlass_light_000", isMila, .23f);
                     break;
 
+                case Item.Rattle:
+                case Item.Dressing:
                 case Item.Bandage:
                     Play("cloth1", isMila, .42f);
                     break;
@@ -171,6 +184,13 @@ namespace Landing.World
 
         private void Finish(ItemUse use, bool isMila)
         {
+            if (use.Item == Item.Rattle)
+            {
+                _rattles.Toss(_sight.Eye);
+                Play("cloth1", false, .65f);
+                return;
+            }
+
             if (use.Item == Item.Lamp)
             {
                 Play("impactMetal_light_001", false, .43f);

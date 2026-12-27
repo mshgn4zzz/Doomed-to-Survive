@@ -46,10 +46,10 @@ namespace Landing.World
         public bool IsSpeaking => _face != null && _face.IsSpeaking;
         public DirectionalFrames Views => _mila.Views;
 
-        public void Show(string frame, bool isFlipped = false, float factor = 1)
+        public void Show(string frame, bool isFlipped = false, float factor = 1, bool isCup = false)
         {
             _face?.Clear();
-            SetFrame(frame, isFlipped, factor);
+            SetFrame(frame, isFlipped, factor, isCup);
             _mila?.Apply(null, Vector3.zero, true);
         }
 
@@ -72,7 +72,7 @@ namespace Landing.World
             _mila.Apply(row, forward, relief);
         }
 
-        private void SetFrame(string frame, bool isFlipped, float factor)
+        private void SetFrame(string frame, bool isFlipped, float factor, bool isCup = false)
         {
             if (_current != frame)
             {
@@ -93,6 +93,7 @@ namespace Landing.World
                 _current = frame;
             }
 
+            _face?.SetCup(isCup);
             _paint.flipX = isFlipped;
             _contact.flipX = isFlipped;
             _contact.transform.localScale = Vector3.one * (_height * factor);

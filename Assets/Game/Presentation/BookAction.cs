@@ -9,6 +9,7 @@ namespace Landing.Presentation
         Use,
         Trade,
         Craft,
+        Section,
         Order,
         Fire,
         FirstAid,

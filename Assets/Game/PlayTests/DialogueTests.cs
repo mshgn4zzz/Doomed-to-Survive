@@ -115,6 +115,39 @@ namespace Landing.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator ShareOneOfTwoCraftedPortionsWhileTalking()
+        {
+            Assert.AreEqual(TransferResult.Done, Session.Assemble(8, false, false));
+            yield return Meet(1.76f);
+            float water = Session.Mila.Body.Water;
+            float food = Session.Mila.Body.Food;
+            yield return Tap(Key.Digit1);
+            yield return new WaitForSeconds(1.17f);
+            Assert.AreEqual(Topic.OfferMeal, _lines.GetReply(0).Topic);
+            Assert.AreEqual(Item.Broth, _lines.Provision);
+            Frame.Capture("talk-supper");
+            yield return Tap(Key.Digit1);
+            yield return AwaitCondition(() => Session.MilaUse.IsActive, 1.6f, "No dinner");
+            Assert.AreEqual(1, Session.Player.Pack.Count(Item.Broth));
+            Assert.AreEqual(1, Session.Mila.Pack.Count(Item.Broth));
+            Assert.AreEqual(Item.Broth, Session.MilaUse.Item);
+            yield return new WaitForSeconds(.23f);
+            HeldSupplies held = Scope.Resolve<PaperHands>().Equipment;
+            Assert.IsTrue(held.IsActive);
+            Assert.AreEqual("BrothCup", held.Prop.name);
+            Assert.AreEqual("Give", Mila.Actor.Ink.Current);
+            Frame.Capture("talk-share");
+            yield return new WaitForSeconds(.74f);
+            Assert.IsFalse(held.IsActive);
+            Frame.Capture("talk-shared-meal");
+            yield return new WaitForSeconds(1.04f);
+            Assert.AreEqual(0, Session.Mila.Pack.Count(Item.Broth));
+            Assert.AreEqual(SharedMoment.SharedCup, Session.History.Latest);
+            Assert.Greater(Session.Mila.Body.Water, water + 17);
+            Assert.Greater(Session.Mila.Body.Food, food + 26);
+        }
+
+        [UnityTest]
         public IEnumerator HandOverWaterAndSeeTheActualDrink()
         {
             yield return Meet(1.85f);

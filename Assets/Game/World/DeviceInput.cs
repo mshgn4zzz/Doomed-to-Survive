@@ -54,6 +54,7 @@ namespace Landing.World
                 input.IsMap = keyboard.mKey.wasPressedThisFrame;
                 input.IsCommand = keyboard.cKey.wasPressedThisFrame;
                 input.IsLight = keyboard.tKey.wasPressedThisFrame;
+                input.IsLure = keyboard.nKey.wasPressedThisFrame;
                 input.IsAid = keyboard.hKey.wasPressedThisFrame;
                 input.IsPause = keyboard.escapeKey.wasPressedThisFrame;
                 input.IsArmory = keyboard.kKey.wasPressedThisFrame;

@@ -27,6 +27,7 @@ namespace Landing.World
         public bool IsNextPage;
         public bool IsMap;
         public bool IsLight;
+        public bool IsLure;
         public bool IsAid;
         public bool IsPause;
         public bool IsCards;

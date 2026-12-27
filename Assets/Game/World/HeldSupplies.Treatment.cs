@@ -55,7 +55,20 @@ namespace Landing.World
             offset = new Vector3(.075f + .211f * release, .032f - .102f * release, -.021f);
             winding = Vector3.Lerp(winding, point + direction * offset, tie);
             Quaternion rotation = direction * Quaternion.Euler(0, 90, 0);
-            Prop = Set("BandageRoll", winding, rotation);
+            string roll = "BandageRoll";
+
+            if (Item == Item.Dressing)
+            {
+                roll = "DressingRoll";
+
+                if (_phase > .612f)
+                {
+                    Transform lockPlate = Set("Fastener", point - direction * Vector3.forward * .007f, direction);
+                    lockPlate.localScale = new Vector3(.9f, .9f, .49f + .41f * tie);
+                }
+            }
+
+            Prop = Set(roll, winding, rotation);
             Vector3 fingers = Local(Prop, new Vector3(-.033f, .003f, 0));
             Pinch(fingers, Quaternion.Euler(6 - 24 * tie, -12, -9 + Mathf.Sin(revolution) * 17));
 
@@ -122,6 +135,10 @@ namespace Landing.World
             if (Item == Item.Medkit)
             {
                 key = "MedicineVial";
+            }
+            else if (Item == Item.Dressing)
+            {
+                key = "DressingRoll";
             }
             else if (Item == Item.Tablets)
             {

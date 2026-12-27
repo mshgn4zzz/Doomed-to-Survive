@@ -136,11 +136,17 @@ namespace Landing.World
                     break;
 
                 case Topic.OfferWater:
-                    Offer(Item.Water, "Ух. Спасибо, а то уже язык к нёбу прилип.");
+                    Offer(_lines.Provision, "Ух. Спасибо, а то уже язык к нёбу прилип.");
                     break;
 
                 case Topic.OfferMeal:
-                    Offer(Item.Stew, "Ты в следующий раз сам поешь, ладно?");
+                    if (_lines.Provision == Item.Broth)
+                    {
+                        Offer(Item.Broth, "Как дома пахнет… Ты себе тоже налил?");
+                        break;
+                    }
+
+                    Offer(_lines.Provision, "Ты в следующий раз сам поешь, ладно?");
                     break;
 
                 case Topic.ShareAmmo:
@@ -190,7 +196,7 @@ namespace Landing.World
 
             if (result == TransferResult.Done)
             {
-                result = _supplies.Start(item, true);
+                result = _supplies.Start(item, true, UseIntent.Share);
 
                 if (result != TransferResult.Done)
                 {

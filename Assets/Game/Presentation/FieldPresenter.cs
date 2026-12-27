@@ -355,6 +355,11 @@ namespace Landing.Presentation
                 status += "КРОВОТЕЧЕНИЕ   ";
             }
 
+            if (body.GuardSeconds > 0)
+            {
+                status += "ПОВЯЗКА " + Mathf.CeilToInt(body.GuardSeconds) + " с   ";
+            }
+
             if (body.Rest < 18)
             {
                 status += "НЕДОСЫП   ";

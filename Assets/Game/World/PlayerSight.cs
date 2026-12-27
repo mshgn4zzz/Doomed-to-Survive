@@ -259,13 +259,19 @@ namespace Landing.World
             switch (use.Item)
             {
                 case Item.Water:
+                case Item.SweetDrink:
                 case Item.Milk:
                     float tip = Mathf.InverseLerp(.37f, .83f, phase);
                     return 2.3f * bow - 6.6f * Mathf.Sin(Mathf.PI * tip);
 
+                case Item.Rattle:
+                    return 2.8f * Mathf.Sin(Mathf.PI * Mathf.InverseLerp(.21f, .61f, phase)) -
+                        1.8f * Mathf.Sin(Mathf.PI * Mathf.InverseLerp(.61f, .9f, phase));
+
                 case Item.Bedroll:
                     return 15 * bow;
 
+                case Item.Dressing:
                 case Item.Bandage:
                 case Item.Medkit:
                     return 5.2f * bow;

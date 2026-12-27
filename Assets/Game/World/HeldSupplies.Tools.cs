@@ -30,6 +30,36 @@ namespace Landing.World
             Grasp(left, new Vector3(.119f, -.046f, -.067f), true);
         }
 
+        private void ThrowCan()
+        {
+            float draw = Beat(.216f, .405f, .427f, .607f);
+            float toss = Ramp(.433f, .617f);
+            float fall = Ramp(.62f, .842f);
+            var start = new Vector3(.058f, -.06f, .379f);
+            var ready = new Vector3(.196f, -.097f, .315f);
+            var end = new Vector3(.088f, -.06f, .461f);
+            Vector3 position = Vector3.Lerp(Vector3.Lerp(start, ready, draw), end, toss);
+            position.y += .035f * Mathf.Sin(Mathf.PI * toss);
+            var tilt = Quaternion.Euler(-12 - 28 * draw + 31 * toss, -12 - 13 * toss, -9 - 18 * draw + 25 * toss);
+
+            if (_phase < .61f)
+            {
+                Prop = Set("Rattle", position, tilt, 1.08f);
+                Transform hand = Set("Cradle", Local(Prop, Vector3.down * .011f), tilt);
+                hand.localScale = new Vector3(-.83f, .91f, .83f);
+                Grasp(hand, new Vector3(-.098f, -.043f, -.064f), false);
+                return;
+            }
+
+            float reach = Beat(.606f, .697f, .717f, .82f);
+            position += new Vector3(.066f - .057f * reach + .041f * fall, -.033f - .089f * fall,
+                -.041f + .146f * reach);
+            Quaternion turn = Quaternion.Euler(4 + 19 * reach, -23, -35 - 16 * reach);
+            Prop = Set("OpenPalm", position, turn, .92f);
+            Prop.localScale = new Vector3(-.92f, .92f, .92f);
+            Grasp(Prop, Vector3.zero, false);
+        }
+
         private void SpreadRoll()
         {
             float toss = Ramp(.324f, .605f);

@@ -146,9 +146,14 @@ namespace Landing.World
                     {
                         string line = "Давай поедим, пока тихо. Я тебе оставила.";
 
-                        if (food == Item.Water)
+                        if (food == Item.Water || food == Item.SweetDrink)
                         {
                             line = "Ты совсем белый. Вот, попей. У меня ещё есть.";
+                        }
+
+                        if (food == Item.Broth)
+                        {
+                            line = "Держи свою кружку. Я нам на двоих разлила.";
                         }
 
                         _feedback.Say(line);

@@ -43,6 +43,42 @@ namespace Landing.World
             EatSpoonful(scoop, taste, "StewBite");
         }
 
+        private void EatBroth()
+        {
+            float scoop = Beat(.234f, .397f, .441f, .536f);
+            float taste = Beat(.43f, .61f, .67f, .839f);
+            var grip = new Vector3(-.092f + .022f * scoop, -.064f - .072f * taste, .439f - taste * .053f);
+            var turn = Quaternion.Euler(-22 + 7 * taste, -11 + 12 * scoop, 5 - 8 * scoop);
+            Prop = Set("BrothCup", grip, turn);
+            SupportCup();
+            EatSpoonful(scoop, taste, "SoupBite");
+        }
+
+        private void LiftCup()
+        {
+            float sip = Beat(.24f, .573f, .681f, .86f);
+            float gulp = Beat(.536f, .611f, .632f, .724f);
+            var rest = new Vector3(-.083f, -.072f, .447f);
+            var rim = new Vector3(0, .051f, -.052f);
+            var start = Quaternion.Euler(-18, -8, 6);
+            var tip = Quaternion.Euler(-96 - gulp * 9, 8, 6);
+            Quaternion spin = Quaternion.Slerp(start, tip, sip);
+            var lip = new Vector3(-.025f, -.078f, .144f);
+            Vector3 opening = Vector3.Lerp(rest + start * rim, lip, sip);
+            opening.y += Mathf.Sin(sip * Mathf.PI) * .046f - .007f * gulp;
+            Prop = Set("SweetCup", opening - spin * rim, spin);
+            SupportCup();
+            Vector3 fingers = Local(Prop, new Vector3(.048f, -.015f, -.021f));
+            Hold(fingers, Quaternion.Euler(-12 * sip, -12, -32 - sip * 14));
+        }
+
+        private void SupportCup()
+        {
+            Vector3 socket = Local(Prop, new Vector3(-.034f, -.015f, .006f));
+            Transform hand = Set("Cradle", socket, Prop.localRotation, 1.02f);
+            Grasp(hand, new Vector3(-.098f, -.038f, -.057f), true);
+        }
+
         private void EatSpoonful(float scoop, float taste, string bite)
         {
             Vector3 aim = new Vector3(.075f, .147f, -.017f);

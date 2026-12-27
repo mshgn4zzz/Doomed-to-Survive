@@ -1,3 +1,4 @@
+using Landing.Application;
 using Landing.Combat;
 using Landing.Survival;
 using UnityEngine;
@@ -64,14 +65,14 @@ namespace Landing.Presentation
             Vitals body = owner.Body;
             view.State.Show(body.Health, body.Stamina, body.Food, body.Water, body.Rest);
 
-            for (int i = 0; i < 16; i++)
+            for (int i = 0; i < view.SlotCount; i++)
             {
                 view.ShowSlot(i, owner.Pack.Count((Item)i), _selection == (Item)i);
             }
 
             int quantity = owner.Pack.Count(_selection);
             bool isUsable = body.CanUse(_selection) || _selection == Item.Bedroll;
-            isUsable |= _selection == Item.Lamp && _isMila == false;
+            isUsable |= (_selection == Item.Lamp || _selection == Item.Rattle) && _isMila == false;
             isUsable &= quantity > 0 && (_isMila == false || isNear) && body.IsDown == false;
             bool isTradeable = isNear && quantity > 0 && _session.Mila.Body.IsDown == false;
             view.ShowSelection(_names.GetName(_selection) + "    ×" + quantity, _names.Describe(_selection),
@@ -80,17 +81,30 @@ namespace Landing.Presentation
             for (int i = 0; i < _session.Workshop.Recipes.Count; i++)
             {
                 Recipe recipe = _session.Workshop.Recipes[i];
-                string cost = _names.GetName(recipe.First) + " ×" + recipe.Cost;
+                string cost = GetIngredient(owner.Pack, recipe.First, recipe.Cost);
 
                 if (recipe.Extra > 0)
                 {
-                    cost += "   +   " + _names.GetName(recipe.Second) + " ×" + recipe.Extra;
+                    cost += "   +   " + GetIngredient(owner.Pack, recipe.Second, recipe.Extra);
                 }
 
-                bool isAvailable = recipe.CanMake(owner.Pack) && (_isMila == false || isNear) && body.IsDown == false;
+                bool isAvailable = _session.CheckRecipe(i, _isMila, isNear) == TransferResult.Done;
                 string name = _names.GetName(recipe.Result) + "    ×" + recipe.Amount;
                 view.ShowRecipe(i, (int)recipe.Result, name, cost, isAvailable);
             }
+        }
+
+        private string GetIngredient(Bag bag, Item item, int cost)
+        {
+            int stock = bag.Count(item);
+            string count = stock + "/" + cost;
+
+            if (stock < cost)
+            {
+                count = "<color=#932715>" + count + "</color>";
+            }
+
+            return _names.GetName(item) + " " + count;
         }
 
         private void ShowPartner()

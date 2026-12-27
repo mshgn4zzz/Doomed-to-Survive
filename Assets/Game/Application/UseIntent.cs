@@ -5,6 +5,7 @@ namespace Landing.Application
         Self,
         Assist,
         Recover,
-        Tend
+        Tend,
+        Share
     }
 }

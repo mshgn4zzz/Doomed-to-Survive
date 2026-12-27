@@ -272,6 +272,11 @@ namespace Landing.Presentation
                     Transfer();
                     break;
 
+                case BookAction.Section:
+                    _book.Pack.ShowSection(index);
+                    _book.Write("Цифры под рецептом показывают, сколько у тебя есть и сколько нужно");
+                    break;
+
                 case BookAction.Craft:
                     Craft(index);
                     break;

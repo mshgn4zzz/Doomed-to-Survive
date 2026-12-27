@@ -24,7 +24,8 @@ namespace Landing.PlayTests
             PrepareArena();
             var items = new[]
             {
-                Item.Stew, Item.Milk, Item.Water, Item.Tablets, Item.Bandage, Item.Medkit, Item.Lamp, Item.Bedroll
+                Item.Stew, Item.Milk, Item.Water, Item.Tablets, Item.Bandage, Item.Medkit, Item.Lamp, Item.Bedroll,
+                Item.Broth, Item.SweetDrink, Item.Dressing, Item.Rattle
             };
 
             foreach (Item item in items)
@@ -99,7 +100,8 @@ namespace Landing.PlayTests
             Vector3 start = Mila.Position;
             var items = new[]
             {
-                Item.Stew, Item.Milk, Item.Water, Item.Tablets, Item.Bandage, Item.Medkit, Item.Bedroll
+                Item.Stew, Item.Milk, Item.Water, Item.Tablets, Item.Bandage, Item.Medkit, Item.Broth,
+                Item.SweetDrink, Item.Dressing, Item.Bedroll
             };
 
             foreach (Item item in items)
@@ -270,7 +272,7 @@ namespace Landing.PlayTests
             {
                 owner.Body.Hurt(1, 0, 15);
             }
-            else if (item == Item.Bandage || item == Item.Medkit)
+            else if (item == Item.Bandage || item == Item.Medkit || item == Item.Dressing)
             {
                 owner.Body.Hurt(43, 0, 0, 4);
             }

@@ -21,6 +21,13 @@ namespace Landing.World
         public void ShowUse(ItemUse use, bool isPatient = false)
         {
             float phase = use.Phase;
+            if (use.IsReceived && phase < .215f)
+            {
+                Actor.SetHeight(1.75f);
+                Actor.Ink.Show("Give");
+                return;
+            }
+
             int step = 0;
 
             if (phase >= .52f)
@@ -52,7 +59,8 @@ namespace Landing.World
             bool isFlipped = frame == "Raise";
             IsCrouching = height < .8f;
             Actor.SetHeight(1.75f * height);
-            Actor.Ink.Show(frame, isFlipped, height);
+            bool isCup = use.Item == Item.Broth || use.Item == Item.SweetDrink;
+            Actor.Ink.Show(frame, isFlipped, height, isCup);
         }
 
         private string[] SelectPoses(ItemUse use, bool isPatient)
@@ -77,6 +85,7 @@ namespace Landing.World
                 case Item.Water:
                     return _water;
 
+                case Item.SweetDrink:
                 case Item.Milk:
                     return _milk;
 
@@ -86,6 +95,7 @@ namespace Landing.World
                 case Item.Medkit:
                     return _medicine;
 
+                case Item.Dressing:
                 case Item.Bandage:
                     return _gauze;
 

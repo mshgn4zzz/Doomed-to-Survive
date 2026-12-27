@@ -15,11 +15,11 @@ namespace Landing.Presentation
         public CraftLine(Stationery pen, Transform page, float x, float y, int index)
         {
             _pen = pen;
-            _button = pen.Command(page, BookAction.Craft, index, "", x, y, 538, 61, "Tape");
+            _button = pen.Command(page, BookAction.Craft, index, "", x, y, 538, 72, "Tape");
             RectTransform anchor = _button.Anchor;
-            _icon = pen.Icon(anchor, "Item0", -211, 0, 52);
-            _name = pen.Print.Label(anchor, "", 6, 12, 362, 27, 21, pen.Art.Title, pen.Ink, TextAnchor.MiddleLeft);
-            _cost = pen.Write(anchor, "", 5, -12, 364, 23, 16, pen.Ink);
+            _icon = pen.Icon(anchor, "Item0", -211, 0, 57);
+            _name = pen.Print.Label(anchor, "", 6, 13, 362, 27, 22, pen.Art.Title, pen.Ink, TextAnchor.MiddleLeft);
+            _cost = pen.Write(anchor, "", 5, -14, 364, 24, 17, pen.Ink);
             _mark = pen.Icon(anchor, "Cap", 209, 0, 39);
             pen.Print.Label(_mark.transform, "+", 0, 2, 39, 39, 24, pen.Art.Title, pen.Teal);
         }
@@ -40,7 +40,7 @@ namespace Landing.Presentation
             else
             {
                 _name.color = _pen.Faint;
-                _cost.color = _pen.Red;
+                _cost.color = _pen.Faint;
                 _button.SetIntensity(.17f);
             }
         }

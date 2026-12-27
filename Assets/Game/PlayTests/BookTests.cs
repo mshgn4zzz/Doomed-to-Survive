@@ -6,6 +6,7 @@ using Landing.World;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
 using VContainer;
 
@@ -87,6 +88,41 @@ namespace Landing.PlayTests
             Assert.AreEqual(2, Enemies.Alive);
             Frame.Capture("book-end");
             LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest]
+        public IEnumerator PrepareTwoMealsSetAsideADressingAndThrowALureFromTheBook()
+        {
+            Bag pack = Session.Player.Pack;
+            pack.Add(Item.Tape, 1);
+            pack.Add(Item.Milk, 1);
+            yield return Tap(Key.Tab);
+            Assert.AreEqual(BookPage.Supplies, Book.Current);
+            yield return new WaitForSecondsRealtime(.26f);
+            Click(BookAction.Craft, 8);
+            Click(BookAction.Craft, 9);
+            Assert.AreEqual(2, pack.Count(Item.Broth));
+            Assert.AreEqual(2, pack.Count(Item.SweetDrink));
+            yield return null;
+            Frame.Capture("book-kitchen");
+            Click(BookAction.Section, 1);
+            Click(BookAction.Craft, 10);
+            Assert.AreEqual(1, pack.Count(Item.Dressing));
+            yield return null;
+            Frame.Capture("book-workshop");
+            Click(BookAction.Craft, 11);
+            Assert.AreEqual(1, pack.Count(Item.Rattle));
+            Click(BookAction.Craft, 11);
+            Assert.AreEqual(1, pack.Count(Item.Rattle));
+            Click(BookAction.Select, (int)Item.Rattle);
+            yield return null;
+            Frame.Capture("book-rattle");
+            Click(BookAction.Use);
+            Assert.AreEqual(BookPage.Closed, Book.Current);
+            Assert.AreEqual(Item.Rattle, Session.PlayerUse.Item);
+            yield return AwaitCondition(() => Session.PlayerUse.IsApplied, 1.4f, "No release");
+            Assert.AreEqual(0, pack.Count(Item.Rattle));
+            Assert.AreEqual(1, Scope.Resolve<RattleRack>().Throws);
         }
 
         private void Click(BookAction request, int index = 0)

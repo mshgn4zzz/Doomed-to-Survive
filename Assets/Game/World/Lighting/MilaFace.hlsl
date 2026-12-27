@@ -1,6 +1,23 @@
 #ifndef LANDING_MILA_FACE_INCLUDED
 #define LANDING_MILA_FACE_INCLUDED
 
+half3 ReadCup(Varyings i, half3 original)
+{
+    float2 p = (i.frameUV - _MilaCup.xy) / abs(_MilaCup.zw);
+    p.y -= .17 * p.x * p.x;
+    float2 uv = (float2(141,74) + p * float2(61,36)) / float2(1024,256);
+    half3 enamel = SAMPLE_TEXTURE2D(_MilaDetails, sampler_MainTex, uv).rgb;
+    float2 inside = 1 - smoothstep(float2(.90,.77), float2(1.05,1.01), abs(p));
+    float mask = min(inside.x, inside.y);
+    if (_MilaCup.w < 0)
+    {
+        float blue = smoothstep(.015,.065, original.b - original.r);
+        float paper = smoothstep(.3,.55,original.b) * (1 - smoothstep(.08,.2,original.r - original.g));
+        mask *= max(blue, paper);
+    }
+    return lerp(original, enamel * i.tint.rgb, mask);
+}
+
 half3 ReadExpression(Varyings i, half3 original)
 {
     float2 p = float2(i.frameUV.x, 1 - i.frameUV.y) * _MilaFace.zw - _MilaFace.xy;

@@ -138,6 +138,10 @@ Shader "Landing/Etching"
                     LIGHT_LOOP_END
                 #endif
                 ink += half3(.038,.041,.045) * shine * rim;
+                half peak = max(ink.r, max(ink.g, ink.b));
+                half bright = max(0, peak - .55);
+                half compressed = min(peak, .55) + bright / (1 + 2.4 * bright);
+                ink *= compressed / max(.0001, peak);
             }
             return half4(ink*_Exposure,1);
         }
