@@ -29,7 +29,7 @@ namespace Landing.World
 
         public void Say(string line, float seconds = 3.2f, VoiceTone tone = VoiceTone.Plain)
         {
-            if (_warning > 0 && tone < Tone)
+            if (_warning > 0 && tone < VoiceTone.Call)
             {
                 return;
             }

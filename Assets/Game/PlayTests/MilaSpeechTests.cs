@@ -39,6 +39,8 @@ namespace Landing.PlayTests
             Feedback.Say("Отойди!", 2, VoiceTone.Alarm);
             yield return null;
             Assert.AreEqual("MilaAlarm", track.LastCue);
+            Feedback.Say("Посмотрю, что осталось.");
+            Assert.AreEqual("Отойди!", Feedback.Line);
             Mila.TryDamage(6, .2f, 0, 0);
             yield return null;
             Assert.AreEqual("MilaPain", track.LastCue);
@@ -52,6 +54,18 @@ namespace Landing.PlayTests
             Assert.AreEqual("MilaCall", track.LastCue);
             yield return new WaitForSeconds(.25f);
             Assert.AreEqual(afterHit + 1, track.Count);
+        }
+
+        [UnityTest]
+        public IEnumerator LetTheGaspFinishBeforeCallingForHelp()
+        {
+            var track = Scope.Resolve<Soundstage>().Speech;
+            Assert.IsTrue(Mila.TryDamage(160, 0, 0, 0));
+            yield return null;
+            Assert.AreEqual("MilaPain", track.LastCue);
+            yield return new WaitForSeconds(.71f);
+            Assert.AreEqual("MilaCall", track.LastCue);
+            Assert.IsTrue(Session.Mila.Body.IsDown);
         }
     }
 }
