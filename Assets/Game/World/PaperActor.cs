@@ -31,7 +31,7 @@ namespace Landing.World
             _contact.sharedMaterial = art.Contact;
             if (isMila)
             {
-                _mila = new MilaRelief(art, _paint);
+                _mila = new MilaRelief(art, _paint, _contact, _mark);
                 _face = new MilaFace(art, _paint);
                 _mark.SetFloat("_SoleWeight", 1);
             }
@@ -65,10 +65,21 @@ namespace Landing.World
         {
             _face?.Clear();
             forward.y = 0;
-            forward = forward.sqrMagnitude > .0001f ? forward.normalized : Vector3.back;
+            if (forward.sqrMagnitude < .0001f)
+            {
+                forward = Vector3.back;
+            }
+
+            forward.Normalize();
             Views.Select(row, forward, observer - Pivot.position);
-            string frame = Views.Index == 0 && expression != null ? expression : row[Views.Column];
-            SetFrame(frame, Views.Mirror, factor);
+            string frame = row[Views.Column];
+
+            if (Views.Index == 0 && expression != null)
+            {
+                frame = expression;
+            }
+
+            SetFrame(frame, Views.IsMirrored, factor);
             _mila.Apply(row, forward, relief);
         }
 

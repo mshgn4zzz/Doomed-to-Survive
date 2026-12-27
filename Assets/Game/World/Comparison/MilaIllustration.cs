@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Landing.World
 {
-    public sealed class MilaIllustration : IDisposable
+    public class MilaIllustration : IDisposable
     {
         private readonly PaperActor _ink;
 
@@ -24,14 +24,14 @@ namespace Landing.World
 
         public void Show(StudyPlayback playback, Vector3 observer)
         {
-            string[] row = DirectionalFrames.Standing;
+            string[] row = _ink.Views.Standing;
             float height = 1;
             string expression = null;
             Vector3 forward = Transform.forward;
             switch (playback.Motion)
             {
                 case StudyMotion.Walk:
-                    row = DirectionalFrames.Walking[playback.Sample];
+                    row = _ink.Views.Walking[playback.Sample];
                     height = .982f;
                     break;
                 case StudyMotion.Listen:
@@ -39,7 +39,7 @@ namespace Landing.World
                     expression = playback.Expression;
                     break;
                 case StudyMotion.Crouch:
-                    row = DirectionalFrames.Crouch;
+                    row = _ink.Views.Crouch;
                     height = .646f;
                     break;
             }

@@ -4,6 +4,9 @@ Shader "Landing/Contact"
     {
         [PerRendererData] _MainTex("Sprite", 2D) = "white" {}
         [PerRendererData] _Rect("UV", Vector) = (0,0,1,1)
+        [PerRendererData] _MilaBend("Turn guides", 2D) = "gray" {}
+        [PerRendererData] _MilaGrid("Control grid", Vector) = (0,0,0,0)
+        [PerRendererData] _FootView("Bearing", Vector) = (0,0,0,0)
         [PerRendererData] _SoleWeight("Sole contact", Float) = 0
     }
     SubShader
@@ -19,15 +22,18 @@ Shader "Landing/Contact"
             ZWrite Off
             Blend SrcAlpha OneMinusSrcAlpha
             HLSLPROGRAM
+            #pragma target 3.5
             #pragma vertex Flatten
             #pragma fragment Ink
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
             CBUFFER_START(UnityPerMaterial)
-                float4 _Rect;
+                float4 _Rect, _MilaGrid, _FootView;
                 float _SoleWeight;
             CBUFFER_END
+            #include "Assets/Game/World/Lighting/MilaTurn.hlsl"
+
             struct Varyings
             {
                 float4 clip : SV_POSITION;
@@ -43,7 +49,13 @@ Shader "Landing/Contact"
                 float2 right = float2(-facing.y,facing.x);
                 float scale = length(TransformObjectToWorldDir(float3(1,0,0), false));
                 o.uv = (uv - _Rect.xy) / _Rect.zw;
-                float2 across = right * (position.x * unity_SpriteProps.x);
+                float x = position.x * unity_SpriteProps.x;
+                UNITY_BRANCH if (_MilaGrid.z > 0)
+                {
+                    float yaw = dot(_FootView.xy, right);
+                    x += TurnOffset(float2(o.uv.x, .048), yaw, _FootView.z).x;
+                }
+                float2 across = right * x;
                 float2 depth = facing * (.5 - o.uv.y) * .331;
                 foot.xz += scale * (across + depth);
                 foot.y += .008;

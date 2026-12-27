@@ -163,6 +163,44 @@ def check_atlas():
     print(f"{len(sprites)} sprite definitions checked on {len(sizes)} sheets")
 
 
+def check_turn_guides():
+    root = ASSETS / "Content/Resources"
+    atlas = {}
+    for entry in (root / "Frames/Atlas.txt").read_text().splitlines():
+        _, name, _, _, width, height, *_ = entry.split()
+        atlas[name] = int(width) / int(height)
+    data = (root / "Paper/TurnGuides.bytes").read_bytes()
+    signature, w, h, across, count = struct.unpack_from("<4s4H", data)
+    if signature != b"ARC1" or (w, h) != (49, 97) or min(across, count) < 1 or count % across:
+        raise ValueError("Invalid turning guide layout")
+    offset = 12
+    names = []
+    for _ in range(count):
+        size = data[offset]
+        key = data[offset + 1:offset + 1 + size].decode("ascii")
+        if not key or key not in atlas or key in names:
+            raise ValueError(f"Unknown or duplicate turn guide {key}")
+        names.append(key)
+        offset += size + 1
+    if offset + 4 * w * h * count != len(data):
+        raise ValueError("Truncated or oversized turning data")
+    stride = across * w * 4
+    for i, name in enumerate(names):
+        start = offset + i // across * h * stride + i % across * w * 4
+        max_x = atlas[name] * 1000 / (w - 1) * .63 + 1
+        for y in range(h):
+            row = data[start + y*stride:start + y*stride + w*4]
+            for channel in (0, 2):
+                dx, dy = row[channel::4], row[channel+1::4]
+                if max(abs(a - b) for a, b in zip(dx, dx[1:])) > max_x:
+                    raise ValueError(f"{name}: stretch or fold at row {y}")
+                if len(set(dy)) != 1 or y == 0 and dy[0] != 128:
+                    raise ValueError(f"{name}: floating or tilted ground plane")
+                if y > 0 and abs(dy[0] - data[start + (y-1)*stride + channel + 1]) > 12:
+                    raise ValueError(f"{name}: discontinuous vertical movement")
+    print(f"{count} turn guides, {count * w * h} control points checked")
+
+
 def check_hand_models():
     parts = set()
     totals = 0
@@ -211,6 +249,7 @@ def main():
     guids = check_guids()
     check_scenery(guids)
     check_atlas()
+    check_turn_guides()
     check_hand_models()
 
 

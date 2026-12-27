@@ -19,6 +19,7 @@ namespace Landing.PlayTests
         private const float Step = 1f / 60;
         private const int TimeoutSeconds = 60;
         private readonly GameFrame _frame = new GameFrame();
+        private readonly DirectionalFrames _rows = new DirectionalFrames();
         private IObjectResolver _scope;
         private VirtualInput _devices;
         private StudyFloor _floor;
@@ -48,8 +49,8 @@ namespace Landing.PlayTests
         public void VisitEachHeadingInBothDirectionsAndHoldAtTheBoundary()
         {
             var views = new DirectionalFrames();
-            foreach (var row in new[] { DirectionalFrames.Standing, DirectionalFrames.Walking[0],
-                DirectionalFrames.Crouch, DirectionalFrames.Pistol, DirectionalFrames.Rifle })
+            foreach (var row in new[] { _rows.Standing, _rows.Walking[0],
+                _rows.Crouch, _rows.Pistol, _rows.Rifle })
             {
                 views.Reset();
                 int count = 2 * (row.Length - 1);
@@ -59,7 +60,7 @@ namespace Landing.PlayTests
                     views.Select(row, Vector3.forward, GetBearing(i * step));
                     Assert.AreEqual(i, views.Index);
                     Assert.AreEqual(Mathf.Min(i, count - i), views.Column);
-                    Assert.AreEqual(i > count / 2, views.Mirror);
+                    Assert.AreEqual(i > count / 2, views.IsMirrored);
                     views.Select(row, Vector3.forward, GetBearing((i + .5f) * step + 1));
                     Assert.AreEqual(i, views.Index);
                 }
@@ -72,9 +73,9 @@ namespace Landing.PlayTests
                 }
             }
 
-            views.Select(DirectionalFrames.Standing, Vector3.forward, GetBearing(18));
+            views.Select(_rows.Standing, Vector3.forward, GetBearing(18));
             Assert.AreEqual(1, views.Index);
-            views.Select(DirectionalFrames.Standing, Vector3.forward, Vector3.up);
+            views.Select(_rows.Standing, Vector3.forward, Vector3.up);
             Assert.AreEqual(1, views.Index);
         }
 
@@ -85,9 +86,11 @@ namespace Landing.PlayTests
             var art = _scope.Resolve<ArtLibrary>();
             var ink = new PaperActor(art, _floor.Illustration, 1.77f, "Idle", true);
             var block = new MaterialPropertyBlock();
-            var rows = new[] { DirectionalFrames.Standing, DirectionalFrames.Crouch, DirectionalFrames.Pistol,
-                DirectionalFrames.Rifle, DirectionalFrames.Walking[0], DirectionalFrames.Walking[1],
-                DirectionalFrames.Walking[2], DirectionalFrames.Walking[3] };
+            Assert.AreEqual(42, art.Guides.Count);
+            Assert.IsFalse(art.Guides.Grid.isReadable);
+            var rows = new[] { _rows.Standing, _rows.Crouch, _rows.Pistol,
+                _rows.Rifle, _rows.Walking[0], _rows.Walking[1],
+                _rows.Walking[2], _rows.Walking[3] };
             foreach (string[] row in rows)
             {
                 float step = 180f / (row.Length - 1);
@@ -100,6 +103,12 @@ namespace Landing.PlayTests
                         ink.Surface.GetPropertyBlock(block);
                         Vector4 axes = block.GetVector("_MilaTurn");
                         Assert.AreSame(art.Get(row[i]), ink.Surface.sprite);
+                        Vector4 rect = block.GetVector("_MilaGrid");
+                        Assert.AreSame(art.Guides.Grid, block.GetTexture("_MilaBend"));
+                        Assert.Greater(rect.z, 0, row[i]);
+                        Assert.AreEqual(ink.Surface.flipX, rect.w < 0);
+                        Assert.AreEqual(art.Guides.GetRect(row[i]).y, rect.y);
+                        Assert.AreEqual(art.Guides.GetRect(row[i]).x, rect.x);
                         Assert.AreEqual(ray.x, axes.x, .001f);
                         Assert.AreEqual(ray.z, axes.y, .001f);
                         Assert.AreSame(art.Get(row[row.Length / 2]).texture, block.GetTexture("_View90"));
@@ -221,7 +230,7 @@ namespace Landing.PlayTests
                 Assert.IsFalse(Physics.Linecast(_sight.Eye.position, _floor.FocusPoint, FieldRig.BuildingMask,
                     QueryTriggerInteraction.Ignore));
                 Assert.AreEqual(index > 6, _sprite.Surface.flipX);
-                string name = DirectionalFrames.Standing[Mathf.Min(index, 12 - index)];
+                string name = _rows.Standing[Mathf.Min(index, 12 - index)];
                 Assert.AreSame(art.Get(name), _sprite.Surface.sprite);
                 Assert.AreSame(art.Get("Side").texture, Properties().GetTexture("_View90"));
                 if (i % 24 == 0)
@@ -271,7 +280,7 @@ namespace Landing.PlayTests
 
                     Assert.AreEqual(index, _sprite.ViewIndex);
                     Assert.AreEqual(eye, _sight.Eye.position);
-                    Assert.AreSame(drawings.Get(DirectionalFrames.Standing[Mathf.Min(index, 12 - index)]),
+                    Assert.AreSame(drawings.Get(_rows.Standing[Mathf.Min(index, 12 - index)]),
                         _sprite.Surface.sprite);
 
                     if (isStudy || step == 0 && (angle == 17 || angle == 18))
@@ -302,12 +311,13 @@ namespace Landing.PlayTests
             int index = _sprite.ViewIndex;
             Sprite drawing = _sprite.Surface.sprite;
             Assert.IsTrue(lamp.IsMoving);
-            Assert.AreSame(_scope.Resolve<ArtLibrary>().Get(DirectionalFrames.Walking[_playback.Sample][1]), drawing);
+            Assert.AreSame(_scope.Resolve<ArtLibrary>().Get(_rows.Walking[_playback.Sample][1]), drawing);
             Assert.AreEqual(3, Properties().GetVector("_MilaBody").w);
             _frame.Capture("Mila-Step");
             yield return Press(Key.C);
             Assert.IsFalse(_playback.Relief);
             Assert.AreEqual(Vector4.zero, Properties().GetVector("_MilaBody"));
+            Assert.AreEqual(Vector4.zero, Properties().GetVector("_MilaGrid"));
             yield return new WaitForSeconds(.29f);
             Assert.AreSame(drawing, _sprite.Surface.sprite);
             Assert.AreEqual(index, _sprite.ViewIndex);

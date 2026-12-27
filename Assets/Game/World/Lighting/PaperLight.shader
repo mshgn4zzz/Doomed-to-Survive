@@ -27,6 +27,8 @@ Shader "Evening/Paper Light"
         [PerRendererData] _MilaFront("Front silhouette", Vector) = (0,0,0,0)
         [PerRendererData] _MilaSide("Side silhouette", Vector) = (0,0,0,0)
         [PerRendererData] _MilaBack("Back silhouette", Vector) = (0,0,0,0)
+        [PerRendererData] _MilaBend("Turn guides", 2D) = "gray" {}
+        [PerRendererData] _MilaGrid("Control grid", Vector) = (0,0,0,0)
         [PerRendererData] _MilaPivots("Silhouette pivots", Vector) = (0,0,0,0)
         [PerRendererData] _MilaAspects("Drawing aspects", Vector) = (0,0,0,0)
         _Fill("Twilight", Color) = (.57,.57,.75,1)
@@ -63,9 +65,11 @@ Shader "Evening/Paper Light"
             float4 _MilaBody, _MilaTurn, _MilaCup;
             float4 _MilaFace, _MilaMood, _MilaLips, _MilaLids;
             float4 _MilaFront, _MilaSide, _MilaBack, _MilaPivots;
-            float4 _MilaAspects;
+            float4 _MilaAspects, _MilaGrid;
             half4 _Fill;
         CBUFFER_END
+
+        #include "MilaTurn.hlsl"
 
         struct Vertex
         {
@@ -145,6 +149,20 @@ Shader "Evening/Paper Light"
                 float depth = SAMPLE_TEXTURE2D_LOD(_Relief, sampler_Relief, frameUV, 2).b * .2;
                 float displacement = (depth - .055) * smoothstep(0, .085, frameUV.y);
                 o.world.xz += direction * displacement * size.y;
+
+                UNITY_BRANCH if (directional && _MilaGrid.z > 0)
+                {
+                    float2 eye = Horizontal(ray);
+                    float2 across = float2(-eye.y, eye.x);
+                    float yaw = dot(direction, across);
+                    float2 delta = TurnOffset(frameUV, yaw, _MilaPivots.w);
+                    float parallax = displacement * size.y * yaw;
+                    float foreshortening = offset.x * (dot(eye, direction) - 1);
+                    o.world.xz += across * (delta.x * size.x - .86 * (parallax + foreshortening));
+                    o.world.y += delta.y * size.y;
+                    right.xz = normalize(lerp(right.xz, across, .72));
+                    flip.x = _MilaGrid.w < 0 ? -1 : 1;
+                }
             }
             o.clipPos = TransformWorldToHClip(o.world);
             o.rightAndFrame = float4(right, sector);

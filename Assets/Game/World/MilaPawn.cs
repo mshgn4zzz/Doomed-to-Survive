@@ -236,7 +236,7 @@ namespace Landing.World
                 }
                 else
                 {
-                    Actor.Ink.ShowDirection(DirectionalFrames.Crouch, _restFacing, camera.position, .646f);
+                    Actor.Ink.ShowDirection(Actor.Ink.Views.Crouch, _restFacing, camera.position, .646f);
                 }
 
                 return;
@@ -244,14 +244,24 @@ namespace Landing.World
 
             if (frame == "Idle" || frame == "Smile")
             {
-                Actor.Ink.ShowDirection(DirectionalFrames.Standing, _restFacing, camera.position, 1, frame);
+                Actor.Ink.ShowDirection(Actor.Ink.Views.Standing, _restFacing, camera.position, 1, frame);
                 return;
             }
 
             if (frame == "Ready")
             {
-                string[] row = isCarbine ? DirectionalFrames.Rifle : DirectionalFrames.Pistol;
-                Actor.Ink.ShowDirection(row, holding ? _restFacing : movement, camera.position);
+                string[] row = Actor.Ink.Views.Pistol;
+                if (isCarbine)
+                {
+                    row = Actor.Ink.Views.Rifle;
+                }
+
+                if (holding)
+                {
+                    movement = _restFacing;
+                }
+
+                Actor.Ink.ShowDirection(row, movement, camera.position);
                 return;
             }
 
@@ -285,7 +295,7 @@ namespace Landing.World
                 cadence = 1.94f;
             }
 
-            int step = Mathf.FloorToInt(Actor.Phase * cadence) % DirectionalFrames.Walking.Length;
+            int step = Mathf.FloorToInt(Actor.Phase * cadence) % Actor.Ink.Views.Walking.Length;
 
             if (IsCrouching)
             {
@@ -299,7 +309,7 @@ namespace Landing.World
                 return;
             }
 
-            Actor.Ink.ShowDirection(DirectionalFrames.Walking[step], Actor.Velocity, camera.position, .982f);
+            Actor.Ink.ShowDirection(Actor.Ink.Views.Walking[step], Actor.Velocity, camera.position, .982f);
         }
     }
 }

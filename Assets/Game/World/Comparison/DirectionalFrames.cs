@@ -2,14 +2,17 @@ using UnityEngine;
 
 namespace Landing.World
 {
-    // One row runs from front to back. Mirror only the intermediate directions.
-    public sealed class DirectionalFrames
+    public class DirectionalFrames
     {
-        public static readonly string[] Standing = { "Idle", "Turn30", "Turn60", "Side", "Turn120", "Turn150", "Back" };
-        public static readonly string[] Crouch = { "LowFront", "LowNear", "LowSide", "LowFar", "LowBack" };
-        public static readonly string[] Pistol = { "Ready", "PistolNear", "PistolSide", "PistolFar", "PistolBack" };
-        public static readonly string[] Rifle = { "WatchRifle", "RifleNear", "RifleSide", "RifleFar", "RifleBack" };
-        public static readonly string[][] Walking =
+        private const float Hysteresis = 2f;
+        private int _count;
+
+        public string[] Standing { get; } = new[] { "Idle", "Turn30", "Turn60", "Side", "Turn120", "Turn150", "Back" };
+        public string[] Crouch { get; } = new[] { "LowFront", "LowNear", "LowSide", "LowFar", "LowBack" };
+        public string[] Pistol { get; } = new[] { "Ready", "PistolNear", "PistolSide", "PistolFar", "PistolBack" };
+        public string[] Rifle { get; } = new[] { "WatchRifle", "RifleNear", "RifleSide", "RifleFar", "RifleBack" };
+
+        public string[][] Walking { get; } = new[]
         {
             new[] { "Front1", "Near1", "Walk1", "Far1", "Away1" },
             new[] { "Front2", "Near2", "Walk2", "Far2", "Away2" },
@@ -17,17 +20,19 @@ namespace Landing.World
             new[] { "Front4", "Near4", "Walk4", "Far4", "Away4" }
         };
 
-        private const float Hysteresis = 2f;
-        private int _count;
-
         public int Index { get; private set; }
-        public bool Mirror => Index > _count / 2;
-        public int Column => Mirror ? _count - Index : Index;
-        public float Angle => _count == 0 ? 0 : Index * (360f / _count);
+        public bool IsMirrored { get; private set; }
+        public int Column { get; private set; }
+        public float Angle { get; private set; }
+        public float SectorsPerRadian { get; private set; }
 
         public void Reset()
         {
             Index = 0;
+            IsMirrored = false;
+            Column = 0;
+            Angle = 0;
+            SectorsPerRadian = 0;
             _count = 0;
         }
 
@@ -38,18 +43,28 @@ namespace Landing.World
             toEye.y = 0;
             forward.y = 0;
             float bearing = Angle;
+
             if (toEye.sqrMagnitude > .0064f && forward.sqrMagnitude > .0001f)
             {
                 bearing = Vector3.SignedAngle(forward, toEye, Vector3.up);
             }
 
-            if (_count == count && Mathf.Abs(Mathf.DeltaAngle(Angle, bearing)) <= step * .5f + Hysteresis)
+            if (_count == count && Mathf.Abs(Mathf.DeltaAngle(Angle, bearing)) <= step * .5f + Hysteresis + .0001f)
             {
                 return;
             }
 
             Index = (Mathf.FloorToInt(bearing / step + .5f) + count) % count;
             _count = count;
+            Angle = Index * step;
+            SectorsPerRadian = Mathf.Rad2Deg / step;
+            IsMirrored = Index > count / 2;
+            Column = Index;
+
+            if (IsMirrored)
+            {
+                Column = count - Index;
+            }
         }
     }
 }

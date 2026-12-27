@@ -27,7 +27,7 @@ namespace Landing.PlayTests
                 yield return null;
                 LookAt(Mila.GetChest());
                 yield return null;
-                Assert.AreEqual(DirectionalFrames.Pistol[Mathf.Min(i, 8 - i)], Mila.Actor.Ink.Current);
+                Assert.AreEqual(Mila.Actor.Ink.Views.Pistol[Mathf.Min(i, 8 - i)], Mila.Actor.Ink.Current);
                 Assert.AreEqual(i > 4 && i < 8, Mila.Actor.Ink.Surface.flipX);
                 Assert.Less(Vector3.Distance(post, Mila.Position), .04f);
                 if (i <= 4)

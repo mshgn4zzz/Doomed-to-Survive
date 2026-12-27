@@ -91,6 +91,7 @@ namespace Landing.World
 
         public Material Caption { get; }
         public ReliefSheet Relief { get; } = new ReliefSheet();
+        public TurnGuides Guides { get; } = new TurnGuides();
         public Material Signal { get; }
         public Material Contact { get; }
         public Font Text { get; }
@@ -117,6 +118,7 @@ namespace Landing.World
 
         public void Dispose()
         {
+            Guides.Dispose();
             Relief.Dispose();
             foreach (Sprite frame in _frames.Values)
             {
