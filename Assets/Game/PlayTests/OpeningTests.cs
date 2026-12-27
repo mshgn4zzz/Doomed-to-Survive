@@ -1,6 +1,7 @@
 using System.Collections;
 using Landing.Entry;
 using Landing.Audio;
+using Landing.Presentation;
 using Landing.World;
 using NUnit.Framework;
 using UnityEngine;
@@ -43,6 +44,79 @@ namespace Landing.PlayTests
             Time.captureDeltaTime = _previousStep;
             _devices?.Dispose();
             LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest]
+        public IEnumerator LiftOpenAndLowerThePackBeforeTurningTowardTheLanding()
+        {
+            var scope = Object.FindAnyObjectByType<PrologueScope>();
+            var props = scope.Container.Resolve<BalconyHands>();
+            var stage = scope.Container.Resolve<BalconyStage>();
+            var rig = scope.Container.Resolve<BalconyRig>();
+            Transform eye = rig.Camera.transform;
+            Transform lid = props.Pack.Find("HomeLid");
+            Transform hand = props.Pack.Find("HomeGrip");
+            Transform fingers = eye.Find("SmokeGrip");
+            Transform palm = eye.Find("HaltPalm");
+            Transform sleeve = eye.Find("HomeSleeve");
+            Assert.IsNotNull(lid);
+            Assert.IsNotNull(hand);
+            Assert.IsNotNull(fingers);
+            Assert.IsNotNull(palm);
+            Assert.IsNotNull(sleeve);
+            Assert.IsNull(eye.Find("TriggerPalm"));
+            Assert.IsFalse(props.Pack.gameObject.activeSelf);
+            yield return new WaitForSeconds(.7f);
+            var image = scope.Container.Resolve<OpeningView>();
+            image.Fade(0);
+            image.Apply();
+
+            stage.WatchScreen(.76f);
+            Vector3 start = props.Pack.localPosition;
+            Assert.IsTrue(props.Pack.gameObject.activeSelf);
+            Assert.IsTrue(sleeve.gameObject.activeSelf);
+            Assert.IsFalse(fingers.gameObject.activeSelf);
+            Assert.AreEqual(0, Quaternion.Angle(lid.localRotation, Quaternion.identity));
+            _render.Capture("home-reach");
+            stage.WatchScreen(1.165f);
+            _render.Capture("home-lift");
+            stage.WatchScreen(1.326f);
+            var grip = new MaterialPropertyBlock();
+            hand.GetComponent<MeshRenderer>().GetPropertyBlock(grip);
+            Assert.Greater(grip.GetVector("_Gesture").x, .9f);
+            _render.Capture("home-flick");
+            stage.WatchScreen(1.648f);
+            _render.Capture("home-count");
+            Assert.Greater(Quaternion.Angle(lid.localRotation, Quaternion.identity), 88);
+            hand.GetComponent<MeshRenderer>().GetPropertyBlock(grip);
+            Assert.Less(grip.GetVector("_Gesture").x, .1f);
+            Assert.Greater(props.Pack.localPosition.y, start.y + .05f);
+            Vector3 pack = rig.Camera.WorldToViewportPoint(props.Pack.position);
+            Assert.That(pack.x, Is.InRange(.53f, .88f));
+            Assert.That(pack.y, Is.InRange(.21f, .58f));
+
+            stage.Enter(.42f);
+            _render.Capture("home-draw");
+            Assert.IsTrue(fingers.gameObject.activeSelf);
+            Assert.IsFalse(props.Pack.gameObject.activeSelf);
+            stage.Enter(.868f);
+            _render.Capture("home-ember");
+            stage.Enter(1.28f);
+            _render.Capture("home-lower");
+            stage.Enter(2.6f);
+            Assert.IsFalse(sleeve.gameObject.activeSelf);
+
+            stage.Enter(6.7f);
+            stage.Converse(1, 0, 0);
+            stage.Leave(2.1f);
+            Assert.IsFalse(palm.gameObject.activeSelf);
+            stage.Leave(3.71f);
+            Assert.IsTrue(sleeve.gameObject.activeSelf);
+            Assert.IsTrue(palm.gameObject.activeSelf);
+            _render.Capture("home-stop");
+            stage.Leave(5);
+            Assert.IsFalse(sleeve.gameObject.activeSelf);
+            Assert.IsFalse(palm.gameObject.activeSelf);
         }
 
         [UnityTest]

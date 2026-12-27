@@ -30,6 +30,8 @@ namespace Landing.Entry
             builder.Register<Soundstage>(Lifetime.Scoped);
             builder.Register<PrintView>(Lifetime.Scoped);
             builder.Register<OpeningView>(Lifetime.Scoped);
+            builder.Register(_ => new PropLibrary(Color.clear, "Paper/Opening"), Lifetime.Scoped);
+            builder.Register<BalconyHands>(Lifetime.Scoped);
             builder.Register<BalconyStage>(Lifetime.Scoped);
             builder.RegisterEntryPoint<OpeningPresenter>().AsSelf();
         }

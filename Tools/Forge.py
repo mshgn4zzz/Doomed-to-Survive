@@ -544,7 +544,7 @@ def export():
                     for i in reversed(tri.vertices):
                         pos=matrix @ mesh.vertices[i].co
                         litnormal=normal
-                        if len(mesh.vertices)==146:
+                        if len(mesh.vertices)==146 or obj.get("smooth_skin"):
                             litnormal=(nm @ mesh.vertices[i].normal).normalized()
                         data=struct.pack("<6f",pos.x,pos.z,pos.y,litnormal.x,litnormal.z,litnormal.y)+col
                         if data not in vertices:

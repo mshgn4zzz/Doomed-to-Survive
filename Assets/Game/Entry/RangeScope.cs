@@ -67,7 +67,7 @@ namespace Landing.Entry
             builder.Register<DeviceInput>(Lifetime.Scoped);
             builder.Register<ArtLibrary>(Lifetime.Scoped);
             builder.Register<StructureLibrary>(Lifetime.Scoped);
-            builder.Register<PropLibrary>(Lifetime.Scoped);
+            builder.Register(_ => new PropLibrary(_outlineColor, "Paper/Props", "Paper/Handling"), Lifetime.Scoped);
             builder.Register<WeaponPlates>(Lifetime.Scoped);
             builder.Register<Surveyor>(Lifetime.Scoped);
             builder.Register<WalkSurface>(Lifetime.Scoped);

@@ -156,6 +156,12 @@ namespace Landing.Entry
                         _view.Say("", "Сотый. Ладно. Пойду проветрюсь.");
                     }
 
+                    if (time > 1.28f && isExitSeen == false)
+                    {
+                        isExitSeen = true;
+                        _audio.Play("bookFlip1", .172f, 1.46f);
+                    }
+
                     _view.Fade((time - 1.83f) / .62f);
                 }
                 else if (index == 2)
@@ -190,6 +196,7 @@ namespace Landing.Entry
                     if (time >= 3.32f && isExitSeen == false)
                     {
                         isExitSeen = true;
+                        _audio.Play("cloth1", .36f, 1.22f);
                         Speak("Здесь же лифт был.", VoiceTone.Quiet);
                     }
 

@@ -320,7 +320,7 @@ def check_shadow_volumes():
 def check_hand_models():
     parts = set()
     totals = 0
-    for name in ("Props", "Handling"):
+    for name in ("Props", "Handling", "Opening"):
         source = ASSETS / "Content/Resources/Paper" / (name + ".bytes")
         data = memoryview(source.read_bytes())
         if data[:4] != b"L9PM":
@@ -355,7 +355,8 @@ def check_hand_models():
     required = {"WaterBottle", "BottleCap", "MedicineLid", "MedicineBox", "BandageRoll",
                 "DiningSpoon", "SleepingRoll", "Cradle", "ThreadGrip", "Pinch", "OpenPalm",
                 "Pistol.Mag", "Carbine.Bolt", "Pump.Guard", "Pump.Shell", "Sleeve",
-                "Fist", "TriggerPalm", "MagazineGrip", "FeedShell", "Support", "PaperPalm", "PaperThumb"}
+                "Fist", "TriggerPalm", "MagazineGrip", "FeedShell", "Support", "PaperPalm", "PaperThumb",
+                "HomeGrip", "HomeSleeve", "HomePack", "HomeLid", "Ember", "SmokeGrip", "HaltPalm"}
     if required - parts:
         raise ValueError(f"Missing hand models: {sorted(required - parts)}")
     print(f"{len(parts)} hand and equipment meshes with {totals} triangles")

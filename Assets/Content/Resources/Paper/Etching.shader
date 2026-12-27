@@ -6,6 +6,7 @@ Shader "Landing/Etching"
         _Weight("Width", Float) = .00135
         _Exposure("Exposure", Float) = 1
         _IsHand("Foreground", Float) = 0
+        [PerRendererData] _Gesture("Hand articulation", Vector) = (0,0,0,0)
     }
 
     SubShader
@@ -19,6 +20,7 @@ Shader "Landing/Etching"
             float _Weight;
             float _Exposure;
             float _IsHand;
+            float4 _Gesture;
         CBUFFER_END
         struct Props
         {
@@ -34,8 +36,23 @@ Shader "Landing/Etching"
             half4 tint : COLOR;
             float2 grain : TEXCOORD2;
         };
+        void LiftThumb(inout Props v)
+        {
+            float3 p = v.position.xyz;
+            float weight = smoothstep(.009,.015,-p.z) * smoothstep(-.024,-.011,p.x);
+            weight *= smoothstep(-.049,-.015,p.y) * (1 - smoothstep(.024,.051,p.x));
+            float2 joint = float2(.046,-.024);
+            float2 d = p.xy - joint;
+            float s,c;
+            sincos(-.894 * weight * _Gesture.x, s,c);
+            float2x2 bend = float2x2(c,-s,s,c);
+            v.position.xy = joint + mul(bend,d);
+            v.position.z += weight * .0032 * _Gesture.x;
+            v.normal.xy = mul(bend,v.normal.xy);
+        }
         Paint Stamp(Props v)
         {
+            if (_Gesture.x > 0) LiftThumb(v);
             Paint o;
             o.world = TransformObjectToWorld(v.position.xyz);
             o.screen = TransformWorldToHClip(o.world);
@@ -156,6 +173,8 @@ Shader "Landing/Etching"
                 half compressed = min(peak, .55) + bright / (1 + 2.4 * bright);
                 ink *= compressed / max(.0001, peak);
             }
+            if (_Gesture.y > 0 && i.tint.a < .001 && i.tint.r > .4)
+                ink += half3(1.64,.079,.01) * (1 + .21 * sin(_Time.y * 11) + .1 * pores);
             return half4(ink*_Exposure,1);
         }
         ENDHLSL

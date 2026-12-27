@@ -7,6 +7,7 @@ namespace Landing.World
     public class BalconyStage
     {
         private readonly Camera _camera;
+        private readonly BalconyHands _hands;
         private readonly Soundstage _audio;
         private readonly Transform _door;
         private readonly Transform _hero;
@@ -29,9 +30,10 @@ namespace Landing.World
         private Quaternion _lastLook;
         private float _lastFov;
 
-        public BalconyStage(BalconyRig rig, ArtLibrary art, Soundstage audio)
+        public BalconyStage(BalconyRig rig, ArtLibrary art, Soundstage audio, BalconyHands hands)
         {
             _camera = rig.Camera;
+            _hands = hands;
             _camera.fieldOfView = 45;
             _audio = audio;
             _rig = rig;
@@ -73,6 +75,7 @@ namespace Landing.World
             Quaternion gaze = Quaternion.Euler(angle, -.72f, -.26f * sigh);
             _camera.transform.SetPositionAndRotation(_rig.Monitor.position + offset, gaze);
             _camera.fieldOfView = Mathf.Max(38.1f, 50.8f / Mathf.Max(.65f, _camera.aspect));
+            _hands.LiftPack(time);
         }
 
         public void Enter(float time)
@@ -90,6 +93,7 @@ namespace Landing.World
             float angle = 97 * Smooth((time - 1.57f) / .86f) * (1 - Smooth((time - 3.44f) / .82f));
             _door.localRotation = Quaternion.Euler(0, -angle, 0);
             PanToDoor(time);
+            _hands.Smoke(time);
 
             if (phase >= 1)
             {
@@ -111,6 +115,7 @@ namespace Landing.World
 
         public void Converse(int line, float time, float delta)
         {
+            _hands.Rest();
             _elapsed += delta;
             _hero.position = _end;
             float zoom = Smooth(_elapsed / 5.55f);
@@ -271,6 +276,7 @@ namespace Landing.World
             float widen = Smooth(time / .95f) * (1 - Smooth((time - 1.57f) / 1.27f));
             _camera.fieldOfView = Mathf.Lerp(_lastFov, 49, approach) + widen * 8 - lean * 5;
             _door.localRotation = Quaternion.Euler(0, -95 * reveal, 0);
+            _hands.Reach(time);
 
             if (walk > .954f)
             {

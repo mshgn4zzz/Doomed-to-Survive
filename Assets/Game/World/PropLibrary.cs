@@ -14,7 +14,7 @@ namespace Landing.World
         private readonly Material _foreground;
         private readonly Material _selected;
 
-        public PropLibrary(FieldRig rig)
+        public PropLibrary(Color outline, params string[] sources)
         {
             Shader shader = Resources.Load<Shader>("Paper/Etching");
 
@@ -25,10 +25,12 @@ namespace Landing.World
 
             _world = CreateMaterial(shader, .00195f, 0, new Color(.095f, .05f, .095f));
             _foreground = CreateMaterial(shader, .00118f, 1, new Color(.086f, .048f, .086f));
-            _selected = CreateMaterial(shader, .0064f, 0, rig.Outline);
+            _selected = CreateMaterial(shader, .0064f, 0, outline);
 
-            LoadPieces("Paper/Props");
-            LoadPieces("Paper/Handling");
+            foreach (string source in sources)
+            {
+                LoadPieces(source);
+            }
         }
 
         public Material World => _world;
