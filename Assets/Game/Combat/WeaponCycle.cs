@@ -40,6 +40,7 @@ namespace Landing.Combat
         public bool IsLastShell { get; private set; }
         public bool IsRebounding { get; private set; }
         public bool IsSolidHit { get; private set; }
+        public float ImpactPhase { get; private set; }
 
         public float GetPhase()
         {
@@ -238,6 +239,7 @@ namespace Landing.Combat
             IsLastShell = false;
             IsRebounding = false;
             IsSolidHit = false;
+            ImpactPhase = 0;
             _isContactPending = false;
             _resistance = 0;
         }
@@ -328,11 +330,13 @@ namespace Landing.Combat
                 return;
             }
 
+            ImpactPhase = GetPhase();
+            IsRebounding = true;
+            IsSolidHit = isSolid;
+
             switch (Action)
             {
                 case WeaponMotion.Shove:
-                    IsRebounding = true;
-                    IsSolidHit = isSolid;
                     _resistance = .036f;
                     return;
 
@@ -344,9 +348,6 @@ namespace Landing.Combat
                     _resistance = .034f;
                     break;
             }
-
-            IsRebounding = true;
-            IsSolidHit = isSolid;
 
             if (Current.Id == WeaponId.Knife)
             {

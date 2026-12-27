@@ -23,6 +23,7 @@ namespace Landing.World
             Add(props, grip, GripShape.Feed, "FeedShell");
             Add(props, grip, GripShape.Rack, "Pinch");
             Add(props, grip, GripShape.Brace, "Fist");
+            _shapes[(int)GripShape.Brace].name = "Brace";
         }
 
         public void Place(HandPose pose, bool isMelee, bool isVisible)

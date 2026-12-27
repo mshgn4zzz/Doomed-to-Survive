@@ -8,7 +8,8 @@ namespace Landing.World
     {
         private void Strike()
         {
-            Transform eye = _sight.Eye;
+            Vector3 eye = _sight.Eye.position;
+            Vector3 direction = _sight.Bore * Vector3.forward;
             float reach = _cycle.Current.Reach;
             float width = _cycle.GetStrikeThreshold();
             bool isHeavy = _cycle.Action == WeaponMotion.Heavy;
@@ -35,12 +36,12 @@ namespace Landing.World
                     continue;
                 }
 
-                Vector3 point = GetContact(enemy, eye);
-                Vector3 to = point - eye.position;
-                float dot = Vector3.Dot(to.normalized, eye.forward);
+                Vector3 point = GetContact(enemy, eye, direction);
+                Vector3 to = point - eye;
+                float dot = Vector3.Dot(to.normalized, direction);
                 float distance = to.magnitude - enemy.Actor.Body.radius;
 
-                if (distance > reach || dot < width || Physics.Linecast(eye.position, point,
+                if (distance > reach || dot < width || Physics.Linecast(eye, point,
                     FieldRig.BuildingMask, QueryTriggerInteraction.Ignore))
                 {
                     continue;
@@ -49,7 +50,7 @@ namespace Landing.World
                 if (isHeavy && _cycle.Current.Id != WeaponId.Knife)
                 {
                     hits++;
-                    _encounter.Damage(enemy, _cycle.GetStrikeDamage(), point, eye.forward, _cycle.GetImpulse(), true);
+                    _encounter.Damage(enemy, _cycle.GetStrikeDamage(), point, direction, _cycle.GetImpulse(), true);
                     continue;
                 }
 
@@ -65,15 +66,15 @@ namespace Landing.World
 
             if (selected != null)
             {
-                _encounter.Damage(selected, _cycle.GetStrikeDamage(), location, eye.forward, _cycle.GetImpulse(), true);
+                _encounter.Damage(selected, _cycle.GetStrikeDamage(), location, direction, _cycle.GetImpulse(), true);
                 hits++;
             }
 
-            _feedback.Hear(eye.position, 7.6f);
+            _feedback.Hear(eye, 7.6f);
 
             if (hits == 0)
             {
-                if (Physics.Raycast(eye.position, eye.forward, out RaycastHit wall, reach, FieldRig.ShootingMask,
+                if (Physics.Raycast(eye, direction, out RaycastHit wall, reach, FieldRig.ShootingMask,
                     QueryTriggerInteraction.Collide))
                 {
                     _cycle.RegisterImpact(true);
@@ -102,11 +103,11 @@ namespace Landing.World
             _sight.Shake(intensity);
         }
 
-        private Vector3 GetContact(Threat enemy, Transform eye)
+        private Vector3 GetContact(Threat enemy, Vector3 eye, Vector3 direction)
         {
             Vector3 center = enemy.Position + Vector3.up * 1.08f;
-            float distance = Vector3.Dot(center - eye.position, eye.forward);
-            Vector3 point = eye.position + eye.forward * distance;
+            float distance = Vector3.Dot(center - eye, direction);
+            Vector3 point = eye + direction * distance;
             center.y = Mathf.Clamp(point.y, enemy.Position.y + .18f,
                 enemy.Position.y + enemy.Actor.Body.height - .112f);
             return center;

@@ -149,6 +149,54 @@ namespace Landing.PlayTests
             }
         }
 
+        [UnityTest]
+        public IEnumerator StopTheHatchetAtTheReticleAndKickItBackFromConcrete()
+        {
+            PrepareBench();
+            yield return Draw(WeaponId.Hatchet, Key.Digit5);
+            Quaternion initial = Sight.Bore;
+            var slab = new GameObject("Contact stop").AddComponent<BoxCollider>();
+
+            try
+            {
+                slab.size = new Vector3(2, 2, .14f);
+                slab.transform.position = Sight.Eye.position + Sight.Eye.forward * 1.32f;
+                Physics.SyncTransforms();
+                Devices.Aim(false, true);
+                yield return AwaitCondition(() => _arms.Action == WeaponMotion.Heavy, .18f, "No heavy attack");
+                Devices.Aim(false, false);
+                yield return AwaitCondition(() => _arms.IsRebounding, .72f, "The axe missed the wall");
+                Assert.IsTrue(_arms.IsSolidHit);
+                Assert.IsTrue(_grip.Find("Fist").gameObject.activeInHierarchy);
+                Assert.IsTrue(_grip.Find("Brace").gameObject.activeInHierarchy);
+                Assert.AreEqual(_arms.GetPhase(), _arms.ImpactPhase);
+                Vector3 edge = _grip.TransformPoint(0, .299f, .173f);
+                Vector3 view = _camera.WorldToViewportPoint(edge);
+                Assert.AreEqual(.5f, view.x, .004f);
+                Assert.AreEqual(.5f, view.y, .004f);
+                Assert.Greater(view.z, .83f);
+                Frame.Capture("hatchet-at-contact");
+                Vector3 stop = _grip.localPosition;
+                yield return new WaitForSeconds(.033f);
+                Assert.Less(Vector3.Distance(stop, _grip.localPosition), .001f);
+                yield return new WaitForSeconds(.137f);
+                Assert.Less(_grip.localPosition.z, stop.z - .062f);
+                Assert.Greater(_grip.localPosition.y, stop.y);
+                Assert.Greater(_grip.localPosition.x, 0);
+                Assert.Less(Quaternion.Angle(initial, Sight.Bore), .04f);
+                Frame.Capture("hatchet-wall-rebound");
+            }
+            finally
+            {
+                Object.Destroy(slab.gameObject);
+            }
+
+            yield return WaitUntilReady();
+            Assert.IsFalse(_arms.IsSolidHit);
+            Assert.AreEqual(0, _arms.ImpactPhase);
+            Assert.IsFalse(_grip.Find("Brace").gameObject.activeInHierarchy);
+        }
+
         private void PrepareBench()
         {
             PrepareArena();

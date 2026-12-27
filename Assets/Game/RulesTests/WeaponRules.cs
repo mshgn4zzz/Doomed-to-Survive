@@ -290,9 +290,14 @@ namespace Landing.RulesTests
             _cycle.RegisterImpact(true);
             Assert.IsTrue(_cycle.IsRebounding);
             Assert.IsTrue(_cycle.IsSolidHit);
+            Assert.AreEqual(_cycle.GetPhase(), _cycle.ImpactPhase);
+            Assert.IsTrue(_cycle.ImpactPhase > contact);
+            Assert.AreEqual(CycleEvent.None, _cycle.Advance(.052f));
+            Assert.AreEqual(_cycle.ImpactPhase, _cycle.GetPhase());
             Assert.AreEqual(CycleEvent.None, _cycle.Advance(1));
             Assert.IsFalse(_cycle.IsRebounding);
             Assert.IsFalse(_cycle.IsSolidHit);
+            Assert.AreEqual(0, _cycle.ImpactPhase);
         }
 
         private void Equip(WeaponId weapon)

@@ -15,6 +15,7 @@ namespace Landing.World
         private Vector2 _kick;
         private Vector2 _glide;
         private Vector2 _stepSpring;
+        private Vector3 _strike;
         private float _returnDelay;
         private float _trauma;
         private float _clock;
@@ -69,6 +70,7 @@ namespace Landing.World
             _glide = Vector2.zero;
             Aim = 0;
             _stepSpring = Vector2.zero;
+            _strike = Vector3.zero;
             _returnDelay = 0;
             _bank = 0;
             _nod = 0;
@@ -107,7 +109,8 @@ namespace Landing.World
             }
 
             _trauma = Mathf.Max(0, _trauma - dt * 5);
-            _bank = Mathf.Lerp(_bank, GetRoll(arms), 1 - Mathf.Exp(-20 * dt));
+            _strike = Vector3.Lerp(_strike, GetStrikeSway(arms), 1 - Mathf.Exp(-24 * dt));
+            _bank = _strike.z;
             _nod = Mathf.Lerp(_nod, GetUsePitch(), 1 - Mathf.Exp(-14 * dt));
             _torch.enabled = _expedition.IsLampOn && isDown == false;
             float run = 0;
@@ -117,7 +120,7 @@ namespace Landing.World
                 run = _motor.Energy * 2.27f;
             }
 
-            float lens = _options.Fov + run - 17 * zoom;
+            float lens = _options.Fov + run - 17 * zoom - .48f * _strike.x * _options.Shake;
             _camera.fieldOfView = Mathf.Lerp(_camera.fieldOfView, lens, 1 - Mathf.Exp(-13 * dt));
 
             if (dt == 0)
@@ -209,39 +212,67 @@ namespace Landing.World
             _trauma = Mathf.Min(1.7f, _trauma + strength);
         }
 
-        private float GetRoll(WeaponCycle arms)
+        private Vector3 GetStrikeSway(WeaponCycle arms)
         {
             if (arms.IsAttacking() == false || arms.Action == WeaponMotion.Fire)
             {
-                return 0;
+                return Vector3.zero;
             }
 
+            var wind = new Vector3(-.84f, 1.15f, 4.7f);
+            var cut = new Vector3(1.48f, -1.32f, -2.72f);
             float side = 1;
 
-            if (arms.SwingCount % 2 == 0)
+            if (arms.Action == WeaponMotion.Quick && arms.SwingCount % 2 == 0)
             {
                 side = -1;
             }
 
-            float phase = arms.GetPhase();
-            float near = arms.GetContactPoint();
-            float wind = Mathf.SmoothStep(0, 1, phase / (near * .68f));
-            float slash = Mathf.SmoothStep(0, 1, (phase - near * .68f) / (near * .6f));
-            float settle = Mathf.SmoothStep(0, 1, (phase - near * 1.28f) / (1 - near * 1.28f));
-            float intensity = 4.7f;
-
             switch (arms.Action)
             {
                 case WeaponMotion.Shove:
-                    intensity = 3.3f;
+                    wind = new Vector3(-.71f, 1.06f, 3.86f);
+                    cut = new Vector3(2.07f, -1.37f, -2.79f);
                     break;
 
                 case WeaponMotion.Heavy:
-                    intensity = 9.6f;
+                    wind = new Vector3(-3.9f, 1.26f, 9.41f);
+                    cut = new Vector3(4.17f, -1.62f, -4.13f);
+
+                    if (arms.Current.Id == WeaponId.Knife)
+                    {
+                        wind = new Vector3(-1.07f, 1.3f, 4.79f);
+                        cut = new Vector3(1.81f, -.81f, -2.52f);
+                    }
+
                     break;
             }
 
-            return side * intensity * (wind - slash * 1.48f + settle * .48f);
+            float phase = arms.GetPhase();
+            float release = arms.GetSwingPoint();
+            float contact = arms.GetContactPoint();
+            float ready = Mathf.SmoothStep(0, 1, phase / Mathf.Max(release, .01f));
+            float turn = Mathf.InverseLerp(release, contact, phase);
+            float returnTime = Mathf.InverseLerp(contact, 1, phase);
+            Vector3 angle = Vector3.Lerp(wind * ready, cut, turn * turn);
+
+            if (arms.IsRebounding)
+            {
+                float spring = Mathf.InverseLerp(arms.ImpactPhase, 1, phase);
+                float resistance = .54f;
+
+                if (arms.IsSolidHit)
+                {
+                    resistance = 1.04f;
+                }
+
+                float bounce = Mathf.Sin(Mathf.PI * Mathf.Clamp01(spring * 2.98f));
+                angle -= cut * (resistance * bounce);
+            }
+
+            angle.z *= side;
+            angle.y *= side;
+            return angle * (1 - Mathf.SmoothStep(0, 1, returnTime * 1.41f));
         }
 
         private float GetUsePitch()
@@ -305,7 +336,8 @@ namespace Landing.World
             float yaw = _yaw + _kick.x;
             Bore = Quaternion.Euler(pitch, yaw, 0);
             float sway = 1 - .68f * zoom;
-            pitch += _nod * shake;
+            pitch += (_nod + _strike.x) * shake;
+            yaw += _strike.y * shake;
             pitch += sway * (-_stepSpring.y * shake + tremor * Mathf.Sin(_clock * 102.2f) * .81f);
             yaw += sway * (_stepSpring.x * shake + tremor * Mathf.Sin(_clock * 68.3f) * .47f);
             float roll = -10.8f * _motor.Lean + _down * 31 + shake * (_bank - 1.36f * _motor.Tilt);
