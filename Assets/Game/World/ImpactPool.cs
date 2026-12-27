@@ -83,9 +83,9 @@ namespace Landing.World
             }
         }
 
-        public void Eject(bool isShell)
+        public void Eject(Vector3 port, bool isShell)
         {
-            _brass[_case].Scatter(_camera, isShell);
+            _brass[_case].Scatter(_camera, port, isShell);
             _case = (_case + 1) % _brass.Length;
         }
 

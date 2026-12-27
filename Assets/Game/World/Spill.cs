@@ -30,7 +30,7 @@ namespace Landing.World
             _root.gameObject.SetActive(false);
         }
 
-        public void Scatter(Transform eye, bool isShell)
+        public void Scatter(Transform eye, Vector3 launch, bool isShell)
         {
             _isShell = isShell;
             _radius = .009f;
@@ -42,7 +42,6 @@ namespace Landing.World
 
             _brass.gameObject.SetActive(isShell == false);
             _shell.gameObject.SetActive(isShell);
-            Vector3 launch = eye.TransformPoint(.178f, -.084f, .448f);
 
             if (Physics.Linecast(eye.position, launch, out RaycastHit wall, FieldRig.BuildingMask))
             {

@@ -24,6 +24,8 @@ namespace Landing.World
         private Transform _slide;
         private Transform _magazine;
         private Transform _current;
+        private Vector3 _barrel;
+        private Vector3 _smokeOrigin;
         private float _recoil;
         private float _fireTime = 3;
         private float _run;
@@ -60,6 +62,7 @@ namespace Landing.World
             _flash = _flare.transform;
             _vapor = AddLight(art.Get("Smoke"));
             _smoke = _vapor.transform;
+            _smoke.SetParent(_camera.transform, false);
             Advance(0);
         }
 
@@ -67,8 +70,37 @@ namespace Landing.World
         public Camera Camera => _camera;
         public HeldSupplies Equipment { get; }
 
+        public Vector3 GetBarrel()
+        {
+            Vector3 point = _pivot.TransformPoint(_barrel);
+
+            if (Physics.Linecast(_sight.Eye.position, point, out RaycastHit wall, FieldRig.BuildingMask,
+                QueryTriggerInteraction.Ignore))
+            {
+                return wall.point + wall.normal * .067f;
+            }
+
+            return point;
+        }
+
+        public Vector3 GetEjectionPoint()
+        {
+            switch (_session.Arms.Current.Id)
+            {
+                case WeaponId.Pistol:
+                    return _pivot.TransformPoint(.018f, .118f, .045f);
+
+                case WeaponId.Pump:
+                    return _pivot.TransformPoint(.04f, .095f, .092f);
+
+                default:
+                    return _pivot.TransformPoint(.037f, .11f, .114f);
+            }
+        }
+
         public void Shoot()
         {
+            _smokeOrigin = _pivot.TransformPoint(_barrel);
             _fireTime = 0;
             _recoil = 1;
             _flash.localRotation = Quaternion.Euler(0, 0, UnityEngine.Random.Range(0f, 360f));
@@ -89,8 +121,9 @@ namespace Landing.World
             var pose = new HandPose();
             pose.SetRest(slot);
             float aim = Mathf.SmoothStep(0, 1, _sight.Aim);
-            ApplyIdle(ref pose, aim, dt);
+            pose = ApplyIdle(pose, aim, dt);
             pose.SetMotion(arms, _recoil * (1 - .5f * aim));
+            _barrel = pose.Muzzle;
             _pivot.localPosition = pose.Position;
             _pivot.localRotation = Quaternion.Euler(pose.Euler);
 
@@ -155,11 +188,10 @@ namespace Landing.World
                     _slide = _current.Find("Pump.Guard");
                     _magazine = _current.Find("Pump.Shell");
                     break;
-
             }
         }
 
-        private void ApplyIdle(ref HandPose pose, float aim, float dt)
+        private HandPose ApplyIdle(HandPose pose, float aim, float dt)
         {
             float pace = _motor.Phase;
             float strength = _motor.Energy;
@@ -194,28 +226,35 @@ namespace Landing.World
             pose.Euler = Vector3.Lerp(pose.Euler, Vector3.zero, aim);
             pose.Position.y -= _down * .57f + Equipment.Lowering * .44f;
             pose.Euler.x += Equipment.Lowering * 32;
+            return pose;
         }
 
         private void UpdateFlash(HandPose pose, float dt)
         {
-            _flare.enabled = _fireTime < .069f;
-            _vapor.enabled = _fireTime < .41f;
+            const float FlashSeconds = .052f;
+            _flare.enabled = _fireTime < FlashSeconds;
+            _vapor.enabled = _fireTime >= .017f && _fireTime < .374f;
 
             if (_flare.enabled)
             {
                 _flash.localPosition = pose.Muzzle;
-                _flash.localScale = Vector3.one * (.26f * pose.Weight * (1 - .49f * _fireTime / .069f));
-                _flare.color = new Color(1, .95f, .79f, 1 - _fireTime / .069f);
+                float progress = _fireTime / FlashSeconds;
+                float scale = .24f * pose.Weight * (1 - .63f * progress);
+                _flash.localScale = Vector3.one * scale;
+                _flare.color = new Color(1, .95f, .79f, 1 - progress);
             }
 
             if (_vapor.enabled)
             {
-                _smoke.localPosition = pose.Muzzle + new Vector3(.021f, .066f + _fireTime * .29f, 0);
-                _smoke.localScale = Vector3.one * (.13f + _fireTime * .37f);
-                _vapor.color = new Color(.93f, .91f, .86f, .27f * (1 - _fireTime / .41f));
+                Vector3 start = _camera.transform.InverseTransformPoint(_smokeOrigin);
+                _vapor.enabled = start.z > .187f;
+                _smoke.localPosition = start + new Vector3(.013f, .029f + _fireTime * .34f, _fireTime * .52f);
+                _smoke.localRotation = Quaternion.Euler(0, 0, _fireTime * 63);
+                _smoke.localScale = Vector3.one * (.117f + _fireTime * .47f);
+                _vapor.color = new Color(.93f, .91f, .86f, .29f * (1 - _fireTime / .374f));
             }
 
-            _props.Expose(1.02f + 2.27f * Mathf.Clamp01(1 - _fireTime / .098f));
+            _props.Expose(.995f + .66f * Mathf.Clamp01(1 - _fireTime / .094f));
             _fireTime += dt;
             _recoil *= Mathf.Exp(-17.5f * dt);
         }
@@ -223,7 +262,7 @@ namespace Landing.World
         private Camera CreateCamera()
         {
             var camera = new GameObject("Hands • cel camera").AddComponent<Camera>();
-            camera.transform.position = new Vector3(0, -138, 0);
+            camera.transform.SetParent(_sight.Eye, false);
             camera.nearClipPlane = .033f;
             camera.farClipPlane = 3;
             camera.fieldOfView = 55;

@@ -90,6 +90,11 @@ namespace Landing.World
         {
             WeaponId id = (WeaponId)index;
             Transform item = _props.Build(id, frame, FieldRig.ModelLayer, true);
+            if (id == WeaponId.Pump)
+            {
+                item.Find("Pump.Shell").gameObject.SetActive(false);
+            }
+
             float pitch = 11;
             Quaternion orientation = Quaternion.Euler(0, 78, 0);
 

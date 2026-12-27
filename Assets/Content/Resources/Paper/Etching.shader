@@ -88,6 +88,25 @@ Shader "Landing/Etching"
             half3 radiance = lamp.color * min(2,lamp.distanceAttenuation) * lamp.shadowAttenuation;
             return (pigment + glint*.32) * radiance * frosted;
         }
+        half3 LocalLights(Paint i, half3 n, half3 v, half3 pigment, half shine, half scale)
+        {
+            half3 bounced = 0;
+            #if defined(_ADDITIONAL_LIGHTS) || defined(_ADDITIONAL_LIGHTS_VERTEX)
+                #if USE_CLUSTER_LIGHT_LOOP
+                    InputData inputData = (InputData)0;
+                    inputData.positionWS = i.world;
+                    inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.screen);
+                    [loop] for (uint j=0; j<min(URP_FP_DIRECTIONAL_LIGHTS_COUNT, MAX_VISIBLE_LIGHTS); j++)
+                        bounced += Reflection(GetAdditionalLight(j,i.world),n,v,pigment,shine);
+                #endif
+                uint count = GetAdditionalLightsCount();
+                LIGHT_LOOP_BEGIN(count)
+                    Light lamp = GetAdditionalLight(lightIndex,i.world,half4(1,1,1,1));
+                    bounced += Reflection(lamp,n,v,pigment,shine) * scale;
+                LIGHT_LOOP_END
+            #endif
+            return bounced;
+        }
         half4 Shade(Paint i) : SV_Target
         {
             float3 n = normalize(i.normal);
@@ -109,7 +128,7 @@ Shader "Landing/Etching"
             half3 ink;
             if (_IsHand > .5)
             {
-                float3 l = normalize(float3(-.37,.79,-.49));
+                float3 l = normalize(mul((float3x3)UNITY_MATRIX_I_V, float3(-.37,.79,.49)));
                 half key = dot(n,l);
                 half brushed = smoothstep(.386,.546,key+wear*.052);
                 half mid = smoothstep(-.32,-.17,key);
@@ -118,25 +137,19 @@ Shader "Landing/Etching"
                 half focus = saturate(dot(n,normalize(l+v)));
                 half gleam = pow(focus,42)*.156+smoothstep(.969,.987,focus)*.053;
                 ink += half3(.912,.929,1) * shine * (gleam+rim*.08);
+                UNITY_BRANCH if (unity_OrthoParams.w < .5)
+                {
+                    half3 reflected = Reflection(GetMainLight(),n,v,base,shine) * .48;
+                    reflected += LocalLights(i, n, v, base, shine, .51);
+                    reflected /= 1 + .83 * max(reflected.r, max(reflected.g, reflected.b));
+                    ink = ink * .74 + reflected * .84;
+                }
             }
             else
             {
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.world));
                 ink = base*half3(.221,.254,.293)+Reflection(sun,n,v,base,shine)*.61;
-                #if defined(_ADDITIONAL_LIGHTS) || defined(_ADDITIONAL_LIGHTS_VERTEX)
-                    #if USE_CLUSTER_LIGHT_LOOP
-                        InputData inputData = (InputData)0;
-                        inputData.positionWS = i.world;
-                        inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.screen);
-                        [loop] for (uint j=0; j<min(URP_FP_DIRECTIONAL_LIGHTS_COUNT, MAX_VISIBLE_LIGHTS); j++)
-                            ink += Reflection(GetAdditionalLight(j,i.world),n,v,base,shine);
-                    #endif
-                    uint count = GetAdditionalLightsCount();
-                    LIGHT_LOOP_BEGIN(count)
-                        Light lamp = GetAdditionalLight(lightIndex,i.world,half4(1,1,1,1));
-                        ink += Reflection(lamp,n,v,base,shine) * .75;
-                    LIGHT_LOOP_END
-                #endif
+                ink += LocalLights(i, n, v, base, shine, .75);
                 ink += half3(.038,.041,.045) * shine * rim;
                 half peak = max(ink.r, max(ink.g, ink.b));
                 half bright = max(0, peak - .55);

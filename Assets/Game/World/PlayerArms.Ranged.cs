@@ -27,11 +27,11 @@ namespace Landing.World
             }
 
             _audio.Play(shot, .89f, Random.Range(.968f, 1.03f), Bus.Guns);
-            _effects.Fire(eye.TransformPoint(.167f, -.076f, .59f), true);
+            _effects.Fire(_pose.GetBarrel(), true);
 
             if (gun.Id != WeaponId.Pump)
             {
-                _effects.Eject(false);
+                _effects.Eject(_pose.GetEjectionPoint(), false);
             }
 
             _feedback.CountShot();

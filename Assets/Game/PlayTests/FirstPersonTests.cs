@@ -113,6 +113,42 @@ namespace Landing.PlayTests
             Assert.IsTrue(_grip.Find("Support").gameObject.activeInHierarchy);
         }
 
+        [UnityTest]
+        public IEnumerator LetLocalLightsReflectFromHandsWhileKeepingTheWorldAndArsenalSeparate()
+        {
+            PrepareBench();
+            yield return Draw(WeaponId.Carbine, Key.Digit2);
+            PaperHands hands = Scope.Resolve<PaperHands>();
+            Assert.Less(Vector3.Distance(_camera.transform.position, Sight.Eye.position), .0001f);
+            Assert.AreEqual(1 << FieldRig.ModelLayer, _camera.cullingMask);
+            Assert.AreEqual(0, Sight.Eye.GetComponent<Camera>().cullingMask & _camera.cullingMask);
+            Assert.Greater(_camera.transform.InverseTransformPoint(hands.GetBarrel()).z, .88f);
+            Vector3 breach = _camera.transform.InverseTransformPoint(hands.GetEjectionPoint());
+            Assert.That(breach.z, Is.InRange(.31f, .55f));
+            Assert.Greater(breach.x, .08f);
+            float unlit = ReadLightBalance();
+            Frame.Capture("hands-cold");
+            var lamp = new GameObject("Local amber test light").AddComponent<Light>();
+
+            try
+            {
+                lamp.type = LightType.Point;
+                lamp.range = 2.64f;
+                lamp.intensity = 5.2f;
+                lamp.color = new Color(1, .32f, .03f);
+                lamp.transform.position = Sight.Eye.TransformPoint(.37f, .26f, .218f);
+                float reflected = ReadLightBalance();
+                Frame.Capture("hands-amber");
+                Assert.Greater(reflected, unlit + 7);
+                lamp.enabled = false;
+                Assert.AreEqual(unlit, ReadLightBalance(), .1f);
+            }
+            finally
+            {
+                Object.Destroy(lamp.gameObject);
+            }
+        }
+
         private void PrepareBench()
         {
             PrepareArena();
@@ -123,6 +159,39 @@ namespace Landing.PlayTests
             Assert.IsNotNull(_grip);
             Motor.Warp(new Vector3(0, .05f, -8));
             LookAt(new Vector3(0, 1.55f, 4));
+        }
+
+        private float ReadLightBalance()
+        {
+            var strip = new Texture2D(640, 342, TextureFormat.RGBA32, false);
+            RenderTexture previous = RenderTexture.active;
+
+            try
+            {
+                _camera.Render();
+                RenderTexture.active = _camera.targetTexture;
+                strip.ReadPixels(new Rect(780, 78, strip.width, strip.height), 0, 0);
+                Color32[] pixels = strip.GetPixels32();
+                int total = 0;
+                int count = 0;
+
+                foreach (Color32 pixel in pixels)
+                {
+                    if (pixel.a >= 224)
+                    {
+                        total += pixel.r - pixel.b;
+                        count++;
+                    }
+                }
+
+                Assert.Greater(count, 10000);
+                return total / (float)count;
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+                Object.Destroy(strip);
+            }
         }
 
         private IEnumerator Draw(WeaponId id, Key key)

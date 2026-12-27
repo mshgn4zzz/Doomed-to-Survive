@@ -276,7 +276,7 @@ namespace Landing.World
 
             if ((signal & CycleEvent.Pumped) != 0)
             {
-                _effects.Eject(true);
+                _effects.Eject(_pose.GetEjectionPoint(), true);
                 _audio.Play("Pump", .78f, .98f, Bus.Guns);
             }
 
