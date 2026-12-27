@@ -8,6 +8,7 @@ namespace Landing.World
         private readonly WalkSurface _floor;
         private readonly NavMeshAgent _agent;
         private readonly Transform _root;
+        private readonly bool _isPartner;
         private Vector3 _goal;
         private Vector3 _impulse;
         private float _replan;
@@ -26,7 +27,9 @@ namespace Landing.World
             _agent = surface.Create(_root, radius, 3.8f);
             _agent.avoidancePriority = 51;
 
-            if (layer == FieldRig.PartnerLayer)
+            _isPartner = layer == FieldRig.PartnerLayer;
+
+            if (_isPartner)
             {
                 _agent.avoidancePriority = 21;
             }
@@ -35,7 +38,7 @@ namespace Landing.World
             Body.isTrigger = true;
             Body.radius = radius;
             SetHeight(height);
-            Ink = new PaperActor(art, _root, height, frame, layer == FieldRig.PartnerLayer);
+            Ink = new PaperActor(art, _root, height, frame, _isPartner);
             _previous = _root.position;
         }
 
@@ -86,6 +89,8 @@ namespace Landing.World
 
         public void Stop()
         {
+            IsMoving = false;
+
             if (_agent.isOnNavMesh && _agent.isStopped == false)
             {
                 _agent.isStopped = true;
@@ -179,7 +184,7 @@ namespace Landing.World
             IsStuck = _progress >= 1.52f;
             Ink.Pivot.localPosition = Vector3.zero;
 
-            if (IsMoving)
+            if (IsMoving && _isPartner == false)
             {
                 Ink.Pivot.localPosition = Vector3.up * (Mathf.Abs(Mathf.Sin(_pace * 3.74f)) * .032f);
             }

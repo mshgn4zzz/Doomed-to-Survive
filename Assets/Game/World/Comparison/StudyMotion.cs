@@ -5,6 +5,8 @@ namespace Landing.World
         Pose,
         Walk,
         Listen,
-        Crouch
+        Crouch,
+        Run,
+        Sneak
     }
 }

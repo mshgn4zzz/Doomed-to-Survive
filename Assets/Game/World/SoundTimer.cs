@@ -32,16 +32,30 @@ namespace Landing.World
             _audio.At(sound, at, volume, pitch, Bus.Voice);
         }
 
-        public void Step(Vector3 position)
+        public void Step(Vector3 position, bool isLow, bool isRunning)
         {
             if (_cooldown > 0)
             {
                 return;
             }
 
-            _cooldown = .19f;
+            _cooldown = .148f;
             _stepIndex = (_stepIndex + 1) % 4;
-            _audio.At("Step" + _stepIndex, position, .29f, 1.12f);
+            float volume = .24f;
+            float pitch = 1.12f;
+
+            if (isLow)
+            {
+                volume = .087f;
+                pitch = 1.19f;
+            }
+            else if (isRunning)
+            {
+                volume = .408f;
+                pitch = 1.06f;
+            }
+
+            _audio.At("Step" + _stepIndex, position, volume, pitch);
         }
     }
 }

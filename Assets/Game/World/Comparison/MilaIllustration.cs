@@ -6,11 +6,13 @@ namespace Landing.World
     public class MilaIllustration : IDisposable
     {
         private readonly PaperActor _ink;
+        private readonly MilaGait _gait;
 
         public MilaIllustration(ArtLibrary art)
         {
             Transform = new GameObject("Mila • ink").transform;
             _ink = new PaperActor(art, Transform, 1.77f, "Idle", true);
+            _gait = new MilaGait(_ink);
         }
 
         public Transform Transform { get; }
@@ -31,13 +33,17 @@ namespace Landing.World
             switch (playback.Motion)
             {
                 case StudyMotion.Walk:
-                    row = _ink.Views.Walking[playback.Sample];
-                    height = .982f;
-                    break;
+                case StudyMotion.Run:
+                case StudyMotion.Sneak:
+                    _gait.Draw(forward, observer, playback.Phase, playback.Motion == StudyMotion.Run,
+                        playback.Motion == StudyMotion.Sneak, playback.Relief);
+                    return;
+
                 case StudyMotion.Listen:
                     forward = Quaternion.AngleAxis(playback.ListenYaw, Vector3.up) * forward;
                     expression = playback.Expression;
                     break;
+
                 case StudyMotion.Crouch:
                     row = _ink.Views.Crouch;
                     height = .646f;

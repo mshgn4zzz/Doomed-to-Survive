@@ -67,7 +67,7 @@ namespace Landing.World
         }
 
         public void ShowDirection(string[] row, Vector3 forward, Vector3 observer, float factor = 1,
-            string expression = null, bool relief = true)
+            string expression = null, bool relief = true, Vector4 stride = default)
         {
             _face?.Clear();
             forward.y = 0;
@@ -86,7 +86,12 @@ namespace Landing.World
             }
 
             SetFrame(frame, Views.IsMirrored, factor);
-            _mila.Apply(row, forward, relief);
+            if (stride.y > 0)
+            {
+                stride.z = Views.Column;
+            }
+
+            _mila.Apply(row, forward, relief, stride);
         }
 
         private void SetFrame(string frame, bool isFlipped, float factor, bool isCup = false)

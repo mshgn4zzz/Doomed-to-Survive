@@ -12,7 +12,7 @@ from MatchContours import observe, solve
 
 
 ROOT = Path(__file__).resolve().parents[1] / 'Assets/Content/Resources'
-COLS, ROWS, ACROSS = 49, 97, 7
+COLS, ROWS, ACROSS = 49, 97, 10
 STILL = 'Idle Turn30 Turn60 Side Turn120 Turn150 Back'.split()
 ROWS_OF_ART = [
     STILL,
@@ -20,6 +20,11 @@ ROWS_OF_ART = [
     'Ready PistolNear PistolSide PistolFar PistolBack'.split(),
     'WatchRifle RifleNear RifleSide RifleFar RifleBack'.split(),
     *[[pose + str(step) for pose in ('Front', 'Near', 'Walk', 'Far', 'Away')] for step in range(1, 5)]
+]
+
+ACTIVE_PROFILES = [
+    *[[f'Near{i}', f'Sprint{i}', f'Far{i}'] for i in range(1,5)],
+    *[['LowNear', f'Sneak{i}', 'LowFar'] for i in range(1,5)]
 ]
 
 # Left to right, the seven original bearings. Each band's y values mark the
@@ -90,7 +95,7 @@ STANDING = [
 ]
 
 def read_outlines():
-    selected = {name for row in ROWS_OF_ART for name in row}
+    selected = {name for row in ROWS_OF_ART + ACTIVE_PROFILES for name in row}
     outlines = {}
     files = {}
     for entry in (ROOT / 'Frames/Atlas.txt').read_text().splitlines():
@@ -201,6 +206,8 @@ def displacements(poses, i, adjacent, outlines, bands, measurements=None):
                 confidence = .86
             if heights[i] > 814:
                 confidence += .09
+            if len(poses) == 3:
+                confidence *= .53
             dx = np.clip(dx * confidence, -103, 103)
         shift_x.append(dx)
         shift_y.append(heights[i] - heights[j])
@@ -258,10 +265,12 @@ def displacements(poses, i, adjacent, outlines, bands, measurements=None):
 def write_guides():
     outlines = read_outlines()
     output, ids = [], []
-    for poses in ROWS_OF_ART:
+    for poses in ROWS_OF_ART + ACTIVE_PROFILES:
         measurements = observe(ROOT, poses)
         bands = guides(poses, outlines)
         for i, name in enumerate(poses):
+            if poses in ACTIVE_PROFILES and i != 1:
+                continue
             corners = [displacements(poses, i, dest, outlines, bands, measurements) for dest in (i - 1, i + 1)]
             grid = np.concatenate(corners, axis=2)
             ids.append(name.encode('ascii'))

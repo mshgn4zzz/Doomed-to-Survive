@@ -10,8 +10,11 @@ namespace Landing.World
         private readonly MaterialPropertyBlock _mark;
         private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
         private Sprite _lastSprite;
+        private string _frameName;
+        private float _legAxis;
         private RenderTexture _surface;
         private Vector3 _lastForward;
+        private Vector4 _lastStride;
         private string[] _lastRow;
         private int _lastView = -1;
         private bool _isEnabled;
@@ -28,24 +31,46 @@ namespace Landing.World
         public DirectionalFrames Views { get; } = new DirectionalFrames();
         public MilaShadow Shadow { get; }
 
-        public void Apply(string[] row, Vector3 forward, bool isEnabled)
+        public void Apply(string[] row, Vector3 forward, bool isEnabled, Vector4 stride = default)
         {
-            Shadow.Show(row, forward, isEnabled);
+            if (isEnabled == false)
+            {
+                stride = Vector4.zero;
+            }
+
             Sprite sprite = _paint.sprite;
+
+            if (sprite != _lastSprite)
+            {
+                _frameName = sprite.name;
+                _legAxis = GetLegAxis(_frameName);
+            }
+
+            stride.w = _legAxis;
+            Shadow.Show(_frameName, row, forward, isEnabled, stride);
 
             if (sprite == _lastSprite && _lastForward == forward && _lastRow == row && isEnabled == _isEnabled &&
                 _lastView == Views.Index && (isEnabled == false || _surface.IsCreated()))
             {
+                if (_lastStride != stride)
+                {
+                    _paint.GetPropertyBlock(_properties);
+                    ApplyStride(stride, forward);
+                    _paint.SetPropertyBlock(_properties);
+                    _contact.SetPropertyBlock(_mark);
+                }
+
                 return;
             }
 
             _paint.GetPropertyBlock(_properties);
+            ApplyStride(stride, forward);
             Vector4 profile = Vector4.zero;
 
             if (isEnabled)
             {
                 profile = GetProfile(sprite);
-                Vector4 pupils = GetPupils(sprite.name);
+                Vector4 pupils = GetPupils(_frameName);
                 _properties.SetVector("_MilaPupils", pupils);
                 _surface = _art.Relief.GetSurface(sprite, profile, pupils);
                 _properties.SetTexture("_Relief", _surface);
@@ -59,7 +84,7 @@ namespace Landing.World
             {
                 Vector3 view = Quaternion.AngleAxis(Views.Angle, Vector3.up) * forward;
                 _properties.SetVector("_MilaTurn", new Vector4(view.x, view.z, forward.x, forward.z));
-                BindGrid(_art.Guides.GetRect(sprite.name), view);
+                BindGrid(_art.Guides.GetRect(_frameName), view);
                 _properties.SetFloat("_MilaSectors", Views.SectorsPerRadian);
             }
             else
@@ -75,6 +100,29 @@ namespace Landing.World
             _lastForward = forward;
             _lastRow = row;
             _isEnabled = isEnabled;
+        }
+
+        private float GetLegAxis(string frame)
+        {
+            switch (frame)
+            {
+                case "Front4":
+                    return 1.028f;
+
+                case "Away4":
+                    return .919f;
+
+                default:
+                    return 0;
+            }
+        }
+
+        private void ApplyStride(Vector4 stride, Vector3 forward)
+        {
+            _lastStride = stride;
+            _properties.SetVector("_MilaStride", stride);
+            _mark.SetVector("_MilaStride", stride);
+            _mark.SetVector("_Travel", new Vector4(forward.x, forward.z, 0, 0));
         }
 
         private void BindGrid(Vector4 rect, Vector3 view)

@@ -309,8 +309,11 @@ def check_shadow_volumes():
         n = turns[offset]
         atlas.remove(turns[offset+1:offset+n+1].decode("ascii"))
         offset += n+1
-    if names != groups | atlas:
-        raise ValueError(f"Unmatched shadows {names ^ (groups | atlas)}")
+    # A single sprint or sneak drawing still has a separate pose for Show().
+    profiles = {prefix + str(n) for prefix in ("Sprint", "Sneak") for n in range(1,5)}
+    expected = atlas | groups | profiles
+    if names != expected:
+        raise ValueError(f"Unmatched shadows {names ^ expected}")
     print(f"{count} volumes checked for {rows + len(atlas)} drawings of Mila")
 
 

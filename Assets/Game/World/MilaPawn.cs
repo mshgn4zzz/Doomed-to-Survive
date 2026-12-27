@@ -10,17 +10,14 @@ namespace Landing.World
         private readonly Expedition _session;
         private readonly FieldRig _rig;
         private readonly SoundTimer _voice;
+        private readonly MilaGait _gait;
         private Vector3 _restFacing;
-        private readonly string[] _sprint = { "Sprint1", "Sprint2", "Sprint3", "Sprint4" };
-        private readonly string[] _creep = { "Sneak1", "Sneak2", "Sneak3", "Sneak4" };
         private float _jumpTime;
         private float _lift;
         private float _hurt;
         private float _duck;
-        private float _lastStep;
+        private float _distance;
         private bool _isFacingLeft;
-        private bool _isProfile;
-        private bool _isFast;
 
         public MilaPawn(WalkSurface floor, FieldRig rig, ArtLibrary art, Expedition session, SoundTimer voice)
         {
@@ -28,6 +25,7 @@ namespace Landing.World
             _rig = rig;
             _voice = voice;
             Actor = new Walker("Mila", FieldRig.PartnerLayer, rig.PartnerSpawn, 1.77f, .314f, floor, art, "Idle");
+            _gait = new MilaGait(Actor.Ink);
             Actor.Ink.ObserveFrom(rig.Camera.transform);
         }
 
@@ -36,6 +34,7 @@ namespace Landing.World
         public float HurtTime => _hurt;
         public bool IsCrouching { get; private set; }
         public bool IsJumping { get; private set; }
+        public int Footfalls => _gait.Contacts;
 
         public Vector3 GetFeet()
         {
@@ -106,6 +105,8 @@ namespace Landing.World
             Land();
             _restFacing = Vector3.zero;
             Actor.Ink.Views.Reset();
+            _gait.Reset();
+            _distance = Actor.Phase;
             _hurt = 0;
             IsCrouching = false;
             _duck = 0;
@@ -136,10 +137,13 @@ namespace Landing.World
 
             _duck = Mathf.MoveTowards(_duck, demand, dt * 6.1f);
 
-            if (Actor.IsMoving && Actor.Phase - _lastStep > 1.46f)
+            float travelled = Actor.Phase - _distance;
+            _distance = Actor.Phase;
+
+            if (IsJumping == false && Actor.IsMoving && _gait.Advance(travelled, Actor.Velocity.sqrMagnitude,
+                IsCrouching))
             {
-                _lastStep = Actor.Phase;
-                _voice.Step(Position);
+                _voice.Step(Position, IsCrouching, _gait.IsFast);
             }
         }
 
@@ -159,10 +163,10 @@ namespace Landing.World
             Vector3 right = Vector3.Cross(eye.normalized, Vector3.up);
             float slide = Vector3.Dot(movement.normalized, right);
 
-            // Choose a heading when she stops. Circling a stationary companion
-            // must reveal her profile and back, even when her target is the player.
-            bool holding = frame == "Ready" && (_session.Activity == Plan.Guard || _session.Activity == Plan.MoveTo);
-            if (Actor.IsMoving || (!holding && frame != "Idle" && frame != "Smile" && !isCrouching))
+            bool isHolding = frame == "Ready" && (_session.Activity == Plan.Guard || _session.Activity == Plan.MoveTo);
+            bool isTurning = isHolding == false && frame != "Idle" && frame != "Smile" && isCrouching == false;
+
+            if (Actor.IsMoving || isTurning)
             {
                 _restFacing = Vector3.zero;
             }
@@ -217,11 +221,18 @@ namespace Landing.World
                 return;
             }
 
-            Actor.SetHeight(1.75f - .46f * _duck);
+            float lowHeight = 1.14f;
+
+            if (Actor.IsMoving || frame == "Aim")
+            {
+                lowHeight = 1.29f;
+            }
+
+            Actor.SetHeight(Mathf.Lerp(1.75f, lowHeight, _duck));
 
             if (Actor.IsMoving && frame != "Aim")
             {
-                ShowStep(slide, camera);
+                _gait.Show(Actor.Velocity, camera.position);
                 return;
             }
 
@@ -257,7 +268,7 @@ namespace Landing.World
                     row = Actor.Ink.Views.Rifle;
                 }
 
-                if (holding)
+                if (isHolding)
                 {
                     movement = _restFacing;
                 }
@@ -282,35 +293,6 @@ namespace Landing.World
             _lift = 0;
             Actor.Body.center = Vector3.up * (Actor.Body.height * .5f);
             Actor.Ink.Pivot.localPosition = Vector3.zero;
-        }
-
-        private void ShowStep(float slide, Transform camera)
-        {
-            float speed = Actor.Velocity.sqrMagnitude;
-            _isFast = speed > 16 || _isFast && speed > 11;
-            _isProfile = Mathf.Abs(slide) > .53f || _isProfile && Mathf.Abs(slide) > .32f;
-            float cadence = 2.71f;
-
-            if (_isFast)
-            {
-                cadence = 1.94f;
-            }
-
-            int step = Mathf.FloorToInt(Actor.Phase * cadence) % Actor.Ink.Views.Walking.Length;
-
-            if (IsCrouching)
-            {
-                Actor.Ink.Show(_creep[step], _isFacingLeft, .736f);
-                return;
-            }
-
-            if (_isFast && _isProfile)
-            {
-                Actor.Ink.Show(_sprint[step], _isFacingLeft, .91f);
-                return;
-            }
-
-            Actor.Ink.ShowDirection(Actor.Ink.Views.Walking[step], Actor.Velocity, camera.position, .982f);
         }
     }
 }

@@ -4,16 +4,16 @@ using UnityEngine.UI;
 
 namespace Landing.Presentation
 {
-    public sealed class StudyLabels
+    public class StudyLabels
     {
         private const float HintDuration = 10f;
         private readonly RectTransform _root;
         private readonly CanvasGroup _instructions;
         private readonly Text _caption;
-        private readonly string[] _actions = { "Стойка", "Шаг", "Шорох", "Присед" };
+        private readonly string[] _actions = { "Стойка", "Шаг", "Шорох", "Присед", "Бег", "Тихий шаг" };
         private float _time = HintDuration;
         private StudyMotion _motion;
-        private bool _relief;
+        private bool _isRelief;
 
         public StudyLabels(PrintView print)
         {
@@ -23,7 +23,7 @@ namespace Landing.Presentation
             print.Picture(band, "Brush", 0, 0, 1018, 118);
             const string Second = "V   Обход     Колесо   Ракурс     R   Вращение     F   Свет     T   Фонарь" +
                 "     F9   Сброс     Z   Клавиши";
-            _caption = print.Label(band, "", 0, 16, 918, 34, 20, print.Art.Title, print.Ink("FFF0D4"));
+            _caption = print.Label(band, "", 0, 16, 942, 34, 19, print.Art.Title, print.Ink("FFF0D4"));
             print.Label(band, Second, 0, -16, 920, 30, 18, print.Art.Text, print.Ink("CFDBD8"));
         }
 
@@ -31,13 +31,20 @@ namespace Landing.Presentation
         {
             if (input.IsHint)
             {
-                _time = _time > 0 ? 0 : HintDuration;
+                if (_time > 0)
+                {
+                    _time = 0;
+                }
+                else
+                {
+                    _time = HintDuration;
+                }
             }
 
-            if (playback.Motion != _motion || playback.Relief != _relief)
+            if (playback.Motion != _motion || playback.Relief != _isRelief)
             {
                 _motion = playback.Motion;
-                _relief = playback.Relief;
+                _isRelief = playback.Relief;
                 _time = Mathf.Max(_time, 2.5f);
                 string line = "";
                 for (int i = 0; i < _actions.Length; i++)
@@ -48,15 +55,22 @@ namespace Landing.Presentation
                         item = "<color=#F9C17C>" + item + "</color>";
                     }
 
-                    line += item + "     ";
+                    line += item + "   ";
                 }
 
-                _caption.text = line + "ЛКМ   Стоп-кадр     C   Объём " + (_relief ? "вкл." : "выкл.");
+                string status = "выкл.";
+
+                if (_isRelief)
+                {
+                    status = "вкл.";
+                }
+
+                _caption.text = line + "ЛКМ   Стоп   C   Объём " + status;
             }
 
             _time = Mathf.Max(0, _time - delta);
             _instructions.alpha = Mathf.Clamp01(_time * 2);
-            _root.gameObject.SetActive(!input.IsObserving);
+            _root.gameObject.SetActive(input.IsObserving == false);
         }
     }
 }

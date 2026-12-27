@@ -199,6 +199,54 @@ namespace Landing.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator FollowAtAQuietPaceWithFeetOnTheGroundAndRunWhenCalled()
+        {
+            Orders.Direct(Order.Hold);
+            Orders.ToggleFire();
+            Motor.Warp(new Vector3(0, .05f, .4f));
+            Mila.Actor.Warp(new Vector3(0, .05f, -7.52f));
+            LookAt(Mila.GetChest());
+            Devices.Keys(Key.LeftCtrl);
+            yield return null;
+            Orders.Direct(Order.Follow);
+            yield return AwaitCondition(() => Mila.Actor.IsMoving && Mila.IsCrouching, 3, "Did not track crouch");
+            yield return new WaitForSeconds(.46f);
+            int steps = Mila.Footfalls;
+            var props = new MaterialPropertyBlock();
+            LookAt(Mila.GetChest());
+            Frame.Capture("sneak-toward-me");
+
+            for (int i = 0; i < 36; i++)
+            {
+                yield return null;
+                Mila.Actor.Ink.Surface.GetPropertyBlock(props);
+                Assert.IsTrue(Mila.IsCrouching);
+                Assert.Less(Mila.Actor.Velocity.magnitude, 2.92f);
+                Assert.Less(Mila.Actor.Body.height, 1.31f);
+                Assert.AreEqual(0, Mila.Actor.Ink.Pivot.localPosition.y, .001f);
+                Assert.AreEqual(3, props.GetVector("_MilaStride").y);
+                Assert.AreNotEqual(2, Mila.Actor.Ink.Views.Column);
+            }
+
+            Assert.Greater(Mila.Footfalls, steps);
+            Devices.Keys();
+            yield return AwaitCondition(() => Mila.Actor.Velocity.magnitude > 4.12f, 2, "Did not break into a run");
+            yield return null;
+            LookAt(Mila.GetChest());
+            Frame.Capture("run-toward-me");
+            Mila.Actor.Ink.Surface.GetPropertyBlock(props);
+            Assert.AreEqual(2, props.GetVector("_MilaStride").y);
+            Assert.AreNotEqual(2, Mila.Actor.Ink.Views.Column);
+            yield return AwaitCondition(Orders.IsTogether, 5, "Did not catch up");
+            yield return new WaitForSeconds(.74f);
+            Mila.Actor.Ink.Surface.GetPropertyBlock(props);
+            Assert.AreEqual(Vector4.zero, props.GetVector("_MilaStride"));
+            int stopped = Mila.Footfalls;
+            yield return new WaitForSeconds(.57f);
+            Assert.AreEqual(stopped, Mila.Footfalls);
+        }
+
+        [UnityTest]
         public IEnumerator FollowRestAndTradeOffNeeds()
         {
             Orders.Direct(Order.Follow);

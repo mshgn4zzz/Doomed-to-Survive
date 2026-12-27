@@ -28,6 +28,7 @@ Shader "Evening/Paper Light"
         [PerRendererData] _MilaTurn("Drawing and body axes", Vector) = (0,0,0,0)
         [PerRendererData] _MilaBend("Turn guides", 2D) = "gray" {}
         [PerRendererData] _MilaGrid("Control grid", Vector) = (0,0,0,0)
+        [PerRendererData] _MilaStride("Step, gait and bearing", Vector) = (0,0,0,0)
         [PerRendererData] _MilaRadius("Cast radius", Float) = 0
         [PerRendererData] _MilaSectors("Turn sectors per radian", Float) = 0
         [PerRendererData] _MilaAspects("Drawing aspects", Vector) = (0,0,0,0)
@@ -66,11 +67,12 @@ Shader "Evening/Paper Light"
             float4 _MilaFace, _MilaMood, _MilaLips, _MilaLids;
             float4 _MilaPupils, _MilaGlance;
             float _MilaSectors, _MilaRadius;
-            float4 _MilaAspects, _MilaGrid;
+            float4 _MilaAspects, _MilaGrid, _MilaStride;
             half4 _Fill;
         CBUFFER_END
 
         #include "MilaTurn.hlsl"
+        #include "MilaStride.hlsl"
 
         struct Vertex
         {
@@ -94,6 +96,32 @@ Shader "Evening/Paper Light"
         {
             float lengthSq = dot(ray.xz, ray.xz);
             return lengthSq > 1e-8 ? ray.xz * rsqrt(lengthSq) : float2(0, -1);
+        }
+
+        float ElbowHeight()
+        {
+            return _MilaStride.w > 1 ? .610 : .602;
+        }
+
+        bool SwapSupport(float2 coord)
+        {
+            return _MilaStride.w > .5 && coord.y < ElbowHeight();
+        }
+
+        float2 SupportUV(float2 coord)
+        {
+            float axis = lerp(1, _MilaStride.w, smoothstep(.34, .592, coord.y));
+            return float2(saturate(axis - coord.x), coord.y);
+        }
+
+        Varyings PlaceLegs(Varyings i)
+        {
+            UNITY_BRANCH if (SwapSupport(i.frameUV))
+            {
+                i.frameUV = SupportUV(i.frameUV);
+                i.normalSign.x *= -1;
+            }
+            return i;
         }
 
         Varyings Face(Vertex v, float3 origin, float3 ray, bool caster)
@@ -133,7 +161,8 @@ Shader "Evening/Paper Light"
             o.frameUV = frameUV;
             UNITY_BRANCH if (!caster && _MilaBody.w > .5)
             {
-                float depth = SAMPLE_TEXTURE2D_LOD(_Relief, sampler_Relief, frameUV, 2).b * .2;
+                float2 surface = SwapSupport(frameUV) ? SupportUV(frameUV) : frameUV;
+                float depth = SAMPLE_TEXTURE2D_LOD(_Relief, sampler_Relief, surface, 2).b * .2;
                 float displacement = (depth - .055) * smoothstep(0, .085, frameUV.y);
                 o.world.xz += direction * displacement * size.y;
 
@@ -150,6 +179,12 @@ Shader "Evening/Paper Light"
                     right.xz = normalize(lerp(right.xz, across, .72));
                     flip.x = _MilaGrid.w < 0 ? -1 : 1;
                 }
+
+                UNITY_BRANCH if (_MilaStride.y > .5)
+                {
+                    float3 p = float3(offset.xy / max(.001, size.y), 0);
+                    o.world += size.y * StrideOffset(p, _MilaStride, _MilaTurn.zw, right.xz, false);
+                }
             }
             o.clipPos = TransformWorldToHClip(o.world);
             o.rightAndFrame = float4(right, sector);
@@ -164,8 +199,26 @@ Shader "Evening/Paper Light"
             return Face(v, origin, GetWorldSpaceViewDir(origin), false);
         }
 
+        half4 SampleStride(Varyings i)
+        {
+            float2 span = max(.00001, _SpriteRect.zw - _SpriteRect.xy);
+            float2 xy = (i.uv - _SpriteRect.xy) / span;
+            float2 ax = ddx(i.uv);
+            float2 ay = ddy(i.uv);
+            float delta = xy.y - ElbowHeight();
+            float2 uv = _SpriteRect.xy + SupportUV(xy) * span;
+            half4 raised = SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv, ax, ay);
+            half4 planted = SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, i.uv, ax, ay);
+            half4 ink = delta > 0 ? planted : raised;
+            if (abs(delta) < .023 && min(planted.a,raised.a) > .84)
+                ink.rgb = lerp(raised.rgb, planted.rgb, smoothstep(-.023,.023,delta));
+            return ink;
+        }
+
         half4 SamplePaint(Varyings i)
         {
+            UNITY_BRANCH if (_MilaStride.w > .5)
+                return SampleStride(i);
             float sector = i.rightAndFrame.w;
             UNITY_BRANCH if (sector == 0) return SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv);
             if (sector == 1) return SAMPLE_TEXTURE2D(_View45, sampler_MainTex, i.uv);
@@ -211,6 +264,11 @@ Shader "Evening/Paper Light"
                     return half4(.5, .5, 1, 0);
                 UNITY_BRANCH if (_MilaBody.w > .5)
                 {
+                    if (_MilaStride.w > .5)
+                    {
+                        float2 baseUV = i.uv / (_SpriteRect.zw - _SpriteRect.xy);
+                        return SAMPLE_TEXTURE2D_GRAD(_Relief, sampler_Relief, i.frameUV, ddx(baseUV), ddy(baseUV));
+                    }
                     return SAMPLE_TEXTURE2D(_Relief, sampler_Relief, i.frameUV);
                 }
                 if (_MilaAspects.x > 0)
@@ -292,12 +350,13 @@ Shader "Evening/Paper Light"
                 UNITY_BRANCH if (_MilaBody.w > .5)
                 {
                     float height = length(TransformObjectToWorldDir(float3(0,1,0), false));
-                    float r = _MilaRadius * height;
+                    float gait = step(.5, _MilaStride.y);
+                    float r = (_MilaRadius + gait * .126) * height;
                     float a = max(.0001, dot(direction.xz, direction.xz));
                     float b = dot(delta.xz, direction.xz);
                     float c = r * r - dot(delta.xz, delta.xz);
                     float radial = (b + sqrt(max(0, b*b + a*c))) / a;
-                    float lid = direction.y > 0 ? height + delta.y : -delta.y;
+                    float lid = direction.y > 0 ? height * (1 + gait * .055) + delta.y : -delta.y;
                     float axial = lid / max(.0001, abs(direction.y));
                     float exit = abs(direction.y) > .9999 ? axial : min(radial, axial);
                     return p + direction * (max(0, exit) + .014);
@@ -331,6 +390,7 @@ Shader "Evening/Paper Light"
 
             half4 Shade(Varyings i) : SV_Target
             {
+                i = PlaceLegs(i);
                 UNITY_BRANCH if (_Highlight.a > .01)
                 {
                     half alpha = SamplePaint(i).a;
@@ -431,7 +491,7 @@ Shader "Evening/Paper Light"
 
             half4 Silhouette(Varyings i) : SV_Target
             {
-                Cutout(i);
+                Cutout(PlaceLegs(i));
                 return 0;
             }
             ENDHLSL
@@ -448,7 +508,7 @@ Shader "Evening/Paper Light"
             #pragma fragment Depth
             half4 Depth(Varyings i) : SV_Target
             {
-                Cutout(i);
+                Cutout(PlaceLegs(i));
                 return i.clipPos.z;
             }
             ENDHLSL

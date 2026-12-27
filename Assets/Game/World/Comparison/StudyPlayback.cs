@@ -2,29 +2,21 @@ using UnityEngine;
 
 namespace Landing.World
 {
-    public sealed class StudyPlayback
+    public class StudyPlayback
     {
         private const float RotationSpeed = 30f;
         private const float WheelDegrees = 7.5f;
         private float _seconds;
+        private float _phase;
 
         public bool Relief { get; private set; } = true;
         public StudyMotion Motion { get; private set; }
         public float Yaw { get; private set; }
-        public int Sample => Mathf.FloorToInt(_seconds * 8) % 4;
+        public float Phase => _phase;
+        public int Sample { get; private set; }
         public bool IsRotating { get; private set; }
-        public float ListenYaw => 55f * (Ease(.52f, 1.16f) - Ease(1.86f, 2.64f));
-        public string Expression
-        {
-            get
-            {
-                if (_seconds >= .33f && _seconds < .46f || _seconds >= 3.21f && _seconds < 3.32f)
-                    return "Blink";
-                if (_seconds >= 2.45f && _seconds < 3.12f)
-                    return "Alarm";
-                return "Idle";
-            }
-        }
+        public float ListenYaw { get; private set; }
+        public string Expression { get; private set; } = "Idle";
 
         public void Reset()
         {
@@ -33,16 +25,29 @@ namespace Landing.World
             IsRotating = false;
             Yaw = 0;
             _seconds = 0;
+            _phase = 0;
+            Sample = 0;
+            ListenYaw = 0;
+            Expression = "Idle";
         }
 
         public void Advance(FieldInput input, float delta)
         {
             if (input.IsCommand)
-                Relief = !Relief;
+            {
+                Relief = Relief == false;
+            }
+
             if (input.IsBash)
+            {
                 IsRotating = false;
+            }
+
             if (input.IsReload)
-                IsRotating = !IsRotating;
+            {
+                IsRotating = IsRotating == false;
+            }
+
             if (input.Wheel != 0)
             {
                 IsRotating = false;
@@ -50,16 +55,55 @@ namespace Landing.World
             }
 
             if (IsRotating)
+            {
                 Yaw = Mathf.Repeat(Yaw + RotationSpeed * delta, 360f);
-            if (input.Selected >= 1 && input.Selected <= 4)
+            }
+
+            if (input.Selected >= 1 && input.Selected <= 6)
             {
                 Motion = (StudyMotion)(input.Selected - 1);
                 _seconds = 0;
+                _phase = 0;
             }
-            else if (!input.IsHeld)
+            else if (input.IsHeld == false)
             {
                 _seconds = Mathf.Repeat(_seconds + delta, 4f);
+                _phase = Mathf.Repeat(_phase + delta * GetCadence(), 4f);
             }
+
+            Sample = Mathf.FloorToInt(_phase);
+            ListenYaw = 55f * (Ease(.52f, 1.16f) - Ease(1.86f, 2.64f));
+            Expression = GetExpression();
+        }
+
+        private float GetCadence()
+        {
+            if (Motion == StudyMotion.Run)
+            {
+                return 10.5f;
+            }
+
+            if (Motion == StudyMotion.Sneak)
+            {
+                return 5.2f;
+            }
+
+            return 8;
+        }
+
+        private string GetExpression()
+        {
+            if (_seconds >= .33f && _seconds < .46f || _seconds >= 3.21f && _seconds < 3.32f)
+            {
+                return "Blink";
+            }
+
+            if (_seconds >= 2.45f && _seconds < 3.12f)
+            {
+                return "Alarm";
+            }
+
+            return "Idle";
         }
 
         private float Ease(float from, float to)

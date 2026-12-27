@@ -5,6 +5,14 @@ import math
 import struct
 import numpy as np
 from PIL import Image
+# Use one worker when the TBB bindings are present. This also keeps TBB's
+# native mesh workers from racing the Python extension at interpreter exit.
+try:
+    import tbb
+except ImportError:
+    tbb = None
+if tbb is not None:
+    workers = tbb.global_control(tbb.global_control.max_allowed_parallelism, 1)
 import openvdb as vdb
 from TurnSurfaces import ROOT, ROWS_OF_ART, STILL, STANDING
 
@@ -83,7 +91,7 @@ def tube(x, y, z, start, end, size_a, size_b):
 
 def stride(x, y, z, phase):
     # Slightly unequal stride lengths and foot pitch keep both supports separate.
-    planted = 1 if phase in (1, 4) else -1
+    planted = 1 if phase in (1, 2) else -1
     stride_pose = phase in (1, 3)
     legs = -1
     for side in (-1, 1):

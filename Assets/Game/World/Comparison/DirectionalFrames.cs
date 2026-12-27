@@ -20,6 +20,22 @@ namespace Landing.World
             new[] { "Front4", "Near4", "Walk4", "Far4", "Away4" }
         };
 
+        public string[][] Running { get; } = new[]
+        {
+            new[] { "Front1", "Near1", "Sprint1", "Far1", "Away1" },
+            new[] { "Front2", "Near2", "Sprint2", "Far2", "Away2" },
+            new[] { "Front3", "Near3", "Sprint3", "Far3", "Away3" },
+            new[] { "Front4", "Near4", "Sprint4", "Far4", "Away4" }
+        };
+
+        public string[][] Creeping { get; } = new[]
+        {
+            new[] { "LowFront", "LowNear", "Sneak1", "LowFar", "LowBack" },
+            new[] { "LowFront", "LowNear", "Sneak2", "LowFar", "LowBack" },
+            new[] { "LowFront", "LowNear", "Sneak3", "LowFar", "LowBack" },
+            new[] { "LowFront", "LowNear", "Sneak4", "LowFar", "LowBack" }
+        };
+
         public int Index { get; private set; }
         public bool IsMirrored { get; private set; }
         public int Column { get; private set; }

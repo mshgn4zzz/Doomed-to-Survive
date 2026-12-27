@@ -7,6 +7,8 @@ Shader "Landing/Contact"
         [PerRendererData] _MilaBend("Turn guides", 2D) = "gray" {}
         [PerRendererData] _MilaGrid("Control grid", Vector) = (0,0,0,0)
         [PerRendererData] _FootView("Bearing", Vector) = (0,0,0,0)
+        [PerRendererData] _MilaStride("Step", Vector) = (0,0,0,0)
+        [PerRendererData] _Travel("Heading", Vector) = (0,0,0,0)
         [PerRendererData] _SoleWeight("Sole contact", Float) = 0
     }
     SubShader
@@ -29,15 +31,17 @@ Shader "Landing/Contact"
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
             CBUFFER_START(UnityPerMaterial)
-                float4 _Rect, _MilaGrid, _FootView;
+                float4 _Rect, _MilaGrid, _FootView, _MilaStride, _Travel;
                 float _SoleWeight;
             CBUFFER_END
             #include "Assets/Game/World/Lighting/MilaTurn.hlsl"
+            #include "Assets/Game/World/Lighting/MilaStride.hlsl"
 
             struct Varyings
             {
                 float4 clip : SV_POSITION;
                 float2 uv : TEXCOORD0;
+                half lift : TEXCOORD1;
             };
 
             Varyings Flatten(float3 position : POSITION, float2 uv : TEXCOORD0)
@@ -57,6 +61,13 @@ Shader "Landing/Contact"
                 }
                 float2 across = right * x;
                 float2 depth = facing * (.5 - o.uv.y) * .331;
+                o.lift = 0;
+                UNITY_BRANCH if (_MilaStride.y > .5)
+                {
+                    float3 step = StrideOffset(float3(x, .031, 0), _MilaStride, _Travel.xy, right, false);
+                    across += step.xz;
+                    o.lift = saturate(step.y * 14);
+                }
                 foot.xz += scale * (across + depth);
                 foot.y += .008;
                 o.clip = TransformWorldToHClip(foot);
@@ -68,13 +79,14 @@ Shader "Landing/Contact"
                 float2 p = (i.uv - .5) * 2;
                 float density = saturate(1 - dot(p,p));
                 half3 tint = half3(.018,.012,.014);
-                float2 strip = _Rect.xy + float2(i.uv.x, .028 + abs(p.y)*.055) * _Rect.zw;
+                float u = _MilaStride.w > .5 ? 1 - i.uv.x : i.uv.x;
+                float2 strip = _Rect.xy + float2(u, .028 + abs(p.y)*.055) * _Rect.zw;
                 float bias = _SoleWeight * (1.5 + 4 * saturate(abs(p.y)));
                 half contact = SAMPLE_TEXTURE2D_BIAS(_MainTex, sampler_MainTex, strip, bias).a;
                 half shade = density * .26 + contact * .37 * (1 - smoothstep(.08,.38,abs(p.y)));
                 half sole = .34 * density + .57 * contact * exp2(-28 * p.y * p.y);
                 shade = lerp(shade, sole, _SoleWeight);
-                return half4(tint,shade);
+                return half4(tint, shade * (1 - i.lift * .81));
             }
             ENDHLSL
         }

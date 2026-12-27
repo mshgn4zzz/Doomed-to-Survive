@@ -91,7 +91,7 @@ namespace Landing.PlayTests
             var caster = volume.GetComponent<MeshRenderer>();
             Assert.AreEqual(ShadowCastingMode.ShadowsOnly, caster.shadowCastingMode);
             Assert.IsTrue(caster.sharedMaterial.shader.isSupported);
-            Assert.AreEqual(42, art.Guides.Count);
+            Assert.AreEqual(50, art.Guides.Count);
             Assert.AreEqual(105, art.Relief.FormCount);
             Assert.IsFalse(art.Guides.Grid.isReadable);
             var rows = new[] { _rows.Standing, _rows.Crouch, _rows.Pistol,
@@ -409,6 +409,70 @@ namespace Landing.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator MoveTheLegsInProfileFromTheFrontAndFromBehind()
+        {
+            yield return OpenMap();
+            bool isStudy = System.Environment.GetEnvironmentVariable("MILA_CONTACTS") == "1";
+            var volume = _sprite.Surface.GetComponentInChildren<MeshFilter>();
+            var art = _scope.Resolve<ArtLibrary>();
+
+            foreach (Key key in new[] { Key.Digit5, Key.Digit6 })
+            {
+                yield return Press(key);
+                bool isRunning = key == Key.Digit5;
+                StudyMotion motion = StudyMotion.Sneak;
+                string[][] rows = _rows.Creeping;
+                int mode = 3;
+
+                if (isRunning)
+                {
+                    motion = StudyMotion.Run;
+                    rows = _rows.Running;
+                    mode = 2;
+                }
+
+                Assert.AreEqual(motion, _playback.Motion);
+                _frame.Capture("Mila-" + motion);
+                yield return Press(Key.Z);
+                _devices.Aim(true, false);
+                yield return null;
+                float phase = _playback.Phase;
+                Vector4 stride = Properties().GetVector("_MilaStride");
+                Assert.AreEqual(phase, stride.x);
+                Assert.AreEqual(mode, stride.y);
+                Assert.AreEqual(0, stride.z);
+                yield return new WaitForSeconds(.19f);
+                Assert.AreEqual(stride, Properties().GetVector("_MilaStride"));
+
+                for (int step = 0; step < 8; step++)
+                {
+                    int column = Mathf.Min(step, 8 - step);
+                    _floor.Illustration.rotation = Quaternion.Euler(0, 180f - 45f * step, 0);
+                    _sprite.Show(_playback, _sight.Eye.position);
+                    string[] row = rows[_playback.Sample];
+                    Assert.AreEqual(row[column], _sprite.Surface.sprite.name);
+                    Assert.AreEqual(column, Properties().GetVector("_MilaStride").z);
+                    Assert.Greater(Properties().GetVector("_MilaGrid").z, 0);
+                    Assert.AreSame(art.Shadows.Get(row[0]), volume.sharedMesh);
+                    Assert.AreEqual(step > 4, _sprite.Surface.flipX);
+
+                    if (isStudy || step == 2 || step == 4)
+                    {
+                        _frame.Capture("Mila-" + motion + "-" + step, 520, 960);
+                    }
+                }
+
+                CheckStride(rows, motion, isRunning, isStudy);
+
+                _devices.Aim(false, false);
+                yield return new WaitForSeconds(.26f);
+                Assert.AreNotEqual(phase, Properties().GetVector("_MilaStride").x);
+                yield return Press(Key.Digit1);
+                Assert.AreEqual(Vector4.zero, Properties().GetVector("_MilaStride"));
+            }
+        }
+
+        [UnityTest]
         public IEnumerator CastFromOverheadAndKeepTheShadowStillWhileTheViewerMoves()
         {
             yield return OpenMap();
@@ -564,6 +628,50 @@ namespace Landing.PlayTests
 
             Assert.That(highlights, Is.InRange(4, 120));
             return (float)x / highlights;
+        }
+
+        private void CheckStride(string[][] rows, StudyMotion motion, bool isRunning, bool isStudy)
+        {
+            float interval = 1f / 10.4f;
+
+            if (isRunning)
+            {
+                interval = 1f / 21f;
+            }
+
+            var playback = new StudyPlayback();
+            playback.Advance(new FieldInput { Selected = (int)motion + 1 }, 0);
+            var volume = _sprite.Surface.GetComponentInChildren<MeshRenderer>();
+            Transform model = _floor.Illustration;
+
+            for (int tick = 0; tick < 8; tick++)
+            {
+                foreach (int side in new[] { 0, 1, 2, 4 })
+                {
+                    model.rotation = Quaternion.Euler(0, 180f - 45f * side, 0);
+                    _sprite.Show(playback, _sight.Eye.position);
+                    Assert.AreEqual(rows[playback.Sample][side], _sprite.Surface.sprite.name);
+                    bool isOtherFoot = isRunning && playback.Sample == 3 && (side == 0 || side == 4);
+                    Assert.AreEqual(isOtherFoot, Properties().GetVector("_MilaStride").w > .5f);
+
+                    if (isStudy == false)
+                    {
+                        continue;
+                    }
+
+                    string name = "step-" + motion + "-" + side + "-" + tick;
+                    _frame.Capture(name, 508, 952);
+
+                    if (side == 0 && tick == 0)
+                    {
+                        volume.enabled = false;
+                        _frame.Capture(name + "-nocast", 508, 952);
+                        volume.enabled = true;
+                    }
+                }
+
+                playback.Advance(default, interval);
+            }
         }
 
         private Color32[] ReadScene(Camera camera)

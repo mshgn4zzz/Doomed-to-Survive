@@ -193,7 +193,7 @@ namespace Landing.World
                 speed = 7.28f;
             }
 
-            if (_motor.IsDucked && distance < 4)
+            if (_motor.IsDucked)
             {
                 speed = 2.53f;
             }
