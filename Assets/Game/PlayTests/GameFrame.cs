@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Landing.PlayTests
@@ -20,16 +21,17 @@ namespace Landing.PlayTests
             RenderTexture target = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32);
             RenderTexture previous = RenderTexture.active;
             var canvases = UnityEngine.Object.FindObjectsByType<Canvas>();
-            var overlays = new System.Collections.Generic.List<Canvas>();
+            var overlays = new Dictionary<Canvas, float>();
+            RenderTexture priorTarget = camera.targetTexture;
 
             foreach (Canvas canvas in canvases)
             {
                 if (canvas.renderMode == RenderMode.ScreenSpaceOverlay && canvas.isRootCanvas)
                 {
-                    overlays.Add(canvas);
+                    overlays.Add(canvas, canvas.planeDistance);
                     canvas.renderMode = RenderMode.ScreenSpaceCamera;
                     canvas.worldCamera = camera;
-                    canvas.planeDistance = .45f;
+                    canvas.planeDistance = Mathf.Max(.065f, camera.nearClipPlane + .022f);
                 }
             }
 
@@ -37,6 +39,14 @@ namespace Landing.PlayTests
 
             try
             {
+                foreach (Camera secondary in Camera.allCameras)
+                {
+                    if (secondary.depth < camera.depth && secondary.targetTexture != null && secondary != camera)
+                    {
+                        secondary.Render();
+                    }
+                }
+
                 camera.targetTexture = target;
                 Canvas.ForceUpdateCanvases();
                 camera.Render();
@@ -47,15 +57,16 @@ namespace Landing.PlayTests
             }
             finally
             {
-                camera.targetTexture = null;
+                camera.targetTexture = priorTarget;
                 RenderTexture.active = previous;
                 RenderTexture.ReleaseTemporary(target);
                 UnityEngine.Object.Destroy(output);
 
-                foreach (Canvas canvas in overlays)
+                foreach (var record in overlays)
                 {
-                    canvas.worldCamera = null;
-                    canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                    record.Key.planeDistance = record.Value;
+                    record.Key.worldCamera = null;
+                    record.Key.renderMode = RenderMode.ScreenSpaceOverlay;
                 }
             }
         }

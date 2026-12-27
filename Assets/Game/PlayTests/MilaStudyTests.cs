@@ -246,6 +246,47 @@ namespace Landing.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator CrossEachTurnFromTheSameTripod()
+        {
+            yield return OpenMap();
+            yield return Press(Key.Z);
+            var drawings = _scope.Resolve<ArtLibrary>();
+            Vector3 eye = _sight.Eye.position;
+            bool isStudy = System.Environment.GetEnvironmentVariable("MILA_CONTACTS") == "1";
+
+            for (int step = 0; step < 12; step++)
+            {
+                int next = (step + 1) % 12;
+
+                foreach (int angle in new[] { 0, 9, 17, 18, 22 })
+                {
+                    int bearing = 30 * step + angle;
+                    _floor.Illustration.rotation = Quaternion.Euler(0, 180.1f - bearing, 0);
+                    _sprite.Show(_playback, eye);
+                    int index = step;
+                    if (angle >= 18)
+                    {
+                        index = next;
+                    }
+
+                    Assert.AreEqual(index, _sprite.ViewIndex);
+                    Assert.AreEqual(eye, _sight.Eye.position);
+                    Assert.AreSame(drawings.Get(DirectionalFrames.Standing[Mathf.Min(index, 12 - index)]),
+                        _sprite.Surface.sprite);
+
+                    if (isStudy || step == 0 && (angle == 17 || angle == 18))
+                    {
+                        _frame.Capture("arc-" + bearing.ToString("D3"), 448, 976);
+                    }
+                }
+            }
+
+            _floor.Illustration.rotation = Quaternion.Euler(0, 180, 0);
+            _sprite.Show(_playback, eye);
+            Assert.AreEqual(0, _sprite.ViewIndex);
+        }
+
+        [UnityTest]
         public IEnumerator FreezeWalkAndLightAndSwitchReliefOnTheSameDrawing()
         {
             yield return OpenMap();
