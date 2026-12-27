@@ -84,6 +84,7 @@ namespace Landing.Entry
             builder.Register<PaperHands>(Lifetime.Scoped);
             builder.Register<MilaPawn>(Lifetime.Scoped);
             builder.Register<MilaOrders>(Lifetime.Scoped);
+            builder.Register<MilaVoice>(Lifetime.Scoped);
             builder.Register<MilaDirector>(Lifetime.Scoped);
             builder.Register<Encounter>(Lifetime.Scoped);
         }

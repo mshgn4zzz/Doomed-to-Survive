@@ -120,7 +120,6 @@ namespace Landing.World
                     _effects.HitFlesh(_mila.GetChest(), Vector3.up, false);
                 }
 
-                _voice.Voice("Breath", _mila.Position, .52f, 1.14f);
                 return true;
             }
 

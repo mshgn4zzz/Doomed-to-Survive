@@ -217,6 +217,7 @@ namespace Landing.Presentation
             if (isPaused)
             {
                 Cursor.lockState = CursorLockMode.None;
+                _audio.Speech.Interrupt();
                 Time.timeScale = 0;
                 return;
             }

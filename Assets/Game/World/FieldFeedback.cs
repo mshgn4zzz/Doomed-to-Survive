@@ -1,3 +1,4 @@
+using Landing.Audio;
 using UnityEngine;
 
 namespace Landing.World
@@ -6,10 +7,13 @@ namespace Landing.World
     {
         private const float Decay = 80;
         private readonly NoiseTrace[] _traces = new NoiseTrace[12];
+        private float _warning;
 
         public string Message { get; private set; }
         public string Line { get; private set; }
         public float Notice { get; private set; }
+        public int Revision { get; private set; }
+        public VoiceTone Tone { get; private set; }
         public float Speech { get; private set; }
         public float Hit { get; private set; }
         public float Shock { get; private set; }
@@ -23,10 +27,30 @@ namespace Landing.World
         public int Strikes { get; private set; }
         public int Connections { get; private set; }
 
-        public void Say(string line, float seconds = 3.2f)
+        public void Say(string line, float seconds = 3.2f, VoiceTone tone = VoiceTone.Plain)
         {
+            if (_warning > 0 && tone < Tone)
+            {
+                return;
+            }
+
+            Revision++;
+            Tone = tone;
+
+            if (tone >= VoiceTone.Call)
+            {
+                _warning = Mathf.Min(.67f, seconds);
+            }
+
             Speech = seconds;
             Line = line;
+        }
+
+        public void ClearSpeech()
+        {
+            _warning = 0;
+            Speech = 0;
+            Line = "";
         }
 
         public void Tell(string line, float seconds = 2)
@@ -134,6 +158,7 @@ namespace Landing.World
             Shock = Mathf.Max(0, Shock - dt);
             Notice = Mathf.Max(0, Notice - dt);
             Resting = Mathf.Max(0, Resting - dt);
+            _warning = Mathf.Max(0, _warning - dt);
             Speech = Mathf.Max(0, Speech - dt);
             for (int i = 0; i < _traces.Length; i++)
             {

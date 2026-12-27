@@ -150,7 +150,7 @@ namespace Landing.World
 
             if (enemy.Mind.Pending == AttackKind.Echo)
             {
-                _feedback.Say("Ещё одна! Прыгай!");
+                _feedback.Say("Ещё одна! Прыгай!", 2.3f, VoiceTone.Alarm);
                 _warningDelay = 5;
                 return;
             }
@@ -165,15 +165,15 @@ namespace Landing.World
             switch (enemy.Mind.Pending)
             {
                 case AttackKind.Hook:
-                    _feedback.Say("Берегись руки!");
+                    _feedback.Say("Берегись руки!", 2.3f, VoiceTone.Alarm);
                     break;
 
                 case AttackKind.Ram:
-                    _feedback.Say("В сторону!");
+                    _feedback.Say("В сторону!", 2.3f, VoiceTone.Alarm);
                     break;
 
                 case AttackKind.Pulse:
-                    _feedback.Say("Сейчас заорёт! Прыгай или за стену!");
+                    _feedback.Say("Сейчас заорёт! Прыгай или за стену!", 2.3f, VoiceTone.Alarm);
                     break;
             }
         }

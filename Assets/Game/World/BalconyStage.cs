@@ -56,6 +56,12 @@ namespace Landing.World
             WatchScreen(0);
         }
 
+        public void AdvanceSpeech(float dt)
+        {
+            Vector3 mouth = _hero.position + Vector3.up * 1.45f;
+            _audio.Speech.Advance(dt, mouth, Vector3.Distance(_camera.transform.position, mouth));
+        }
+
         public void WatchScreen(float time)
         {
             const float StartSigh = .43f;

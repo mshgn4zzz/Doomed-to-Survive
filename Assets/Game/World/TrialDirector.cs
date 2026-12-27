@@ -98,7 +98,7 @@ namespace Landing.World
 
                     if (_session.Mila.Body.IsDown == false)
                     {
-                        _feedback.Say("Слышишь? Лифт приехал. Бежим!");
+                        _feedback.Say("Слышишь? Лифт приехал. Бежим!", 3.2f, VoiceTone.Call);
                     }
 
                     break;
@@ -129,7 +129,7 @@ namespace Landing.World
             switch (_trial.Wave)
             {
                 case 1:
-                    _feedback.Say("Смотри под ноги. Здесь же только что был пол!");
+                    _feedback.Say("Смотри под ноги. Здесь же только что был пол!", 3, VoiceTone.Alarm);
                     break;
 
                 case 2:
@@ -137,7 +137,7 @@ namespace Landing.World
                     break;
 
                 default:
-                    _feedback.Say("Перезарядись. Они снова лезут.");
+                    _feedback.Say("Перезарядись. Они снова лезут.", 3, VoiceTone.Alarm);
                     break;
             }
         }

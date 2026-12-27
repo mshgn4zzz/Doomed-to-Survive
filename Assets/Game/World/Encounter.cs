@@ -215,7 +215,7 @@ namespace Landing.World
 
             if (Alive == 0 && _session.Mila.Body.IsDown == false)
             {
-                _feedback.Say("Подожди. Дай хоть воздух перевести…");
+                _feedback.Say("Подожди. Дай хоть воздух перевести…", 3.2f, VoiceTone.Quiet);
             }
 
             return true;

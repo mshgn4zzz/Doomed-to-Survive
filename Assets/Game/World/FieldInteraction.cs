@@ -246,7 +246,7 @@ namespace Landing.World
 
                 if (_clock.TryComplete(_mila, input.IsUseHeld, dt, 2.45f) && _session.TryRescue(_session.Mila))
                 {
-                    _feedback.Say("Спасибо… Думала, что ты уйдёшь.", 3.2f);
+                    _feedback.Say("Спасибо… Думала, что ты уйдёшь.", 3.2f, VoiceTone.Quiet);
                     _audio.Play("cloth2", .74f);
                 }
 

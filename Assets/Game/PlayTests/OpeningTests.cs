@@ -33,7 +33,7 @@ namespace Landing.PlayTests
             var artist = scope.Container.Resolve<ArtLibrary>();
             Assert.Greater(artist.FrameCount, 60);
             var sound = scope.Container.Resolve<Soundstage>();
-            Assert.GreaterOrEqual(sound.ClipCount, 42);
+            Assert.GreaterOrEqual(sound.ClipCount, 57);
             _opening = scope.Container.Resolve<OpeningPresenter>();
         }
 
@@ -67,6 +67,14 @@ namespace Landing.PlayTests
                         _render.Capture("landing");
                         yield return new WaitForSecondsRealtime(.52f);
                         _render.Capture("rail-shadow");
+                    }
+
+                    if (last == 3)
+                    {
+                        var scope = Object.FindAnyObjectByType<PrologueScope>();
+                        var stage = scope.Container.Resolve<Soundstage>();
+                        Assert.Greater(stage.Speech.Count, 2);
+                        Assert.AreEqual("Voice", stage.Vocal.outputAudioMixerGroup.name);
                     }
 
                     if (last == 6)

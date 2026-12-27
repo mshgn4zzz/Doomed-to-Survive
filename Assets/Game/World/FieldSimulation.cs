@@ -15,6 +15,7 @@ namespace Landing.World
         private readonly ShootingGallery _gallery;
         private readonly ImpactPool _effects;
         private readonly SoundTimer _voice;
+        private readonly MilaVoice _speech;
         private readonly LabActions _lab;
         private readonly FieldFeedback _feedback;
         private readonly FieldInteraction _use;
@@ -23,7 +24,8 @@ namespace Landing.World
 
         public FieldSimulation(Expedition session, PlayerSight sight, PaperHands hands, LootYard stock, PlayerArms arms,
             Encounter enemies, MilaDirector brain, ShootingGallery gallery, ImpactPool effects, SoundTimer voice,
-            LabActions lab, FieldFeedback feedback, FieldInteraction use, TrialDirector trial, SupplyActions supplies)
+            LabActions lab, FieldFeedback feedback, FieldInteraction use, TrialDirector trial, SupplyActions supplies,
+            MilaVoice speech)
         {
             _session = session;
             _sight = sight;
@@ -40,6 +42,7 @@ namespace Landing.World
             _use = use;
             _trial = trial;
             _supplies = supplies;
+            _speech = speech;
         }
 
         public void Advance(FieldInput input, float dt)
@@ -118,6 +121,7 @@ namespace Landing.World
 
             _hands.Advance(dt, aid, _use.IsTaking);
             _effects.Advance(dt);
+            _speech.Advance(dt);
         }
 
         public void ReleaseInput()

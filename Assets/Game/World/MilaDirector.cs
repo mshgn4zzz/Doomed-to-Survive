@@ -356,15 +356,15 @@ namespace Landing.World
 
                 if (plan == Plan.Revive)
                 {
-                    _feedback.Say("Эй, смотри на меня. Я сейчас!", 3);
+                    _feedback.Say("Эй, смотри на меня. Я сейчас!", 3, VoiceTone.Call);
                 }
                 else if (plan == Plan.FetchRounds)
                 {
-                    _feedback.Say("Пусто! Прикрой, я за патронами.", 2.44f);
+                    _feedback.Say("Пусто! Прикрой, я за патронами.", 2.44f, VoiceTone.Alarm);
                 }
                 else if (plan == Plan.Down)
                 {
-                    _feedback.Say("Я не встану сама… Помоги!", 4);
+                    _feedback.Say("Я не встану сама… Помоги!", 4, VoiceTone.Call);
                 }
             }
         }

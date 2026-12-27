@@ -15,7 +15,12 @@ namespace Landing.Audio
         private readonly GameObject _root;
         private readonly AudioSource _piano;
         private readonly AudioSource _stairway;
+        private readonly AudioSource[] _speech = new AudioSource[2];
         private int _cursor;
+        private int _slot;
+        private float _ambience;
+        private float _music;
+        private float _duck;
 
         public Soundstage()
         {
@@ -52,6 +57,19 @@ namespace Landing.Audio
                 _pool[i] = CreateVoice("Voice " + i);
             }
 
+            for (int i = 0; i < _speech.Length; i++)
+            {
+                AudioSource source = CreateVoice("Mila • " + i);
+                source.outputAudioMixerGroup = _buses[Bus.Voice];
+                source.priority = 12;
+                source.minDistance = 2;
+                source.maxDistance = 24;
+                source.spread = 31;
+                _speech[i] = source;
+            }
+
+            Speech = new MilaSpeech(this);
+            Vocal = _speech[0];
             _piano = CreateVoice("Edison · 1920");
             _piano.clip = _clips["Prelude"];
             _piano.outputAudioMixerGroup = _buses[Bus.Music];
@@ -67,28 +85,70 @@ namespace Landing.Audio
 
         public int ClipCount => _clips.Count;
         public AudioMixer Mixer => _mixer;
+        public MilaSpeech Speech { get; }
+        public AudioSource Vocal { get; private set; }
 
         public void StartMusic(float volume, float offset = 0)
         {
-            _piano.volume = Mathf.Clamp01(volume);
+            SetMusicVolume(volume);
             _piano.time = Mathf.Repeat(offset, _piano.clip.length);
             _piano.Play();
         }
 
         public void StartAmbience(float volume)
         {
-            _stairway.volume = Mathf.Clamp01(volume);
+            SetAmbience(volume);
             _stairway.Play();
         }
 
         public void SetAmbience(float volume)
         {
-            _stairway.volume = Mathf.Clamp01(volume);
+            _ambience = Mathf.Clamp01(volume);
+            UpdateBed();
         }
 
         public void SetMusicVolume(float volume)
         {
-            _piano.volume = Mathf.Clamp01(volume);
+            _music = Mathf.Clamp01(volume);
+            UpdateBed();
+        }
+
+        public float Speak(string cue, Vector3 mouth, float level, float pitch, bool isUrgent)
+        {
+            Vocal = _speech[_slot];
+            _slot = (_slot + 1) % _speech.Length;
+            Vocal.transform.position = mouth;
+            Vocal.pitch = pitch;
+            Vocal.spatialBlend = .95f;
+
+            if (isUrgent)
+            {
+                Vocal.spatialBlend = .74f;
+            }
+
+            Vocal.volume = Mathf.Clamp01(level);
+            Vocal.clip = _clips[cue];
+            Vocal.Play();
+            return Vocal.clip.length / pitch;
+        }
+
+        public void BalanceSpeech(float presence, Vector3 point)
+        {
+            if (presence > .001f)
+            {
+                foreach (AudioSource source in _speech)
+                {
+                    source.transform.position = point;
+                }
+            }
+
+            if (Mathf.Abs(_duck - presence) < .0001f)
+            {
+                return;
+            }
+
+            _duck = presence;
+            UpdateBed();
         }
 
         public void AttachLoop(Transform parent, string cue, float volume, float range)
@@ -124,6 +184,12 @@ namespace Landing.Audio
             }
         }
 
+        private void UpdateBed()
+        {
+            _piano.volume = _music * (1 - .41f * _duck);
+            _stairway.volume = _ambience * (1 - .27f * _duck);
+        }
+
         private AudioSource CreateVoice(string name)
         {
             var voice = new GameObject(name);
@@ -150,6 +216,11 @@ namespace Landing.Audio
             slot.outputAudioMixerGroup = _buses[bus];
             slot.pitch = Mathf.Clamp(pitch, .5f, 1.65f);
             slot.spatialBlend = blend;
+            if (bus == Bus.Guns)
+            {
+                volume *= 1 - .164f * _duck;
+            }
+
             slot.volume = Mathf.Clamp01(volume);
             slot.clip = sound;
             slot.Play();

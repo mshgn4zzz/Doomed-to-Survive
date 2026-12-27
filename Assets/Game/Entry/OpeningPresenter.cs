@@ -91,6 +91,7 @@ namespace Landing.Entry
                 await UniTask.NextFrame(token);
                 float delta = Mathf.Min(.09f, Time.unscaledDeltaTime);
                 time += delta;
+                _stage.AdvanceSpeech(delta);
                 Keyboard keys = Keyboard.current;
                 Mouse mouse = Mouse.current;
 
@@ -189,8 +190,7 @@ namespace Landing.Entry
                     if (time >= 3.32f && isExitSeen == false)
                     {
                         isExitSeen = true;
-                        _view.Say("МИЛА", "Здесь же лифт был.");
-                        _audio.Play("Breath", .39f, 1.17f, Bus.Voice);
+                        Speak("Здесь же лифт был.", VoiceTone.Quiet);
                     }
 
                     float fade = Mathf.Clamp01((time - 4.65f) / .66f);
@@ -222,13 +222,23 @@ namespace Landing.Entry
             }
         }
 
+        private void Speak(string line, VoiceTone tone = VoiceTone.Plain)
+        {
+            _view.Say("МИЛА", line);
+            _audio.Speech.Say(line, tone);
+        }
+
         private void Say(int line)
         {
+            _audio.Speech.Interrupt();
+
             switch (line)
             {
                 case 0:
                     _answer = 0;
-                    _view.Say("НЕЗНАКОМКА", "Привет. Можно с тобой? У нас дома за дым убьют.",
+                    const string Greeting = "Привет. Можно с тобой? У нас дома за дым убьют.";
+                    _audio.Speech.Say(Greeting, VoiceTone.Plain);
+                    _view.Say("НЕЗНАКОМКА", Greeting,
                         "1   Конечно, вставай.", "2   Балкон вроде общий.");
                     break;
 
@@ -243,7 +253,7 @@ namespace Landing.Entry
                     break;
 
                 case 2:
-                    _view.Say("МИЛА", "Я Мила, из сорок второй. Ты давно тут живёшь?");
+                    Speak("Я Мила, из сорок второй. Ты давно тут живёшь?", VoiceTone.Warm);
                     break;
 
                 case 3:
@@ -255,15 +265,15 @@ namespace Landing.Entry
                 case 4:
                     if (_answer == 0)
                     {
-                        _view.Say("МИЛА", "Тоже ищешь? А я уже третий месяц по собеседованиям хожу.");
+                        Speak("Тоже ищешь? А я уже третий месяц по собеседованиям хожу.");
                         break;
                     }
 
-                    _view.Say("МИЛА", "В сорок второй же. Я неделю назад переехала.");
+                    Speak("В сорок второй же. Я неделю назад переехала.", VoiceTone.Warm);
                     break;
 
                 case 5:
-                    _view.Say("МИЛА", "Слышишь?.. Это из подъезда. Сходишь со мной?");
+                    Speak("Слышишь?.. Это из подъезда. Сходишь со мной?", VoiceTone.Quiet);
                     break;
             }
         }
