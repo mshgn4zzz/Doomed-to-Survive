@@ -187,17 +187,37 @@ def check_turn_guides():
     stride = across * w * 4
     for i, name in enumerate(names):
         start = offset + i // across * h * stride + i % across * w * 4
-        max_x = atlas[name] * 1000 / (w - 1) * .63 + 1
+        stretch = .79
+        if name in {"Side", "Turn120"}:
+            stretch = .89
+        cell = atlas[name] * 1000 / (w - 1), 1000 / (h - 1)
+        previous = {}
+        max_x = atlas[name] * 1000 / (w - 1) * stretch + 1
         for y in range(h):
             row = data[start + y*stride:start + y*stride + w*4]
             for channel in (0, 2):
                 dx, dy = row[channel::4], row[channel+1::4]
                 if max(abs(a - b) for a, b in zip(dx, dx[1:])) > max_x:
                     raise ValueError(f"{name}: stretch or fold at row {y}")
-                if len(set(dy)) != 1 or y == 0 and dy[0] != 128:
+                if y == 0 and (len(set(dy)) != 1 or dy[0] != 128):
                     raise ValueError(f"{name}: floating or tilted ground plane")
-                if y > 0 and abs(dy[0] - data[start + (y-1)*stride + channel + 1]) > 12:
-                    raise ValueError(f"{name}: discontinuous vertical movement")
+                if max(abs(a - b) for a, b in zip(dy,dy[1:])) > cell[0] + 1:
+                    raise ValueError(f"{name}: excess shear across the silhouette")
+                if y > 0:
+                    old_x, old_y = previous[channel]
+                    if any(abs(a - b) > 12 for a, b in zip(dy,old_y)):
+                        raise ValueError(f"{name}: discontinuous vertical movement")
+                    # At full excursion even the narrowest of the two opposite
+                    # corners must retain a positive area after the bend.
+                    for x in range(w - 1):
+                        for side, ix, iy in ((x, old_x, old_y), (x+1, dx, dy)):
+                            ux = 1 + .585 * (ix[x+1] - ix[x]) / cell[0]
+                            uy = .2925 * (iy[x+1] - iy[x]) / cell[0]
+                            vx = .585 * (dx[side] - old_x[side]) / cell[1]
+                            vy = 1 + .2925 * (dy[side] - old_y[side]) / cell[1]
+                            if ux * vy - uy * vx < .235:
+                                raise ValueError(f"{name}: folded cell ({x},{y})")
+                previous[channel] = dx,dy
     print(f"{count} turn guides, {count * w * h} control points checked")
 
 

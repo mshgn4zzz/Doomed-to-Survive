@@ -8,6 +8,7 @@ from pathlib import Path
 import struct
 import numpy as np
 from PIL import Image
+from MatchContours import observe, solve
 
 
 ROOT = Path(__file__).resolve().parents[1] / 'Assets/Content/Resources'
@@ -173,7 +174,7 @@ def limit_span(values, axis, rate):
     return (lower + upper) * .5
 
 
-def displacements(poses, i, adjacent, outlines, bands):
+def displacements(poses, i, adjacent, outlines, bands, measurements=None):
     j = adjacent
     mirror = j < 0 or j >= len(poses)
     if mirror:
@@ -206,21 +207,50 @@ def displacements(poses, i, adjacent, outlines, bands):
 
     # The origin in Python is at the top. Unity's UVs and heights run up.
     dx = np.stack([np.interp(y, levels, col) for col in np.array(shift_x).T], axis=1)
+    stretch = .54
+    slope = .49
     if poses == STILL and (i == 3 or j == 3):
-        torso = np.interp(y, [0, 228, 321, 514, 600, 724, 1000], [0, 0, 1, 1, 1, 0, 0])
-        reach = np.interp(y, [220, 320, 511, 600, 712], [0, 15, 23, 18, 0])
+        blend = np.interp(y, [0, 238, 321, 514, 617, 708, 1000], [0, 0, 1, 1, 1, 0, 0])[:,None]
         if i + j == 5:
-            reach *= .78
-        if j < i:
-            reach = -reach
-        dx = dx * (1 - torso[:, None] * .83) + reach[:, None] * .83
+            amount = np.interp(y, [220, 320, 511, 600, 712], [0, 18, 27, 21, 0])
+            dx = dx * (1 - blend * .58) + np.sign(j-i) * amount[:,None] * .58 * blend
+        else:
+            # The near sleeve crosses the torso in profile. The cuff leads the hip,
+            # while the far sleeve appears from behind the left edge of the shirt.
+            levels_arm = [237, 313, 386, 455, 521, 577, 619]
+            axis = [-7,-2,-6,-10,-11,-13,-19] if i == 3 else [10,43,59,77,91,99,104]
+            centre = np.interp(y,levels_arm,axis)[:,None]
+            travel = np.interp(y,levels_arm,[0,49,68,85,96,108,116])[:,None]
+            width = (x[None,:] - centre) / 71
+            arc = np.exp(-.91*width**2) * travel
+            dx = dx * (1 - blend*.68) + np.sign(j-i) * arc * blend*.68
+            stretch = .862
+            slope = .68
     dx = smooth(dx, 0, 3)
-    dx = limit_span(dx, 1, (x[1] - x[0]) * .54)
-    dx = limit_span(dx, 0, (y[1] - y[0]) * .49)
-    dx = np.clip(smooth(dx, 0, 2), -62, 62)
+    dx = limit_span(dx, 1, (x[1] - x[0]) * stretch)
+    dx = limit_span(dx, 0, (y[1] - y[0]) * slope)
+    dx = np.clip(smooth(dx, 0, 2), -94, 94)
     dy = smooth(np.interp(y, levels, shift_y), 0)
     dy[0] = dy[-1] = 0
-    field = np.stack([dx, np.broadcast_to(dy[:, None] * 2, dx.shape)], axis=-1)[::-1]
+    height = np.broadcast_to(dy[:, None], dx.shape)
+    if measurements:
+        start, end = measurements[poses[i]], measurements[poses[j]]
+        ax,ay = solve(start,end,x,y,dx,-height,mirror)
+        lx,ly = x[1]-x[0], y[1]-y[0]
+        weight = .86 if poses == STILL else .72
+        dx = dx * (1-weight) + ax * weight
+        if poses == STILL and i + j == 7 and abs(i-j) == 1:
+            # Keep the wrist straight as the nearer fingers pass the hip.
+            lock = np.exp(-.58 * ((x[None, :] - centre) / 39)**2)
+            guide = np.interp(y,[458,521,571,614,688],[0, .52, .9, .8, 0])[:,None] * lock
+            move = np.interp(y,[458,521,581,614],[62,84,93,97])[:,None]
+            dx = dx * (1-guide) + np.sign(j-i) * guide * move
+        dx = limit_span(dx, 1, lx * max(stretch,.77))
+        dx = limit_span(dx, 0, ly*.72)
+        height = limit_span((1-.895*weight) * height - .895*weight * ay, 1, lx*.38)
+        height = limit_span(height, 0, ly*.43)
+        height *= np.clip(np.minimum(y,1000-y)/38,0,1)[:,None]
+    field = np.stack([dx, height * 2], axis=-1)[::-1]
     assert np.abs(field).max() < 127
     return np.rint(field + 128).astype(np.uint8)
 
@@ -229,9 +259,10 @@ def write_guides():
     outlines = read_outlines()
     output, ids = [], []
     for poses in ROWS_OF_ART:
+        measurements = observe(ROOT, poses)
         bands = guides(poses, outlines)
         for i, name in enumerate(poses):
-            corners = [displacements(poses, i, dest, outlines, bands) for dest in (i - 1, i + 1)]
+            corners = [displacements(poses, i, dest, outlines, bands, measurements) for dest in (i - 1, i + 1)]
             grid = np.concatenate(corners, axis=2)
             ids.append(name.encode('ascii'))
             output.append(grid)
