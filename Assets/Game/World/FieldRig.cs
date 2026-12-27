@@ -10,6 +10,7 @@ namespace Landing.World
         public const int PartnerLayer = 10;
         public const int LootLayer = 11;
         public const int TargetLayer = 12;
+        public const int ChartLayer = 29;
         public const int ModelLayer = 30;
         public const int BuildingMask = 1;
         public const int ShootingMask = BuildingMask | 1 << TargetLayer;
@@ -27,7 +28,7 @@ namespace Landing.World
             Breakers = switches;
             Camera = camera;
             Outline = outline;
-            Camera.cullingMask &= ~(1 << ModelLayer);
+            Camera.cullingMask &= ~(1 << ModelLayer | 1 << ChartLayer);
             Camera.nearClipPlane = .035f;
             Camera.farClipPlane = 220;
         }

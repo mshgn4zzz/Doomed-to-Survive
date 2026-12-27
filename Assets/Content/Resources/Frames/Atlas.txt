@@ -169,8 +169,6 @@ ThroatFall Lost 1081 33 642 214 1 324
 Charge RushA 58 132 533 576 1 271 477
 Charge RushB 636 153 501 555 1 255 458
 Charge RushC 1199 117 521 606 1 279 500
-RimGrip GripLeft 0 0 768 1024 0
-RimGrip GripRight 768 0 768 1024 0
 Kitchen Item16 0 0 256 256 0
 Kitchen Item17 256 0 256 256 0
 Kitchen Item18 512 0 256 256 0

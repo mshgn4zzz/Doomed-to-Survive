@@ -11,6 +11,7 @@ namespace Landing.Presentation
         private const int Rows = 10;
         private const float RestAngle = 3.2f;
         private Texture _texture;
+        private Mesh _depth;
         private float _left;
         private float _right;
         private float _crease;
@@ -19,8 +20,9 @@ namespace Landing.Presentation
         public float LeftGrip { get; private set; }
         public float RightGrip { get; private set; }
 
-        public void SetPaper(Texture texture, Material surface)
+        public void SetPaper(Texture texture, Material surface, Mesh depth = null)
         {
+            _depth = depth;
             _texture = texture;
             material = surface;
             raycastTarget = false;
@@ -53,6 +55,12 @@ namespace Landing.Presentation
             DrawPanel(mesh, -1, _left);
             DrawPanel(mesh, 1, _right);
             DrawPanel(mesh, 0, 0);
+
+            if (_depth != null)
+            {
+                mesh.FillMesh(_depth);
+                _depth.RecalculateBounds();
+            }
         }
 
         private float LocateEdge(float width, float angle)
@@ -110,7 +118,12 @@ namespace Landing.Presentation
                     }
 
                     var shade = new Color(tint, tint, tint, 1);
-                    mesh.AddVert(point, shade, new Vector2(across, v));
+                    UIVertex corner = UIVertex.simpleVert;
+                    corner.position = point;
+                    corner.color = shade;
+                    corner.uv0 = new Vector2(across, v);
+                    corner.uv1 = point;
+                    mesh.AddVert(corner);
 
                     if (column > 0 && row > 0)
                     {

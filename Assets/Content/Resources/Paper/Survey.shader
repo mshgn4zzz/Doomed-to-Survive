@@ -32,6 +32,8 @@ Shader "Landing/Folded floor plan"
                 float4 _Window;
                 float4 _Survey;
                 float4 _Atlas;
+                float4 _LeftThumb;
+                float4 _RightThumb;
                 float _Draw;
                 float _Shadow;
             CBUFFER_END
@@ -46,6 +48,7 @@ Shader "Landing/Folded floor plan"
                 float4 position : POSITION;
                 float4 color : COLOR;
                 float2 uv : TEXCOORD0;
+                float2 local : TEXCOORD1;
             };
 
             struct Fold
@@ -53,6 +56,7 @@ Shader "Landing/Folded floor plan"
                 float4 position : SV_POSITION;
                 float4 shade : COLOR;
                 float2 uv : TEXCOORD0;
+                float2 sheet : TEXCOORD1;
             };
 
             Fold Sheet(PrintVertex input)
@@ -61,6 +65,7 @@ Shader "Landing/Folded floor plan"
                 output.position = TransformObjectToHClip(input.position.xyz);
                 output.shade = input.color;
                 output.uv = input.uv;
+                output.sheet = input.local;
                 return output;
             }
 
@@ -233,6 +238,17 @@ Shader "Landing/Folded floor plan"
                 return result;
             }
 
+            half HandShade(float2 page, float4 finger)
+            {
+                float2 axis = finger.zw - finger.xy;
+                float2 local = page - finger.xy + float2(-3,9);
+                float t = saturate(dot(local,axis) / max(.001, dot(axis,axis)));
+                float distance = length(local - axis * t);
+                float inner = .24 * (1 - smoothstep(13, 30 + 18*t, distance));
+                float soft = .18 * (1 - smoothstep(8, 49 + 21*t, distance));
+                return 1 - inner - soft;
+            }
+
             half4 Sketch(Fold i) : SV_Target
             {
                 float4 paper = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv);
@@ -245,6 +261,7 @@ Shader "Landing/Folded floor plan"
                 float edge = smoothstep(.26,.66,length((i.uv - .5) * float2(.94,1.19)));
                 float aged = 1.03 - edge * .185;
                 float3 colour = lerp(paper.rgb, ink, _Draw) * i.shade.rgb * aged;
+                colour *= HandShade(i.sheet, _LeftThumb) * HandShade(i.sheet, _RightThumb);
                 return half4(colour,paper.a * i.shade.a);
             }
             ENDHLSL

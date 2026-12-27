@@ -291,7 +291,7 @@ def check_hand_models():
     required = {"WaterBottle", "BottleCap", "MedicineLid", "MedicineBox", "BandageRoll",
                 "DiningSpoon", "SleepingRoll", "Cradle", "ThreadGrip", "Pinch", "OpenPalm",
                 "Pistol.Mag", "Carbine.Bolt", "Pump.Guard", "Pump.Shell", "Sleeve",
-                "Fist", "TriggerPalm", "MagazineGrip", "FeedShell", "Support"}
+                "Fist", "TriggerPalm", "MagazineGrip", "FeedShell", "Support", "PaperPalm", "PaperThumb"}
     if required - parts:
         raise ValueError(f"Missing hand models: {sorted(required - parts)}")
     print(f"{len(parts)} hand and equipment meshes with {totals} triangles")

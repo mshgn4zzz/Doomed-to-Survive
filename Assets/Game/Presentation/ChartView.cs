@@ -1,5 +1,6 @@
 using System;
 using Landing.Application;
+using Landing.World;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -12,8 +13,7 @@ namespace Landing.Presentation
         private readonly RectTransform _root;
         private readonly Canvas _canvas;
         private readonly RectTransform _carrier;
-        private readonly RectTransform _left;
-        private readonly RectTransform _right;
+        private readonly ChartGrip _grip;
         private readonly FoldingPaper _paper;
         private readonly FoldingPaper _shade;
         private readonly Material _surface;
@@ -24,8 +24,9 @@ namespace Landing.Presentation
         private readonly ChartLabels _labels;
         private float _clock;
 
-        public ChartView(PrintView print)
+        public ChartView(PrintView print, ChartGrip grip)
         {
+            _grip = grip;
             Texture2D texture = Resources.Load<Texture2D>("Paper/FieldPaper");
             Shader shader = Resources.Load<Shader>("Paper/Survey");
 
@@ -40,6 +41,7 @@ namespace Landing.Presentation
             _plan = new ChartInk(_surface);
             _root = print.CanvasRoot("Measured floor plans", 4);
             _canvas = _root.GetComponent<Canvas>();
+            _canvas.additionalShaderChannels |= AdditionalCanvasShaderChannels.TexCoord1;
             print.Shade(_root, new Color(.06f, .046f, .043f, .19f));
             _carrier = print.Place(_root, "Grip", 0, 0, Width, Height);
             _carrier.anchorMin = new Vector2(.5f, 0);
@@ -49,18 +51,15 @@ namespace Landing.Presentation
                 .gameObject.AddComponent<FoldingPaper>();
             _paper = print.Place(_carrier, "Folded sheet", 0, 0, Width, Height).gameObject.AddComponent<FoldingPaper>();
             _shade.SetPaper(texture, _under);
-            _paper.SetPaper(texture, _surface);
+            _paper.SetPaper(texture, _surface, grip.Surface);
             RectTransform notes = print.Place(_carrier, "Pencil", 0, 0, Width, Height);
             _writing = notes.gameObject.AddComponent<CanvasGroup>();
             _labels = new ChartLabels(print, notes);
-            _left = print.Picture(_carrier, "GripLeft", -588, -309, 416, 555).rectTransform;
-            _right = print.Picture(_carrier, "GripRight", 588, -307, 427, 569).rectTransform;
-            _left.anchorMin = new Vector2(.5f, 0);
-            _right.anchorMin = _left.anchorMin;
-            _left.pivot = new Vector2(.5f, 1);
-            _right.pivot = _left.pivot;
-            _left.sizeDelta = new Vector2(416, 156);
-            _right.sizeDelta = new Vector2(427, 170);
+            RectTransform hold = print.Place(_carrier, "Gloves", 0, -ChartGrip.Drop, ChartGrip.Width,
+                ChartGrip.Height);
+            var image = hold.gameObject.AddComponent<RawImage>();
+            image.texture = grip.Frame;
+            image.raycastTarget = false;
             RectTransform hints = print.Place(_root, "Fold controls", 0, -169, 1167, 77, .5f, .25f);
             _keys = hints.gameObject.AddComponent<CanvasGroup>();
             print.Picture(hints, "Brush", 0, 0, 1096, 79);
@@ -110,14 +109,14 @@ namespace Landing.Presentation
                 _keys.alpha = finish;
             }
 
-            _left.anchoredPosition = new Vector2(-_paper.LeftGrip + 37, -36 - 18 * settle);
-            _right.anchoredPosition = new Vector2(_paper.RightGrip - 44, -16 + 9 * settle);
-            _left.localRotation = Quaternion.Euler(0, 0, -3.1f - 12 * (1 - progress));
-            _right.localRotation = Quaternion.Euler(0, 0, 3.4f + 14 * (1 - progress));
+            _grip.Open(_paper.LeftGrip, _paper.RightGrip, progress, turn, stride);
+            _surface.SetVector("_LeftThumb", _grip.LeftContact);
+            _surface.SetVector("_RightThumb", _grip.RightContact);
         }
 
         public void Lower()
         {
+            _grip.Close();
             _root.gameObject.SetActive(false);
         }
 

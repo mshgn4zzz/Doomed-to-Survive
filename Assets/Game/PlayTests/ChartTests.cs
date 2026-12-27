@@ -197,6 +197,44 @@ namespace Landing.PlayTests
             Frame.Capture("map-amended");
         }
 
+        [UnityTest]
+        public IEnumerator MoveThePaperAndBothGlovesTogetherThenReturnTheGunOnDamage()
+        {
+            PrepareArena();
+            var hands = Scope.Resolve<PaperHands>();
+            var grip = Scope.Resolve<ChartGrip>();
+            var chart = Scope.Resolve<ChartPresenter>();
+            Camera camera = hands.Camera;
+            Assert.AreEqual(1 << FieldRig.ModelLayer, camera.cullingMask);
+            yield return Tap(Key.M);
+            yield return new WaitForSeconds(.23f);
+            Assert.AreEqual(1 << FieldRig.ChartLayer, camera.cullingMask);
+            Transform holder = camera.transform.Find("Carried floor plan");
+            Assert.IsTrue(holder.gameObject.activeInHierarchy);
+            Transform first = holder.GetChild(0);
+            Transform second = holder.GetChild(1);
+            Assert.Less(first.localPosition.x, 0);
+            Assert.Greater(second.localPosition.x, 0);
+            Assert.IsNotNull(first.Find("PaperThumb").GetComponent<MeshFilter>().sharedMesh);
+            Assert.IsNotNull(second.Find("PaperThumb").GetComponent<MeshFilter>().sharedMesh);
+            float distance = Vector3.Distance(first.position, second.position);
+            float width = grip.Surface.bounds.size.x;
+            Assert.Greater(width, 0);
+            yield return new WaitForSeconds(.215f);
+            Frame.Capture("paper-edge-grips");
+            yield return AwaitCondition(() => chart.Fraction == 1, 1, "The sheet never unfolded");
+            Assert.Greater(grip.Surface.bounds.size.x, width * 1.8f);
+            Assert.Greater(Vector3.Distance(first.position, second.position), distance * 1.8f);
+            Assert.AreEqual(0, camera.cullingMask & Sight.Eye.GetComponent<Camera>().cullingMask);
+            Session.Player.Body.Hurt(8);
+            yield return null;
+            yield return null;
+            Assert.IsFalse(chart.IsVisible);
+            Assert.IsFalse(holder.gameObject.activeInHierarchy);
+            Assert.AreEqual(1 << FieldRig.ModelLayer, camera.cullingMask);
+            Assert.IsTrue(camera.transform.Find("Grip").gameObject.activeInHierarchy);
+        }
+
         private IEnumerator OpenMap(ChartPresenter chart)
         {
             yield return Tap(Key.M);

@@ -39,6 +39,8 @@ namespace Landing.PlayTests
 
             try
             {
+                Canvas.ForceUpdateCanvases();
+
                 foreach (Camera secondary in Camera.allCameras)
                 {
                     if (secondary.depth < camera.depth && secondary.targetTexture != null && secondary != camera)

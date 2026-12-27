@@ -108,6 +108,7 @@ namespace Landing.Entry
         {
             builder.Register<PrintView>(Lifetime.Scoped);
             builder.Register<WeaponPanel>(Lifetime.Scoped);
+            builder.Register<ChartGrip>(Lifetime.Scoped);
             builder.Register<ChartView>(Lifetime.Scoped);
             builder.Register<ChartPresenter>(Lifetime.Scoped);
             builder.Register<Wayfinding>(Lifetime.Scoped);

@@ -34,3 +34,5 @@ Outreach Outreach1 11 540 728 413 0
 Outreach Outreach2 774 540 755 403 0
 Outreach Outreach3 11 19 751 428 0
 Outreach Outreach4 781 19 747 425 0
+RimGrip GripLeft 0 0 768 1024 0
+RimGrip GripRight 768 0 768 1024 0
