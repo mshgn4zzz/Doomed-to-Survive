@@ -11,6 +11,7 @@ namespace Landing.Presentation
         private const int Margin = 20;
         private readonly SurveyTile[] _tiles = new SurveyTile[Side * Side];
         private readonly Color32[] _colours = new Color32[Side * Side];
+        private readonly byte[] _pencil = new byte[Side * Side];
         private readonly Texture2D _plot;
         private readonly Material _face;
         private ChartPage _page;
@@ -59,7 +60,7 @@ namespace Landing.Presentation
 
         private void Paint(ChartPage page)
         {
-            page.CopyWindow(_tiles, Side, _left, _bottom);
+            page.CopyWindow(_tiles, Side, _left, _bottom, _pencil);
             Array.Clear(_colours, 0, _colours.Length);
 
             for (int i = 0; i < _tiles.Length; i++)
@@ -68,10 +69,11 @@ namespace Landing.Presentation
 
                 if (tile == SurveyTile.Blank)
                 {
+                    _colours[i].a = _pencil[i];
                     continue;
                 }
 
-                Color32 colour = new Color32(255, 0, 0, 0);
+                Color32 colour = new Color32(255, 0, 0, _pencil[i]);
 
                 if (tile == SurveyTile.Wall)
                 {
@@ -84,11 +86,6 @@ namespace Landing.Presentation
                 else if ((tile & SurveyTile.Stairs) != 0)
                 {
                     colour.b = 255;
-                }
-
-                if ((tile & SurveyTile.Track) != 0)
-                {
-                    colour.a = 255;
                 }
 
                 _colours[i] = colour;

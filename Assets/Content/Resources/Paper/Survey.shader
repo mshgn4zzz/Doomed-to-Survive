@@ -106,6 +106,39 @@ Shader "Landing/Folded floor plan"
                 return saturate(.72 - d + width);
             }
 
+            float TrailDistance(uint start, uint right, uint top, float2 offset)
+            {
+                float distance = 4;
+                if (start & 1u) distance = offset.y;
+                if (start & 2u) distance = min(distance, offset.x);
+                if (right & 2u) distance = min(distance, 1 - offset.x);
+                if (top & 1u) distance = min(distance, 1 - offset.y);
+                if (start & 4u) distance = min(distance, abs(offset.x - offset.y) * .707107);
+                if (start & 8u) distance = min(distance, abs(offset.x + offset.y - 1) * .707107);
+                return distance;
+            }
+
+            float Trail(float2 metres, float2 smear, float scale, float coverage)
+            {
+                UNITY_BRANCH if (coverage < .00002)
+                    return 0;
+
+                float cells = _Atlas.z / _Atlas.w;
+                float2 chartPoint = (metres - _Atlas.xy + smear * .63 / scale) * cells - .5;
+                int2 slot = int2(floor(chartPoint));
+                float2 offset = frac(chartPoint);
+                uint start = (uint)round(LOAD_TEXTURE2D(_Ink, slot).a * 255);
+                uint right = (uint)round(LOAD_TEXTURE2D(_Ink, slot + int2(1,0)).a * 255);
+                uint top = (uint)round(LOAD_TEXTURE2D(_Ink, slot + int2(0,1)).a * 255);
+                float pitch = scale / cells;
+                float all = TrailDistance(start, right, top, offset) * pitch;
+                float recent = TrailDistance(start >> 4, right >> 4, top >> 4, offset) * pitch;
+                float pressure = smoothstep(.16, .29, frac(metres.x * 1.16 + metres.y * .892));
+                float thin = (1 - smoothstep(.18, 1.21, all)) * .373;
+                float fresh = (1 - smoothstep(.54, 1.62, recent)) * .814;
+                return max(thin, fresh) * (.44 + .56 * pressure);
+            }
+
             float3 PrintPlan(float3 fibre, float2 p, float2 smear, float grain)
             {
                 const float3 Pencil = float3(.018,.062,.066);
@@ -188,10 +221,8 @@ Shader "Landing/Folded floor plan"
                 float stepLine = saturate(1.46 - stair);
                 result = lerp(result, Pencil, steps * (.177 + .78*stepLine) * press);
 
-                float track = max(ink.a, neighbourhood.a * saturate(19/scale) * .57);
-                float dashes = smoothstep(.16,.29,frac(metres.x * 1.16 + metres.y * .892));
-                float trace = smoothstep(.184,.48,track)*(.65+.35*dashes);
-                result = lerp(result, Brick, trace*(.84 + press*.16));
+                float trace = Trail(metres, smear, scale, ink.a + neighbourhood.a);
+                result = lerp(result, float3(.322, .046, .021), trace * (.82 + press * .18));
 
                 float2 player = (metres - _Survey.xy) * scale + smear * .37;
                 float2 oriented = float2(dot(player,float2(_Survey.w,-_Survey.z)), dot(player,_Survey.zw));

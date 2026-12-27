@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Landing.Application
 {
-    public class ChartPage
+    public partial class ChartPage
     {
         public const int CellsPerMetre = 8;
         private const int Shift = 6;
@@ -61,6 +61,11 @@ namespace Landing.Application
                 area |= before & SurveyTile.Track;
             }
 
+            if ((before & SurveyTile.Track) != 0 && (area & SurveyTile.Track) == 0)
+            {
+                EraseCrossing(east, north);
+            }
+
             if (before != area)
             {
                 WestEdge = Math.Min(WestEdge, east);
@@ -78,17 +83,30 @@ namespace Landing.Application
             int ahead = north - North;
             int steps = Math.Max(Math.Abs(across), Math.Abs(ahead));
 
-            if (isConnected && steps <= 2 * CellsPerMetre)
+            bool isRecorded = (Read(East, North) & SurveyTile.Track) != 0;
+
+            if (isConnected && isRecorded && steps > 0 && steps <= 2 * CellsPerMetre)
             {
-                for (int i = 1; i < steps; i++)
+                int startEast = East;
+                int startNorth = North;
+
+                for (int i = 1; i <= steps; i++)
                 {
-                    MarkStep(East + across * i / steps, North + ahead * i / steps);
+                    int nextEast = East + across * i / steps;
+                    int nextNorth = North + ahead * i / steps;
+                    MarkStep(nextEast, nextNorth);
+                    Join(startEast, startNorth, nextEast, nextNorth);
+                    startEast = nextEast;
+                    startNorth = nextNorth;
                 }
+            }
+            else
+            {
+                MarkStep(east, north);
             }
 
             East = east;
             North = north;
-            MarkStep(east, north);
         }
 
         public void Describe(PaperNote note)
@@ -105,11 +123,21 @@ namespace Landing.Application
             }
         }
 
-        public void CopyWindow(SurveyTile[] target, int side, int left, int bottom)
+        public void CopyWindow(SurveyTile[] target, int side, int left, int bottom, byte[] lines = null)
         {
             if (target == null || side < 1 || side * side != target.Length)
             {
                 throw new ArgumentException("Provide one square map window.", nameof(target));
+            }
+
+            if (lines != null)
+            {
+                if (lines.Length != target.Length)
+                {
+                    throw new ArgumentException("The trail must cover the entire map window.", nameof(lines));
+                }
+
+                Array.Clear(lines, 0, lines.Length);
             }
 
             Array.Clear(target, 0, target.Length);
@@ -120,7 +148,16 @@ namespace Landing.Application
             {
                 for (int east = left & ~Mask; east < right; east += Side)
                 {
-                    if (_sections.TryGetValue(GetKey(east, north), out SurveyTile[] source) == false)
+                    long key = GetKey(east, north);
+                    _sections.TryGetValue(key, out SurveyTile[] source);
+                    byte[] strokes = null;
+
+                    if (lines != null)
+                    {
+                        _lines.TryGetValue(key, out strokes);
+                    }
+
+                    if (source == null && strokes == null)
                     {
                         continue;
                     }
@@ -133,9 +170,22 @@ namespace Landing.Application
                     {
                         int origin = (row - north) * Side + first - east;
                         int start = (row - bottom) * side + first - left;
-                        Array.Copy(source, origin, target, start, span);
+                        if (source != null)
+                        {
+                            Array.Copy(source, origin, target, start, span);
+                        }
+
+                        if (strokes != null)
+                        {
+                            Array.Copy(strokes, origin, lines, start, span);
+                        }
                     }
                 }
+            }
+
+            if (lines != null)
+            {
+                EmphasizeLastSteps(lines, side, left, bottom);
             }
         }
 

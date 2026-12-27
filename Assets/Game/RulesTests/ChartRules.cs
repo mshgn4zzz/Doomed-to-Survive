@@ -51,6 +51,60 @@ namespace Landing.RulesTests
         }
 
         [Test]
+        public void KeepOnlyTheLinesActuallyWalkedAndDoNotThickenAnOldLoop()
+        {
+            var page = new ChartPage(0);
+            var view = new SurveyTile[64];
+            var strokes = new byte[64];
+            page.Arrive(-1, -1, false);
+            page.Arrive(0, 0, true);
+            page.Arrive(0, -1, true);
+            page.Arrive(-1, 0, true);
+            page.Arrive(-1, -1, true);
+            page.CopyWindow(view, 8, -1, -1, strokes);
+            Assert.AreEqual(0xee, strokes[0]);
+            Assert.AreEqual(0x22, strokes[1]);
+            Assert.AreEqual(0, strokes[8]);
+            Assert.AreEqual(0, strokes[9]);
+
+            for (int i = 0; i < 114; i++)
+            {
+                page.Arrive(-1, 0, true);
+                page.Arrive(-1, -1, true);
+            }
+
+            page.CopyWindow(view, 8, -1, -1, strokes);
+            Assert.AreEqual(0x2e, strokes[0]);
+            Assert.AreEqual(0x02, strokes[1]);
+            page.Observe(0, 0, SurveyTile.Wall);
+            page.CopyWindow(view, 8, -1, -1, strokes);
+            Assert.AreEqual(0x2a, strokes[0]);
+            Assert.AreEqual(0, strokes[1]);
+            page.Observe(0, -1, SurveyTile.Obstacle);
+            page.CopyWindow(view, 8, -1, -1, strokes);
+            Assert.AreEqual(0x22, strokes[0]);
+        }
+
+        [Test]
+        public void DoNotJoinPenStrokesAcrossLiftsOrEmptySpace()
+        {
+            var page = new ChartPage(0);
+            var view = new SurveyTile[96 * 96];
+            var lines = new byte[view.Length];
+            page.Arrive(-2, -2, true);
+            page.Arrive(3, -2, false);
+            page.Arrive(67, 25, true);
+            page.CopyWindow(view, 96, -9, -9, lines);
+            CollectionAssert.AreEqual(new byte[view.Length], lines);
+            page.Arrive(68, 25, true);
+            page.CopyWindow(view, 96, -9, -9, lines);
+            Assert.AreEqual(0x11, lines[76 + 34 * 96]);
+            page.CopyWindow(view, 96, 9313, 73, lines);
+            CollectionAssert.AreEqual(new byte[view.Length], lines);
+            Assert.Throws<System.ArgumentException>(() => page.CopyWindow(view, 96, 0, 0, new byte[4]));
+        }
+
+        [Test]
         public void CopyAPartialWindowAcrossAllQuadrantsWithoutAliasingUnseenTiles()
         {
             var page = new ChartPage(0);

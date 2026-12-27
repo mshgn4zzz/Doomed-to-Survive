@@ -45,6 +45,37 @@ namespace Landing.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator KeepTheRecentRouteLegibleAfterCrossingAnOlderLoop()
+        {
+            PrepareArena();
+            var chart = Scope.Resolve<ChartPresenter>();
+            yield return OpenMap(chart);
+            int east = chart.Sheet.East;
+            int north = chart.Sheet.North;
+
+            for (int lap = 0; lap < 8; lap++)
+            {
+                int radius = 13 + lap;
+                float angle = 0;
+
+                for (int step = 0; step < 81; step++)
+                {
+                    float x = radius * Mathf.Cos(angle);
+                    float y = radius * Mathf.Sin(angle);
+                    chart.Sheet.Arrive(east + Mathf.RoundToInt(x), north + Mathf.RoundToInt(y), step > 0);
+                    angle += Mathf.PI / 40;
+                }
+            }
+
+            chart.Sheet.Arrive(east + 8, north, true);
+            chart.Sheet.Arrive(east, north, true);
+            yield return new WaitForSeconds(.45f);
+            Frame.Capture("map-circles");
+            Assert.AreEqual(east, chart.Sheet.East);
+            Assert.AreEqual(north, chart.Sheet.North);
+        }
+
+        [UnityTest]
         public IEnumerator DragAndZoomEverySheetWithoutFiringOrChangingWeapons()
         {
             PrepareArena();
