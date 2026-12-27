@@ -3,6 +3,15 @@
 
 // Work in units of standing height. The same displacement drives the art,
 // the shoe contact on the floor and the mesh seen only by shadow cameras.
+float3 StanceOffset(float y, float4 stance, float2 heading)
+{
+    float low = stance.w < .86 ? 1 : 0;
+    float shoulder = smoothstep(.474 - .18 * low, .704 - .13 * low, y);
+    float face = smoothstep(.725 - .137 * low, .89 - .076 * low, y);
+    float2 offset = heading * (stance.x * shoulder + stance.z * face);
+    return float3(offset.x, stance.y * shoulder - stance.z * face * .52, offset.y);
+}
+
 float3 StrideOffset(float3 p, float4 stride, float2 heading, float2 right, bool volume)
 {
     float frame = floor(stride.x);

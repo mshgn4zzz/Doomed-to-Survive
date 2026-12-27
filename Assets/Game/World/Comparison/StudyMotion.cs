@@ -7,6 +7,8 @@ namespace Landing.World
         Listen,
         Crouch,
         Run,
-        Sneak
+        Sneak,
+        Pistol,
+        Carbine
     }
 }

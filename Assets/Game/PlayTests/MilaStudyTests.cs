@@ -409,6 +409,49 @@ namespace Landing.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator RehearseBothWeaponsInTheStudyAndFreezeMagazineMotionInTheMiddleOfAnExchange()
+        {
+            yield return OpenMap();
+            yield return Press(Key.Digit7);
+            Assert.AreEqual(StudyMotion.Pistol, _playback.Motion);
+            Assert.IsTrue(_sprite.Arms.IsRaised);
+            Assert.IsFalse(_sprite.Arms.Weapon.IsCarbine);
+            Assert.Greater(Properties().GetVector("_MilaJoints").z, 0);
+            yield return new WaitForSeconds(.65f);
+            _frame.Capture("Mila-Pistol");
+            yield return Press(Key.V);
+            yield return Press(Key.Digit8);
+            Assert.IsTrue(_sprite.Arms.Weapon.IsCarbine);
+            Assert.AreEqual(StudyMotion.Carbine, _playback.Motion);
+            yield return new WaitForSeconds(.884f);
+            _frame.Capture("Mila-Burst");
+            yield return new WaitForSeconds(1.48f);
+            Transform mag = _sprite.Arms.Weapon.Magazine;
+            Assert.Less(mag.localPosition.y, -.2f);
+            _devices.Aim(true, false);
+            yield return null;
+            Vector3 position = mag.position;
+            Vector3 camera = _sight.Eye.position;
+            yield return new WaitForSeconds(.26f);
+            Assert.Less(Vector3.Distance(position, mag.position), .00001f);
+            Assert.Less(Vector3.Distance(camera, _sight.Eye.position), .00001f);
+            _frame.Capture("Mila-Magazine");
+            yield return Press(Key.C);
+            Assert.IsFalse(_playback.Relief);
+            Assert.Less(Vector3.Distance(position, mag.position), .00001f);
+            Assert.IsTrue(_sprite.Arms.IsRaised);
+            Assert.AreEqual(Vector4.zero, Properties().GetVector("_MilaBody"));
+            _devices.Aim(false, false);
+            yield return new WaitForSeconds(.98f);
+            Assert.Less(mag.localPosition.sqrMagnitude, .00001f);
+            yield return Press(Key.F9);
+            Assert.IsTrue(_playback.Relief);
+            Assert.IsFalse(_sprite.Arms.IsRaised);
+            Assert.AreEqual(StudyMotion.Pose, _playback.Motion);
+            Assert.AreEqual(Vector4.zero, Properties().GetVector("_MilaJoints"));
+        }
+
+        [UnityTest]
         public IEnumerator MoveTheLegsInProfileFromTheFrontAndFromBehind()
         {
             yield return OpenMap();

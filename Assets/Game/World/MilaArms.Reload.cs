@@ -6,7 +6,6 @@ namespace Landing.World
     {
         public void Reload(Vector3 target, bool isLow, bool isCarbine, float phase)
         {
-            FaceTarget(target, isLow, isCarbine);
             float tuck = Ramp(phase, 0, .183f) * (1 - Ramp(phase, .817f, 1));
             float extract = Ramp(phase, .192f, .311f) * (1 - Ramp(phase, .592f, .69f));
             float exchange = Ramp(phase, .266f, .419f) * (1 - Ramp(phase, .467f, .597f));
@@ -14,6 +13,9 @@ namespace Landing.World
             float chamber = Ramp(phase, .807f, .832f) * (1 - Ramp(phase, .839f, .89f));
             float pinch = Ramp(phase, .041f, .171f) * (1 - Ramp(phase, .728f, .882f));
             float empty = 1 - Ramp(phase, .793f, .843f);
+            float lean = .043f - .021f * tuck + .034f * exchange;
+            float bend = -.016f - .034f * exchange + .007f * seat;
+            FaceTarget(target, isLow, isCarbine, lean, bend, .018f + .034f * tuck);
             float reach = .568f;
             float lateral = .018f;
             float lift = .115f;

@@ -15,6 +15,8 @@ namespace Landing.World
             Key.Digit6
         };
 
+        private readonly Key[] _studyKeys = { Key.Digit7, Key.Digit8 };
+
         private readonly Key[] _testKeys =
         {
             Key.F1,
@@ -31,7 +33,7 @@ namespace Landing.World
             Key.F12
         };
 
-        public FieldInput Read()
+        public FieldInput Read(bool isStudy = false)
         {
             FieldInput input = default;
             Keyboard keyboard = Keyboard.current;
@@ -66,6 +68,17 @@ namespace Landing.World
                 input.IsFireOrder = keyboard.bKey.wasPressedThisFrame;
                 input.IsReturn = keyboard.enterKey.wasPressedThisFrame;
                 input.Selected = ReadIndex(keyboard, _slots);
+
+                if (isStudy && input.Selected == 0)
+                {
+                    int study = ReadIndex(keyboard, _studyKeys);
+
+                    if (study > 0)
+                    {
+                        input.Selected = _slots.Length + study;
+                    }
+                }
+
                 input.TestNumber = ReadIndex(keyboard, _testKeys);
             }
 

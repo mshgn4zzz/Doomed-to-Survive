@@ -47,7 +47,7 @@ namespace Landing.Entry
 
         public void Tick()
         {
-            FieldInput input = _input.Read();
+            FieldInput input = _input.Read(true);
 
             if (input.IsPause || _isPaused && input.IsPressed)
             {

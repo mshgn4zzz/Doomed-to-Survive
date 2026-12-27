@@ -21,12 +21,12 @@ namespace Landing.World
         private bool _isLow;
         private Vector3 _base;
 
-        public MilaArms(PropLibrary props, Walker actor, Transform observer)
+        public MilaArms(PropLibrary props, PaperActor ink, Transform observer)
         {
-            _ink = actor.Ink;
+            _ink = ink;
             _observer = observer;
             _frame = new GameObject("Mila • working grip").transform;
-            _frame.SetParent(actor.Body.transform, false);
+            _frame.SetParent(ink.Pivot.parent, false);
             _right = new MilaArm(props, _frame, 1);
             _left = new MilaArm(props, _frame, -1);
             _trigger = props.Add("MilaTrigger", _frame, FieldRig.PartnerLayer);
@@ -39,6 +39,7 @@ namespace Landing.World
         }
 
         public MilaFirearm Weapon { get; private set; }
+        public bool IsRelief { get; set; } = true;
         public float TimeAfterShot => _fired;
         public bool IsRaised => _frame.gameObject.activeSelf;
         public MilaArm Left => _left;
@@ -65,7 +66,6 @@ namespace Landing.World
 
         public void Aim(Vector3 target, bool isLow, bool isCarbine, float readiness)
         {
-            FaceTarget(target, isLow, isCarbine);
             float raised = Mathf.SmoothStep(0, 1, readiness);
             float time = _fired;
             float reach = .568f;
@@ -85,6 +85,10 @@ namespace Landing.World
             float recoil = Ramp(time, 0, .043f) * (1 - Ramp(time, .044f, .218f));
             float brake = Ramp(time, .148f, .214f) * (1 - Ramp(time, .214f, .328f));
             float snap = recoil - .241f * brake;
+            float lean = raised * .043f - snap * .023f;
+            float bend = -.016f * raised + .005f * recoil;
+            float tuck = .018f * raised + .014f * snap;
+            FaceTarget(target, isLow, isCarbine, lean, bend, tuck);
             float lift = .115f + .0034f * Mathf.Sin(_breath);
             Vector3 line = _base + new Vector3(lateral, lift, reach);
             line += (1 - raised) * new Vector3(.027f, -.181f, -.141f);
@@ -107,7 +111,7 @@ namespace Landing.World
             ShowHands(0, .044f + .11f * snap);
         }
 
-        private void FaceTarget(Vector3 target, bool isLow, bool isCarbine)
+        private void FaceTarget(Vector3 target, bool isLow, bool isCarbine, float lean, float bend, float tuck)
         {
             Vector3 forward = Vector3.ProjectOnPlane(target - _ink.Pivot.position, Vector3.up);
             if (forward.sqrMagnitude < .001f)
@@ -128,7 +132,10 @@ namespace Landing.World
                 height = .704f;
             }
 
-            _ink.ShowDirection(row, forward, _observer.position, height, isArmed: true);
+            float scale = 1.77f * height;
+            var stance = new Vector4(lean / scale, bend / scale, tuck / scale, height);
+            _base += new Vector3(0, bend, lean);
+            _ink.ShowDirection(row, forward, _observer.position, height, isRelief: IsRelief, stance: stance);
             MilaFirearm next = _pistol;
 
             if (isCarbine)

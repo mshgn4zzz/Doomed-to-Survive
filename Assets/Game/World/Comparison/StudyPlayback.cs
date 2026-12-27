@@ -13,6 +13,7 @@ namespace Landing.World
         public StudyMotion Motion { get; private set; }
         public float Yaw { get; private set; }
         public float Phase => _phase;
+        public float Seconds => _seconds;
         public int Sample { get; private set; }
         public bool IsRotating { get; private set; }
         public float ListenYaw { get; private set; }
@@ -59,7 +60,7 @@ namespace Landing.World
                 Yaw = Mathf.Repeat(Yaw + RotationSpeed * delta, 360f);
             }
 
-            if (input.Selected >= 1 && input.Selected <= 6)
+            if (input.Selected >= 1 && input.Selected <= 8)
             {
                 Motion = (StudyMotion)(input.Selected - 1);
                 _seconds = 0;

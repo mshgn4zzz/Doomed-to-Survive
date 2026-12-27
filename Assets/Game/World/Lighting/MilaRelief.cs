@@ -15,6 +15,7 @@ namespace Landing.World
         private RenderTexture _surface;
         private Vector3 _lastForward;
         private Vector4 _lastStride;
+        private Vector4 _lastStance;
         private string[] _lastRow;
         private int _lastView = -1;
         private bool _isEnabled;
@@ -39,7 +40,8 @@ namespace Landing.World
             _arms.SetActive(false);
         }
 
-        public void Apply(string[] row, Vector3 forward, bool isEnabled, Vector4 stride = default, bool isArmed = false)
+        public void Apply(string[] row, Vector3 forward, bool isEnabled, Vector4 stride = default,
+            Vector4 stance = default)
         {
             if (isEnabled == false)
             {
@@ -55,15 +57,16 @@ namespace Landing.World
             }
 
             stride.w = _legAxis;
-            Shadow.Show(_frameName, row, forward, isEnabled, stride, isArmed);
+            bool isArmed = stance.w > 0;
+            Shadow.Show(_frameName, row, forward, isEnabled, stride, stance);
 
             if (sprite == _lastSprite && _lastForward == forward && _lastRow == row && isEnabled == _isEnabled &&
                 _lastView == Views.Index && isArmed == _isArmed && (isEnabled == false || _surface.IsCreated()))
             {
-                if (_lastStride != stride)
+                if (_lastStride != stride || _lastStance != stance)
                 {
                     _paint.GetPropertyBlock(_properties);
-                    ApplyStride(stride, forward);
+                    ApplyMotion(stride, forward, stance);
                     _paint.SetPropertyBlock(_properties);
                     _contact.SetPropertyBlock(_mark);
                 }
@@ -72,7 +75,7 @@ namespace Landing.World
             }
 
             _paint.GetPropertyBlock(_properties);
-            ApplyStride(stride, forward);
+            ApplyMotion(stride, forward, stance);
             Vector4 profile = Vector4.zero;
             Vector4 seams = Vector4.zero;
 
@@ -141,9 +144,11 @@ namespace Landing.World
             }
         }
 
-        private void ApplyStride(Vector4 stride, Vector3 forward)
+        private void ApplyMotion(Vector4 stride, Vector3 forward, Vector4 stance)
         {
             _lastStride = stride;
+            _lastStance = stance;
+            _properties.SetVector("_MilaStance", stance);
             _properties.SetVector("_MilaStride", stride);
             _mark.SetVector("_MilaStride", stride);
             _mark.SetVector("_Travel", new Vector4(forward.x, forward.z, 0, 0));

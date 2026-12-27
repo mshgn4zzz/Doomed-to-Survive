@@ -14,6 +14,7 @@ namespace Landing.World
         private readonly MaterialPropertyBlock _motion = new MaterialPropertyBlock();
         private string _key;
         private Vector4 _lastStride;
+        private Vector4 _lastStance;
         private Transform _observer;
 
         public MilaShadow(ShadowBank bank, SpriteRenderer paint, DirectionalFrames views)
@@ -41,7 +42,7 @@ namespace Landing.World
             _observer = eye;
         }
 
-        public void Show(string pose, string[] row, Vector3 forward, bool isEnabled, Vector4 stride, bool isArmed)
+        public void Show(string pose, string[] row, Vector3 forward, bool isEnabled, Vector4 stride, Vector4 stance)
         {
             if (isEnabled == false)
             {
@@ -50,9 +51,11 @@ namespace Landing.World
                 return;
             }
 
-            if (stride != _lastStride)
+            if (stride != _lastStride || stance != _lastStance)
             {
                 _motion.SetVector("_MilaStride", stride);
+                _motion.SetVector("_MilaStance", stance);
+                _lastStance = stance;
                 _caster.SetPropertyBlock(_motion);
                 _lastStride = stride;
             }
@@ -64,7 +67,7 @@ namespace Landing.World
             {
                 name = row[0];
 
-                if (isArmed)
+                if (stance.w > 0)
                 {
                     name = "IdleArmed";
 

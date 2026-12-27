@@ -3,6 +3,7 @@ Shader "Hidden/Landing/Mila Caster"
     Properties
     {
         [PerRendererData] _MilaStride("Step", Vector) = (0,0,0,0)
+        [PerRendererData] _MilaStance("Brace", Vector) = (0,0,0,0)
     }
     SubShader
     {
@@ -24,7 +25,7 @@ Shader "Hidden/Landing/Mila Caster"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
             #include "../MilaStride.hlsl"
             CBUFFER_START(UnityPerMaterial)
-                float4 _MilaStride;
+                float4 _MilaStride, _MilaStance;
             CBUFFER_END
             float3 _LightDirection;
             float3 _LightPosition;
@@ -33,6 +34,8 @@ Shader "Hidden/Landing/Mila Caster"
             {
                 UNITY_BRANCH if (_MilaStride.y > .5)
                     vertex += StrideOffset(vertex, _MilaStride, float2(0,-1), float2(1,0), true);
+                UNITY_BRANCH if (_MilaStance.w > 0)
+                    vertex += StanceOffset(vertex.y, _MilaStance, float2(0,-1));
                 float3 p = TransformObjectToWorld(vertex);
                 #if _CASTING_PUNCTUAL_LIGHT_SHADOW
                     float3 light = SafeNormalize(_LightPosition - p);

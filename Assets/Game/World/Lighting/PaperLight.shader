@@ -29,6 +29,7 @@ Shader "Evening/Paper Light"
         [PerRendererData] _MilaTurn("Drawing and body axes", Vector) = (0,0,0,0)
         [PerRendererData] _MilaSeams("Shoulder seams", 2D) = "black" {}
         [PerRendererData] _MilaJoints("Sleeve controls", Vector) = (0,0,0,0)
+        [PerRendererData] _MilaStance("Brace", Vector) = (0,0,0,0)
         [PerRendererData] _MilaIntent("Focus landmarks", Vector) = (0,0,0,0)
         [PerRendererData] _MilaBend("Turn guides", 2D) = "gray" {}
         [PerRendererData] _MilaGrid("Control grid", Vector) = (0,0,0,0)
@@ -68,7 +69,7 @@ Shader "Evening/Paper Light"
             float4 _SpriteRect;
             half4 _Highlight;
             float4 _Wound;
-            float4 _MilaBody, _MilaTurn, _MilaCup;
+            float4 _MilaBody, _MilaTurn, _MilaCup, _MilaStance;
             float4 _MilaFace, _MilaMood, _MilaLips, _MilaLids;
             float4 _MilaPupils, _MilaGlance, _MilaSpeechPlane, _MilaIntent;
             float _MilaSectors, _MilaRadius;
@@ -190,6 +191,12 @@ Shader "Evening/Paper Light"
                     float3 p = float3(offset.xy / max(.001, size.y), 0);
                     o.world += size.y * StrideOffset(p, _MilaStride, _MilaTurn.zw, right.xz, false);
                 }
+            }
+            UNITY_BRANCH if (_MilaStance.w > 0)
+            {
+                float2 heading = _MilaTurn.zw;
+                if (_MilaBody.w < .5) heading = forward;
+                o.world += size.y * StanceOffset(frameUV.y, _MilaStance, heading);
             }
             o.clipPos = TransformWorldToHClip(o.world);
             o.rightAndFrame = float4(right, sector);
@@ -456,7 +463,7 @@ Shader "Evening/Paper Light"
                 half3 albedo = Cutout(i).rgb;
                 UNITY_BRANCH if (_MilaFace.z > 0)
                     albedo = ReadExpression(i, albedo);
-                UNITY_BRANCH if (_MilaJoints.z > 0 && _MilaIntent.z > 0 && i.frameUV.y > .74)
+                UNITY_BRANCH if (_MilaStance.w > 0 && _MilaIntent.z > 0 && i.frameUV.y > .74 && _MilaBody.w > .5)
                     albedo = ReadFocus(i, albedo);
                 UNITY_BRANCH if (_MilaCup.z > 0)
                     albedo = ReadCup(i, albedo);

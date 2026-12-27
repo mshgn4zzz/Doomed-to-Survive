@@ -77,7 +77,7 @@ namespace Landing.World
         }
 
         public void ShowDirection(string[] row, Vector3 forward, Vector3 observer, float factor = 1,
-            string expression = null, bool isRelief = true, Vector4 stride = default, bool isArmed = false)
+            string expression = null, bool isRelief = true, Vector4 stride = default, Vector4 stance = default)
         {
             _face?.Clear();
             forward.y = 0;
@@ -101,7 +101,7 @@ namespace Landing.World
                 stride.z = Views.Column;
             }
 
-            _mila.Apply(row, forward, isRelief, stride, isArmed);
+            _mila.Apply(row, forward, isRelief, stride, stance);
         }
 
         private void SetFrame(string frame, bool isFlipped, float factor, bool isCup = false)

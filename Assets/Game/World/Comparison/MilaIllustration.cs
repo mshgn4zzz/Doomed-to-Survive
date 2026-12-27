@@ -8,14 +8,17 @@ namespace Landing.World
         private readonly PaperActor _ink;
         private readonly MilaGait _gait;
 
-        public MilaIllustration(ArtLibrary art)
+        public MilaIllustration(ArtLibrary art, PropLibrary props, FieldRig rig)
         {
             Transform = new GameObject("Mila • ink").transform;
             _ink = new PaperActor(art, Transform, 1.77f, "Idle", true);
             _gait = new MilaGait(_ink);
+            Arms = new MilaArms(props, _ink, rig.Camera.transform);
+            _ink.ObserveFrom(rig.Camera.transform);
         }
 
         public Transform Transform { get; }
+        public MilaArms Arms { get; }
         public int ViewIndex => _ink.Views.Index;
         public SpriteRenderer Surface => _ink.Surface;
 
@@ -43,6 +46,11 @@ namespace Landing.World
                     forward = Quaternion.AngleAxis(playback.ListenYaw, Vector3.up) * forward;
                     expression = playback.Expression;
                     break;
+
+                case StudyMotion.Pistol:
+                case StudyMotion.Carbine:
+                    Arms.Preview(playback, Transform.position + forward * 12 + Vector3.up * 1.33f);
+                    return;
 
                 case StudyMotion.Crouch:
                     row = _ink.Views.Crouch;
