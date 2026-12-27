@@ -10,9 +10,7 @@ namespace Landing.World
         private readonly Spill[] _brass = new Spill[24];
         private readonly ArtLibrary _art;
         private readonly Transform _camera;
-        private readonly Light _shot;
         private readonly Soundstage _audio;
-        private float _glow;
         private float _lastPing;
         private int _echo;
         private int _mark;
@@ -24,11 +22,8 @@ namespace Landing.World
             _camera = rig.Camera.transform;
             _audio = audio;
             var root = new GameObject("Spent brass • dust • wounds").transform;
-            _shot = new GameObject("Flash").AddComponent<Light>();
-            _shot.transform.SetParent(root, false);
-            _shot.color = new Color(1, .57f, .19f);
-            _shot.range = 5;
-            _shot.enabled = false;
+            PlayerLight = new MuzzleLight(root, "Player • flash");
+            PartnerLight = new MuzzleLight(root, "Mila • flash");
 
             for (int i = 0; i < _echoes.Length; i++)
             {
@@ -45,6 +40,9 @@ namespace Landing.World
                 _brass[i] = new Spill(props, root, audio, i);
             }
         }
+
+        public MuzzleLight PlayerLight { get; }
+        public MuzzleLight PartnerLight { get; }
 
         public void Advance(float dt)
         {
@@ -64,23 +62,19 @@ namespace Landing.World
             }
 
             _lastPing -= dt;
-            _glow = Mathf.Max(0, _glow - dt * 15);
-            _shot.enabled = _glow > 0;
-            _shot.intensity = _glow * 12.5f;
+            PlayerLight.Advance(dt);
+            PartnerLight.Advance(dt);
         }
 
-        public void Fire(Vector3 point, bool isPlayer)
+        public void Fire(MilaFirearm weapon)
         {
-            _shot.transform.position = point;
-            _shot.enabled = true;
-            _shot.intensity = 13;
-            _glow = 1;
-
-            if (isPlayer == false)
-            {
-                Emit("Flash", point, .43f, .074f, Vector3.zero);
-                Emit("Smoke", point, .21f, .42f, Vector3.up * .94f);
-            }
+            Vector3 point = weapon.GetBarrel();
+            PartnerLight.Show(point, weapon);
+            _echoes[_echo].Show(_art.Get("Flash"), point, .34f, .071f, Vector3.zero, default, weapon.Frame);
+            _echo = (_echo + 1) % _echoes.Length;
+            Emit("Smoke", point, .18f, .42f, Vector3.up * .74f);
+            _brass[_case].Scatter(weapon.Frame, weapon.GetPort(), false);
+            _case = (_case + 1) % _brass.Length;
         }
 
         public void Eject(Vector3 port, bool isShell)

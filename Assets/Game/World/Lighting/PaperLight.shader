@@ -27,6 +27,9 @@ Shader "Evening/Paper Light"
         [PerRendererData] _MilaLids("Eyelid drawing", Vector) = (0,0,0,0)
         [PerRendererData] _MilaDetails("Expression atlas", 2D) = "white" {}
         [PerRendererData] _MilaTurn("Drawing and body axes", Vector) = (0,0,0,0)
+        [PerRendererData] _MilaSeams("Shoulder seams", 2D) = "black" {}
+        [PerRendererData] _MilaJoints("Sleeve controls", Vector) = (0,0,0,0)
+        [PerRendererData] _MilaIntent("Focus landmarks", Vector) = (0,0,0,0)
         [PerRendererData] _MilaBend("Turn guides", 2D) = "gray" {}
         [PerRendererData] _MilaGrid("Control grid", Vector) = (0,0,0,0)
         [PerRendererData] _MilaStride("Step, gait and bearing", Vector) = (0,0,0,0)
@@ -51,6 +54,7 @@ Shader "Evening/Paper Light"
         TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
         TEXTURE2D(_Relief); SAMPLER(sampler_Relief);
         TEXTURE2D(_MilaDetails);
+        TEXTURE2D(_MilaSeams); SAMPLER(sampler_MilaSeams);
         TEXTURE2D(_View45);
         TEXTURE2D(_View90);
         TEXTURE2D(_View135);
@@ -66,9 +70,9 @@ Shader "Evening/Paper Light"
             float4 _Wound;
             float4 _MilaBody, _MilaTurn, _MilaCup;
             float4 _MilaFace, _MilaMood, _MilaLips, _MilaLids;
-            float4 _MilaPupils, _MilaGlance, _MilaSpeechPlane;
+            float4 _MilaPupils, _MilaGlance, _MilaSpeechPlane, _MilaIntent;
             float _MilaSectors, _MilaRadius;
-            float4 _MilaAspects, _MilaGrid, _MilaStride;
+            float4 _MilaAspects, _MilaGrid, _MilaStride, _MilaJoints;
             half4 _Fill;
         CBUFFER_END
 
@@ -216,12 +220,38 @@ Shader "Evening/Paper Light"
             return ink;
         }
 
+        half4 GetSeam(float2 frameUV)
+        {
+            float2 localUV = saturate(float2(frameUV.x,(frameUV.y - .299) * (1.0 / .463)));
+            float2 uv = _MilaJoints.xy + localUV * _MilaJoints.zw;
+            return SAMPLE_TEXTURE2D_LOD(_MilaSeams,sampler_MilaSeams,uv,0);
+        }
+
+        half4 LiftArms(float2 frameUV, half4 paint)
+        {
+            half4 control = GetSeam(frameUV);
+            half3 shirt = lerp(half3(.021,.017,.024),half3(.048,.040,.048),saturate(control.b*3));
+            half3 fur = half3(.239,.081,.057) * lerp(.55,1.08,saturate((frameUV.y-.441)*17));
+            half3 tint = lerp(shirt,fur,smoothstep(.39,.57,control.b));
+            tint = lerp(tint,half3(.976,.509,.347),smoothstep(.685,.876,control.b));
+            tint = lerp(tint,half3(.005,.003,.006),control.a);
+            paint.rgb = lerp(paint.rgb,tint,control.g);
+            paint.a = max(paint.a,smoothstep(.71,.91,control.g))*step(.495,control.r);
+            return paint;
+        }
+
         half4 SamplePaint(Varyings i)
         {
             UNITY_BRANCH if (_MilaStride.w > .5)
                 return SampleStride(i);
             float sector = i.rightAndFrame.w;
-            UNITY_BRANCH if (sector == 0) return SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv);
+            UNITY_BRANCH if (sector == 0)
+            {
+                half4 paint = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv);
+                UNITY_BRANCH if (_MilaJoints.z > 0)
+                    return LiftArms(i.frameUV,paint);
+                return paint;
+            }
             if (sector == 1) return SAMPLE_TEXTURE2D(_View45, sampler_MainTex, i.uv);
             if (sector == 2) return SAMPLE_TEXTURE2D(_View90, sampler_MainTex, i.uv);
             if (sector == 3) return SAMPLE_TEXTURE2D(_View135, sampler_MainTex, i.uv);
@@ -270,7 +300,18 @@ Shader "Evening/Paper Light"
                         float2 baseUV = i.uv / (_SpriteRect.zw - _SpriteRect.xy);
                         return SAMPLE_TEXTURE2D_GRAD(_Relief, sampler_Relief, i.frameUV, ddx(baseUV), ddy(baseUV));
                     }
-                    return SAMPLE_TEXTURE2D(_Relief, sampler_Relief, i.frameUV);
+                    half4 map = SAMPLE_TEXTURE2D(_Relief, sampler_Relief, i.frameUV);
+                    UNITY_BRANCH if (_MilaJoints.z > 0)
+                    {
+                        half4 seam = GetSeam(i.frameUV);
+                        half patch = seam.g * smoothstep(.47,.59,seam.r);
+                        half slope = (i.frameUV.x - .5) * 1.24;
+                        half bend = smoothstep(.015,.66,seam.g) * .36;
+                        half4 dome = half4(.5 + slope * .5,.542,.407,.93);
+                        half soften = smoothstep(.325,.419,i.frameUV.y);
+                        map = lerp(map,dome,saturate(patch + bend)*soften);
+                    }
+                    return map;
                 }
                 if (_MilaAspects.x > 0)
                     return half4(.5, .5, 1, 0);
@@ -303,6 +344,8 @@ Shader "Evening/Paper Light"
                     float2 uv = i.frameUV + ray * t;
                     half2 layer = SAMPLE_TEXTURE2D_LOD(_Relief, sampler_Relief, uv, 1).ba;
                     half gap = (layer.x - depth) * .2 - t * max(.08, front);
+                    UNITY_BRANCH if (_MilaJoints.z > 0)
+                        gap *= 1 - GetSeam(uv).g;
                     half inside = all(abs(uv - .5) < .5) ? layer.y : 0;
                     occlusion = max(occlusion, inside * smoothstep(.003, .009 + t * .24, gap));
                 }
@@ -402,7 +445,9 @@ Shader "Evening/Paper Light"
                     {
                         Varyings edge = i;
                         float theta = .628319*k;
-                        edge.uv += float2(cos(theta),sin(theta))*radius;
+                        float2 stepUV = float2(cos(theta),sin(theta))*radius;
+                        edge.uv += stepUV;
+                        edge.frameUV += stepUV / max(.0001,_SpriteRect.zw-_SpriteRect.xy);
                         inner = min(inner,SamplePaint(edge).a);
                     }
                     if (alpha >= InkCutoff() && inner < InkCutoff())
@@ -411,6 +456,8 @@ Shader "Evening/Paper Light"
                 half3 albedo = Cutout(i).rgb;
                 UNITY_BRANCH if (_MilaFace.z > 0)
                     albedo = ReadExpression(i, albedo);
+                UNITY_BRANCH if (_MilaJoints.z > 0 && _MilaIntent.z > 0 && i.frameUV.y > .74)
+                    albedo = ReadFocus(i, albedo);
                 UNITY_BRANCH if (_MilaCup.z > 0)
                     albedo = ReadCup(i, albedo);
                 half4 map = SampleRelief(i);

@@ -42,6 +42,7 @@ namespace Landing.World
         private float _linger = 5.3f;
         private float _action;
         private float _nextShot;
+        private float _reloadPhase;
         private float _aim;
         private float _dash;
         private float _aid;
@@ -158,6 +159,11 @@ namespace Landing.World
                 return;
             }
 
+            if (_action <= 0)
+            {
+                _reloadPhase = 0;
+            }
+
             _action += dt;
 
             if (_session.Activity != Plan.Engage)
@@ -191,7 +197,7 @@ namespace Landing.World
                 case Plan.Engage:
                 case Plan.Withdraw:
                 case Plan.Reload:
-                    Fight();
+                    Fight(dt);
                     break;
 
                 case Plan.Regroup:
@@ -245,6 +251,8 @@ namespace Landing.World
             _dodge = 0;
             _linger = 5.3f;
             _nextShot = 0;
+            _reloadPhase = 0;
+            _shots = 0;
             _burst = 0;
             _orders.ClearRequest();
             _action = 0;

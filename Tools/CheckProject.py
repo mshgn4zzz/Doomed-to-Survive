@@ -268,9 +268,33 @@ def check_body_forms():
     print(f"{count} pose surfaces, {count*w*h} height samples checked")
 
 
+def check_armholes():
+    root = ASSETS / "Content/Resources/Paper"
+    data = (root / "Armholes.bytes").read_bytes()
+    signature, w, h, across, count = struct.unpack_from("<4s4H",data)
+    if signature != b"SEW1" or (w, h) != (153, 241) or across < 1 or count % across:
+        raise ValueError("Invalid shoulder grid")
+    expected = set("Idle Turn30 Turn60 Side Turn120 Turn150 Back LowFront LowNear LowSide LowFar LowBack".split())
+    offset = 12
+    for _ in range(count):
+        size = data[offset]
+        key = data[offset+1:offset+1+size].decode("ascii")
+        expected.remove(key)
+        offset += size + 1
+    if expected or offset + w*h*4*count != len(data):
+        raise ValueError("Incomplete shoulder grid")
+    for i in range(count):
+        at = offset + 4*w*(i//across*h*across+i%across)
+        inside = [data[at+4*w*across*y+1:at+4*w*(across*y+1):4] for y in range(h)]
+        if max(inside[0]) or max(inside[-1]) or sum(row.count(255) for row in inside) < 280:
+            raise ValueError(f"{i}: missing elbow clearance or mask touching a grid boundary")
+    print(f"{count} shoulder seams checked")
+
+
 def check_shadow_volumes():
     root = ASSETS / "Content/Resources"
     atlas = set(character_drawings(root))
+    mounted = {"IdleArmed", "LowFrontArmed"}
     data = memoryview((root / "Paper/MilaShadows.bytes").read_bytes())
     signature, count = struct.unpack_from("<4sH", data)
     if signature != b"UMB1" or count < 8:
@@ -280,7 +304,7 @@ def check_shadow_volumes():
     for _ in range(count):
         size = data[offset]
         key = bytes(data[offset+1:offset+1+size]).decode("ascii")
-        if key in names or key not in atlas:
+        if key in names or key not in atlas | mounted:
             raise ValueError(f"{key}: unknown or repeated shadow")
         names.add(key)
         offset += size + 1
@@ -311,7 +335,7 @@ def check_shadow_volumes():
         offset += n+1
     # A single sprint or sneak drawing still has a separate pose for Show().
     profiles = {prefix + str(n) for prefix in ("Sprint", "Sneak") for n in range(1,5)}
-    expected = atlas | groups | profiles
+    expected = atlas | groups | profiles | mounted
     if names != expected:
         raise ValueError(f"Unmatched shadows {names ^ expected}")
     print(f"{count} volumes checked for {rows + len(atlas)} drawings of Mila")
@@ -320,7 +344,7 @@ def check_shadow_volumes():
 def check_hand_models():
     parts = set()
     totals = 0
-    for name in ("Props", "Handling", "Opening"):
+    for name in ("Props", "Handling", "Opening", "Partner"):
         source = ASSETS / "Content/Resources/Paper" / (name + ".bytes")
         data = memoryview(source.read_bytes())
         if data[:4] != b"L9PM":
@@ -356,6 +380,7 @@ def check_hand_models():
                 "DiningSpoon", "SleepingRoll", "Cradle", "ThreadGrip", "Pinch", "OpenPalm",
                 "Pistol.Mag", "Carbine.Bolt", "Pump.Guard", "Pump.Shell", "Sleeve",
                 "Fist", "TriggerPalm", "MagazineGrip", "FeedShell", "Support", "PaperPalm", "PaperThumb",
+                "MilaUpper", "MilaForearm", "MilaSupport", "MilaBrace", "MilaTrigger", "MilaMagazine",
                 "HomeGrip", "HomeSleeve", "HomePack", "HomeLid", "Ember", "SmokeGrip", "HaltPalm"}
     if required - parts:
         raise ValueError(f"Missing hand models: {sorted(required - parts)}")
@@ -369,6 +394,7 @@ def main():
     check_atlas()
     check_turn_guides()
     check_body_forms()
+    check_armholes()
     check_shadow_volumes()
     check_hand_models()
 

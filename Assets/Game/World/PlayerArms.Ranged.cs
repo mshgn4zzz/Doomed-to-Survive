@@ -27,7 +27,7 @@ namespace Landing.World
             }
 
             _audio.Play(shot, .89f, Random.Range(.968f, 1.03f), Bus.Guns);
-            _effects.Fire(_pose.GetBarrel(), true);
+            _effects.PlayerLight.Show(_pose.GetBarrel());
 
             if (gun.Id != WeaponId.Pump)
             {

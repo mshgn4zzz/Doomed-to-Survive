@@ -23,6 +23,7 @@ namespace Landing.World
         private SupplyPoint _point;
         private Collider _current;
         private bool _isReviving;
+        private bool _isOutlined;
 
         public FieldInteraction(Expedition session, InteractionClock clock, PlayerSight sight, PlayerArms arms,
             MilaPawn mila, LootYard stock, Soundstage audio, FieldRig rig, FieldFeedback feedback, FieldNames names,
@@ -232,10 +233,29 @@ namespace Landing.World
             _audio.Play("beltHandle1");
         }
 
+        private void OutlineMila(bool isVisible)
+        {
+            if (_isOutlined == isVisible)
+            {
+                return;
+            }
+
+            _isOutlined = isVisible;
+            Color edge = Color.clear;
+
+            if (isVisible)
+            {
+                edge = _rig.Outline;
+            }
+
+            _mila.Actor.Ink.Highlight(edge);
+        }
+
         private void InteractWithMila(FieldInput input, float dt)
         {
             if (_session.Mila.Body.IsDown)
             {
+                OutlineMila(true);
                 _isReviving = true;
                 Prompt = "Поднять Милу  ·  держать";
 
@@ -261,13 +281,18 @@ namespace Landing.World
 
             Prompt = "Мила   ·   поговорить";
 
-            if (_session.MilaUse.IsActive || _mila.IsJumping || _session.Mila.Body.Stun > 0)
+            if (_session.MilaUse.IsActive || _mila.IsJumping || _session.Mila.Body.Stun > 0 ||
+                _orders.IsTogether() == false)
             {
+                OutlineMila(false);
                 Prompt = "";
                 return;
             }
 
-            if (_enemies.IsSafe() == false)
+            bool isSafe = _enemies.IsSafe();
+            OutlineMila(isSafe);
+
+            if (isSafe == false)
             {
                 Prompt = "";
             }
@@ -326,7 +351,7 @@ namespace Landing.World
         {
             if (IsMila)
             {
-                _mila.Actor.Ink.Highlight(Color.clear);
+                OutlineMila(false);
             }
 
             _point?.Highlight(false);
@@ -339,7 +364,6 @@ namespace Landing.World
 
             if (IsMila)
             {
-                _mila.Actor.Ink.Highlight(_rig.Outline);
                 return;
             }
 

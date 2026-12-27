@@ -19,17 +19,20 @@ namespace Landing.World
         private float _distance;
         private bool _isFacingLeft;
 
-        public MilaPawn(WalkSurface floor, FieldRig rig, ArtLibrary art, Expedition session, SoundTimer voice)
+        public MilaPawn(WalkSurface floor, FieldRig rig, ArtLibrary art, Expedition session, SoundTimer voice,
+            PropLibrary props)
         {
             _session = session;
             _rig = rig;
             _voice = voice;
             Actor = new Walker("Mila", FieldRig.PartnerLayer, rig.PartnerSpawn, 1.77f, .314f, floor, art, "Idle");
+            Arms = new MilaArms(props, Actor, rig.Camera.transform);
             _gait = new MilaGait(Actor.Ink);
             Actor.Ink.ObserveFrom(rig.Camera.transform);
         }
 
         public Walker Actor { get; }
+        public MilaArms Arms { get; }
         public Vector3 Position => Actor.Position;
         public float HurtTime => _hurt;
         public bool IsCrouching { get; private set; }
@@ -106,6 +109,7 @@ namespace Landing.World
             _restFacing = Vector3.zero;
             Actor.Ink.Views.Reset();
             _gait.Reset();
+            Arms.Reset();
             _distance = Actor.Phase;
             _hurt = 0;
             IsCrouching = false;
@@ -116,6 +120,7 @@ namespace Landing.World
         public void Advance(float dt)
         {
             Actor.Advance(dt);
+            Arms.Advance(dt);
 
             if (IsJumping)
             {
@@ -147,12 +152,41 @@ namespace Landing.World
             }
         }
 
+        public void Aim(Vector3 target, bool isLow, float readiness)
+        {
+            _restFacing = Vector3.zero;
+            IsCrouching = isLow;
+            float height = 1.75f;
+
+            if (isLow)
+            {
+                height = 1.246f;
+            }
+
+            Actor.SetHeight(height);
+            Arms.Aim(target, isLow, _session.PartnerArms.IsCarbineEquipped(), readiness);
+        }
+
+        public void Reload(Vector3 target, float phase)
+        {
+            _restFacing = Vector3.zero;
+            float height = 1.75f;
+
+            if (IsCrouching)
+            {
+                height = 1.246f;
+            }
+
+            Actor.SetHeight(height);
+            Arms.Reload(target, IsCrouching, _session.PartnerArms.IsCarbineEquipped(), phase);
+        }
+
         public void Show(string frame, Vector3 lookAt, bool isCrouching = false)
         {
             IsCrouching = isCrouching;
             Vector3 movement = Actor.Velocity;
 
-            if (movement.sqrMagnitude < .12f || frame == "Aim")
+            if (movement.sqrMagnitude < .12f)
             {
                 movement = lookAt - Position;
             }
@@ -207,14 +241,7 @@ namespace Landing.World
 
             bool isCarbine = _session.PartnerArms.IsCarbineEquipped();
 
-            if (frame == "Reload" && isCarbine)
-            {
-                Actor.SetHeight(1.75f);
-                Actor.Ink.Show("ReloadRifle", _isFacingLeft);
-                return;
-            }
-
-            if (frame == "Push" || frame == "Drink" || frame == "Reload" || frame == "Give")
+            if (frame == "Push" || frame == "Drink" || frame == "Give")
             {
                 Actor.SetHeight(1.75f);
                 Actor.Ink.Show(frame, frame != "Give" && _isFacingLeft);
@@ -223,14 +250,14 @@ namespace Landing.World
 
             float lowHeight = 1.14f;
 
-            if (Actor.IsMoving || frame == "Aim")
+            if (Actor.IsMoving)
             {
                 lowHeight = 1.29f;
             }
 
             Actor.SetHeight(Mathf.Lerp(1.75f, lowHeight, _duck));
 
-            if (Actor.IsMoving && frame != "Aim")
+            if (Actor.IsMoving)
             {
                 _gait.Show(Actor.Velocity, camera.position);
                 return;
@@ -238,19 +265,7 @@ namespace Landing.World
 
             if (isCrouching)
             {
-                if (frame == "Aim" && isCarbine)
-                {
-                    Actor.Ink.Show("KneelRifle", _isFacingLeft, .746f);
-                }
-                else if (frame == "Aim")
-                {
-                    Actor.Ink.Show("Kneel", _isFacingLeft, .746f);
-                }
-                else
-                {
-                    Actor.Ink.ShowDirection(Actor.Ink.Views.Crouch, _restFacing, camera.position, .646f);
-                }
-
+                Actor.Ink.ShowDirection(Actor.Ink.Views.Crouch, _restFacing, camera.position, .646f);
                 return;
             }
 
@@ -277,13 +292,7 @@ namespace Landing.World
                 return;
             }
 
-            if (isCarbine && frame == "Aim")
-            {
-                frame = "AimRifle";
-            }
-
-            bool isProfile = frame == "Aim" || frame == "AimRifle" || frame == "Side";
-            Actor.Ink.Show(frame, isProfile && _isFacingLeft);
+            Actor.Ink.Show(frame, frame == "Side" && _isFacingLeft);
         }
 
         private void Land()

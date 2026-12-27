@@ -41,7 +41,7 @@ namespace Landing.World
             _observer = eye;
         }
 
-        public void Show(string pose, string[] row, Vector3 forward, bool isEnabled, Vector4 stride)
+        public void Show(string pose, string[] row, Vector3 forward, bool isEnabled, Vector4 stride, bool isArmed)
         {
             if (isEnabled == false)
             {
@@ -63,6 +63,16 @@ namespace Landing.World
             if (row != null)
             {
                 name = row[0];
+
+                if (isArmed)
+                {
+                    name = "IdleArmed";
+
+                    if (row == _views.Crouch)
+                    {
+                        name = "LowFrontArmed";
+                    }
+                }
             }
             else
             {

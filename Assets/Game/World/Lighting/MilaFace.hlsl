@@ -48,6 +48,30 @@ half3 IrisLight(Varyings i, half3 halfway, half incidence)
     return half3(.39,.335,.283) * energy;
 }
 
+half3 ReadFocus(Varyings i, half3 original)
+{
+    float2 at = float2(i.frameUV.x, 1 - i.frameUV.y) * _MilaBody.xy;
+    float2 p = (at - _MilaIntent.xy) / _MilaIntent.z;
+    float2 iris = ToIris(i) / _MilaBody.z;
+    float lids = 1 - smoothstep(.95,1.67,abs(iris.y+.7));
+    float inner = iris.x * (at.x > _MilaIntent.x ? -1 : 1);
+    float browY = 1 - smoothstep(.53,1.33,abs(iris.y + 2.67));
+    float brow = .39 * browY * smoothstep(-1.32,.93,inner);
+    float pinch = .19 * lids * saturate(.4-iris.y);
+    float eye = (brow + pinch) * (1-smoothstep(1.47,2.52,abs(iris.x)));
+    float lip = clamp(.24 - .56 * p.x * p.x,-.4,.24);
+    float region = 1-smoothstep(1.07,1.52,abs(p.x));
+    if (_MilaIntent.w > .5)
+    {
+        region = smoothstep(-.61,-.12,p.x) * (1-smoothstep(.72,1.02,p.x));
+        lip = .38 - .55 * p.x;
+    }
+    float shift = region * lip * (1-smoothstep(.42,.9,abs(p.y))) * _MilaIntent.z - eye * _MilaBody.z;
+    if (abs(shift) < .02) return original;
+    float stepY = shift * (_SpriteRect.w - _SpriteRect.y) / _MilaBody.y;
+    return SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,i.uv - float2(0,stepY)).rgb * i.tint.rgb;
+}
+
 half3 ReadReaction(Varyings i, float2 p)
 {
     // These are drawings at an angle with an already open mouth. Preserve

@@ -46,6 +46,11 @@ namespace Landing.World
         public bool IsSpeaking => _face != null && _face.IsSpeaking;
         public DirectionalFrames Views => _mila.Views;
 
+        public void AttachArms(GameObject arms)
+        {
+            _mila.AttachArms(arms);
+        }
+
         public void ObserveFrom(Transform eye)
         {
             _mila?.Shadow.ObserveFrom(eye);
@@ -72,7 +77,7 @@ namespace Landing.World
         }
 
         public void ShowDirection(string[] row, Vector3 forward, Vector3 observer, float factor = 1,
-            string expression = null, bool isRelief = true, Vector4 stride = default)
+            string expression = null, bool isRelief = true, Vector4 stride = default, bool isArmed = false)
         {
             _face?.Clear();
             forward.y = 0;
@@ -96,7 +101,7 @@ namespace Landing.World
                 stride.z = Views.Column;
             }
 
-            _mila.Apply(row, forward, isRelief, stride);
+            _mila.Apply(row, forward, isRelief, stride, isArmed);
         }
 
         private void SetFrame(string frame, bool isFlipped, float factor, bool isCup = false)

@@ -18,6 +18,8 @@ namespace Landing.World
         private string[] _lastRow;
         private int _lastView = -1;
         private bool _isEnabled;
+        private GameObject _arms;
+        private bool _isArmed;
 
         public MilaRelief(ArtLibrary art, SpriteRenderer paint, SpriteRenderer contact, MaterialPropertyBlock mark)
         {
@@ -31,7 +33,13 @@ namespace Landing.World
         public DirectionalFrames Views { get; } = new DirectionalFrames();
         public MilaShadow Shadow { get; }
 
-        public void Apply(string[] row, Vector3 forward, bool isEnabled, Vector4 stride = default)
+        public void AttachArms(GameObject arms)
+        {
+            _arms = arms;
+            _arms.SetActive(false);
+        }
+
+        public void Apply(string[] row, Vector3 forward, bool isEnabled, Vector4 stride = default, bool isArmed = false)
         {
             if (isEnabled == false)
             {
@@ -47,10 +55,10 @@ namespace Landing.World
             }
 
             stride.w = _legAxis;
-            Shadow.Show(_frameName, row, forward, isEnabled, stride);
+            Shadow.Show(_frameName, row, forward, isEnabled, stride, isArmed);
 
             if (sprite == _lastSprite && _lastForward == forward && _lastRow == row && isEnabled == _isEnabled &&
-                _lastView == Views.Index && (isEnabled == false || _surface.IsCreated()))
+                _lastView == Views.Index && isArmed == _isArmed && (isEnabled == false || _surface.IsCreated()))
             {
                 if (_lastStride != stride)
                 {
@@ -66,6 +74,22 @@ namespace Landing.World
             _paint.GetPropertyBlock(_properties);
             ApplyStride(stride, forward);
             Vector4 profile = Vector4.zero;
+            Vector4 seams = Vector4.zero;
+
+            if (_isArmed != isArmed)
+            {
+                _arms.SetActive(isArmed);
+                _isArmed = isArmed;
+            }
+
+            if (isArmed)
+            {
+                seams = _art.Seams.GetRect(_frameName);
+                _properties.SetTexture("_MilaSeams", _art.Seams.Grid);
+                _properties.SetVector("_MilaIntent", GetFocus(_frameName));
+            }
+
+            _properties.SetVector("_MilaJoints", seams);
 
             if (isEnabled)
             {
@@ -169,6 +193,27 @@ namespace Landing.World
 
             float iris = frame.rect.height * .0093f;
             return new Vector4(frame.rect.width, frame.rect.height, iris, kind);
+        }
+
+        private Vector4 GetFocus(string pose)
+        {
+            switch (pose)
+            {
+                case "Idle":
+                    return new Vector4(149.5f, 182.3f, 12.5f, 0);
+
+                case "Turn30":
+                    return new Vector4(128.7f, 148, 10.1f, 0);
+
+                case "Turn60":
+                    return new Vector4(135.4f, 146, 10.1f, 1);
+
+                case "Side":
+                    return new Vector4(174, 182, 11.6f, 1);
+
+                default:
+                    return Vector4.zero;
+            }
         }
 
         private Vector4 GetPupils(string pose)

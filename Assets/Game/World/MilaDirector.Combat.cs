@@ -110,7 +110,7 @@ namespace Landing.World
             return true;
         }
 
-        private void Fight()
+        private void Fight(float dt)
         {
             if (_session.Activity == Plan.SeekCover)
             {
@@ -136,7 +136,7 @@ namespace Landing.World
                     look = _enemy.GetWeakPoint();
                 }
 
-                Reload(look);
+                Reload(look, dt);
                 return;
             }
 
@@ -178,7 +178,6 @@ namespace Landing.World
             Vector3 low = _mila.Position + Vector3.up * 1.02f;
             bool isLow = distance > 6 && (_motor.IsDucked || _enemy.Mind.Kind == Breed.Announcer) &&
                 _floor.HasView(low, target);
-            _mila.Show("Aim", target, isLow);
             float aimTime = .37f;
 
             if (distance > 11)
@@ -186,12 +185,28 @@ namespace Landing.World
                 aimTime = .62f;
             }
 
+            bool isWeak = _enemy.Mind.Pending != AttackKind.None || (_shots + 1) % 3 == 0;
+            Vector3 centre = _enemy.Position + Vector3.up * .986f;
+            Vector3 sight = _mila.Position + Vector3.up * 1.376f;
+
+            if (isLow)
+            {
+                sight = _mila.Position + Vector3.up * .844f;
+            }
+
+            if (isWeak == false && _floor.HasView(sight, centre))
+            {
+                target = centre;
+            }
+
+            _mila.Aim(target, isLow, _action / (aimTime * .915f));
+
             if (_nextShot > 0 || _action < aimTime || _aim < 0)
             {
                 return;
             }
 
-            Fire(target);
+            Fire(sight, target);
         }
 
         private void Withdraw(Vector3 target, float distance)
@@ -214,25 +229,14 @@ namespace Landing.World
             }
         }
 
-        private void Fire(Vector3 target)
+        private void Fire(Vector3 sight, Vector3 target)
         {
-            Vector3 muzzle = _mila.GetChest() + Vector3.up * .19f;
-            bool isWeak = _enemy.Mind.Pending != AttackKind.None || (_shots + 1) % 3 == 0;
-            Vector3 centre = _enemy.Position + Vector3.up * .986f;
-
-            if (isWeak == false && _floor.HasView(muzzle, centre))
-            {
-                target = centre;
-            }
-
-            if (_floor.HasView(muzzle, target) == false)
-            {
-                return;
-            }
-
+            MilaFirearm gun = _mila.Arms.Weapon;
+            Vector3 muzzle = gun.GetBarrel();
             Vector3 axis = (target - muzzle).normalized;
+            bool isBlocked = _floor.HasView(sight, muzzle) == false || _floor.HasView(muzzle, target) == false;
 
-            if (IsLineBlocked(muzzle, target))
+            if (isBlocked || IsLineBlocked(sight, target) || IsLineBlocked(muzzle, target))
             {
                 if (_session.Order != Order.Hold && _session.Activity == Plan.Engage && _stepTime <= 0)
                 {
@@ -248,6 +252,8 @@ namespace Landing.World
             }
 
             _shots++;
+            _mila.Arms.Fire(_session.Ammunition == 0);
+            _effects.Fire(gun);
             _feedback.Hear(muzzle, 28);
 
             if (_session.PartnerArms.IsCarbineEquipped())
@@ -259,7 +265,6 @@ namespace Landing.World
             _nextShot = .72f + Random.Range(-.075f, .21f);
             _aim = -.24f;
             _audio.At("Sidearm", muzzle, .59f, 1.15f, Bus.Guns);
-            _effects.Fire(muzzle + axis * .57f, false);
             _enemies.Damage(_enemy, 20, target, axis, 0, false);
         }
 
@@ -276,7 +281,6 @@ namespace Landing.World
             }
 
             _audio.At("Automatic", muzzle, .51f, Random.Range(.94f, 1.04f), Bus.Guns);
-            _effects.Fire(muzzle + axis * .763f, false);
             _enemies.Damage(_enemy, 14, target, axis, 0, false);
         }
 
@@ -327,17 +331,9 @@ namespace Landing.World
             _nextShot = .38f;
         }
 
-        private void Reload(Vector3 target)
+        private void Reload(Vector3 target, float dt)
         {
             _mila.Actor.Stop();
-            _mila.Show("Reload", target);
-
-            if (_isReserved == false)
-            {
-                _isReserved = true;
-                _audio.At("MagazineOut", _mila.Position, .42f, 1.11f, Bus.Guns);
-            }
-
             float duration = 1.62f;
 
             if (_session.PartnerArms.IsCarbineEquipped())
@@ -345,10 +341,31 @@ namespace Landing.World
                 duration = 2.13f;
             }
 
-            if (_action >= duration * _session.Mila.Body.GetReloadScale())
+            float step = dt / (duration * _session.Mila.Body.GetReloadScale());
+            float phase = Mathf.Clamp01(_reloadPhase + step);
+            _mila.Reload(target, phase);
+            Vector3 grip = _mila.Arms.Weapon.Frame.position;
+
+            if (_reloadPhase < .186f && phase >= .186f)
+            {
+                _audio.At("MagazineOut", grip, .42f, 1.11f, Bus.Guns);
+            }
+
+            if (_reloadPhase < .684f && phase >= .684f)
+            {
+                _audio.At("MagazineIn", grip, .59f, 1.03f, Bus.Guns);
+            }
+
+            if (_reloadPhase < .828f && phase >= .828f)
+            {
+                _audio.At("Ready", grip, .43f, 1.04f, Bus.Guns);
+            }
+
+            _reloadPhase = phase;
+
+            if (phase >= 1)
             {
                 _session.ReloadCompanion();
-                _audio.At("MagazineIn", _mila.Position, .59f, 1.03f, Bus.Guns);
                 _update = 0;
             }
         }

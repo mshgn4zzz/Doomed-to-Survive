@@ -1,0 +1,205 @@
+using UnityEngine;
+
+namespace Landing.World
+{
+    public partial class MilaArms
+    {
+        private readonly Transform _frame;
+        private readonly PaperActor _ink;
+        private readonly Transform _observer;
+        private readonly Transform _trigger;
+        private readonly Transform _cradle;
+        private readonly Transform _brace;
+        private readonly Transform _loader;
+        private readonly MilaFirearm _pistol;
+        private readonly MilaFirearm _carbine;
+        private readonly MilaArm _right;
+        private readonly MilaArm _left;
+        private float _fired = 1;
+        private float _breath;
+        private bool _isEmpty;
+        private bool _isLow;
+        private Vector3 _base;
+
+        public MilaArms(PropLibrary props, Walker actor, Transform observer)
+        {
+            _ink = actor.Ink;
+            _observer = observer;
+            _frame = new GameObject("Mila • working grip").transform;
+            _frame.SetParent(actor.Body.transform, false);
+            _right = new MilaArm(props, _frame, 1);
+            _left = new MilaArm(props, _frame, -1);
+            _trigger = props.Add("MilaTrigger", _frame, FieldRig.PartnerLayer);
+            _cradle = props.Add("MilaSupport", _frame, FieldRig.PartnerLayer);
+            _brace = props.Add("MilaBrace", _frame, FieldRig.PartnerLayer);
+            _loader = props.Add("MilaMagazine", _frame, FieldRig.PartnerLayer);
+            _pistol = new MilaFirearm(props, _frame, false);
+            _carbine = new MilaFirearm(props, _frame, true);
+            _ink.AttachArms(_frame.gameObject);
+        }
+
+        public MilaFirearm Weapon { get; private set; }
+        public float TimeAfterShot => _fired;
+        public bool IsRaised => _frame.gameObject.activeSelf;
+        public MilaArm Left => _left;
+        public MilaArm Right => _right;
+
+        public void Reset()
+        {
+            _breath = 0;
+            _fired = 1;
+            _isEmpty = false;
+        }
+
+        public void Advance(float dt)
+        {
+            _fired = Mathf.Min(1, _fired + dt);
+            _breath = Mathf.Repeat(_breath + dt * 3.73f, Mathf.PI * 2);
+        }
+
+        public void Fire(bool isEmpty)
+        {
+            _fired = 0;
+            _isEmpty = isEmpty;
+        }
+
+        public void Aim(Vector3 target, bool isLow, bool isCarbine, float readiness)
+        {
+            FaceTarget(target, isLow, isCarbine);
+            float raised = Mathf.SmoothStep(0, 1, readiness);
+            float time = _fired;
+            float reach = .568f;
+            float lateral = .018f;
+            float angle = 13.43f;
+            float stroke = .057f;
+
+            if (isCarbine)
+            {
+                reach = .329f;
+                lateral = .078f;
+                angle = 6.31f;
+                stroke = .045f;
+                time *= 1.68f;
+            }
+
+            float recoil = Ramp(time, 0, .043f) * (1 - Ramp(time, .044f, .218f));
+            float brake = Ramp(time, .148f, .214f) * (1 - Ramp(time, .214f, .328f));
+            float snap = recoil - .241f * brake;
+            float lift = .115f + .0034f * Mathf.Sin(_breath);
+            Vector3 line = _base + new Vector3(lateral, lift, reach);
+            line += (1 - raised) * new Vector3(.027f, -.181f, -.141f);
+            Vector3 axis = _frame.InverseTransformPoint(target) - line;
+            axis.z = Mathf.Max(.19f, axis.z);
+            axis.y = Mathf.Clamp(axis.y, -axis.z * .737f, axis.z * .934f);
+            Quaternion facing = Quaternion.LookRotation(axis);
+            Quaternion motion = Quaternion.Euler((1 - raised) * 32 - angle * snap, recoil * .72f, -snap * 3.6f);
+            line += new Vector3(0, .018f, -stroke) * snap;
+            Weapon.SetBore(line, facing * motion);
+            float slide = Ramp(_fired, 0, .019f) * (1 - Ramp(_fired, .022f, .078f));
+
+            if (_isEmpty && isCarbine == false)
+            {
+                slide = Ramp(_fired, 0, .021f);
+            }
+
+            Weapon.SetSlide(slide);
+            Weapon.Magazine.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            ShowHands(0, .044f + .11f * snap);
+        }
+
+        private void FaceTarget(Vector3 target, bool isLow, bool isCarbine)
+        {
+            Vector3 forward = Vector3.ProjectOnPlane(target - _ink.Pivot.position, Vector3.up);
+            if (forward.sqrMagnitude < .001f)
+            {
+                forward = _frame.forward;
+            }
+
+            _frame.rotation = Quaternion.LookRotation(forward, Vector3.up);
+            _isLow = isLow;
+            _base = new Vector3(0, 1.261f, .011f);
+            float height = 1;
+            string[] row = _ink.Views.Standing;
+
+            if (isLow)
+            {
+                _base = new Vector3(0, .729f, .128f);
+                row = _ink.Views.Crouch;
+                height = .704f;
+            }
+
+            _ink.ShowDirection(row, forward, _observer.position, height, isArmed: true);
+            MilaFirearm next = _pistol;
+
+            if (isCarbine)
+            {
+                next = _carbine;
+            }
+
+            if (next != Weapon)
+            {
+                _fired = 1;
+                _isEmpty = false;
+                Weapon = next;
+                _pistol.Frame.gameObject.SetActive(isCarbine == false);
+                _carbine.Frame.gameObject.SetActive(isCarbine);
+                _brace.gameObject.SetActive(isCarbine == false);
+                _loader.gameObject.SetActive(false);
+                _cradle.gameObject.SetActive(isCarbine);
+            }
+        }
+
+        private void ShowHands(float load, float spread)
+        {
+            Transform gun = Weapon.Frame;
+            _trigger.SetPositionAndRotation(gun.position, gun.rotation);
+            _trigger.localScale = gun.localScale;
+            Vector3 wrist = _trigger.TransformPoint(.037f, -.031f, -.099f);
+            float halfWidth = .127f;
+
+            if (_isLow)
+            {
+                halfWidth = .119f;
+            }
+
+            _right.ReachFor(_base + Vector3.right * halfWidth, wrist, spread);
+            Transform support = _brace;
+            Vector3 socket = new Vector3(-.053f, -.046f, -.091f);
+            if (Weapon.IsCarbine)
+            {
+                support = _cradle;
+                socket = new Vector3(-.032f, -.059f, -.092f);
+            }
+
+            Quaternion rest = gun.rotation;
+            Vector3 grip = gun.TransformPoint(Weapon.Support);
+            Vector3 position = Weapon.Magazine.TransformPoint(Weapon.Floorplate);
+            Quaternion turn = Weapon.Magazine.rotation;
+            bool isLoading = load >= .36f;
+
+            if (support.gameObject.activeSelf == isLoading)
+            {
+                support.gameObject.SetActive(isLoading == false);
+                _loader.gameObject.SetActive(isLoading);
+            }
+
+            if (isLoading)
+            {
+                support = _loader;
+                socket = new Vector3(-.064f, -.063f, -.061f);
+            }
+
+            Vector3 reach = Vector3.Lerp(grip, position, load);
+            reach += _frame.TransformDirection(new Vector3(-.089f, -.112f, .026f)) * (load * (1 - load) * 4);
+            support.SetPositionAndRotation(reach, Quaternion.Slerp(rest, turn, load));
+            support.localScale = gun.localScale;
+            wrist = support.TransformPoint(socket);
+            _left.ReachFor(_base - Vector3.right * halfWidth, wrist, spread - .168f);
+        }
+
+        private float Ramp(float time, float start, float end)
+        {
+            return Mathf.SmoothStep(0, 1, (time - start) / (end - start));
+        }
+    }
+}
