@@ -23,12 +23,15 @@ namespace Landing.World
             _paint = paint;
             _contact = contact;
             _mark = mark;
+            Shadow = new MilaShadow(art.Shadows, paint, Views);
         }
 
         public DirectionalFrames Views { get; } = new DirectionalFrames();
+        public MilaShadow Shadow { get; }
 
         public void Apply(string[] row, Vector3 forward, bool isEnabled)
         {
+            Shadow.Show(row, forward, isEnabled);
             Sprite sprite = _paint.sprite;
 
             if (sprite == _lastSprite && _lastForward == forward && _lastRow == row && isEnabled == _isEnabled &&
@@ -48,6 +51,7 @@ namespace Landing.World
             }
 
             _properties.SetVector("_MilaBody", profile);
+            _properties.SetFloat("_MilaRadius", Shadow.Radius);
             var aspect = new Vector4(sprite.rect.width / sprite.rect.height, 0, 0, 0);
 
             if (isEnabled && row != null)
@@ -55,17 +59,7 @@ namespace Landing.World
                 Vector3 view = Quaternion.AngleAxis(Views.Angle, Vector3.up) * forward;
                 _properties.SetVector("_MilaTurn", new Vector4(view.x, view.z, forward.x, forward.z));
                 BindGrid(_art.Guides.GetRect(sprite.name), view);
-                aspect.y = GetAspect(row[0]);
-                aspect.z = GetAspect(row[row.Length / 2]);
-                aspect.w = GetAspect(row[row.Length - 1]);
-
-                if (row != _lastRow || _isEnabled == false)
-                {
-                    float front = BindShadow(row[0], "_MilaFront", "_View45");
-                    float side = BindShadow(row[row.Length / 2], "_MilaSide", "_View90");
-                    float back = BindShadow(row[row.Length - 1], "_MilaBack", "_View180");
-                    _properties.SetVector("_MilaPivots", new Vector4(front, side, back, Views.SectorsPerRadian));
-                }
+                _properties.SetFloat("_MilaSectors", Views.SectorsPerRadian);
             }
             else
             {
@@ -100,23 +94,6 @@ namespace Landing.World
             }
 
             _contact.SetPropertyBlock(_mark);
-        }
-
-        private float GetAspect(string name)
-        {
-            Rect rect = _art.Get(name).rect;
-            return rect.width / rect.height;
-        }
-
-        private float BindShadow(string name, string rectProperty, string textureProperty)
-        {
-            Sprite frame = _art.Get(name);
-            Rect r = frame.rect;
-            Texture2D texture = frame.texture;
-            _properties.SetTexture(textureProperty, texture);
-            _properties.SetVector(rectProperty, new Vector4(r.x / texture.width, r.y / texture.height,
-                r.width / texture.width, r.height / texture.height));
-            return frame.pivot.x / r.width;
         }
 
         private Vector4 GetProfile(Sprite frame)

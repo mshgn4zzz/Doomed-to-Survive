@@ -7,6 +7,7 @@ using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using VContainer;
@@ -86,6 +87,10 @@ namespace Landing.PlayTests
             var art = _scope.Resolve<ArtLibrary>();
             var ink = new PaperActor(art, _floor.Illustration, 1.77f, "Idle", true);
             var block = new MaterialPropertyBlock();
+            var volume = ink.Pivot.GetComponentInChildren<MeshFilter>();
+            var caster = volume.GetComponent<MeshRenderer>();
+            Assert.AreEqual(ShadowCastingMode.ShadowsOnly, caster.shadowCastingMode);
+            Assert.IsTrue(caster.sharedMaterial.shader.isSupported);
             Assert.AreEqual(42, art.Guides.Count);
             Assert.IsFalse(art.Guides.Grid.isReadable);
             var rows = new[] { _rows.Standing, _rows.Crouch, _rows.Pistol,
@@ -111,7 +116,12 @@ namespace Landing.PlayTests
                         Assert.AreEqual(art.Guides.GetRect(row[i]).x, rect.x);
                         Assert.AreEqual(ray.x, axes.x, .001f);
                         Assert.AreEqual(ray.z, axes.y, .001f);
-                        Assert.AreSame(art.Get(row[row.Length / 2]).texture, block.GetTexture("_View90"));
+                        Assert.IsTrue(caster.enabled);
+                        Assert.AreSame(art.Shadows.Get(row[0]), volume.sharedMesh);
+                        Assert.AreEqual(ShadowCastingMode.Off, ink.Surface.shadowCastingMode);
+                        Assert.Less(Vector3.Angle(Vector3.back, volume.transform.forward), .01f);
+                        Assert.Greater(volume.sharedMesh.bounds.size.z, .16f);
+                        Assert.Greater(volume.sharedMesh.bounds.size.x, .15f);
                     }
                 }
             }
@@ -221,6 +231,8 @@ namespace Landing.PlayTests
             Assert.IsTrue(orbit.IsActive);
             var seen = new bool[12];
             var art = _scope.Resolve<ArtLibrary>();
+            var volume = _sprite.Surface.GetComponentInChildren<MeshFilter>();
+            Matrix4x4 initialCast = volume.transform.localToWorldMatrix;
             for (int i = 0; i < 12 * 24; i++)
             {
                 int index = _sprite.ViewIndex;
@@ -232,7 +244,8 @@ namespace Landing.PlayTests
                 Assert.AreEqual(index > 6, _sprite.Surface.flipX);
                 string name = _rows.Standing[Mathf.Min(index, 12 - index)];
                 Assert.AreSame(art.Get(name), _sprite.Surface.sprite);
-                Assert.AreSame(art.Get("Side").texture, Properties().GetTexture("_View90"));
+                Assert.AreSame(art.Shadows.Get("Idle"), volume.sharedMesh);
+                Assert.AreEqual(initialCast, volume.transform.localToWorldMatrix);
                 if (i % 24 == 0)
                     _frame.Capture("Mila-Turn-" + index, 1280, 720);
                 seen[index] = true;
@@ -318,6 +331,8 @@ namespace Landing.PlayTests
             Assert.IsFalse(_playback.Relief);
             Assert.AreEqual(Vector4.zero, Properties().GetVector("_MilaBody"));
             Assert.AreEqual(Vector4.zero, Properties().GetVector("_MilaGrid"));
+            Assert.IsFalse(_sprite.Surface.GetComponentInChildren<MeshRenderer>().enabled);
+            Assert.AreEqual(ShadowCastingMode.On, _sprite.Surface.shadowCastingMode);
             yield return new WaitForSeconds(.29f);
             Assert.AreSame(drawing, _sprite.Surface.sprite);
             Assert.AreEqual(index, _sprite.ViewIndex);
@@ -390,6 +405,108 @@ namespace Landing.PlayTests
             Assert.IsFalse(session.IsLampOn);
             Assert.IsFalse(lamp.IsMoving);
             Assert.IsTrue(lamp.IsEnabled);
+        }
+
+        [UnityTest]
+        public IEnumerator CastFromOverheadAndKeepTheShadowStillWhileTheViewerMoves()
+        {
+            yield return OpenMap();
+            yield return Press(Key.Z);
+            Camera camera = Camera.main;
+            var volume = _sprite.Surface.GetComponentInChildren<MeshRenderer>();
+            var lamp = new GameObject("Overhead spot").AddComponent<Light>();
+            lamp.type = LightType.Spot;
+            lamp.range = 5;
+            lamp.spotAngle = 91;
+            lamp.innerSpotAngle = 76;
+            lamp.intensity = 24;
+            lamp.shadows = LightShadows.Hard;
+            lamp.shadowBias = .02f;
+            lamp.shadowNormalBias = .05f;
+            Vector3 centre = _floor.Centre;
+            lamp.transform.position = centre + Vector3.up * 2.67f;
+            lamp.transform.rotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
+            var active = new System.Collections.Generic.List<Light>();
+
+            foreach (Light light in Object.FindObjectsByType<Light>())
+            {
+                if (light.isActiveAndEnabled && light != lamp)
+                {
+                    active.Add(light);
+                    light.enabled = false;
+                }
+            }
+
+            try
+            {
+                camera.transform.position = centre + new Vector3(.35f, 2.6f, -1.65f);
+                camera.transform.LookAt(centre + Vector3.up * .32f);
+                _sprite.Show(_playback, camera.transform.position);
+                _frame.Capture("Mila-Ceiling", 960, 960);
+                _sprite.Surface.enabled = false;
+                Color32[] first = ReadFloor(camera);
+                _frame.Capture("Mila-Cast", 800, 800);
+                _sprite.Show(_playback, centre + Vector3.forward * 2.5f);
+                Assert.AreEqual(6, _sprite.ViewIndex);
+                Color32[] after = ReadFloor(camera);
+                volume.enabled = false;
+                Color32[] bare = ReadFloor(camera);
+                int covered = 0;
+                int changed = 0;
+
+                for (int i = 0; i < first.Length; i++)
+                {
+                    if (bare[i].g - first[i].g > 12)
+                    {
+                        covered++;
+
+                        if (Mathf.Abs(after[i].g - first[i].g) > 10)
+                        {
+                            changed++;
+                        }
+                    }
+                }
+
+                Assert.Greater(covered, 820, "The shadow disappeared under a ceiling light.");
+                Assert.Less(changed, covered * .12f, "The viewing angle changed the actual floor shadow.");
+            }
+            finally
+            {
+                _sprite.Surface.enabled = true;
+                volume.enabled = true;
+
+                foreach (Light light in active)
+                {
+                    light.enabled = true;
+                }
+
+                Object.Destroy(lamp.gameObject);
+            }
+        }
+
+        private Color32[] ReadFloor(Camera camera)
+        {
+            const int Size = 384;
+            var pixels = new Texture2D(Size, Size, TextureFormat.RGBA32, false);
+            var target = RenderTexture.GetTemporary(Size, Size, 24, RenderTextureFormat.ARGB32);
+            RenderTexture previous = RenderTexture.active;
+            RenderTexture oldTarget = camera.targetTexture;
+
+            try
+            {
+                camera.targetTexture = target;
+                camera.Render();
+                RenderTexture.active = target;
+                pixels.ReadPixels(new Rect(0, 0, Size, Size), 0, 0);
+                return pixels.GetPixels32();
+            }
+            finally
+            {
+                camera.targetTexture = oldTarget;
+                RenderTexture.active = previous;
+                RenderTexture.ReleaseTemporary(target);
+                Object.Destroy(pixels);
+            }
         }
 
         private MaterialPropertyBlock Properties()

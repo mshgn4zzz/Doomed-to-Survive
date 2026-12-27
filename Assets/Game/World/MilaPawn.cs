@@ -28,6 +28,7 @@ namespace Landing.World
             _rig = rig;
             _voice = voice;
             Actor = new Walker("Mila", FieldRig.PartnerLayer, rig.PartnerSpawn, 1.77f, .314f, floor, art, "Idle");
+            Actor.Ink.ObserveFrom(rig.Camera.transform);
         }
 
         public Walker Actor { get; }

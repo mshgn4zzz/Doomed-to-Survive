@@ -46,6 +46,11 @@ namespace Landing.World
         public bool IsSpeaking => _face != null && _face.IsSpeaking;
         public DirectionalFrames Views => _mila.Views;
 
+        public void ObserveFrom(Transform eye)
+        {
+            _mila?.Shadow.ObserveFrom(eye);
+        }
+
         public void Show(string frame, bool isFlipped = false, float factor = 1, bool isCup = false)
         {
             _face?.Clear();

@@ -201,6 +201,58 @@ def check_turn_guides():
     print(f"{count} turn guides, {count * w * h} control points checked")
 
 
+def check_shadow_volumes():
+    root = ASSETS / "Content/Resources"
+    atlas = set()
+    for entry in (root / "Frames/Atlas.txt").read_text().splitlines():
+        page, name, *_ = entry.split()
+        if page in {"Mila", "MilaTurn", "MilaLow", "MilaStride", "MilaPass", "MilaGuard", "Talk", "Armed",
+                    "Step", "Stride", "DashInk", "Cover", "Partner", "Reflex", "Rations", "Remedies", "FirstAid",
+                    "Passage", "Balustrade"}:
+            atlas.add(name)
+    data = memoryview((root / "Paper/MilaShadows.bytes").read_bytes())
+    signature, count = struct.unpack_from("<4sH", data)
+    if signature != b"UMB1" or count < 8:
+        raise ValueError("Invalid Mila silhouette bank")
+    offset = 6
+    names = set()
+    for _ in range(count):
+        size = data[offset]
+        key = bytes(data[offset+1:offset+1+size]).decode("ascii")
+        if key in names or key not in atlas:
+            raise ValueError(f"{key}: unknown or repeated shadow")
+        names.add(key)
+        offset += size + 1
+        vertices, tris = struct.unpack_from("<HI", data, offset)
+        offset += 6
+        stop = offset + 6 * vertices
+        end = stop + 6 * tris
+        if not (4 < vertices < 65535 and 4 < tris < 30000 and end <= len(data)):
+            raise ValueError(f"{key}: shadow geometry is corrupt")
+        points = list(struct.iter_unpack("<3h", data[offset:stop]))
+        x, y, z = zip(*points)
+        if (min(y), max(y)) != (0, 16000) or min(max(x)-min(x), max(z)-min(z)) < 1000:
+            raise ValueError(f"{key}: tilted ground, flattened silhouette or wrong shadow scale")
+        for a,b,c in struct.iter_unpack("<3H", data[stop:end]):
+            if max(a,b,c) >= vertices or a == b or a == c or b == c:
+                raise ValueError(f"{key}: bad shadow triangle")
+        offset = end
+    if offset != len(data):
+        raise ValueError("Surplus silhouette data")
+    groups = {"Idle", "LowFront", "Ready", "WatchRifle", "Front1", "Front2", "Front3", "Front4"}
+    # A full row shares one shadow as the viewer changes bearing.
+    turns = (root / "Paper/TurnGuides.bytes").read_bytes()
+    rows = struct.unpack_from("<H", turns, 10)[0]
+    offset = 12
+    for _ in range(rows):
+        n = turns[offset]
+        atlas.remove(turns[offset+1:offset+n+1].decode("ascii"))
+        offset += n+1
+    if names != groups | atlas:
+        raise ValueError(f"Unmatched shadows {names ^ (groups | atlas)}")
+    print(f"{count} volumes checked for {rows + len(atlas)} drawings of Mila")
+
+
 def check_hand_models():
     parts = set()
     totals = 0
@@ -250,6 +302,7 @@ def main():
     check_scenery(guids)
     check_atlas()
     check_turn_guides()
+    check_shadow_volumes()
     check_hand_models()
 
 

@@ -46,6 +46,7 @@ namespace Landing.World
             _spill.enabled = false;
             _hero = new GameObject("Mila").transform;
             _mila = new PaperActor(art, _hero, 1.77f, "Idle", true);
+            _mila.ObserveFrom(_camera.transform);
             _hero.gameObject.SetActive(false);
             _smoke = new GameObject("Drift").AddComponent<SpriteRenderer>();
             _smoke.sprite = art.Get("Smoke");

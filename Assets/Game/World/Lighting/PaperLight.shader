@@ -24,12 +24,10 @@ Shader "Evening/Paper Light"
         [PerRendererData] _MilaLids("Eyelid drawing", Vector) = (0,0,0,0)
         [PerRendererData] _MilaDetails("Expression atlas", 2D) = "white" {}
         [PerRendererData] _MilaTurn("Drawing and body axes", Vector) = (0,0,0,0)
-        [PerRendererData] _MilaFront("Front silhouette", Vector) = (0,0,0,0)
-        [PerRendererData] _MilaSide("Side silhouette", Vector) = (0,0,0,0)
-        [PerRendererData] _MilaBack("Back silhouette", Vector) = (0,0,0,0)
         [PerRendererData] _MilaBend("Turn guides", 2D) = "gray" {}
         [PerRendererData] _MilaGrid("Control grid", Vector) = (0,0,0,0)
-        [PerRendererData] _MilaPivots("Silhouette pivots", Vector) = (0,0,0,0)
+        [PerRendererData] _MilaRadius("Cast radius", Float) = 0
+        [PerRendererData] _MilaSectors("Turn sectors per radian", Float) = 0
         [PerRendererData] _MilaAspects("Drawing aspects", Vector) = (0,0,0,0)
         _Fill("Twilight", Color) = (.57,.57,.75,1)
     }
@@ -64,7 +62,7 @@ Shader "Evening/Paper Light"
             float4 _Wound;
             float4 _MilaBody, _MilaTurn, _MilaCup;
             float4 _MilaFace, _MilaMood, _MilaLips, _MilaLids;
-            float4 _MilaFront, _MilaSide, _MilaBack, _MilaPivots;
+            float _MilaSectors, _MilaRadius;
             float4 _MilaAspects, _MilaGrid;
             half4 _Fill;
         CBUFFER_END
@@ -118,20 +116,6 @@ Shader "Evening/Paper Light"
             o.uv = v.uv;
             if (mirror < 0)
                 o.uv.x = _SpriteRect.x + _SpriteRect.z - v.uv.x;
-            // Choose the shadow from the light's bearing, not the viewer's drawing.
-            if (directional && caster)
-            {
-                float alignment = dot(direction, _MilaTurn.zw);
-                bool profile = abs(alignment) < .707107;
-                bool rear = alignment < 0;
-                float4 rect = profile ? _MilaSide : (rear ? _MilaBack : _MilaFront);
-                float pivot = profile ? _MilaPivots.y : (rear ? _MilaPivots.z : _MilaPivots.x);
-                sector = profile ? 2 : (rear ? 4 : 1);
-                float side = dot(direction, float2(_MilaTurn.w, -_MilaTurn.z));
-                float aspect = profile ? _MilaAspects.z : (rear ? _MilaAspects.w : _MilaAspects.y);
-                offset.x = (frameUV.x - pivot) * aspect * size.x * (profile && side < 0 ? -1 : 1);
-                o.uv = rect.xy + frameUV * rect.zw;
-            }
             UNITY_BRANCH if (_MilaFace.z > 0)
             {
                 float breath = sin(_Time.y * 2.93);
@@ -155,7 +139,7 @@ Shader "Evening/Paper Light"
                     float2 eye = Horizontal(ray);
                     float2 across = float2(-eye.y, eye.x);
                     float yaw = dot(direction, across);
-                    float2 delta = TurnOffset(frameUV, yaw, _MilaPivots.w);
+                    float2 delta = TurnOffset(frameUV, yaw, _MilaSectors);
                     float parallax = displacement * size.y * yaw;
                     float foreshortening = offset.x * (dot(eye, direction) - 1);
                     o.world.xz += across * (delta.x * size.x - .86 * (parallax + foreshortening));
@@ -297,6 +281,19 @@ Shader "Evening/Paper Light"
             float3 Receiver(float3 p, float3 direction)
             {
                 float3 delta = TransformObjectToWorld(float3(0,0,0)) - p;
+                UNITY_BRANCH if (_MilaBody.w > .5)
+                {
+                    float height = length(TransformObjectToWorldDir(float3(0,1,0), false));
+                    float r = _MilaRadius * height;
+                    float a = max(.0001, dot(direction.xz, direction.xz));
+                    float b = dot(delta.xz, direction.xz);
+                    float c = r * r - dot(delta.xz, delta.xz);
+                    float radial = (b + sqrt(max(0, b*b + a*c))) / a;
+                    float lid = direction.y > 0 ? height + delta.y : -delta.y;
+                    float axial = lid / max(.0001, abs(direction.y));
+                    float exit = abs(direction.y) > .9999 ? axial : min(radial, axial);
+                    return p + direction * (max(0, exit) + .014);
+                }
                 float offset = dot(delta.xz, direction.xz) / max(.08, dot(direction.xz, direction.xz));
                 return p + direction * (max(0, offset) + .018);
             }
@@ -313,7 +310,7 @@ Shader "Evening/Paper Light"
                     float3 samplePoint = Receiver(position, lamp.direction);
                     half visibility = AdditionalLightRealtimeShadow(shadowIndex, samplePoint, lamp.direction);
                     half fade = GetAdditionalLightShadowFade(position);
-                    half weight = smoothstep(.08, .42, length(lamp.direction.xz));
+                    half weight = _MilaBody.w > .5 ? 1 : smoothstep(.08, .42, length(lamp.direction.xz));
                     lamp.shadowAttenuation = lerp(1, visibility, (1 - fade) * weight);
                 #endif
                 #if defined(_LIGHT_COOKIES)
