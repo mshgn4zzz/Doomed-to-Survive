@@ -32,7 +32,13 @@ namespace Landing.PlayTests
             Frame.Capture("breaker");
             yield return Tap(Key.F);
             Assert.IsFalse(circuit.IsLit);
-            yield return new WaitForSeconds(.56f);
+            yield return new WaitForSeconds(.104f);
+            var hands = Scope.Resolve<PaperHands>();
+            Assert.IsTrue(hands.Equipment.IsActive);
+            Assert.IsNull(hands.Equipment.Prop);
+            Frame.Capture("press-breaker");
+            yield return new WaitForSeconds(.456f);
+            Assert.IsFalse(hands.Equipment.IsActive);
             LookAt(Mila.Position + Vector3.up * 1.116f);
             yield return new WaitForSeconds(.061f);
             Frame.Capture("landing-dark");

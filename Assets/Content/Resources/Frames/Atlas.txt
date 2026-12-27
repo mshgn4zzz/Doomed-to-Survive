@@ -145,42 +145,6 @@ Balustrade Breathe 914 617 264 597 1 134
 Balustrade Wonder 100 14 291 595 1 148
 Balustrade Ponder 528 14 259 593 1 120
 Balustrade Startle 920 14 267 599 1 125
-Sip Sip1 13 538 739 448 0
-Sip Sip2 781 538 742 453 0
-Sip Sip3 13 20 744 444 0
-Sip Sip4 781 20 742 462 0
-Dress Dress1 22 534 726 467 0
-Dress Dress2 790 534 725 467 0
-Dress Dress3 22 21 726 467 0
-Dress Dress4 790 21 725 467 0
-Ration Ration1 15 535 741 450 0
-Ration Ration2 776 535 751 413 0
-Ration Ration3 5 18 753 418 0
-Ration Ration4 776 20 755 427 0
-MilkTin MilkTin1 9 537 745 445 0
-MilkTin MilkTin2 781 537 746 475 0
-MilkTin MilkTin3 9 11 745 399 0
-MilkTin MilkTin4 781 11 746 399 0
-Capsule Capsule1 13 534 743 395 0
-Capsule Capsule2 780 534 745 435 0
-Capsule Capsule3 13 22 743 443 0
-Capsule Capsule4 780 22 745 363 0
-Case Case1 18 541 717 424 0
-Case Case2 785 541 733 469 0
-Case Case3 18 23 723 487 0
-Case Case4 791 23 727 487 0
-Flashlight Flashlight1 8 540 751 385 0
-Flashlight Flashlight2 780 540 748 448 0
-Flashlight Flashlight3 8 25 751 449 0
-Flashlight Flashlight4 778 25 750 446 0
-Roll Roll1 13 535 743 368 0
-Roll Roll2 781 535 747 457 0
-Roll Roll3 13 23 743 388 0
-Roll Roll4 782 23 743 458 0
-Outreach Outreach1 11 540 728 413 0
-Outreach Outreach2 774 540 755 403 0
-Outreach Outreach3 11 19 751 428 0
-Outreach Outreach4 781 19 747 425 0
 Hook Wind 81 16 573 693 1 298 556
 Hook Swing 779 16 527 644 1 282 556
 Hook Drag 1507 16 551 575 1 257 475

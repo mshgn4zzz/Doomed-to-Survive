@@ -45,11 +45,22 @@ namespace Landing.PlayTests
             Frame.Capture("ammunition");
             yield return Tap(Key.F);
             yield return new WaitForSeconds(.15f);
+            var hands = Scope.Resolve<PaperHands>();
+            Assert.IsTrue(hands.Equipment.IsActive);
             Frame.Capture("take-ammunition");
+            yield return new WaitForSeconds(.104f);
+            Transform box = hands.Equipment.Prop;
+            Assert.IsNotNull(box);
+            Assert.AreSame(ammo.Target.GetComponentInChildren<MeshFilter>(true).sharedMesh,
+                box.GetComponent<MeshFilter>().sharedMesh);
+            Assert.IsTrue(box.gameObject.activeInHierarchy);
+            Assert.IsTrue(box.IsChildOf(hands.Camera.transform));
+            Frame.Capture("pocket-ammunition");
             Assert.AreEqual(before + ammo.Amount, Session.Player.Pack.Count(ammo.Item));
             Assert.IsFalse(ammo.IsShowing);
             yield return new WaitForSeconds(4.21f);
             Assert.IsTrue(ammo.IsShowing);
+            Assert.IsFalse(box.gameObject.activeInHierarchy);
         }
 
         [UnityTest]

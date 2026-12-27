@@ -163,11 +163,55 @@ def check_atlas():
     print(f"{len(sprites)} sprite definitions checked on {len(sizes)} sheets")
 
 
+def check_hand_models():
+    parts = set()
+    totals = 0
+    for name in ("Props", "Handling"):
+        source = ASSETS / "Content/Resources/Paper" / (name + ".bytes")
+        data = memoryview(source.read_bytes())
+        if data[:4] != b"L9PM":
+            raise ValueError(f"{name}: unknown model bank signature")
+        count = struct.unpack_from("<I", data, 4)[0]
+        offset = 8
+        for _ in range(count):
+            if offset >= len(data):
+                raise ValueError(f"{name}: truncated mesh bank")
+            n = data[offset]
+            key = bytes(data[offset+1:offset+n+1]).decode("ascii")
+            offset += n + 1
+            if key in parts or not key or offset + 8 > len(data):
+                raise ValueError(f"Unknown, duplicate or incomplete prop {key}")
+            parts.add(key)
+            vertices, indices = struct.unpack_from("<II", data, offset)
+            offset += 8
+            end = offset + 28 * vertices
+            stop = end + 2 * indices
+            if vertices < 3 or vertices >= 65535 or indices < 3 or indices % 3 or stop > len(data):
+                raise ValueError(f"{key}: corrupt geometry")
+            for x, y, z, nx, ny, nz in struct.iter_unpack("<6f4x", data[offset:end]):
+                length = nx * nx + ny * ny + nz * nz
+                if not (.99 < length < 1.01 and -4 < x < 4 and -4 < y < 4 and -4 < z < 4):
+                    raise ValueError(f"{key}: non-unit normal, invalid position or incorrect export scale")
+            if max(data[end:stop].cast("H")) >= vertices:
+                raise ValueError(f"{key}: index outside mesh")
+            offset = stop
+            totals += indices // 3
+        if offset != len(data):
+            raise ValueError(f"{name}: trailing mesh data")
+    required = {"WaterBottle", "BottleCap", "MedicineLid", "MedicineBox", "BandageRoll",
+                "DiningSpoon", "SleepingRoll", "Cradle", "ThreadGrip", "Pinch", "OpenPalm",
+                "Pistol.Mag", "Carbine.Bolt", "Pump.Guard", "Pump.Shell", "Sleeve"}
+    if required - parts:
+        raise ValueError(f"Missing hand models: {sorted(required - parts)}")
+    print(f"{len(parts)} hand and equipment meshes with {totals} triangles")
+
+
 def main():
     check_modules()
     guids = check_guids()
     check_scenery(guids)
     check_atlas()
+    check_hand_models()
 
 
 if __name__ == "__main__":

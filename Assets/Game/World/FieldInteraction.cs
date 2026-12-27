@@ -44,7 +44,7 @@ namespace Landing.World
 
         public string Prompt { get; private set; }
         public bool IsTalking { get; private set; }
-        public bool IsTaking { get; private set; }
+        public SupplyPoint Handled { get; private set; }
         public float Fraction => _clock.Fraction;
         public SupplyPoint Focus => _point;
         public bool IsMila { get; private set; }
@@ -67,7 +67,7 @@ namespace Landing.World
         public void Advance(FieldInput input, float dt)
         {
             IsTalking = false;
-            IsTaking = false;
+            Handled = null;
 
             if (_session.Player.Body.IsDown || _session.Arms.IsAttacking() || _session.PlayerUse.IsActive)
             {
@@ -138,7 +138,7 @@ namespace Landing.World
         {
             ChangeTarget(null);
             IsTalking = false;
-            IsTaking = false;
+            Handled = null;
         }
 
         private void UseBreaker(bool isPressed)
@@ -154,7 +154,7 @@ namespace Landing.World
             if (isPressed)
             {
                 light.SetPower(light.IsLit == false);
-                IsTaking = true;
+                Handled = _point;
                 _audio.Play("impactMetal_light_001", .51f);
             }
 
@@ -173,7 +173,7 @@ namespace Landing.World
             if (isPressed)
             {
                 light.SetPower(light.IsLit == false);
-                IsTaking = true;
+                Handled = _point;
                 Vector3 point = light.Mount.position;
                 _audio.At("Switch", point, .69f);
 
@@ -416,7 +416,7 @@ namespace Landing.World
                 case Station.Supplies:
                     if (point.TryTake(_session.Player))
                     {
-                        IsTaking = true;
+                        Handled = point;
                         _audio.Play("cloth2", .63f, Random.Range(.94f, 1.09f));
                         _feedback.Tell(_names.GetName(point.Item) + "   +" + point.Amount, 1.34f);
                         ChangeTarget(null);
@@ -441,14 +441,17 @@ namespace Landing.World
                     break;
 
                 case Station.Porter:
+                    Handled = point;
                     _enemies.Spawn(Breed.Porter);
                     break;
 
                 case Station.Announcer:
+                    Handled = point;
                     _enemies.Spawn(Breed.Announcer);
                     break;
 
                 case Station.Pair:
+                    Handled = point;
                     _enemies.Spawn(Breed.Porter);
                     _enemies.Spawn(Breed.Announcer);
                     break;

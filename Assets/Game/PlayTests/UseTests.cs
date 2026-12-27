@@ -16,10 +16,11 @@ namespace Landing.PlayTests
     public class UseTests : LiveRun
     {
         [UnityTest]
-        public IEnumerator PerformEachPlayerActionInFourVisibleStages()
+        public IEnumerator PerformEachPlayerActionWithMovingMeshesInTheHandCamera()
         {
             var supplies = Scope.Resolve<SupplyActions>();
-            var view = Scope.Resolve<WeaponPanel>().Supplies;
+            var hands = Scope.Resolve<PaperHands>();
+            HeldSupplies held = hands.Equipment;
             PrepareArena();
             var items = new[]
             {
@@ -32,24 +33,48 @@ namespace Landing.PlayTests
                 PrepareItem(player, item);
                 int before = player.Pack.Count(item);
                 Assert.AreEqual(TransferResult.Done, supplies.Start(item, false));
-                var cells = new HashSet<string>();
+                var checkpoints = new[] { .229f, .373f, .477f, .601f, .716f, .8f };
+                int seen = 0;
+                int moving = 0;
+                Vector3 previous = Vector3.zero;
                 float deadline = Time.unscaledTime + 4;
 
                 while (Session.PlayerUse.IsActive && Time.unscaledTime < deadline)
                 {
                     yield return null;
-                    string cell = view.CurrentFrame;
+                    float phase = Session.PlayerUse.Phase;
 
-                    if (Session.PlayerUse.IsActive && string.IsNullOrEmpty(cell) == false && cells.Add(cell))
+                    if (seen >= checkpoints.Length || phase < checkpoints[seen])
                     {
-                        if (cells.Count == 3)
-                        {
-                            Frame.Capture("hands-" + item);
-                        }
+                        continue;
                     }
+
+                    Assert.IsTrue(held.IsActive);
+                    Assert.AreEqual(item, held.Item);
+                    Transform prop = held.Prop;
+                    Assert.IsNotNull(prop, item.ToString());
+                    Assert.IsTrue(prop.IsChildOf(hands.Camera.transform));
+                    Assert.IsTrue(prop.gameObject.activeInHierarchy);
+                    Assert.IsNotNull(prop.GetComponent<MeshRenderer>());
+                    Assert.Greater(prop.GetComponent<MeshFilter>().sharedMesh.vertexCount, 200);
+                    Assert.Greater(hands.Camera.transform.InverseTransformPoint(prop.position).z, .06f);
+
+                    if (Vector3.Distance(previous, prop.position) > .003f)
+                    {
+                        moving++;
+                    }
+
+                    previous = prop.position;
+                    Vector3 screen = hands.Camera.WorldToViewportPoint(prop.position);
+                    Assert.That(screen.x, Is.InRange(.03f, .97f), item.ToString());
+                    Assert.That(screen.y, Is.InRange(-.13f, 1.15f), item.ToString());
+                    Frame.Capture($"hands-{item}-{seen}");
+                    seen++;
                 }
 
-                Assert.AreEqual(4, cells.Count, item.ToString());
+                Assert.AreEqual(checkpoints.Length, seen, item.ToString());
+                Assert.GreaterOrEqual(moving, 3, item.ToString());
+                Assert.IsFalse(held.IsActive);
                 Assert.IsFalse(Session.PlayerUse.IsActive);
                 Assert.IsTrue(Session.PlayerUse.IsApplied);
 
@@ -203,7 +228,8 @@ namespace Landing.PlayTests
         [UnityTest]
         public IEnumerator HoldForTreatmentAndCancelByLettingGo()
         {
-            var view = Scope.Resolve<WeaponPanel>().Supplies;
+            var hands = Scope.Resolve<PaperHands>();
+            HeldSupplies held = hands.Equipment;
             var target = new Vector3(-2.91f, 1.354f, -13.79f);
             Orders.Direct(Order.Hold);
             Motor.Warp(new Vector3(target.x, 0, target.z + 1.36f));
@@ -213,13 +239,17 @@ namespace Landing.PlayTests
             yield return null;
             Devices.Keys(Key.F);
             yield return new WaitForSeconds(.81f);
-            StringAssert.StartsWith("Case", view.CurrentFrame);
+            Assert.IsTrue(held.IsActive);
+            Assert.AreEqual(Item.Medkit, held.Item);
+            Assert.AreEqual("MedicineBox", held.Prop.name);
+            Assert.IsTrue(held.Prop.parent.Find("MedicineLid").gameObject.activeInHierarchy);
             Assert.AreEqual(75, Session.Player.Body.Health);
             Frame.Capture("clinic");
             Devices.Keys();
             yield return null;
             yield return null;
-            Assert.IsEmpty(view.CurrentFrame);
+            Assert.IsFalse(held.IsActive);
+            Assert.IsNull(held.Prop);
             Assert.AreEqual(75, Session.Player.Body.Health);
             Devices.Keys(Key.F);
             yield return new WaitForSeconds(1.23f);

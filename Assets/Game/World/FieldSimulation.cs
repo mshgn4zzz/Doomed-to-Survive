@@ -112,14 +112,7 @@ namespace Landing.World
             _brain.Advance(dt);
             _use.Advance(input, dt);
 
-            float aid = 0;
-
-            if (_use.IsMila)
-            {
-                aid = _use.Fraction;
-            }
-
-            _hands.Advance(dt, aid, _use.IsTaking);
+            _hands.Advance(dt, _use);
             _effects.Advance(dt);
             _speech.Advance(dt);
         }

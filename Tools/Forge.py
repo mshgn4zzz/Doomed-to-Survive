@@ -6,6 +6,9 @@ import struct
 from mathutils import Vector
 from pathlib import Path
 
+if not bpy.app.background:
+    raise RuntimeError("Run as a Blender background job")
+
 target = Path(__file__).resolve().parents[1] / "Assets/Content/Resources/Paper/Props.bytes"
 target.parent.mkdir(exist_ok=True, parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -417,6 +420,8 @@ def export():
                 hexcode, rough=palette[ink]
                 col=bytes.fromhex(hexcode)+bytes([int(255*rough)])
                 for tri in mesh.loop_triangles:
+                    if tri.area <= 1e-13 or tri.normal.length_squared < .98:
+                        continue
                     normal=(nm @ tri.normal).normalized()
                     for i in reversed(tri.vertices):
                         pos=matrix @ mesh.vertices[i].co
@@ -437,16 +442,17 @@ def export():
             print(key,len(vertices),"vertices,",len(indices)//3,"triangles")
     print("Wrote",target)
 
-pistol()
-rifle()
-pump()
-knife()
-hatchet()
-pipe()
-palm()
-support()
-part("Sleeve")
-sleeve((0,-.48,0),(0,0,0))
-casing()
-offer_hand()
-export()
+if __name__ == "__main__":
+    pistol()
+    rifle()
+    pump()
+    knife()
+    hatchet()
+    pipe()
+    palm()
+    support()
+    part("Sleeve")
+    sleeve((0,-.48,0),(0,0,0))
+    casing()
+    offer_hand()
+    export()

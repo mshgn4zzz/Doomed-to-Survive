@@ -75,20 +75,6 @@ namespace Landing.Presentation
                 return;
             }
 
-            float progress = 0;
-            Item prop = Item.Bedroll;
-
-            if (_use.Focus != null)
-            {
-                progress = _use.Fraction;
-
-                if (_use.Focus.Station == Station.Clinic)
-                {
-                    prop = Item.Medkit;
-                }
-            }
-
-            _panel.Supplies.Show(_session.PlayerUse, progress, prop, _session.IsLampOn, dt);
             _nextStatus -= dt;
 
             if (_nextStatus <= 0)

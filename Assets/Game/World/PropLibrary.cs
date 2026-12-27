@@ -17,31 +17,18 @@ namespace Landing.World
         public PropLibrary(FieldRig rig)
         {
             Shader shader = Resources.Load<Shader>("Paper/Etching");
-            TextAsset data = Resources.Load<TextAsset>("Paper/Props");
 
-            if (shader == null || data == null)
+            if (shader == null)
             {
-                throw new InvalidDataException("Missing prop library or shader.");
+                throw new InvalidDataException("Missing prop shader.");
             }
 
             _world = CreateMaterial(shader, .00195f, 0, new Color(.095f, .05f, .095f));
             _foreground = CreateMaterial(shader, .00118f, 1, new Color(.086f, .048f, .086f));
             _selected = CreateMaterial(shader, .0064f, 0, rig.Outline);
 
-            using var reader = new BinaryReader(new MemoryStream(data.bytes));
-
-            if (new string(reader.ReadChars(4)) != "L9PM")
-            {
-                throw new InvalidDataException("Unknown prop mesh format.");
-            }
-
-            int count = reader.ReadInt32();
-
-            for (int i = 0; i < count; i++)
-            {
-                Mesh mesh = ReadMesh(reader);
-                _pieces.Add(mesh.name, mesh);
-            }
+            LoadPieces("Paper/Props");
+            LoadPieces("Paper/Handling");
         }
 
         public Material World => _world;
@@ -66,10 +53,15 @@ namespace Landing.World
 
         public Transform Add(string key, Transform root, int layer, bool isHand = false)
         {
-            var item = new GameObject(key, typeof(MeshFilter), typeof(MeshRenderer));
+            return Add(_pieces[key], root, layer, isHand);
+        }
+
+        public Transform Add(Mesh mesh, Transform root, int layer, bool isHand)
+        {
+            var item = new GameObject(mesh.name, typeof(MeshFilter), typeof(MeshRenderer));
             item.transform.SetParent(root, false);
             item.layer = layer;
-            item.GetComponent<MeshFilter>().sharedMesh = _pieces[key];
+            item.GetComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = item.GetComponent<MeshRenderer>();
             renderer.sharedMaterial = _world;
 
@@ -100,6 +92,31 @@ namespace Landing.World
             }
 
             _pieces.Clear();
+        }
+
+        private void LoadPieces(string resource)
+        {
+            TextAsset data = Resources.Load<TextAsset>(resource);
+
+            if (data == null)
+            {
+                throw new InvalidDataException($"Missing model bank {resource}.");
+            }
+
+            using var reader = new BinaryReader(new MemoryStream(data.bytes));
+
+            if (new string(reader.ReadChars(4)) != "L9PM")
+            {
+                throw new InvalidDataException("Unknown prop mesh format.");
+            }
+
+            int count = reader.ReadInt32();
+
+            for (int i = 0; i < count; i++)
+            {
+                Mesh mesh = ReadMesh(reader);
+                _pieces.Add(mesh.name, mesh);
+            }
         }
 
         private Material CreateMaterial(Shader shader, float weight, float hand, Color ink)

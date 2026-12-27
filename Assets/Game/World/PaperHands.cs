@@ -18,7 +18,6 @@ namespace Landing.World
         private readonly Transform _leftArm;
         private readonly Transform _glove;
         private readonly Transform _support;
-        private readonly Transform _openPalm;
         private readonly Transform _flash;
         private readonly SpriteRenderer _flare;
         private readonly Transform _smoke;
@@ -34,9 +33,6 @@ namespace Landing.World
         private float _block;
         private float _clock;
         private float _down;
-        private float _reach;
-        private float _grab;
-        private float _effort;
         private int _slot = -1;
 
         public PaperHands(Expedition session, PlayerSight sight, PlayerMotor motor, ArtLibrary art, PropLibrary props)
@@ -46,6 +42,7 @@ namespace Landing.World
             _motor = motor;
             _props = props;
             _camera = CreateCamera();
+            Equipment = new HeldSupplies(props, _camera.transform);
             _sheet = new RenderTexture(1600, 900, 24, RenderTextureFormat.ARGB32);
             _sheet.name = "Hand cel";
             _sheet.antiAliasing = 4;
@@ -57,7 +54,6 @@ namespace Landing.World
             _rightArm = props.Add("Sleeve", _camera.transform, FieldRig.ModelLayer, true);
             _glove = props.Add("Fist", _pivot, FieldRig.ModelLayer, true);
             _support = props.Add("Support", _pivot, FieldRig.ModelLayer, true);
-            _openPalm = props.Add("OpenPalm", _camera.transform, FieldRig.ModelLayer, true);
             _tools = new Transform[session.Arms.Kit.Size];
 
             for (int i = 0; i < _tools.Length; i++)
@@ -75,6 +71,7 @@ namespace Landing.World
 
         public RenderTexture Frame => _sheet;
         public Camera Camera => _camera;
+        public HeldSupplies Equipment { get; }
 
         public void Shoot()
         {
@@ -83,10 +80,10 @@ namespace Landing.World
             _flash.localRotation = Quaternion.Euler(0, 0, UnityEngine.Random.Range(0f, 360f));
         }
 
-        public void Advance(float dt, float aid = 0, bool isTaking = false)
+        public void Advance(float dt, FieldInteraction use = null)
         {
             _clock += dt;
-            UpdateReach(aid, isTaking, dt);
+            Equipment.Advance(_session, use, dt, _sight, _motor.Energy * Mathf.Sin(_motor.Phase));
             WeaponCycle arms = _session.Arms;
             WeaponId slot = arms.Current.Id;
 
@@ -102,9 +99,7 @@ namespace Landing.World
             pose.SetMotion(arms, _recoil * (1 - .5f * aim));
             _pivot.localPosition = pose.Position;
             _pivot.localRotation = Quaternion.Euler(pose.Euler);
-            bool isReaching = _reach > .17f;
-            _support.gameObject.SetActive(pose.IsHolding && isReaching == false);
-            _openPalm.gameObject.SetActive(isReaching);
+            _support.gameObject.SetActive(pose.IsHolding);
             _support.localPosition = pose.Support;
 
             if (slot == WeaponId.Pistol)
@@ -128,18 +123,13 @@ namespace Landing.World
                     arms.Action == WeaponMotion.Reload && arms.GetPhase() > .2f && arms.GetPhase() < .72f);
             }
 
-            _leftArm.gameObject.SetActive(pose.IsHolding || isReaching);
+            bool isArmed = Equipment.Lowering < .92f;
+            _pivot.gameObject.SetActive(isArmed);
+            _leftArm.gameObject.SetActive(pose.IsHolding && isArmed);
+            _rightArm.gameObject.SetActive(isArmed);
 
-            if (isReaching)
-            {
-                PlaceSleeve(_leftArm, _openPalm, new Vector3(0, 0, .008f), new Vector3(-.31f, -.41f, -.14f));
-            }
-            else
-            {
-                var socket = new Vector3(-.042f, -.059f, -.04f);
-                PlaceSleeve(_leftArm, _support, socket, new Vector3(-.29f, -.57f, -.14f));
-            }
-
+            var socket = new Vector3(-.042f, -.059f, -.04f);
+            PlaceSleeve(_leftArm, _support, socket, new Vector3(-.29f, -.57f, -.14f));
             PlaceSleeve(_rightArm, _glove, new Vector3(.045f, -.047f, -.083f), new Vector3(.36f, -.52f, -.18f));
             UpdateFlash(pose, dt);
         }
@@ -228,55 +218,8 @@ namespace Landing.World
             pose.Position += new Vector3(.019f, .016f, -.051f) * _block;
             pose.Position = Vector3.Lerp(pose.Position, pose.Sight, aim);
             pose.Euler = Vector3.Lerp(pose.Euler, Vector3.zero, aim);
-            pose.Position.y -= _down * .57f + _reach * .42f;
-            pose.Euler.x += _reach * 23;
-        }
-
-        private void UpdateReach(float aid, bool isTaking, float dt)
-        {
-            const float PickupDuration = .39f;
-            float target = 0;
-            float speed = 5.2f;
-            _grab -= dt;
-
-            if (isTaking)
-            {
-                _grab = PickupDuration;
-            }
-
-            if (aid > 0)
-            {
-                target = 1;
-                _effort = aid;
-            }
-            else if (_grab > 0 && _session.Arms.IsAttacking() == false)
-            {
-                target = Mathf.Sin(_grab / PickupDuration * Mathf.PI);
-                _effort = 1 - _grab / PickupDuration;
-                speed = 11;
-            }
-
-            if (_session.Player.Body.IsDown || _session.Arms.IsAttacking() || _sight.Aim > .1f)
-            {
-                target = 0;
-                speed = 17;
-                _grab = 0;
-            }
-
-            _reach = Mathf.MoveTowards(_reach, target, dt * speed);
-
-            if (_reach < .01f)
-            {
-                return;
-            }
-
-            float extension = Mathf.SmoothStep(0, 1, _reach);
-            float lift = Mathf.SmoothStep(0, 1, (_effort - .64f) * 2.8f);
-            float shift = Mathf.Sin(_effort * Mathf.PI * 3);
-            var low = new Vector3(-.26f, -.43f, .22f);
-            var high = new Vector3(-.158f - lift * .029f, -.119f + lift * .04f + .009f * shift, .387f - .053f * lift);
-            _openPalm.localPosition = Vector3.Lerp(low, high, extension);
-            _openPalm.localRotation = Quaternion.Euler(10 - lift * 14 - extension * 31, 31 + 6 * shift, 29 - 8 * lift);
+            pose.Position.y -= _down * .57f + Equipment.Lowering * .44f;
+            pose.Euler.x += Equipment.Lowering * 32;
         }
 
         private void PlaceSleeve(Transform arm, Transform hand, Vector3 socket, Vector3 elbow)
