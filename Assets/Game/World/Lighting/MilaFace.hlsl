@@ -48,12 +48,34 @@ half3 IrisLight(Varyings i, half3 halfway, half incidence)
     return half3(.39,.335,.283) * energy;
 }
 
+half3 ReadReaction(Varyings i, float2 p)
+{
+    // These are drawings at an angle with an already open mouth. Preserve
+    // the artist's lip line, the shape of the teeth and the head tilt.
+    float2 axis = _MilaSpeechPlane.xy;
+    float2 down = float2(-axis.y,axis.x);
+    float h = _MilaSpeechPlane.z;
+    float opening = lerp(_MilaSpeechPlane.w, 1.14, _MilaMood.z);
+    float x = dot(p,axis);
+    float y = dot(p,down);
+    float edge = 1 - smoothstep(7.6,11.9,abs(x));
+    float inner = min(abs(y) / opening,h);
+    float outer = saturate((abs(y)-h*opening)/(h*(1.85-opening)));
+    float src = (inner + outer*h*.85) * sign(y);
+    float2 uv = down * ((src-y)*edge*(1-smoothstep(1.84,1.93,abs(y)/h)));
+    float2 eye = ToIris(i) / float2(9.4,8.35);
+    uv -= _MilaGlance.xy * (1-smoothstep(.35,1.26,dot(eye,eye))) * .49;
+    uv *= float2(1,-1) * (_SpriteRect.zw - _SpriteRect.xy) / _MilaFace.zw;
+    return SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv+uv).rgb * i.tint.rgb;
+}
+
 half3 ReadExpression(Varyings i, half3 original)
 {
     float2 p = float2(i.frameUV.x, 1 - i.frameUV.y) * _MilaFace.zw - _MilaFace.xy;
     UNITY_BRANCH if (abs(p.x) > 54 || p.y < -75 || p.y > 14)
         return original;
 
+    UNITY_BRANCH if (_MilaSpeechPlane.z > 0) return ReadReaction(i,p);
     float2 q = p;
     float dx = abs(p.x + 1);
     float browY = 1 - smoothstep(5, 15, abs(p.y + 56));

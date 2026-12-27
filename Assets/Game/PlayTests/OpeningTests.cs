@@ -87,12 +87,13 @@ namespace Landing.PlayTests
             _render.Capture("home-flick");
             stage.WatchScreen(1.648f);
             _render.Capture("home-count");
+            _render.Capture("home-count-square", 1000, 750);
             Assert.Greater(Quaternion.Angle(lid.localRotation, Quaternion.identity), 88);
             hand.GetComponent<MeshRenderer>().GetPropertyBlock(grip);
             Assert.Less(grip.GetVector("_Gesture").x, .1f);
             Assert.Greater(props.Pack.localPosition.y, start.y + .05f);
             Vector3 pack = rig.Camera.WorldToViewportPoint(props.Pack.position);
-            Assert.That(pack.x, Is.InRange(.53f, .88f));
+            Assert.That(pack.x, Is.InRange(.747f, .88f));
             Assert.That(pack.y, Is.InRange(.21f, .58f));
 
             stage.Enter(.42f);
@@ -117,6 +118,72 @@ namespace Landing.PlayTests
             stage.Leave(5);
             Assert.IsFalse(sleeve.gameObject.activeSelf);
             Assert.IsFalse(palm.gameObject.activeSelf);
+        }
+
+        [UnityTest]
+        public IEnumerator FinishSpeakingBeforeLightingAndReactToTheSoundBehindTheDoor()
+        {
+            var scope = Object.FindAnyObjectByType<PrologueScope>();
+            var stage = scope.Container.Resolve<BalconyStage>();
+            var sound = scope.Container.Resolve<Soundstage>();
+            var image = scope.Container.Resolve<OpeningView>();
+            image.Fade(0);
+            image.ShowBalcony();
+            stage.Enter(6.7f);
+            stage.Converse(0, .6f, 6);
+            sound.Speech.Say("Я Мила, из сорок второй. Ты давно тут живёшь?", VoiceTone.Warm);
+
+            for (int tick = 0; tick < 272; tick++)
+            {
+                const float Step = 1f / 60;
+                float seconds = tick * Step;
+                stage.AdvanceSpeech(Step);
+                stage.Converse(2, seconds, Step);
+
+                if (sound.Speech.IsSpeaking)
+                {
+                    Assert.AreEqual("Smile", stage.Speaker.Current);
+                }
+
+                if (tick == 19)
+                {
+                    _render.Capture("home-introduction");
+                }
+                else if (tick == 163)
+                {
+                    Assert.IsTrue(stage.IsLighting);
+                    Assert.IsFalse(stage.Speaker.IsSpeaking);
+                    Assert.AreEqual("Light", stage.Speaker.Current);
+                    _render.Capture("home-lighter");
+                }
+            }
+
+            Assert.AreEqual("Inhale", stage.Speaker.Current);
+            Assert.IsFalse(stage.IsLighting);
+
+            foreach (float time in new[] { .12f, .84f, 1.85f })
+            {
+                int line = 5;
+
+                if (time < .3f)
+                {
+                    line = 4;
+                }
+
+                sound.Speech.Interrupt();
+                stage.Converse(line, time, .01f);
+                string pose = stage.Speaker.Current;
+                _render.Capture("home-" + pose + "-rest");
+                Assert.IsFalse(stage.Speaker.IsSpeaking);
+                sound.Speech.Say("А?", VoiceTone.Plain);
+                stage.AdvanceSpeech(.016f);
+                stage.Converse(line, time, .016f);
+                Assert.AreEqual(pose, stage.Speaker.Current);
+                Assert.IsTrue(stage.Speaker.IsSpeaking);
+                _render.Capture("home-" + pose + "-voice");
+            }
+
+            yield return null;
         }
 
         [UnityTest]

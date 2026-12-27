@@ -132,6 +132,14 @@ namespace Landing.Audio
             return Vocal.clip.length / pitch;
         }
 
+        public void StopSpeech()
+        {
+            foreach (AudioSource source in _speech)
+            {
+                source.Stop();
+            }
+        }
+
         public void BalanceSpeech(float presence, Vector3 point)
         {
             if (presence > .001f)

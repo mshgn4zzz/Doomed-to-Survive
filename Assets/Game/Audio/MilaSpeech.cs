@@ -70,6 +70,11 @@ namespace Landing.Audio
                 return;
             }
 
+            if (tone >= VoiceTone.Call)
+            {
+                _stage.StopSpeech();
+            }
+
             _line = line;
             Tone = tone;
             _accent = null;
@@ -119,6 +124,7 @@ namespace Landing.Audio
             _refractory = 0;
             _mouth = 0;
             _presence = 0;
+            _stage.StopSpeech();
             _stage.BalanceSpeech(0, Vector3.zero);
         }
 

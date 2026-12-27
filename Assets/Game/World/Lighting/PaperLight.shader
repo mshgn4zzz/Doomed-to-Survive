@@ -21,6 +21,7 @@ Shader "Evening/Paper Light"
         [PerRendererData] _MilaMood("Brows, mouth, opening, lids", Vector) = (0,0,0,0)
         [PerRendererData] _MilaPupils("Iris centres", Vector) = (0,0,0,0)
         [PerRendererData] _MilaGlance("Gaze", Vector) = (0,0,0,0)
+        [PerRendererData] _MilaSpeechPlane("Mouth axis, height and rest", Vector) = (0,0,0,0)
         [PerRendererData] _MilaCup("Enamel mug", Vector) = (0,0,0,0)
         [PerRendererData] _MilaLips("Vowel drawing", Vector) = (0,0,0,0)
         [PerRendererData] _MilaLids("Eyelid drawing", Vector) = (0,0,0,0)
@@ -65,7 +66,7 @@ Shader "Evening/Paper Light"
             float4 _Wound;
             float4 _MilaBody, _MilaTurn, _MilaCup;
             float4 _MilaFace, _MilaMood, _MilaLips, _MilaLids;
-            float4 _MilaPupils, _MilaGlance;
+            float4 _MilaPupils, _MilaGlance, _MilaSpeechPlane;
             float _MilaSectors, _MilaRadius;
             float4 _MilaAspects, _MilaGrid, _MilaStride;
             half4 _Fill;

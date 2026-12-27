@@ -12,6 +12,8 @@ namespace Landing.World
         private readonly Vector4 _lips;
         private readonly Vector4 _lids;
         private Vector4 _shape;
+        private Vector4 _region;
+        private Vector4 _plane;
         private Vector2 _glance;
         private Sprite _drawing;
         private Sprite _cupPose;
@@ -85,9 +87,15 @@ namespace Landing.World
                 return;
             }
 
-            Vector4 region = GetFace(_paint.sprite);
+            if (_drawing != _paint.sprite)
+            {
+                _drawing = _paint.sprite;
+                string name = _drawing.name;
+                _region = GetFace(_drawing, name);
+                _plane = GetSpeechPlane(name);
+            }
 
-            if (region.z <= 0)
+            if (_region.z <= 0)
             {
                 Clear();
                 return;
@@ -95,12 +103,12 @@ namespace Landing.World
 
             _shape = shape;
             _glance = glance;
-            _drawing = _paint.sprite;
             IsSpeaking = mouth > 0;
             _paint.GetPropertyBlock(_properties);
-            _properties.SetVector("_MilaFace", region);
+            _properties.SetVector("_MilaFace", _region);
             _properties.SetVector("_MilaMood", shape);
             _properties.SetVector("_MilaGlance", glance);
+            _properties.SetVector("_MilaSpeechPlane", _plane);
             _properties.SetVector("_MilaLips", _lips);
             _properties.SetVector("_MilaLids", _lids);
             _properties.SetTexture("_MilaDetails", _details);
@@ -154,12 +162,12 @@ namespace Landing.World
                 -1 / height);
         }
 
-        private Vector4 GetFace(Sprite drawing)
+        private Vector4 GetFace(Sprite drawing, string name)
         {
             float width = drawing.rect.width;
             float height = drawing.rect.height;
 
-            switch (drawing.name)
+            switch (name)
             {
                 case "Idle":
                     return new Vector4(149.5f, 182.3f, width, height);
@@ -169,6 +177,33 @@ namespace Landing.World
 
                 case "Hi":
                     return new Vector4(156.4f, 181.6f, width, height);
+
+                case "Wonder":
+                    return new Vector4(148.8f, 132, width, height);
+
+                case "Startle":
+                    return new Vector4(148.4f, 126.2f, width, height);
+
+                case "Alarm":
+                    return new Vector4(95.5f, 119.6f, width, height);
+
+                default:
+                    return Vector4.zero;
+            }
+        }
+
+        private Vector4 GetSpeechPlane(string name)
+        {
+            switch (name)
+            {
+                case "Wonder":
+                    return new Vector4(.973f, -.23f, 5.38f, .29f);
+
+                case "Startle":
+                    return new Vector4(.999f, -.046f, 4.65f, .46f);
+
+                case "Alarm":
+                    return new Vector4(.983f, .184f, 4.46f, .59f);
 
                 default:
                     return Vector4.zero;

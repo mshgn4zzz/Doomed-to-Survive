@@ -64,6 +64,11 @@ namespace Landing.Entry
                 Say(line);
                 float duration = 3.45f;
 
+                if (line == 2)
+                {
+                    duration = 4.55f;
+                }
+
                 if (line == 0 || line == 3)
                 {
                     duration = 5.4f;
@@ -72,6 +77,7 @@ namespace Landing.Entry
                 await RunBeat(line + 3, duration, cancellation);
             }
 
+            _audio.Speech.Interrupt();
             _view.HideLine();
             await RunBeat(9, 5.34f, cancellation);
             _view.Fade(1);
@@ -206,10 +212,10 @@ namespace Landing.Entry
                 }
                 else
                 {
-                    if (index == 5 && time > .53f && isCuePlayed == false)
+                    if (index == 5 && time > BalconyStage.IgnitionTime && isCuePlayed == false)
                     {
                         isCuePlayed = true;
-                        _audio.Play("Lighter", .69f, 1.04f);
+                        _audio.At("Lighter", _stage.FlamePosition, .71f, 1.04f);
                     }
 
                     if (index == 8 && isCuePlayed == false)

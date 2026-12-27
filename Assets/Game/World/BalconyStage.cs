@@ -6,6 +6,7 @@ namespace Landing.World
 {
     public class BalconyStage
     {
+        public const float IgnitionTime = 2.67f;
         private readonly Camera _camera;
         private readonly BalconyHands _hands;
         private readonly Soundstage _audio;
@@ -58,6 +59,10 @@ namespace Landing.World
             _flame.enabled = false;
             WatchScreen(0);
         }
+
+        public Vector3 FlamePosition => _flame.transform.position;
+        public bool IsLighting => _flame.enabled;
+        public PaperActor Speaker => _mila;
 
         public void AdvanceSpeech(float dt)
         {
@@ -126,7 +131,7 @@ namespace Landing.World
             aim += Vector3.right * (.059f * zoom);
             _camera.transform.LookAt(aim);
             _camera.fieldOfView = Mathf.Lerp(47, 42, zoom);
-            _flame.enabled = line == 2 && time > .53f && time < 1.52f;
+            _flame.enabled = line == 2 && time > IgnitionTime && time < 3.36f;
             Vector3 near = _end + Vector3.up * 1.34f
                 + Vector3.ProjectOnPlane(eye - _end, Vector3.up).normalized * .18f;
             _flame.transform.position = near;
@@ -148,15 +153,19 @@ namespace Landing.World
                     break;
 
                 case 2:
-                    frame = "Light";
+                    frame = "Smile";
 
-                    if (time >= 2.36f)
+                    if (time >= 3.967f)
                     {
                         frame = "Inhale";
                     }
-                    else if (time >= 1.62f)
+                    else if (time >= 3.437f)
                     {
                         frame = "Draw";
+                    }
+                    else if (time >= 2.518f)
+                    {
+                        frame = "Light";
                     }
 
                     break;
@@ -178,7 +187,7 @@ namespace Landing.World
                 case 4:
                     frame = "Wonder";
 
-                    if (time > 2.08f)
+                    if (time > 2.678f)
                     {
                         frame = "Inhale";
                     }
@@ -196,17 +205,25 @@ namespace Landing.World
                     break;
             }
 
-            if (line == 0 || line == 1)
+            if (line <= 1 || frame == "Smile")
             {
                 Mood mood = Mood.Listening;
 
-                if (line == 1)
+                if (frame == "Smile")
                 {
                     mood = Mood.Amused;
                 }
 
                 bool isBlinking = Mathf.Repeat(time + .54f, 3.14f) < .128f;
                 _mila.ShowExpression(frame, mood, _audio.Speech.GetOpening(), isBlinking, time, line == 1);
+            }
+            else if (frame == "Wonder")
+            {
+                _mila.ShowExpression(frame, Mood.Amused, _audio.Speech.GetOpening(), false, time, false);
+            }
+            else if (line == 5)
+            {
+                _mila.ShowExpression(frame, Mood.Worried, _audio.Speech.GetOpening(), false, time, false);
             }
             else
             {
@@ -290,6 +307,12 @@ namespace Landing.World
                 }
 
                 _mila.ShowDirection(_mila.Views.Standing, heading, eye, 1, "Alarm");
+
+                if (_mila.Current == "Alarm")
+                {
+                    _mila.React(Mood.Worried, _audio.Speech.GetOpening(), time - 3.53f);
+                }
+
                 _mila.Pivot.localPosition = Vector3.up * (.005f * Mathf.Sin(time * 2.4f));
             }
             else

@@ -54,7 +54,7 @@ namespace Landing.World
             float check = Ease(time, 1.32f, 1.74f);
             float leave = Ease(time, 1.94f, 2.5f);
             float arc = Mathf.Sin(lift * Mathf.PI);
-            var position = new Vector3(.186f - .078f * lift - .025f * check + .094f * leave,
+            var position = new Vector3(.186f - .043f * lift - .025f * check + .094f * leave,
                 -.244f + .184f * lift + .024f * check - .181f * leave,
                 .432f - .072f * lift - .04f * check + arc * .024f);
             var angle = new Vector3(38 - lift * 30 + 15 * check, 35 - lift * 21 - check * 12,

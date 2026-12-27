@@ -66,8 +66,13 @@ namespace Landing.World
             _face.Pose(mood, mouth, isBlinking, seconds, isListening);
         }
 
+        public void React(Mood mood, float mouth, float seconds)
+        {
+            _face.Pose(mood, mouth, false, seconds, false);
+        }
+
         public void ShowDirection(string[] row, Vector3 forward, Vector3 observer, float factor = 1,
-            string expression = null, bool relief = true, Vector4 stride = default)
+            string expression = null, bool isRelief = true, Vector4 stride = default)
         {
             _face?.Clear();
             forward.y = 0;
@@ -91,7 +96,7 @@ namespace Landing.World
                 stride.z = Views.Column;
             }
 
-            _mila.Apply(row, forward, relief, stride);
+            _mila.Apply(row, forward, isRelief, stride);
         }
 
         private void SetFrame(string frame, bool isFlipped, float factor, bool isCup = false)
