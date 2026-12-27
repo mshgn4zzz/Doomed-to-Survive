@@ -29,6 +29,7 @@ namespace Landing.Presentation
         private int _revision;
         private int _lastLean;
         private float _target;
+        private float _firstGuide = 6.7f;
         private float _turn;
         private Vector2 _aim;
 
@@ -149,7 +150,9 @@ namespace Landing.Presentation
             Scale = Mathf.Lerp(Scale, _target, follow);
             Centre = Vector2.Lerp(Centre, _aim, follow);
             _view.Display(Sheet, _book, Centre, Scale, _motor.Position, _sight.Yaw);
-            _view.Animate(Fraction, dt, _motor.Energy, _turn, _options.IsShowingHints);
+            _firstGuide -= dt;
+            bool isGuideVisible = _options.IsShowingHints || (_firstGuide > 0 && _options.IsHintChoiceExplicit == false);
+            _view.Animate(Fraction, dt, _motor.Energy, _turn, isGuideVisible);
         }
 
         private void Unfold()

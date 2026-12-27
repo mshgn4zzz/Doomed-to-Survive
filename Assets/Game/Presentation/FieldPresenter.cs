@@ -75,6 +75,18 @@ namespace Landing.Presentation
                 return;
             }
 
+            Weapon current = _session.Arms.Current;
+            float cost = WeaponCycle.ShoveCost;
+
+            if (current.IsMelee)
+            {
+                cost = current.Cost;
+            }
+
+            _view.State.ShowEffort(_session.Player.Body, cost, dt);
+            bool isBusy = _sight.Aim > .16f || _session.Arms.IsAttacking() || _session.PlayerUse.IsActive;
+            _options.AdvanceBriefing(dt, isBusy);
+            _view.Hints.Refresh(_options.IsShowingHints, current.IsMelee, _options.IsBriefing, dt);
             _nextStatus -= dt;
 
             if (_nextStatus <= 0)
@@ -111,7 +123,6 @@ namespace Landing.Presentation
             _view.Compass.ShowPartner(info, activity, partner.Health < 35);
             _view.State.Show(body, GetSymptoms(body));
             Weapon weapon = _session.Arms.Current;
-            _view.Hints.Refresh(_options.IsShowingHints, weapon.IsMelee);
             string title = _names.GetName(weapon.Id).ToUpperInvariant();
             string mode = _names.GetMode(weapon.Id);
             string count = weapon.Loaded.ToString("00");

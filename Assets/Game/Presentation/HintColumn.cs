@@ -6,14 +6,18 @@ namespace Landing.Presentation
     public class HintColumn
     {
         private readonly RectTransform _column;
+        private readonly CanvasGroup _ink;
         private readonly Text[] _keys = new Text[8];
         private readonly Text[] _actions = new Text[8];
         private readonly Image[] _caps = new Image[8];
         private bool _isMelee;
+        private bool _isBriefing;
 
         public HintColumn(PrintView print, Transform parent)
         {
             _column = print.Place(parent, "Controls", -146, 19, 263, 390, 1, .5f);
+            _ink = _column.gameObject.AddComponent<CanvasGroup>();
+            _ink.blocksRaycasts = false;
 
             for (int i = 0; i < _keys.Length; i++)
             {
@@ -25,26 +29,64 @@ namespace Landing.Presentation
                 print.Shadow(_actions[i], 2);
             }
 
+            SetMode(true, false);
+        }
+
+        public void Refresh(bool isShowing, bool isMelee, bool isBriefing, float dt)
+        {
+            float opacity = 0;
+
+            if (isShowing)
+            {
+                opacity = 1;
+
+                if (_isBriefing != isBriefing)
+                {
+                    SetMode(isBriefing, isMelee);
+                }
+                else if (isBriefing == false && _isMelee != isMelee)
+                {
+                    ShowCombat(isMelee);
+                }
+            }
+
+            _ink.alpha = Mathf.MoveTowards(_ink.alpha, opacity, dt * 5);
+            bool isVisible = _ink.alpha > 0;
+
+            if (_column.gameObject.activeSelf != isVisible)
+            {
+                _column.gameObject.SetActive(isVisible);
+            }
+        }
+
+        private void SetMode(bool isBriefing, bool isMelee)
+        {
+            _isBriefing = isBriefing;
+
+            for (int i = 0; i < _keys.Length; i++)
+            {
+                bool isVisible = isBriefing == false || i >= 2 && i <= 5;
+                _keys[i].gameObject.SetActive(isVisible);
+                _caps[i].gameObject.SetActive(isVisible);
+                _actions[i].gameObject.SetActive(isVisible);
+            }
+
+            if (isBriefing)
+            {
+                Set(2, "F", "Действие");
+                Set(3, "Tab", "Вещмешок");
+                Set(4, "F1", "Все клавиши");
+                Set(5, "Z", "Скрыть");
+                return;
+            }
+
             Set(0, "F", "Действие");
-            Set(1, "C", "Мила");
+            Set(1, "C", "Приказы Миле");
             Set(2, "Tab", "Вещмешок");
             Set(5, "Q E", "Наклон");
             Set(6, "M", "Карта");
-            Set(7, "F1", "Полигон");
-            ShowCombat(false);
-        }
-
-        public void Refresh(bool isShowing, bool isMelee)
-        {
-            if (_column.gameObject.activeSelf != isShowing)
-            {
-                _column.gameObject.SetActive(isShowing);
-            }
-
-            if (_isMelee != isMelee)
-            {
-                ShowCombat(isMelee);
-            }
+            Set(7, "F1", "Все клавиши");
+            ShowCombat(isMelee);
         }
 
         private void ShowCombat(bool isMelee)

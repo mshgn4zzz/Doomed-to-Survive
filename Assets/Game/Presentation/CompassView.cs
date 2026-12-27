@@ -62,7 +62,7 @@ namespace Landing.Presentation
             _exit = new BearingMark(print, anchor, "Lift", "Л", print.Ink("94FF9F"), -60);
             Color ally = print.Ink("63F3CE");
             _partner = new BearingMark(print, anchor, "Mila", "", ally, -29);
-            RectTransform info = print.Place(parent, "Partner", 182, -59, 329, 95, 0, 1);
+            RectTransform info = print.Place(parent, "Partner", 182, 66, 329, 95, 0, 0);
             print.Picture(info, "Brush", 0, 0, 336, 96);
             _badge = print.Picture(info, "Paw", -104, 0, 39, 38);
             _badge.color = ally;

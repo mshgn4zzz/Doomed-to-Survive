@@ -10,8 +10,8 @@ namespace Landing.Combat
         public const float InsertPoint = .68f;
         public const float ChamberPoint = .836f;
         public const float PumpPoint = .46f;
+        public const float ShoveCost = 16;
         private const float ResetPatternAfter = .39f;
-        private const float ShoveCost = 16;
         private readonly Survivor _owner;
         private float _elapsed;
         private float _length;
