@@ -17,6 +17,11 @@ Shader "Evening/Paper Light"
         [PerRendererData] _Highlight("Interaction", Color) = (0,0,0,0)
         [PerRendererData] _Wound("Vocal sac", Vector) = (0,0,0,0)
         [PerRendererData] _MilaBody("Drawing profile", Vector) = (0,0,0,0)
+        [PerRendererData] _MilaFace("Eye and mouth space", Vector) = (0,0,0,0)
+        [PerRendererData] _MilaMood("Brows, mouth, opening, lids", Vector) = (0,0,0,0)
+        [PerRendererData] _MilaLips("Vowel drawing", Vector) = (0,0,0,0)
+        [PerRendererData] _MilaLids("Eyelid drawing", Vector) = (0,0,0,0)
+        [PerRendererData] _MilaDetails("Expression atlas", 2D) = "white" {}
         [PerRendererData] _MilaTurn("Drawing and body axes", Vector) = (0,0,0,0)
         [PerRendererData] _MilaFront("Front silhouette", Vector) = (0,0,0,0)
         [PerRendererData] _MilaSide("Side silhouette", Vector) = (0,0,0,0)
@@ -40,6 +45,7 @@ Shader "Evening/Paper Light"
 
         TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
         TEXTURE2D(_Relief); SAMPLER(sampler_Relief);
+        TEXTURE2D(_MilaDetails);
         TEXTURE2D(_View45);
         TEXTURE2D(_View90);
         TEXTURE2D(_View135);
@@ -54,6 +60,7 @@ Shader "Evening/Paper Light"
             half4 _Highlight;
             float4 _Wound;
             float4 _MilaBody, _MilaTurn;
+            float4 _MilaFace, _MilaMood, _MilaLips, _MilaLids;
             float4 _MilaFront, _MilaSide, _MilaBack, _MilaPivots;
             float4 _MilaAspects;
             half4 _Fill;
@@ -120,6 +127,16 @@ Shader "Evening/Paper Light"
                 offset.x = (frameUV.x - pivot) * aspect * size.x * (profile && side < 0 ? -1 : 1);
                 o.uv = rect.xy + frameUV * rect.zw;
             }
+            UNITY_BRANCH if (_MilaFace.z > 0)
+            {
+                float breath = sin(_Time.y * 2.93);
+                float head = smoothstep(.72, .8, frameUV.y);
+                float lean = head * (.045 * _MilaMood.x + .011 * sin(_Time.y * 1.92));
+                float shoulder = smoothstep(.52, .736, frameUV.y);
+                offset += float2((.761 - frameUV.y) * size.y, offset.x) * lean;
+                offset.y += size.y * shoulder * (.0021 * breath - .0013 * _MilaMood.z);
+                offset.x += .0031 * size.x * shoulder * breath;
+            }
             o.world = origin + right * offset.x + float3(0, offset.y, 0);
             o.frameUV = frameUV;
             UNITY_BRANCH if (!caster && _MilaBody.w > .5)
@@ -179,6 +196,8 @@ Shader "Evening/Paper Light"
             #pragma multi_compile_fragment _ _LIGHT_LAYERS
             #pragma multi_compile_fragment _ _LIGHT_COOKIES
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+
+            #include "MilaFace.hlsl"
 
             half4 SampleRelief(Varyings i)
             {
@@ -305,6 +324,8 @@ Shader "Evening/Paper Light"
                         return half4(_Highlight.rgb*1.72,1);
                 }
                 half3 albedo = Cutout(i).rgb;
+                UNITY_BRANCH if (_MilaFace.z > 0)
+                    albedo = ReadExpression(i, albedo);
                 half4 map = SampleRelief(i);
                 half2 tilt = (map.xy * 2 - 1) * i.normalSign;
                 float3 right = i.rightAndFrame.xyz;

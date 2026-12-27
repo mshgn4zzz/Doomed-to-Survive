@@ -1,4 +1,5 @@
 using Evening;
+using Landing.Application;
 using UnityEngine;
 
 namespace Landing.World
@@ -13,6 +14,7 @@ namespace Landing.World
         private readonly MaterialPropertyBlock _ink = new MaterialPropertyBlock();
         private readonly float _height;
         private readonly MilaRelief _mila;
+        private readonly MilaFace _face;
         private string _current;
         private float _flash;
 
@@ -30,6 +32,7 @@ namespace Landing.World
             if (isMila)
             {
                 _mila = new MilaRelief(art, _paint);
+                _face = new MilaFace(art, _paint);
                 _mark.SetFloat("_SoleWeight", 1);
             }
 
@@ -40,17 +43,27 @@ namespace Landing.World
         public Transform Pivot => _paint.transform;
         public SpriteRenderer Surface => _paint;
         public string Current => _current;
+        public bool IsSpeaking => _face != null && _face.IsSpeaking;
         public DirectionalFrames Views => _mila.Views;
 
         public void Show(string frame, bool isFlipped = false, float factor = 1)
         {
+            _face?.Clear();
             SetFrame(frame, isFlipped, factor);
             _mila?.Apply(null, Vector3.zero, true);
+        }
+
+        public void ShowExpression(string frame, Mood mood, float mouth, bool isBlinking)
+        {
+            SetFrame(frame, false, 1);
+            _mila.Apply(null, Vector3.zero, true);
+            _face.Pose(mood, mouth, isBlinking);
         }
 
         public void ShowDirection(string[] row, Vector3 forward, Vector3 observer, float factor = 1,
             string expression = null, bool relief = true)
         {
+            _face?.Clear();
             forward.y = 0;
             forward = forward.sqrMagnitude > .0001f ? forward.normalized : Vector3.back;
             Views.Select(row, forward, observer - Pivot.position);

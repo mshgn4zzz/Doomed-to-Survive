@@ -5,63 +5,37 @@ namespace Landing.World
 {
     public partial class MilaPawn
     {
-        public void Converse(Mood mood, float elapsed, float utterance, bool isSpeaking, bool isListening)
+        public void Converse(Mood mood, float elapsed, float utterance, float mouth, bool isListening)
         {
             Actor.Stop();
             IsCrouching = false;
             _duck = 0;
             _restFacing = Vector3.ProjectOnPlane(_rig.Camera.transform.position - Position, Vector3.up).normalized;
             Actor.SetHeight(1.77f);
-            string frame = GetExpression(mood, elapsed, utterance, isSpeaking, isListening);
-            Actor.Ink.Show(frame);
-        }
+            string stance = "Idle";
 
-        private string GetExpression(Mood mood, float elapsed, float utterance, bool isSpeaking, bool isListening)
-        {
-            if (Mathf.Repeat(elapsed + 1.74f, 3.73f) < .117f)
+            if (mood == Mood.Amused || mood == Mood.Relieved || mood == Mood.Offended)
             {
-                return "Blink";
+                stance = "Smile";
             }
 
             if (isListening)
             {
-                return "Idle";
+                mouth = 0;
             }
 
-            if (mood == Mood.Worried && utterance < .5f)
+            float interval = 3.73f;
+            float hold = .12f;
+
+            if (mood == Mood.Exhausted)
             {
-                return "Alarm";
+                interval = 2.71f;
+                hold = .26f;
             }
 
-            if (mood == Mood.Exhausted && utterance < .27f)
-            {
-                return "Blink";
-            }
-
-            if (mood == Mood.Offended)
-            {
-                if (utterance < .35f)
-                {
-                    return "Alarm";
-                }
-
-                if (utterance > .57f && utterance < .78f)
-                {
-                    return "Blink";
-                }
-            }
-
-            if (isSpeaking && Mathf.Repeat(utterance, .43f) < .255f)
-            {
-                return "Speak";
-            }
-
-            if (mood == Mood.Relieved || mood == Mood.Amused || mood == Mood.Grateful)
-            {
-                return "Smile";
-            }
-
-            return "Idle";
+            bool isBlinking = Mathf.Repeat(elapsed + 1.74f, interval) < hold;
+            isBlinking |= mood == Mood.Relieved && utterance < .21f;
+            Actor.Ink.ShowExpression(stance, mood, mouth, isBlinking);
         }
     }
 }

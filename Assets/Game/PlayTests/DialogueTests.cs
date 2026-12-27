@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Collections.Generic;
 using Landing.Application;
 using Landing.Audio;
 using Landing.Behaviour;
@@ -32,17 +31,31 @@ namespace Landing.PlayTests
             Assert.IsFalse(Scope.Resolve<FieldInteraction>().IsMila);
             var position = Mila.Position;
             var camera = Scope.Resolve<FieldRig>().Camera;
-            var styles = new HashSet<string>();
+            bool isOpenSeen = false;
+            bool isClosedSeen = false;
             int phrases = Scope.Resolve<Soundstage>().Speech.Count;
 
             for (int i = 0; i < 74; i++)
             {
                 yield return null;
-                styles.Add(Mila.Actor.Ink.Current);
+                if (Mila.Actor.Ink.IsSpeaking)
+                {
+                    if (isOpenSeen == false && i > 34)
+                    {
+                        Frame.Capture("talk-speaking");
+                    }
+
+                    isOpenSeen |= i > 34;
+                }
+                else
+                {
+                    isClosedSeen = true;
+                }
+
+                Assert.AreEqual("Idle", Mila.Actor.Ink.Current);
             }
 
-            Assert.Contains("Speak", new List<string>(styles));
-            Assert.Contains("Smile", new List<string>(styles));
+            Assert.IsTrue(isOpenSeen && isClosedSeen);
             Assert.Greater(Scope.Resolve<Soundstage>().Speech.Count, phrases);
             Vector3 face = camera.WorldToViewportPoint(position + Vector3.up * 1.48f);
             Assert.That(face.x, Is.InRange(.22f, .391f));
@@ -168,6 +181,52 @@ namespace Landing.PlayTests
             Assert.AreEqual(BookPage.Closed, Book.Current);
             Assert.AreEqual(0, Motor.Lean);
             Assert.AreEqual(WeaponId.Pistol, Session.Arms.Current.Id);
+        }
+
+        [UnityTest]
+        public IEnumerator SeeTheDifferenceBetweenAnAccusationAndAnApology()
+        {
+            yield return Meet(2.76f);
+            yield return new WaitForSeconds(.64f);
+            Frame.Capture("talk-concern");
+            yield return Tap(Key.Digit2);
+            yield return new WaitForSeconds(.93f);
+            Assert.AreEqual(Mood.Worried, _lines.Expression);
+            Frame.Capture("talk-remember");
+            yield return Tap(Key.Digit2);
+            yield return new WaitForSeconds(1.47f);
+            Assert.AreEqual(Mood.Offended, _lines.Expression);
+            Frame.Capture("talk-offended");
+            yield return Tap(Key.Digit1);
+            yield return new WaitForSeconds(.58f);
+            Assert.AreEqual(Mood.Relieved, _lines.Expression);
+            Frame.Capture("talk-blink");
+            yield return new WaitForSeconds(.9f);
+            Frame.Capture("talk-apology");
+            yield return Tap(Key.Escape);
+            Assert.IsFalse(_lines.IsActive);
+            Assert.AreEqual(BookPage.Closed, Book.Current);
+        }
+
+        [UnityTest]
+        public IEnumerator AskForARealDressingInPerson()
+        {
+            yield return Meet(1.45f);
+            Session.Player.Body.Hurt(20);
+            yield return null;
+            Assert.IsFalse(_lines.IsActive);
+            yield return Meet(1.45f);
+            int stock = Session.Mila.Pack.Count(Item.Bandage);
+            yield return Tap(Key.Digit1);
+            yield return new WaitForSeconds(1);
+            Assert.AreEqual(Topic.TendPlayer, _lines.GetReply(1).Topic);
+            yield return Tap(Key.Digit2);
+            yield return AwaitCondition(() => Session.MilaUse.IsActive, 1.5f, "No dressing");
+            Assert.IsTrue(Session.MilaUse.IsHelping);
+            Assert.AreEqual(Item.Bandage, Session.MilaUse.Item);
+            yield return new WaitForSeconds(2.2f);
+            Assert.AreEqual(stock - 1, Session.Mila.Pack.Count(Item.Bandage));
+            Assert.Greater(Session.Player.Body.Health, 80);
         }
 
         private IEnumerator Meet(float distance)

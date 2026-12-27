@@ -235,16 +235,18 @@ namespace Landing.Application
             }
 
             Say(mood, DescribeNeeds(mila));
+            bool isMealAvailable = mila.Food <= 70 && pack.Count(Item.Stew) > 0;
 
             if ((mila.Health < 95 || mila.Bleeding > 0 || mila.Poison > 0) && CanTreat(mila, pack))
             {
                 Offer(Topic.TendMila, "Покажи. Дай я помогу.");
             }
-            else if (mila.Water <= 66 && pack.Count(Item.Water) > 0)
+            else if (mila.Water <= 66 && pack.Count(Item.Water) > 0 &&
+                (isMealAvailable == false || mila.Water <= mila.Food))
             {
                 Offer(Topic.OfferWater, "Вот, попей. У меня есть вода.");
             }
-            else if (mila.Food <= 70 && pack.Count(Item.Stew) > 0)
+            else if (isMealAvailable)
             {
                 Offer(Topic.OfferMeal, "Держи тушёнку. Я потом поем.");
             }
@@ -325,7 +327,7 @@ namespace Landing.Application
                     break;
 
                 case SharedMoment.Return:
-                    Say(Mood.Worried, "Скажи «перила». Слышишь? На балконе ты это слово по-другому произнёс.");
+                    Say(Mood.Worried, "Вот опять. Ты на балконе по-другому говорил. И голос… чуть ниже был.");
                     break;
 
                 case SharedMoment.SawFight:

@@ -1,3 +1,4 @@
+using Landing.Application;
 using Landing.Audio;
 using UnityEngine;
 
@@ -128,14 +129,6 @@ namespace Landing.World
                     {
                         frame = "Hi";
                     }
-                    else if (time > .77f && time < 1.53f)
-                    {
-                        frame = "Speak";
-                    }
-                    else if (Mathf.Repeat(time + .54f, 3.14f) < .128f)
-                    {
-                        frame = "Blink";
-                    }
 
                     break;
 
@@ -192,7 +185,23 @@ namespace Landing.World
                     break;
             }
 
-            _mila.Show(frame);
+            if (line == 0 || line == 1)
+            {
+                Mood mood = Mood.Listening;
+
+                if (line == 1)
+                {
+                    mood = Mood.Amused;
+                }
+
+                bool isBlinking = Mathf.Repeat(time + .54f, 3.14f) < .128f;
+                _mila.ShowExpression(frame, mood, _audio.Speech.GetOpening(), isBlinking);
+            }
+            else
+            {
+                _mila.Show(frame);
+            }
+
             _mila.Pivot.localPosition = Vector3.up * (.005f * Mathf.Sin(_elapsed * 2.4f));
             _smoke.enabled = line >= 3 && line < 5;
 

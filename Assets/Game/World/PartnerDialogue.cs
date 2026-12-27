@@ -77,13 +77,19 @@ namespace Landing.World
         {
             _elapsed += dt;
             _utterance += dt;
-            _mila.Converse(_lines.Expression, _elapsed, _utterance, _audio.Speech.IsSpeaking, isAnswering);
+            _mila.Converse(_lines.Expression, _elapsed, _utterance, _audio.Speech.GetOpening(), isAnswering);
             _sight.WatchSpeaker(_mila.Position, _elapsed);
         }
 
         public void Leave()
         {
             _lines.End();
+
+            if (_enemies.IsSafe() && _orders.IsTogether() && _session.Player.Body.Hits == _playerHits &&
+                _session.Mila.Body.Hits == _milaHits)
+            {
+                _sight.ResumeLook();
+            }
 
             if (_audio.Speech.Tone < VoiceTone.Call)
             {

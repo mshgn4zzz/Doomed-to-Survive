@@ -31,6 +31,33 @@ namespace Landing.Audio
         public float Tail => _tail;
         public bool IsSpeaking => _mouth > 0;
 
+        public float GetOpening()
+        {
+            if (_mouth <= 0)
+            {
+                return 0;
+            }
+
+            switch (LastCue)
+            {
+                case "MilaMm":
+                    return 0;
+
+                case "MilaWarm":
+                case "MilaAh":
+                case "MilaAlarm":
+                case "MilaCall":
+                    return .96f;
+
+                case "MilaOh":
+                case "MilaEh":
+                    return .76f;
+
+                default:
+                    return .46f;
+            }
+        }
+
         public void Say(string line, VoiceTone tone)
         {
             if (string.IsNullOrWhiteSpace(line))

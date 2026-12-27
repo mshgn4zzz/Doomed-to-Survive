@@ -23,6 +23,9 @@ namespace Landing.World
         private float _pitch;
         private float _yaw;
         private float _nod;
+        private Quaternion _portraitRotation;
+        private float _portraitLens;
+        private float _blendBack;
 
         public PlayerSight(FieldRig rig, PlayerMotor motor, Expedition expedition, FieldOptions options)
         {
@@ -123,6 +126,28 @@ namespace Landing.World
             }
 
             Present(zoom);
+
+            if (_blendBack <= 0)
+            {
+                return;
+            }
+
+            if (input.IsAiming || input.IsPressed || input.IsHeld || input.Look.sqrMagnitude > 1 || dt <= 0)
+            {
+                _blendBack = 0;
+                _camera.fieldOfView = lens;
+                return;
+            }
+
+            _blendBack = Mathf.MoveTowards(_blendBack, 0, dt * 5.34f);
+            float back = Mathf.SmoothStep(0, 1, _blendBack);
+            Eye.rotation = Quaternion.Slerp(Eye.rotation, _portraitRotation, back);
+            _camera.fieldOfView = Mathf.Lerp(lens, _portraitLens, back);
+        }
+
+        public void ResumeLook()
+        {
+            _blendBack = 1;
         }
 
         public void WatchSpeaker(Vector3 feet, float elapsed)
@@ -139,6 +164,9 @@ namespace Landing.World
             Quaternion gaze = Quaternion.LookRotation(pan * direction, Vector3.up);
             Eye.rotation = Quaternion.Slerp(Eye.rotation, gaze, fraction);
             _camera.fieldOfView = Mathf.Lerp(_options.Fov, lens, fraction);
+            _portraitRotation = Eye.rotation;
+            _portraitLens = _camera.fieldOfView;
+            _blendBack = 0;
         }
 
         public void Face(Vector3 point, float dt)
