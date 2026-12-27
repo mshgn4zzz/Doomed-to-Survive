@@ -357,9 +357,14 @@ namespace Landing.World
                 {
                     cost = _session.GetSupplyWeight(stock.Item);
                 }
-                else if (stock.Item != Item.PistolRounds || IsCacheSafe(stock.Position, danger) == false)
+                else if (_session.PartnerArms.GetReserveSize(stock.Item) == 0 ||
+                    IsCacheSafe(stock.Position, danger) == false)
                 {
                     continue;
+                }
+                else if (_session.PartnerArms.Current.Ammo == stock.Item)
+                {
+                    cost = .84f;
                 }
 
                 float direct = Vector3.Distance(stock.Position, here);

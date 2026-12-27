@@ -372,8 +372,8 @@ namespace Landing.World
                 IsCoverAvailable = isCover,
                 IsOutOfRounds = isEmpty,
                 IsReserveAvailable = isReserveAvailable,
-                IsCacheSafe = isSeekingAmmo && _target != null && _target.Item == Item.PistolRounds &&
-                    IsCacheSafe(_target.Position, _enemy),
+                IsCacheSafe = isSeekingAmmo && _target != null &&
+                    _session.PartnerArms.GetReserveSize(_target.Item) > 0 && IsCacheSafe(_target.Position, _enemy),
                 IsSelfCareNeeded = mila.TryChooseCare(out _),
                 IsReuniting = _session.History.Pause > 0 && _orders.IsTogether(),
                 IsPartnerHurt = player.Health < 51 || player.Bleeding > 0 || player.Poison > 0,

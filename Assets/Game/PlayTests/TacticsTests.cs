@@ -6,6 +6,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
+using VContainer;
 
 namespace Landing.PlayTests
 {
@@ -125,6 +126,56 @@ namespace Landing.PlayTests
             yield return AwaitCondition(() => Session.Ammunition > 0, 6, "No reload");
             Assert.AreEqual(count - 8, pack.Count(Item.PistolRounds));
             yield return AwaitCondition(() => Session.Ammunition < 8, 8, "Did not resume firing");
+        }
+
+        [UnityTest]
+        public IEnumerator GrabRifleRoundsWhenTheSidearmAndTheCarbineAreBothDry()
+        {
+            while (Session.Ammunition > 0)
+            {
+                Assert.IsTrue(Session.TryCompanionShot());
+            }
+
+            Assert.IsTrue(Session.PartnerArms.TryTakeCarbine());
+            int capacity = Session.Ammunition;
+
+            while (Session.Ammunition > 0)
+            {
+                Assert.IsTrue(Session.TryCompanionShot());
+            }
+
+            Bag pack = Session.Mila.Pack;
+            pack.TryRemove(Item.PistolRounds, pack.Count(Item.PistolRounds));
+            pack.TryRemove(Item.RifleRounds, pack.Count(Item.RifleRounds));
+            SupplyPoint cache = null;
+
+            foreach (SupplyPoint stock in Scope.Resolve<LootYard>().Points)
+            {
+                if (stock.IsShared && stock.Item == Item.PistolRounds)
+                {
+                    Assert.IsTrue(stock.TryTake(Session.Player));
+                }
+
+                if (stock.IsShared && stock.Item == Item.RifleRounds)
+                {
+                    cache = stock;
+                }
+            }
+
+            Assert.IsNotNull(cache);
+            cache.Target.transform.position = new Vector3(-2.2f, .003f, 6.96f);
+            Mila.Actor.Warp(new Vector3(-1.39f, .05f, 4.93f));
+            Orders.Direct(Order.Explore);
+            Threat threat = Enemies.Spawn(Breed.Announcer);
+            threat.Actor.Warp(new Vector3(-1.09f, .04f, -5.04f));
+            yield return AwaitCondition(() => Session.Activity == Plan.FetchRounds, 4, "No resupply");
+            yield return AwaitCondition(() => cache.IsShowing == false, 5, "Mila ignored rifle ammunition");
+            yield return AwaitCondition(() => Session.Ammunition > 0, 7, "Carbine not loaded");
+            Assert.IsTrue(Session.PartnerArms.IsCarbineEquipped());
+            Assert.AreEqual(Mathf.Min(capacity, cache.Amount), Session.Ammunition);
+            Assert.AreEqual(cache.Amount, Session.Ammunition + pack.Count(Item.RifleRounds));
+            int magazine = Session.Ammunition;
+            yield return AwaitCondition(() => Session.Ammunition < magazine, 6, "Mila did not fire again");
         }
 
         [UnityTest]
