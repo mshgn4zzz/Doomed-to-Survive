@@ -150,6 +150,10 @@ namespace Landing.World
                     Offer(_lines.Provision, "Ты в следующий раз сам поешь, ладно?");
                     break;
 
+                case Topic.Watch:
+                    Explain(_supplies.StandWatch());
+                    break;
+
                 case Topic.Prepare:
                     Explain(_supplies.StartMeal(_lines.Meal));
                     break;

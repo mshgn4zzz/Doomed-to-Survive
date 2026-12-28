@@ -28,7 +28,7 @@ namespace Landing.World
 
             if (_session.Player.Body.IsDown || _session.Mila.Body.IsDown ||
                 use.IsAutomatic && _session.Activity != Plan.Recover && _session.Activity != Plan.GiveAid &&
-                use.IsApplied == false)
+                _session.Activity != Plan.Rest && use.IsApplied == false)
             {
                 _supplies.Interrupt(use);
                 return false;
@@ -75,6 +75,20 @@ namespace Landing.World
 
         private void Rest()
         {
+            if (_session.Mila.Pack.Count(Item.Bedroll) > 0 && _enemies.IsSafe())
+            {
+                _mila.Actor.Stop();
+                if (_supplies.Start(Item.Bedroll, true, UseIntent.Recover) == TransferResult.Done)
+                {
+                    _mila.ShowUse(_session.MilaUse);
+                    _feedback.Say("Я на минуту глаза закрою. Если что, толкни меня.", 2.67f, VoiceTone.Quiet);
+                }
+
+                _action = 0;
+                _update = 0;
+                return;
+            }
+
             if (IsNear(_stock.RestPoint, 1.08f) == false)
             {
                 Travel(_stock.RestPoint, 2.87f, .52f);

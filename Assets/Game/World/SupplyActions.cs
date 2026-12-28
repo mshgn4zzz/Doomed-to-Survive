@@ -40,6 +40,17 @@ namespace Landing.World
             return Prepare(result, isMila);
         }
 
+        public TransferResult StandWatch()
+        {
+            TransferResult result = _session.StandWatch(_orders.IsTogether(), _enemies.IsSafe());
+            if (result == TransferResult.Done)
+            {
+                _feedback.Say("Разбуди, если что. Только сразу, ладно?", 2.77f, VoiceTone.Quiet);
+            }
+
+            return Prepare(result, true);
+        }
+
         public TransferResult Aid(bool isMila, bool isHelping)
         {
             TransferResult result = _session.StartHealing(isMila, isHelping, _orders.IsTogether());
@@ -112,7 +123,7 @@ namespace Landing.World
             }
 
             float last = use.Phase;
-            bool isInReach = use.IsHelping == false || _orders.IsTogether();
+            bool isInReach = use.IsHelping == false && use.IsCamping == false || _orders.IsTogether();
 
             if (use.IsHelping && _orders.CanWorkTogether() == false)
             {
@@ -129,7 +140,19 @@ namespace Landing.World
                 return;
             }
 
-            if (last < .28f && use.Phase >= .28f)
+            if (isMila && use.Item == Item.Bedroll)
+            {
+                if (last < .117f && use.Phase >= .117f)
+                {
+                    Open(use.Item, true);
+                }
+
+                if (last < .276f && use.Phase >= .276f || last < .876f && use.Phase >= .876f)
+                {
+                    Play("cloth1", true, .59f);
+                }
+            }
+            else if (last < .28f && use.Phase >= .28f)
             {
                 Open(use.Item, isMila);
             }
@@ -257,7 +280,11 @@ namespace Landing.World
                 return;
             }
 
-            if (isMila)
+            if (isMila && use.Item == Item.Bedroll)
+            {
+                _feedback.Say("Уже утро? А, да… Тут же всегда так.", 2.46f, VoiceTone.Quiet);
+            }
+            else if (isMila)
             {
                 _feedback.Tell("Мила   ·   " + _names.GetName(use.Item), 1.5f);
             }

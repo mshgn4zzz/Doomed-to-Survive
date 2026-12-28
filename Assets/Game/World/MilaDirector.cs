@@ -428,7 +428,8 @@ namespace Landing.World
                 IsPointAssigned = _orders.IsHeading,
                 IsSupplyAssigned = _orders.Request != null,
                 IsLootNear = _target != null && _linger <= 0 && _waitToLoot <= 0,
-                IsBedNear = _enemies.IsSafe() && Vector3.Distance(_mila.Position, _stock.RestPoint) < 14.72f,
+                IsBedNear = _enemies.IsSafe() && (mila.Pack.Count(Item.Bedroll) > 0 ||
+                    Vector3.Distance(_mila.Position, _stock.RestPoint) < 14.72f),
                 IsTired = body.Rest < 21,
                 PartnerDistance = Vector3.Distance(_mila.Position, _motor.Position),
                 EnemyDistance = range,

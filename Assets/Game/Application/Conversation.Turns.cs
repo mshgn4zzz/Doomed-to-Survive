@@ -208,6 +208,10 @@ namespace Landing.Application
                     question = "Чего ты на эту кружку так смотрела?";
                     break;
 
+                case SharedMoment.Watch:
+                    question = "Выспалась хоть немного?";
+                    break;
+
                 case SharedMoment.Supper:
                     question = "А почему ты всегда ставишь третью кружку?";
                     break;
@@ -261,6 +265,16 @@ namespace Landing.Application
                 _session.Player.TryChooseRemedy(mila, 95, out _))
             {
                 Offer(Topic.TendMila, "Покажи. Дай я помогу.");
+            }
+            else if (mila.Rest <= 33 && mila.Food > 35 && mila.Water > 35 &&
+                _session.Mila.Pack.Count(Item.Bedroll) > 0)
+            {
+                Offer(Topic.Watch, "Разворачивай спальник. Я покараулю.");
+            }
+            else if (mila.Rest <= 33 && mila.Food > 35 && mila.Water > 35 &&
+                _session.Player.Pack.Count(Item.Bedroll) > 0)
+            {
+                Offer(Topic.Watch, "Забирай мой спальник. Я пока посторожу.");
             }
             else if (_session.Player.TryPickRation(mila, mila.Food <= 70, mila.Water <= 66, out Item choice))
             {
@@ -351,6 +365,10 @@ namespace Landing.Application
             {
                 support = "Забирай с собой. Теперь точно твоя.";
             }
+            else if (_memory == SharedMoment.Watch)
+            {
+                support = "Я, кажется, впервые тут слышал, как тихо бывает.";
+            }
             else if (_memory == SharedMoment.Supper)
             {
                 support = "В следующий раз я накрою. На двоих.";
@@ -387,6 +405,10 @@ namespace Landing.Application
 
                 case SharedMoment.SharedCup:
                     Say(Mood.Amused, "Тогда не стучи по ней ложкой. Вдруг ещё завуч придёт.");
+                    break;
+
+                case SharedMoment.Watch:
+                    Say(Mood.Relieved, "Ты мне тоже скажи, когда устанешь. Я уже выспалась.");
                     break;
 
                 case SharedMoment.Supper:

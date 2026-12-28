@@ -17,6 +17,7 @@ namespace Landing.Application
         OfferWater,
         OfferMeal,
         ShareAmmo,
+        Watch,
         Combine,
         SuggestAnother,
         Prepare,

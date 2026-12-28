@@ -15,6 +15,7 @@ namespace Landing.Application
         SharedSleep,
         SharedCup,
         Supper,
-        FilteredWater
+        FilteredWater,
+        Watch
     }
 }

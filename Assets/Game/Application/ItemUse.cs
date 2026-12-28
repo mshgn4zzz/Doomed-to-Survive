@@ -17,18 +17,25 @@ namespace Landing.Application
         public bool IsAutomatic { get; private set; }
         public bool IsReceived { get; private set; }
         public float Phase { get; private set; }
+        public bool IsCamping => IsActive && Item == Item.Bedroll;
+        public bool IsSleeping => IsCamping && Phase >= .463f && Phase < .824f;
 
-        public void Begin(Item item, Vitals actor, Vitals target, bool isHelping, bool isAutomatic, bool isReceived)
+        public void Begin(Item item, Vitals actor, Vitals target, UseIntent intent, bool isMila)
         {
             Item = item;
-            IsHelping = isHelping;
-            IsAutomatic = isAutomatic;
-            IsReceived = isReceived;
+            IsHelping = intent == UseIntent.Assist || intent == UseIntent.Tend;
+            IsAutomatic = intent == UseIntent.Recover || intent == UseIntent.Tend;
+            IsReceived = intent == UseIntent.Share;
             _hits = actor.Hits;
             _targetHits = target.Hits;
             _elapsed = 0;
             Phase = 0;
             _duration = GetDuration(item);
+            if (isMila && item == Item.Bedroll)
+            {
+                _duration = 5.41f;
+            }
+
             IsApplied = false;
             IsActive = true;
         }
@@ -42,9 +49,9 @@ namespace Landing.Application
 
             bool isHurt = actor.IsDown || actor.Hits != _hits || actor.Stun > 0;
             bool isInterrupted = IsHelping && (isInReach == false || target.Hits != _targetHits || target.Stun > 0);
-            bool isBlocked = isInterrupted || Item == Item.Bedroll && isSafe == false;
+            bool isBlocked = Item == Item.Bedroll && isSafe == false;
 
-            if (isHurt || isBlocked && IsApplied == false)
+            if (isHurt || isBlocked || isInterrupted && IsApplied == false)
             {
                 Cancel();
                 return UseStep.Interrupted;

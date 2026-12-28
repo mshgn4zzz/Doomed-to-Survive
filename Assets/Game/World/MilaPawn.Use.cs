@@ -6,8 +6,9 @@ namespace Landing.World
 {
     public partial class MilaPawn
     {
-        private readonly string[] _camp = { "KneelRoll", "Unroll", "Camp" };
-        private readonly float[] _restHeights = { .69f, .66f, .47f };
+        private Vector3 _campAxis;
+        private float _room;
+        private bool _isUnrolling;
 
         public void Lift(bool isLiftingPlayer, float phase, float mouth)
         {
@@ -85,22 +86,74 @@ namespace Landing.World
                 return;
             }
 
+            RestOnBag(use);
+        }
+
+        private void RestOnBag(ItemUse use)
+        {
             float phase = use.Phase;
-            int step = 0;
-
-            if (phase >= .52f)
+            if (_isUnrolling == false)
             {
-                step = 2;
-            }
-            else if (phase >= .265f)
-            {
-                step = 1;
+                _isUnrolling = true;
+                FaceClearGround();
             }
 
-            float height = _restHeights[step];
             IsCrouching = true;
-            Actor.SetHeight(1.75f * height);
-            Actor.Ink.Show(_camp[step], false, height);
+            if (use.IsSleeping)
+            {
+                float time = (phase - .463f) / .361f;
+                float breath = .0052f * Mathf.Sin(Mathf.PI * time);
+                Vector3 side = _rig.Camera.transform.right;
+                bool isFacingLeft = Vector3.Dot(side, _campAxis) < 0;
+                Actor.SetHeight(.731f);
+                Vector3 centre = _campAxis * (.184f + .12f * _room);
+                Actor.Ink.SetFootOffset(centre);
+                Actor.Body.center = centre + Vector3.up * .3655f;
+                Actor.Ink.Show("Camp", isFacingLeft, .453f + breath);
+                return;
+            }
+
+            float action = phase / .463f;
+            if (phase >= .824f)
+            {
+                action = 1 - (phase - .824f) / .176f;
+            }
+
+            Actor.SetHeight(1.181f - .121f * action);
+            Actor.Ink.SetFootOffset(-_campAxis * (.186f * Mathf.SmoothStep(0, 1, action * 2.71f)));
+            Arms.MakeBed(_campAxis, action, _room);
+        }
+
+        private void FaceClearGround()
+        {
+            _campAxis = Vector3.ProjectOnPlane(_rig.Camera.transform.right, Vector3.up).normalized;
+            Vector3 from = Position + Vector3.up * .176f;
+            float best = 0;
+            Vector3 around = _campAxis;
+            for (int i = 0; i < 8; i++)
+            {
+                float angle = 45 * (i / 2) + 180 * (i % 2);
+                Vector3 path = Quaternion.AngleAxis(angle, Vector3.up) * around;
+                float distance = 1.86f;
+                if (Physics.SphereCast(from + Vector3.up * .121f, .252f, path, out RaycastHit hit, distance,
+                    FieldRig.BuildingMask, QueryTriggerInteraction.Ignore))
+                {
+                    distance = hit.distance;
+                }
+
+                if (distance > best)
+                {
+                    best = distance;
+                    _campAxis = path;
+                }
+
+                if (best >= 1.831f)
+                {
+                    break;
+                }
+            }
+
+            _room = Mathf.Clamp(best - .504f, .241f, 1.256f);
         }
 
         private float GetApproach()

@@ -319,6 +319,38 @@ namespace Landing.World
                 _clock.Clear();
             }
 
+            if (_session.MilaUse.IsCamping && _orders.IsTogether())
+            {
+                OutlineMila(_session.MilaUse.IsSleeping);
+
+                if (_session.MilaUse.IsApplied)
+                {
+                    Prompt = "";
+                    return;
+                }
+
+                Prompt = "Мила   ·   остановить";
+                if (_session.MilaUse.IsSleeping)
+                {
+                    Prompt = "Мила   ·   разбудить";
+                }
+
+                if (input.IsUse)
+                {
+                    bool isAutomatic = _session.MilaUse.IsAutomatic;
+                    _session.MilaUse.Cancel();
+                    if (isAutomatic)
+                    {
+                        _orders.Direct(Order.Hold);
+                    }
+
+                    _feedback.Say("Я тут. Что случилось?", 2.26f, VoiceTone.Quiet);
+                    Clear();
+                }
+
+                return;
+            }
+
             Prompt = "Мила   ·   поговорить";
 
             if (_session.MilaUse.IsActive || _mila.IsJumping || _session.Mila.Body.Stun > 0 ||

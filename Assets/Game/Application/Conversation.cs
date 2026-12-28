@@ -61,6 +61,11 @@ namespace Landing.Application
 
             if (state.Rest <= 33)
             {
+                if (_session.Mila.Pack.Count(Item.Bedroll) > 0 || _session.Player.Pack.Count(Item.Bedroll) > 0)
+                {
+                    return "Я сейчас стоя засну. Сможешь немного посторожить?";
+                }
+
                 return "Я уже на ходу засыпаю. Посидишь рядом, пока я на койке?";
             }
 
@@ -108,6 +113,9 @@ namespace Landing.Application
 
                 case SharedMoment.OfferedRounds:
                     return "Себе я оставила. Просто дай знать, когда будешь перезаряжаться.";
+
+                case SharedMoment.Watch:
+                    return "Когда проснулась, сперва твою тень увидела. Так обрадовалась. Даже дышать легче стало.";
 
                 case SharedMoment.Supper:
                     return "У нас дома трое за стол садились. Пока кружки достаю, всё время забываю, где я.";

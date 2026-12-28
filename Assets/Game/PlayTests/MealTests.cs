@@ -90,7 +90,7 @@ namespace Landing.PlayTests
         {
             var action = new ItemUse();
             Vitals body = Session.Mila.Body;
-            action.Begin(item, body, body, false, false, false);
+            action.Begin(item, body, body, UseIntent.Self, true);
             for (int frame = 0; frame < 142 && action.Phase < .592f; frame++)
             {
                 action.Advance(1f / 60, body, body, true, true);

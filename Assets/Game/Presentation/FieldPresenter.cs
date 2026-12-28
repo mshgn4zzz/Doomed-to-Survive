@@ -119,6 +119,18 @@ namespace Landing.Presentation
                 {
                     activity = "Помогает вам";
                 }
+                else if (_session.MilaUse.IsSleeping)
+                {
+                    activity = "Спит";
+                }
+                else if (_session.MilaUse.IsCamping)
+                {
+                    activity = "Стелет спальник";
+                    if (_session.MilaUse.IsApplied)
+                    {
+                        activity = "Собирается";
+                    }
+                }
             }
 
             if (_session.Gift.IsActive)
@@ -393,7 +405,8 @@ namespace Landing.Presentation
                 log = "Поднимаете Милу   ·   держите F";
             }
 
-            _view.Notify(log, speech, _use.Prompt, _use.CanRequestSupply());
+            bool isWatching = _use.IsMila && _session.MilaUse.IsCamping;
+            _view.Notify(log, speech, _use.Prompt, _use.CanRequestSupply(), isWatching);
         }
 
         private void ShowState()

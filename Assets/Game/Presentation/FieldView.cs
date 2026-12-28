@@ -93,7 +93,8 @@ namespace Landing.Presentation
             }
         }
 
-        public void Notify(string message, string speech, string prompt, bool isRequestAvailable)
+        public void Notify(string message, string speech, string prompt, bool isRequestAvailable,
+            bool isWatching = false)
         {
             if (_request.gameObject.activeSelf != isRequestAvailable)
             {
@@ -107,6 +108,13 @@ namespace Landing.Presentation
                 y -= DirectionRow;
             }
 
+            float promptHeight = -110;
+            if (isWatching)
+            {
+                promptHeight = 178;
+            }
+
+            _prompt.anchoredPosition = new Vector2(0, promptHeight);
             _notice.anchoredPosition = new Vector2(0, y);
             ShowLine(_notice, _noticeText, message);
             ShowLine(_speech, _speechText, speech);

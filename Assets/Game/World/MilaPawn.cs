@@ -88,6 +88,11 @@ namespace Landing.World
                 return Position + Vector3.up * .634f;
             }
 
+            if (_isUnrolling && Actor.Ink.Current == "Camp")
+            {
+                return Position + Actor.Body.center;
+            }
+
             return GetFeet() + Vector3.up * Mathf.Min(1.24f - .42f * _duck, Actor.Body.height * .73f);
         }
 
@@ -106,6 +111,7 @@ namespace Landing.World
         public void Reset()
         {
             Land();
+            _isUnrolling = false;
             _restFacing = Vector3.zero;
             Actor.Ink.Views.Reset();
             _gait.Reset();
@@ -121,6 +127,11 @@ namespace Landing.World
         {
             Actor.Advance(dt);
             Arms.Advance(dt);
+            if (_session.MilaUse.IsCamping == false)
+            {
+                _isUnrolling = false;
+            }
+
 
             if (IsJumping)
             {

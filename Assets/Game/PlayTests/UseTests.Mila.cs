@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Collections.Generic;
 using Landing.Application;
 using Landing.Behaviour;
 using Landing.Survival;
@@ -52,23 +51,73 @@ namespace Landing.PlayTests
                     continue;
                 }
 
-                var cells = new HashSet<string>();
-                float deadline = Time.unscaledTime + 4;
+                yield return CheckBedroll(start);
+            }
+        }
 
-                while (Session.MilaUse.IsActive && Time.unscaledTime < deadline)
+        private IEnumerator CheckBedroll(Vector3 start)
+        {
+            var bed = Mila.Arms.Bedding;
+            float deadline = Time.unscaledTime + 7;
+            bool isSeries = System.Environment.GetEnvironmentVariable("MILA_CONTACTS") == "1";
+            bool isOpen = false;
+            bool isAsleep = false;
+            bool isFastened = false;
+            bool isPacked = false;
+            int last = -1;
+            float peak = 0;
+            float length = 0;
+            while (Session.MilaUse.IsActive && Time.unscaledTime < deadline)
+            {
+                yield return null;
+                if (Session.MilaUse.IsActive == false)
                 {
-                    yield return null;
-
-                    if (Session.MilaUse.IsActive && cells.Add(Mila.Actor.Ink.Current) && cells.Count == 3)
-                    {
-                        Frame.Capture("mila-" + item);
-                    }
+                    break;
                 }
 
-                Assert.AreEqual(3, cells.Count, item.ToString());
-                Assert.IsTrue(Session.MilaUse.IsApplied);
-                Assert.Less(Vector3.Distance(Mila.Position, start), .17f);
+                float phase = Session.MilaUse.Phase;
+                int index = Mathf.FloorToInt(phase * 32);
+                if (last != index && (isSeries || index == 4 || index == 13 || index == 29))
+                {
+                    Frame.Capture($"bedroll-{index:D2}");
+                }
+
+                last = index;
+                if (bed.IsVisible)
+                {
+                    Assert.IsTrue(bed.Roll.gameObject.activeInHierarchy);
+                    Assert.IsTrue(Mila.IsCrouching);
+                    Assert.IsFalse(Mila.Arms.IsRaised);
+                    peak = Mathf.Max(peak, Mathf.Max(Mila.Arms.Right.Reach, Mila.Arms.Left.Reach));
+                    isFastened |= bed.IsUnfastened == false;
+                    isOpen |= bed.IsUnfastened;
+                    if (bed.Sheet.gameObject.activeInHierarchy)
+                    {
+                        length = Mathf.Max(length, bed.Sheet.localScale.z * .634f);
+                        Assert.Less(Mathf.Abs(bed.Sheet.position.y - start.y), .128f);
+                    }
+
+                    if (isAsleep)
+                    {
+                        isPacked |= bed.IsUnfastened == false;
+                    }
+
+                    continue;
+                }
+
+                Assert.AreEqual("Camp", Mila.Actor.Ink.Current);
+                if (isAsleep == false)
+                {
+                    isAsleep = true;
+                    Frame.Capture("mila-Bedroll");
+                }
             }
+
+            Assert.IsTrue(isFastened && isOpen && isAsleep && isPacked);
+            Assert.Greater(length, 1.045f);
+            Assert.Less(peak, 1.046f);
+            Assert.IsTrue(Session.MilaUse.IsApplied);
+            Assert.Less(Vector3.Distance(Mila.Position, start), .17f);
         }
 
         [UnityTest]
@@ -85,7 +134,7 @@ namespace Landing.PlayTests
             {
                 Vitals body = Session.Mila.Body;
                 var use = new ItemUse();
-                use.Begin(item, body, body, false, false, false);
+                use.Begin(item, body, body, UseIntent.Self, true);
                 for (int frame = 0; frame < 244 && use.Phase < .632f; frame++)
                 {
                     use.Advance(1f / 60, body, body, true, true);

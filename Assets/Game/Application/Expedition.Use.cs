@@ -9,6 +9,26 @@ namespace Landing.Application
             return MilaUse.IsActive && MilaUse.IsHelping;
         }
 
+        public TransferResult StandWatch(bool isTogether, bool isSafe)
+        {
+            TransferResult result = CheckHandover(isTogether, isSafe);
+            if (result != TransferResult.Done)
+            {
+                return result;
+            }
+
+            if (Mila.Pack.Count(Item.Bedroll) == 0)
+            {
+                result = Exchange(Item.Bedroll, false, isTogether);
+                if (result != TransferResult.Done)
+                {
+                    return result;
+                }
+            }
+
+            return StartUse(Item.Bedroll, true, isTogether, isSafe);
+        }
+
         public TransferResult StartHealing(bool isMila, bool isHelping, bool isTogether)
         {
             if (isHelping && isTogether == false)
@@ -122,7 +142,7 @@ namespace Landing.Application
                 Arms.Cancel();
             }
 
-            use.Begin(item, actor.Body, target.Body, isHelping, isAutomatic, isReceived);
+            use.Begin(item, actor.Body, target.Body, intent, isMila);
             return TransferResult.Done;
         }
 
@@ -162,6 +182,10 @@ namespace Landing.Application
             else if (use.Item == Item.Bedroll)
             {
                 actor.Body.Sleep();
+                if (isMila && isTogether && Player.Body.IsDown == false && PlayerUse.IsActive == false)
+                {
+                    History.Remember(SharedMoment.Watch);
+                }
             }
             else if (target.Body.TryUse(actor.Pack, use.Item) == false)
             {

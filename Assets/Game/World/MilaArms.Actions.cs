@@ -6,6 +6,18 @@ namespace Landing.World
 {
     public partial class MilaArms
     {
+        public void MakeBed(Vector3 direction, float phase, float room)
+        {
+            float down = Ramp(phase, .205f, .644f);
+            float reach = Ramp(phase, .39f, .671f) * (1 - Ramp(phase, .726f, .952f));
+            float push = .05f + .11f * down + reach * .037f;
+            float bend = -.026f - .097f * down - .029f * reach;
+            SetStance(_frame.parent.position + direction, true, push, bend, .083f * down, -1, true);
+            ShowActivity(Bedding);
+            Bedding.Place(_base, phase, room);
+            _ink.React(Mood.Exhausted, 0, phase, phase > .72f && phase < .804f);
+        }
+
         public void TakeSupply(SupplyPoint point, float phase, bool isLow)
         {
             ShowActivity(Pickup);
