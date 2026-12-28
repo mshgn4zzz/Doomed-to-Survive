@@ -7,6 +7,8 @@ namespace Landing.World
     {
         private readonly PaperActor _ink;
         private readonly MilaGait _gait;
+        private readonly StudyRoutines _routines;
+        private StudyMotion _previous;
 
         public MilaIllustration(ArtLibrary art, PropLibrary props, FieldRig rig)
         {
@@ -14,6 +16,7 @@ namespace Landing.World
             _ink = new PaperActor(art, Transform, 1.77f, "Idle", true);
             _gait = new MilaGait(_ink);
             Arms = new MilaArms(props, _ink, rig.Camera.transform);
+            _routines = new StudyRoutines(Arms);
             _ink.ObserveFrom(rig.Camera.transform);
         }
 
@@ -24,11 +27,26 @@ namespace Landing.World
 
         public void Reset()
         {
+            Arms.Reset();
             _ink.Views.Reset();
+            _routines.Reset();
         }
 
         public void Show(StudyPlayback playback, Vector3 observer)
         {
+            if (_previous != playback.Motion)
+            {
+                _previous = playback.Motion;
+                Arms.Reset();
+                _routines.Reset();
+            }
+
+            if (playback.IsFieldPage)
+            {
+                _routines.Play(playback, Transform.position, Transform.forward);
+                return;
+            }
+
             string[] row = _ink.Views.Standing;
             float height = 1;
             string expression = null;

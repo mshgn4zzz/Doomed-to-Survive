@@ -58,11 +58,12 @@ namespace Landing.World
             _ink.React(Mood.Listening, 0, phase, blink > .578f);
         }
 
-        public void Converse(Mood mood, float elapsed, float utterance, bool isListening, bool isPlanning)
+        public void Converse(Vector3 target, Mood mood, float elapsed, float utterance, bool isListening,
+            bool isPlanning)
         {
             Gestures.Play(mood, elapsed, utterance, isListening, isPlanning);
             Vector3 body = Gestures.Body;
-            SetStance(_observer.position, false, body.x, body.y, body.z, -1, true);
+            SetStance(target, false, body.x, body.y, body.z, -1, true);
             ShowActivity(Gestures);
             Gestures.Place(_base);
         }

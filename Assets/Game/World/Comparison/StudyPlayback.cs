@@ -16,6 +16,7 @@ namespace Landing.World
         public float Seconds => _seconds;
         public int Sample { get; private set; }
         public bool IsRotating { get; private set; }
+        public bool IsFieldPage => Motion >= StudyMotion.Talk;
         public float ListenYaw { get; private set; }
         public string Expression { get; private set; } = "Idle";
 
@@ -60,21 +61,59 @@ namespace Landing.World
                 Yaw = Mathf.Repeat(Yaw + RotationSpeed * delta, 360f);
             }
 
-            if (input.Selected >= 1 && input.Selected <= 10)
+            if (input.IsPack || input.Selected >= 1 && input.Selected <= 10)
             {
-                Motion = (StudyMotion)(input.Selected - 1);
+                int slot = Mathf.Max(0, input.Selected - 1);
+                if (IsFieldPage != input.IsPack)
+                {
+                    slot += (int)StudyMotion.Talk;
+                }
+
+                Motion = (StudyMotion)slot;
                 _seconds = 0;
                 _phase = 0;
             }
             else if (input.IsHeld == false)
             {
-                _seconds = Mathf.Repeat(_seconds + delta, 4f);
+                float period = 4;
+                if (IsFieldPage)
+                {
+                    period = GetFieldDuration();
+                }
+
+                _seconds = Mathf.Repeat(_seconds + delta, period);
                 _phase = Mathf.Repeat(_phase + delta * GetCadence(), 4f);
             }
 
             Sample = Mathf.FloorToInt(_phase);
             ListenYaw = 55f * (Ease(.52f, 1.16f) - Ease(1.86f, 2.64f));
             Expression = GetExpression();
+        }
+
+        private float GetFieldDuration()
+        {
+            switch (Motion)
+            {
+                case StudyMotion.Talk:
+                    return 17.5f;
+
+                case StudyMotion.Medicine:
+                case StudyMotion.Lunch:
+                    return 2.45f;
+
+                case StudyMotion.Decant:
+                    return 3.124f;
+
+                case StudyMotion.Tablets:
+                case StudyMotion.Roll:
+                    return 1.614f;
+
+                case StudyMotion.Defend:
+                    return 1.849f;
+
+                default:
+                    return 2.04f;
+            }
         }
 
         private float GetCadence()

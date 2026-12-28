@@ -360,6 +360,127 @@ namespace Landing.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator SeeTheSameFieldGesturesAndCraftingUnderAnOrbitingLightWithoutSpendingRealSupplies()
+        {
+            yield return OpenMap();
+            var session = _scope.Resolve<Expedition>();
+            int initial = session.Mila.Pack.Revision;
+            yield return Press(Key.Tab);
+            Assert.AreEqual(StudyMotion.Talk, _playback.Motion);
+            Assert.IsTrue(_sprite.Arms.Gestures.IsVisible);
+            yield return new WaitForSeconds(.76f);
+            _frame.Capture("Mila-Field-Talk");
+            CheckCaption();
+            yield return Press(Key.F);
+            yield return Press(Key.V);
+
+            Key[] controls =
+            {
+                Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6,
+                Key.Digit7, Key.Digit8, Key.Digit9, Key.Digit0
+            };
+
+            for (int i = 0; i < controls.Length; i++)
+            {
+                StudyMotion motion = StudyMotion.Drink + i;
+                yield return Press(controls[i]);
+                Assert.AreEqual(motion, _playback.Motion);
+                float delay = .65f;
+                if (motion == StudyMotion.Decant)
+                {
+                    delay = 1.372f;
+                }
+                else if (motion == StudyMotion.Defend)
+                {
+                    delay = .493f;
+                }
+
+                yield return new WaitForSeconds(delay);
+                Assert.IsFalse(_sprite.Arms.Gestures.IsVisible);
+                Assert.AreEqual(motion == StudyMotion.Defend, _sprite.Arms.IsRaised);
+                Assert.AreEqual(motion == StudyMotion.Lunch || motion == StudyMotion.Drink,
+                    _sprite.Arms.Parcel.IsEating);
+                Assert.AreEqual(motion >= StudyMotion.Bandage && motion <= StudyMotion.Tablets,
+                    _sprite.Arms.Care.IsSelfCare);
+                Assert.AreEqual(motion >= StudyMotion.Roll && motion <= StudyMotion.Decant,
+                    _sprite.Arms.Craft.IsVisible);
+                Assert.Less(_sprite.Arms.Left.Reach, 1.05f);
+                Assert.Less(_sprite.Arms.Right.Reach, 1.05f);
+                if (motion == StudyMotion.Decant)
+                {
+                    Assert.IsTrue(_sprite.Arms.Craft.IsPouring);
+                }
+
+                _devices.Aim(true, false);
+                yield return null;
+                Vector3 elbow = _sprite.Arms.Right.Elbow;
+                float second = _playback.Seconds;
+                _frame.Capture("Mila-Field-" + motion);
+                yield return Press(Key.C);
+                Assert.AreEqual(second, _playback.Seconds);
+                Assert.Less(Vector3.Distance(elbow, _sprite.Arms.Right.Elbow), .00001f);
+                Assert.IsFalse(_playback.Relief);
+                yield return Press(Key.C);
+                _devices.Aim(false, false);
+                yield return null;
+                Assert.AreEqual(initial, session.Mila.Pack.Revision);
+                Assert.IsFalse(session.MilaUse.IsActive);
+                Assert.IsFalse(session.Craft.IsActive);
+            }
+
+            yield return Press(Key.Tab);
+            Assert.IsFalse(_playback.IsFieldPage);
+            Assert.AreEqual(StudyMotion.Pose, _playback.Motion);
+            Assert.IsFalse(_sprite.Arms.IsRaised);
+            Assert.IsFalse(_sprite.Arms.Craft.IsVisible);
+            CheckCaption();
+        }
+
+        [UnityTest]
+        public IEnumerator ReplayMultipleFilterCyclesAndResetThePageWithTheScene()
+        {
+            yield return OpenMap();
+            yield return Press(Key.Tab);
+            yield return Press(Key.Digit9);
+            int flows = 0;
+            bool isWet = false;
+            for (int frame = 0; frame < 442; frame++)
+            {
+                yield return null;
+                if (_sprite.Arms.Craft.IsPouring && isWet == false)
+                {
+                    flows++;
+                }
+
+                isWet = _sprite.Arms.Craft.IsPouring;
+                if (isWet)
+                {
+                    Assert.Less(Vector3.Distance(_sprite.Arms.Craft.Outlet, _sprite.Arms.Craft.Mouth), .001f);
+                    Assert.Less(Vector3.Distance(_sprite.Arms.Craft.End, _sprite.Arms.Craft.Funnel), .001f);
+                }
+            }
+
+            Assert.GreaterOrEqual(flows, 3);
+            yield return Press(Key.F9);
+            Assert.AreEqual(StudyMotion.Pose, _playback.Motion);
+            Assert.IsFalse(_sprite.Arms.Craft.IsVisible);
+            Assert.IsFalse(_playback.IsFieldPage);
+        }
+
+        private void CheckCaption()
+        {
+            GameObject band = GameObject.Find("Mila • comparison/Controls");
+            Assert.IsNotNull(band);
+            Canvas.ForceUpdateCanvases();
+            var prompts = band.GetComponentsInChildren<UnityEngine.UI.Text>();
+            Assert.AreEqual(2, prompts.Length);
+            foreach (var label in prompts)
+            {
+                Assert.AreEqual(1, label.cachedTextGenerator.lineCount, label.text);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator PlayDrawnActionsWithMovingAndHandheldLights()
         {
             yield return OpenMap();

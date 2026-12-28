@@ -14,6 +14,10 @@ namespace Landing.Presentation
         {
             "Стойка", "Шаг", "Шорох", "Присед", "Бег", "Крадётся", "Пистолет", "Карабин", "Дозор", "Смена"
         };
+        private readonly string[] _field =
+        {
+            "Речь", "Вода", "Суп", "Бинт", "Аптечка", "Таблетки", "Ткань", "Фильтр", "Очистка", "Толчок"
+        };
         private float _time = HintDuration;
         private StudyMotion _motion;
         private bool _isRelief;
@@ -24,8 +28,8 @@ namespace Landing.Presentation
             var band = print.Place(_root, "Controls", 0, 58, 1026, 100, .5f, 0);
             _instructions = band.gameObject.AddComponent<CanvasGroup>();
             print.Picture(band, "Brush", 0, 0, 1241, 118);
-            const string Second = "ЛКМ   Стоп     V   Обход     Колесо   Ракурс     R   Вращение     F   Свет" +
-                "     T   Фонарь     F9   Сброс     Z   Клавиши";
+            const string Second = "Tab  Ещё действия    ЛКМ  Стоп    V  Обход    Колесо  Ракурс    R  Вращение" +
+                "    F  Свет    T  Фонарь    F9  Сброс    Z  Клавиши";
             _caption = print.Label(band, "", 0, 16, 1164, 34, 17, print.Art.Title, print.Ink("FFF0D4"));
             print.Label(band, Second, 0, -16, 1098, 30, 18, print.Art.Text, print.Ink("CFDBD8"));
         }
@@ -49,11 +53,24 @@ namespace Landing.Presentation
                 _motion = playback.Motion;
                 _isRelief = playback.Relief;
                 _time = Mathf.Max(_time, 2.5f);
-                string line = "";
-                for (int i = 0; i < _actions.Length; i++)
+                string[] choices = _actions;
+                int index = (int)_motion;
+                if (playback.IsFieldPage)
                 {
-                    string item = (i + 1) % 10 + "  " + _actions[i];
-                    if (i == (int)_motion)
+                    choices = _field;
+                    index -= (int)StudyMotion.Talk;
+                }
+
+                if (input.IsPack)
+                {
+                    _time = HintDuration;
+                }
+
+                string line = "";
+                for (int i = 0; i < choices.Length; i++)
+                {
+                    string item = (i + 1) % 10 + "  " + choices[i];
+                    if (i == index)
                     {
                         item = "<color=#F9C17C>" + item + "</color>";
                     }

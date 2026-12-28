@@ -1,9 +1,28 @@
+using Landing.Application;
 using UnityEngine;
 
 namespace Landing.World
 {
     public partial class MilaArms
     {
+        public void RehearseSpeech(Vector3 target, float seconds)
+        {
+            const float Beat = 2.5f;
+            Mood mood = (Mood)Mathf.FloorToInt(seconds / Beat);
+            float voice = Mathf.Repeat(seconds, Beat);
+            bool isListening = mood == Mood.Listening;
+            bool isPlanning = mood == Mood.Relieved;
+            Converse(target, mood, seconds, voice, isListening, isPlanning);
+            float open = Mathf.Repeat(voice * 6.42f, 1);
+            float gap = Mathf.Sin(open * Mathf.PI) * Mathf.Abs(Mathf.Cos(voice * 6));
+            if (isListening || voice < .236f || voice >= 1.687f)
+            {
+                gap = 0;
+            }
+
+            _ink.React(mood, gap, voice, voice > 1.72f && voice < 1.86f, isListening);
+        }
+
         public void Preview(StudyPlayback playback, Vector3 target)
         {
             const float Start = .612f;

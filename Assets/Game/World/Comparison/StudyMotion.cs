@@ -11,6 +11,16 @@ namespace Landing.World
         Pistol,
         Carbine,
         Escort,
-        Switch
+        Switch,
+        Talk,
+        Drink,
+        Lunch,
+        Bandage,
+        Medicine,
+        Tablets,
+        Roll,
+        Filter,
+        Decant,
+        Defend
     }
 }
