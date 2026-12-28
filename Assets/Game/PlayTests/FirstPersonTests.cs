@@ -114,6 +114,32 @@ namespace Landing.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator StartTheSpentCartridgeAtThePortForNormalAndWideFieldsOfView()
+        {
+            PrepareBench();
+            yield return Draw(WeaponId.Carbine, Key.Digit2);
+            var hands = Scope.Resolve<PaperHands>();
+            Camera field = Scope.Resolve<FieldRig>().Camera;
+            Transform pivot = hands.Camera.transform.Find("Grip");
+            foreach (float aspect in new[] { 4f / 3, 16f / 9, 21f / 9 })
+            {
+                field.aspect = aspect;
+                foreach (float lens in new[] { 50f, 76f, 92f })
+                {
+                    field.fieldOfView = lens;
+                    Vector3 port = hands.Camera.WorldToViewportPoint(pivot.TransformPoint(.037f, .11f, .114f));
+                    float screen = .5f + (port.x - .5f) * (16f / 9) / aspect;
+                    Vector3 ejected = field.WorldToViewportPoint(hands.GetEjectionPoint());
+                    Assert.AreEqual(screen, ejected.x, .001f);
+                    Assert.AreEqual(port.y, ejected.y, .001f);
+                    Assert.AreEqual(port.z, ejected.z, .001f);
+                }
+            }
+
+            field.ResetAspect();
+        }
+
+        [UnityTest]
         public IEnumerator LetLocalLightsReflectFromHandsWhileKeepingTheWorldAndArsenalSeparate()
         {
             PrepareBench();

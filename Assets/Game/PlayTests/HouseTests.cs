@@ -247,7 +247,7 @@ namespace Landing.PlayTests
             Assert.IsTrue(rig.Breakers[4].IsLit);
             yield return new WaitForSeconds(.174f);
             var hands = Scope.Resolve<PaperHands>();
-            Vector3 pinch = hands.Camera.WorldToViewportPoint(hands.Equipment.Contact);
+            Vector3 pinch = GetDisplayedPoint(hands, hands.Equipment.Contact);
             Vector3 control = rig.Camera.WorldToViewportPoint(knob.Lever.position);
             Assert.Less(Vector2.Distance(pinch, control), .008f, $"{pinch} / {control}");
             Frame.Capture("tuned-out");

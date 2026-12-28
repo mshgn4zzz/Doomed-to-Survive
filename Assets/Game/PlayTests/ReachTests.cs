@@ -38,6 +38,36 @@ namespace Landing.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator KeepTheHandOnTheMovingSwitchAtBothNarrowAndUltrawideAspectRatios()
+        {
+            Orders.Direct(Order.Hold);
+            var rig = Scope.Resolve<FieldRig>();
+            var hands = Scope.Resolve<PaperHands>();
+            StairLight breaker = rig.Breakers[1];
+            Motor.Warp(new Vector3(11.25f, .05f, -17.284f));
+            yield return new WaitForSeconds(.281f);
+            foreach (float aspect in new[] { 4f / 3, 21f / 9, 32f / 9 })
+            {
+                rig.Camera.aspect = aspect;
+                LookAt(breaker.Mount.position);
+                yield return null;
+                bool wasLit = breaker.IsLit;
+                yield return Tap(Key.F);
+                Assert.AreNotEqual(wasLit, breaker.IsLit);
+                LookAt(breaker.Mount.position + Vector3.up * .136f + breaker.Mount.right * .264f);
+                yield return new WaitForSeconds(.102f);
+                Vector3 touch = hands.Camera.WorldToViewportPoint(hands.Equipment.Contact);
+                float displayed = .5f + (touch.x - .5f) * (16f / 9) / aspect;
+                Vector3 target = rig.Camera.WorldToViewportPoint(breaker.Lever.position);
+                Assert.AreEqual(target.x, displayed, .007f, aspect + " touch");
+                Assert.AreEqual(target.y, touch.y, .007f);
+                yield return new WaitForSeconds(.325f);
+            }
+
+            rig.Camera.ResetAspect();
+        }
+
+        [UnityTest]
         public IEnumerator FollowTheSwitchIfThePlayerTurnsWhilePressing()
         {
             Orders.Direct(Order.Hold);
@@ -52,7 +82,7 @@ namespace Landing.PlayTests
             Assert.IsFalse(breaker.IsLit);
             LookAt(breaker.Mount.position + Vector3.up * .136f + breaker.Mount.right * .199f);
             yield return new WaitForSeconds(.102f);
-            Vector3 finger = hands.Camera.WorldToViewportPoint(hands.Equipment.Contact);
+            Vector3 finger = GetDisplayedPoint(hands, hands.Equipment.Contact);
             Vector3 target = rig.Camera.WorldToViewportPoint(breaker.Lever.position);
             Assert.Less(Vector2.Distance(finger, target), .018f, $"{finger} / {target}");
             Assert.Greater(Vector2.Distance(target, Vector2.one * .5f), .02f);
@@ -92,7 +122,7 @@ namespace Landing.PlayTests
 
                 samples++;
                 Assert.AreSame(copy, _hands.Equipment.Prop);
-                var contact = _hands.Camera.WorldToViewportPoint(_hands.Equipment.Contact);
+                var contact = GetDisplayedPoint(_hands, _hands.Equipment.Contact);
                 if (step < 7)
                 {
                     Vector3 target = _world.WorldToViewportPoint(centre);

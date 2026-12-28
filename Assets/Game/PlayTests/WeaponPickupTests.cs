@@ -174,7 +174,7 @@ namespace Landing.PlayTests
                         Assert.Less(_hands.Rack.Scale, .965f);
                         Assert.Greater(_hands.Rack.Scale, .27f);
                         Vector3 projected = Sight.Eye.GetComponent<Camera>().WorldToViewportPoint(rack.Mount.position);
-                        Vector3 at = _hands.Camera.WorldToViewportPoint(gun.position);
+                        Vector3 at = GetDisplayedPoint(_hands, gun.position);
                         Assert.Less(Vector2.Distance(projected, at), .02f, $"{at} / {projected}");
                     }
                 }

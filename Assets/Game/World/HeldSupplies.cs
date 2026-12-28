@@ -22,14 +22,14 @@ namespace Landing.World
         private bool _isLeftUsed;
         private bool _isRightUsed;
 
-        public HeldSupplies(PropLibrary library, Camera camera, Camera scene, MilaParcel partner)
+        public HeldSupplies(PropLibrary library, HandProjection projection, MilaParcel partner)
         {
-            _view = camera;
-            _scene = scene;
+            _view = projection.Lens;
+            _projection = projection;
             _partner = partner;
             _library = library;
             _anchor = new GameObject("Equipment").transform;
-            _anchor.SetParent(camera.transform, false);
+            _anchor.SetParent(_view.transform, false);
             _parcel = new ParcelModel(library, _anchor, true);
             _leftArm = library.Add("Sleeve", _anchor, FieldRig.ModelLayer, true);
             _rightArm = library.Add("Sleeve", _anchor, FieldRig.ModelLayer, true);

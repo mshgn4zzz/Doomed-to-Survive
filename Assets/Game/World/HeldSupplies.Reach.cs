@@ -10,7 +10,7 @@ namespace Landing.World
         private const float PressDuration = .317f;
         private const float TurnDuration = .461f;
         private readonly Camera _view;
-        private readonly Camera _scene;
+        private readonly HandProjection _projection;
         private readonly MilaParcel _partner;
         private readonly ParcelModel _parcel;
         private MeshFilter _pickup;
@@ -176,11 +176,10 @@ namespace Landing.World
 
             if (_partner.IsVisible)
             {
-                Vector3 point = _scene.WorldToViewportPoint(_partner.Centre);
+                Vector3 point = _projection.GetViewport(_partner.Centre);
                 if (point.z > .23f && point.x > .18f && point.x < .82f && point.y > .067f && point.y < .81f)
                 {
-                    float distance = point.z * Mathf.Tan(_scene.fieldOfView * Mathf.Deg2Rad * .5f) /
-                        Mathf.Tan(_view.fieldOfView * Mathf.Deg2Rad * .5f);
+                    float distance = _projection.GetDepth(point.z);
                     point.z = Mathf.Clamp(distance, .389f, 1.19f);
                     scale = Mathf.Lerp(1, Mathf.Clamp(point.z / distance, .55f, 1.12f), stretch);
                     target = _anchor.InverseTransformPoint(_view.ViewportToWorldPoint(point));
@@ -307,9 +306,8 @@ namespace Landing.World
 
         private Vector3 Project(float depth, out float scale)
         {
-            Vector3 view = _scene.WorldToViewportPoint(_target);
-            scale = depth * Mathf.Tan(_view.fieldOfView * Mathf.Deg2Rad * .5f) /
-                (Mathf.Max(.18f, view.z) * Mathf.Tan(_scene.fieldOfView * Mathf.Deg2Rad * .5f));
+            Vector3 view = _projection.GetViewport(_target);
+            scale = depth / _projection.GetDepth(Mathf.Max(.18f, view.z));
             view.x = Mathf.Clamp(view.x, .137f, .863f);
             view.y = Mathf.Clamp(view.y, .109f, .871f);
             view.z = depth;

@@ -13,6 +13,7 @@ namespace Landing.World
         private readonly PlayerSight _sight;
         private readonly PropLibrary _props;
         private readonly Camera _camera;
+        private readonly HandProjection _projection;
         private readonly Transform[] _tools;
         private readonly WeaponGrip _hands;
         private readonly Transform _flash;
@@ -42,8 +43,9 @@ namespace Landing.World
             _motor = motor;
             _props = props;
             _camera = CreateCamera();
-            Rack = new PlayerRack(props, rig.Camera, _camera);
-            Equipment = new HeldSupplies(props, _camera, rig.Camera, mila.Arms.Parcel);
+            _projection = new HandProjection(rig.Camera, _camera);
+            Rack = new PlayerRack(props, _projection);
+            Equipment = new HeldSupplies(props, _projection, mila.Arms.Parcel);
             _sheet = new RenderTexture(1600, 900, 24, RenderTextureFormat.ARGB32);
             _sheet.name = "Hand cel";
             _sheet.antiAliasing = 4;
@@ -75,7 +77,7 @@ namespace Landing.World
 
         public Vector3 GetBarrel()
         {
-            Vector3 point = _pivot.TransformPoint(_barrel);
+            Vector3 point = _projection.GetWorldPoint(_pivot.TransformPoint(_barrel));
 
             if (Physics.Linecast(_sight.Eye.position, point, out RaycastHit wall, FieldRig.BuildingMask,
                 QueryTriggerInteraction.Ignore))
@@ -91,13 +93,13 @@ namespace Landing.World
             switch (_session.Arms.Current.Id)
             {
                 case WeaponId.Pistol:
-                    return _pivot.TransformPoint(.018f, .118f, .045f);
+                    return _projection.GetWorldPoint(_pivot.TransformPoint(.018f, .118f, .045f));
 
                 case WeaponId.Pump:
-                    return _pivot.TransformPoint(.04f, .095f, .092f);
+                    return _projection.GetWorldPoint(_pivot.TransformPoint(.04f, .095f, .092f));
 
                 default:
-                    return _pivot.TransformPoint(.037f, .11f, .114f);
+                    return _projection.GetWorldPoint(_pivot.TransformPoint(.037f, .11f, .114f));
             }
         }
 

@@ -60,6 +60,20 @@ namespace Landing.PlayTests
             LogAssert.NoUnexpectedReceived();
         }
 
+        protected Vector3 GetDisplayedPoint(PaperHands hands, Vector3 position)
+        {
+            Vector3 view = hands.Camera.WorldToViewportPoint(position);
+            var camera = Sight.Eye.GetComponent<Camera>();
+            float imageWidth = camera.pixelHeight * hands.Frame.width / (float)hands.Frame.height;
+            if (Mathf.Abs(camera.aspect * camera.pixelHeight - camera.pixelWidth) > 1)
+            {
+                imageWidth = camera.pixelWidth / camera.aspect * hands.Frame.width / hands.Frame.height;
+            }
+
+            view.x = .5f + (view.x - .5f) * imageWidth / camera.pixelWidth;
+            return view;
+        }
+
         protected void LookAt(Vector3 point)
         {
             var options = Scope.Resolve<FieldOptions>();

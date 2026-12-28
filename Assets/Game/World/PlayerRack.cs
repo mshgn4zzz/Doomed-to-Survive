@@ -5,7 +5,7 @@ namespace Landing.World
 {
     public class PlayerRack
     {
-        private readonly Camera _scene;
+        private readonly HandProjection _projection;
         private readonly Camera _lens;
         private readonly Transform _hand;
         private readonly Transform _arm;
@@ -13,12 +13,12 @@ namespace Landing.World
         private Quaternion _turn;
         private float _size;
 
-        public PlayerRack(PropLibrary props, Camera scene, Camera lens)
+        public PlayerRack(PropLibrary props, HandProjection projection)
         {
-            _scene = scene;
-            _lens = lens;
-            _hand = props.Add("OpenPalm", lens.transform, FieldRig.ModelLayer, true);
-            _arm = props.Add("Sleeve", lens.transform, FieldRig.ModelLayer, true);
+            _projection = projection;
+            _lens = projection.Lens;
+            _hand = props.Add("OpenPalm", _lens.transform, FieldRig.ModelLayer, true);
+            _arm = props.Add("Sleeve", _lens.transform, FieldRig.ModelLayer, true);
             _hand.gameObject.SetActive(false);
             _arm.gameObject.SetActive(false);
         }
@@ -93,11 +93,10 @@ namespace Landing.World
         private void Project(SupplyPoint spot)
         {
             Transform source = spot.Mount;
-            Vector3 view = _scene.WorldToViewportPoint(source.position);
+            Vector3 view = _projection.GetViewport(source.position);
             float distance = .681f;
-            float ratio = Mathf.Tan(Mathf.Deg2Rad * _lens.fieldOfView * .5f) /
-                Mathf.Tan(Mathf.Deg2Rad * _scene.fieldOfView * .5f);
-            _size = Mathf.Clamp(source.lossyScale.x * distance / Mathf.Max(.21f, view.z) * ratio, .31f, .94f);
+            float depth = _projection.GetDepth(Mathf.Max(.21f, view.z));
+            _size = Mathf.Clamp(source.lossyScale.x * distance / depth, .31f, .94f);
             view.z = distance;
             Transform camera = _lens.transform;
             _grip = camera.InverseTransformPoint(_lens.ViewportToWorldPoint(view));
