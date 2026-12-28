@@ -1,4 +1,7 @@
 using System.Collections;
+using Landing.Application;
+using Landing.Presentation;
+using Landing.Survival;
 using Landing.World;
 using NUnit.Framework;
 using UnityEngine;
@@ -11,6 +14,26 @@ namespace Landing.PlayTests
 {
     public class ReadoutTests : LiveRun
     {
+        [UnityTest]
+        public IEnumerator FitEveryItemNameOnOneLineWithoutOverlappingTheCounter()
+        {
+            var names = Scope.Resolve<FieldNames>();
+            var gear = Scope.Resolve<FieldView>().Gear;
+            Transform root = GameObject.Find("No. 9 • field instruments/Live").transform;
+            var caption = root.Find("Gear").GetComponentsInChildren<Text>()[0];
+            yield return null;
+            foreach (Item item in System.Enum.GetValues(typeof(Item)))
+            {
+                string key = names.GetName(item).ToUpperInvariant();
+                gear.Show(key, "ОТ МИЛЫ", "01", "шт.", "ПЕРЕДАЧА", false);
+                Canvas.ForceUpdateCanvases();
+                Assert.AreEqual(key, caption.text);
+                Assert.AreEqual(1, caption.cachedTextGenerator.lineCount, key);
+                Assert.LessOrEqual(caption.preferredWidth, 162, key);
+                Assert.GreaterOrEqual(caption.fontSize, 12);
+            }
+        }
+
         [UnityTest]
         public IEnumerator RefreshAmmunitionAndBothHealthLabelsOnTheFrameTheyChange()
         {

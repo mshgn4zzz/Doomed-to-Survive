@@ -460,7 +460,7 @@ namespace Landing.World
                 IsAmmoAvailable = isReadyToShare && _session.GetSpareRounds() > 0,
                 IsProvisionAvailable = isReadyToShare && _session.TryChooseProvision(out _),
                 IsPointAssigned = _orders.IsHeading,
-                IsSupplyAssigned = _orders.Request != null,
+                IsSupplyAssigned = _orders.IsAssigned,
                 IsLootNear = _target != null && _linger <= 0 && _waitToLoot <= 0,
                 IsBedNear = _enemies.IsSafe() && (mila.Pack.Count(Item.Bedroll) > 0 ||
                     Vector3.Distance(_mila.Position, _stock.RestPoint) < 14.72f),

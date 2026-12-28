@@ -61,6 +61,49 @@ namespace Landing.Application
             return TransferResult.Done;
         }
 
+        public TransferResult Deliver(Item item, int found, bool isTogether, bool isSafe)
+        {
+            TransferResult result = CheckHandover(isTogether, isSafe);
+            if (result != TransferResult.Done)
+            {
+                return result;
+            }
+
+            int limit = 1;
+            switch (item)
+            {
+                case Item.PistolRounds:
+                    limit = Arms.Kit.Get(WeaponId.Pistol).Capacity;
+                    break;
+
+                case Item.RifleRounds:
+                    limit = Arms.Kit.Get(WeaponId.Carbine).Capacity;
+                    break;
+
+                case Item.Shells:
+                    limit = Arms.Kit.Get(WeaponId.Pump).Capacity;
+                    break;
+
+                case Item.Water:
+                case Item.Stew:
+                case Item.Bandage:
+                case Item.Tablets:
+                    break;
+
+                default:
+                    return TransferResult.NotNeeded;
+            }
+
+            int amount = Math.Min(found, Math.Min(limit, Mila.Pack.Count(item)));
+            if (amount <= 0)
+            {
+                return TransferResult.Missing;
+            }
+
+            Gift.Begin(Mila, Player, item, amount, true, limit > 1, true);
+            return TransferResult.Done;
+        }
+
         public UseStep AdvanceHandover(float dt, bool isTogether, bool isSafe)
         {
             UseStep step = Gift.Advance(dt, isTogether, isSafe);
@@ -72,6 +115,10 @@ namespace Landing.Application
             if (Gift.IsFromMila == false)
             {
                 StartUse(Gift.Item, true, isTogether, isSafe, UseIntent.Share);
+            }
+            else if (Gift.IsDelivery)
+            {
+                History.Remember(SharedMoment.Errand);
             }
             else if (Gift.IsAmmunition)
             {

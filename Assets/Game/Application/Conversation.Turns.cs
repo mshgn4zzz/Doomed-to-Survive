@@ -85,6 +85,14 @@ namespace Landing.Application
                     PlanRoute();
                     break;
 
+                case Topic.Search:
+                    AskForSupplies();
+                    break;
+
+                case Topic.ChooseSupply:
+                    NameSupply();
+                    break;
+
                 case Topic.Reassure:
                     AcceptHelp();
                     break;
@@ -232,6 +240,10 @@ namespace Landing.Application
                     question = "Как мы вообще успели в лифт?";
                     break;
 
+                case SharedMoment.Errand:
+                    question = "Когда ты за припасами ходила, всё тихо было?";
+                    break;
+
                 case SharedMoment.Arrival:
                     break;
 
@@ -365,6 +377,10 @@ namespace Landing.Application
             {
                 support = "Забирай с собой. Теперь точно твоя.";
             }
+            else if (_memory == SharedMoment.Errand)
+            {
+                support = "В следующий раз вдвоём сходим.";
+            }
             else if (_memory == SharedMoment.Watch)
             {
                 support = "Я, кажется, впервые тут слышал, как тихо бывает.";
@@ -447,7 +463,7 @@ namespace Landing.Application
                 Offer(Topic.Approach, "Не разделяемся. Пойдём за мной.");
             }
 
-            Offer(Topic.Search, "Тогда осмотрись. Загляни в ящики.");
+            Offer(Topic.Search, "Давай поищем припасы.");
 
             if (_session.IsHoldingFire)
             {

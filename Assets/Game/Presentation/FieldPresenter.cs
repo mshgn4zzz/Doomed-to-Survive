@@ -150,6 +150,15 @@ namespace Landing.Presentation
                 }
             }
 
+            if (_orders.IsReturning && _session.Activity == Plan.Retrieve)
+            {
+                activity = "Несёт припасы";
+                if (_orders.IsWaiting)
+                {
+                    activity = "Ждёт вас";
+                }
+            }
+
             if (_session.Gift.IsActive)
             {
                 activity = "Берёт припасы";
@@ -407,7 +416,7 @@ namespace Landing.Presentation
                 }
             }
 
-            if (_feedback.Notice > 0 && _session.Cooking.IsActive == false)
+            if (_feedback.Notice > 0 && _session.Cooking.IsActive == false && _session.Gift.IsActive == false)
             {
                 log = _feedback.Message;
             }

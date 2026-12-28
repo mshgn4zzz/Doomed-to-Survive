@@ -16,6 +16,7 @@ namespace Landing.Application
         SharedCup,
         Supper,
         FilteredWater,
-        Watch
+        Watch,
+        Errand
     }
 }

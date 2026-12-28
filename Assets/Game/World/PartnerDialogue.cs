@@ -120,8 +120,24 @@ namespace Landing.World
                     _orders.Direct(Order.Follow);
                     break;
 
-                case Topic.Search:
+                case Topic.Scout:
                     _orders.Direct(Order.Explore);
+                    break;
+
+                case Topic.BringWater:
+                    _orders.Bring(Item.Water);
+                    break;
+
+                case Topic.BringFood:
+                    _orders.Bring(Item.Stew);
+                    break;
+
+                case Topic.BringAmmo:
+                    _orders.Bring(_lines.Rounds);
+                    break;
+
+                case Topic.BringMedicine:
+                    _orders.Bring(_lines.Remedy);
                     break;
 
                 case Topic.Fire:

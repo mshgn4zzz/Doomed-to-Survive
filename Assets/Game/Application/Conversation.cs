@@ -111,6 +111,9 @@ namespace Landing.Application
                 case SharedMoment.OfferedWater:
                     return "Флягу сохрани. На ней кто-то нацарапал номер моей квартиры.";
 
+                case SharedMoment.Errand:
+                    return "На обратном пути за мной кто-то шёл. Я останавливалась, и через шаг он тоже.";
+
                 case SharedMoment.OfferedRounds:
                     return "Себе я оставила. Просто дай знать, когда будешь перезаряжаться.";
 

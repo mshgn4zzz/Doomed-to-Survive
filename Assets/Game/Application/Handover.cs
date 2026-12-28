@@ -17,11 +17,13 @@ namespace Landing.Application
         public int Amount { get; private set; }
         public bool IsFromMila { get; private set; }
         public bool IsAmmunition { get; private set; }
+        public bool IsDelivery { get; private set; }
         public bool IsActive { get; private set; }
         public bool IsAccepted { get; private set; }
         public float Phase { get; private set; }
 
-        public void Begin(Survivor sender, Survivor receiver, Item item, int amount, bool isFromMila, bool isAmmunition)
+        public void Begin(Survivor sender, Survivor receiver, Item item, int amount, bool isFromMila,
+            bool isAmmunition, bool isDelivery = false)
         {
             _sender = sender;
             _receiver = receiver;
@@ -33,6 +35,7 @@ namespace Landing.Application
             Amount = amount;
             IsFromMila = isFromMila;
             IsAmmunition = isAmmunition;
+            IsDelivery = isDelivery;
             IsActive = true;
             IsAccepted = false;
             Phase = 0;

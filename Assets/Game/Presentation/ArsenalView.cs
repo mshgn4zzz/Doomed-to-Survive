@@ -23,6 +23,7 @@ namespace Landing.Presentation
             print.Picture(anchor, "Brush", 0, -10, 371, 145);
             print.Picture(anchor, "Red", -80, 46, 171, 49).transform.localRotation = Quaternion.Euler(0, 0, 3.2f);
             _title = print.Label(anchor, "", -78, 46, 160, 52, 22, print.Art.Title, _normal);
+            _title.horizontalOverflow = HorizontalWrapMode.Overflow;
             _mode = print.Label(anchor, "", 71, 37, 138, 29, 16, print.Art.Mono, _normal);
             _counter = print.Label(anchor, "", -60, -8, 151, 77, 54, print.Art.Title, _normal, TextAnchor.MiddleRight);
             _reserve = print.Label(anchor, "", 92, -16, 126, 48, 25, print.Art.Mono, _normal, TextAnchor.MiddleLeft);
@@ -37,7 +38,17 @@ namespace Landing.Presentation
 
         public void Show(string weapon, string mode, string counter, string reserve, string hint, bool isEmpty)
         {
-            _title.text = weapon;
+            if (_title.text != weapon)
+            {
+                _title.fontSize = 22;
+                _title.text = weapon;
+                float width = _title.preferredWidth;
+                if (width > 156)
+                {
+                    _title.fontSize = Mathf.Clamp(Mathf.FloorToInt(22 * 148 / width), 12, 22);
+                }
+            }
+
             _mode.text = mode;
             _counter.text = counter;
             _counter.color = _normal;

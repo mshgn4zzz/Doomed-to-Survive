@@ -47,6 +47,23 @@ namespace Landing.World
             return result;
         }
 
+        public TransferResult Deliver(Item item, int amount)
+        {
+            if (CanAccept() == false)
+            {
+                return TransferResult.Busy;
+            }
+
+            TransferResult result = _session.Deliver(item, amount, _orders.IsTogether(), _enemies.IsSafe());
+            if (result == TransferResult.Done)
+            {
+                _arms.CancelInput();
+                Play("cloth1", true, .32f);
+            }
+
+            return result;
+        }
+
         public bool AdvanceHandover(float dt)
         {
             Handover gift = _session.Gift;
@@ -104,6 +121,15 @@ namespace Landing.World
             else if (gift.Item == Item.Broth)
             {
                 line = "Держи свою кружку. Я нам на двоих разлила.";
+            }
+
+            if (gift.IsDelivery)
+            {
+                line = "Вот, как просил. Пошли отсюда уже.";
+                if (gift.Item == Item.Bandage || gift.Item == Item.Tablets)
+                {
+                    line = "Держи. Только не убирай далеко, ладно?";
+                }
             }
 
             _feedback.Say(line, 2.81f, VoiceTone.Warm);

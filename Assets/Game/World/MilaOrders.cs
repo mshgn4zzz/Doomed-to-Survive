@@ -95,7 +95,7 @@ namespace Landing.World
             _mila.Actor.Stop();
             Post = _mila.Position;
             IsHeading = false;
-            Request = null;
+            ClearRequest();
             Revision++;
 
             switch (order)
@@ -163,7 +163,7 @@ namespace Landing.World
             }
 
             Post = post;
-            Request = null;
+            ClearRequest();
             _session.Command(Order.Hold);
             IsHeading = true;
             Revision++;

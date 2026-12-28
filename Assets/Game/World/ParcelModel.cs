@@ -90,6 +90,12 @@ namespace Landing.World
         {
             switch (item)
             {
+                case Item.Bandage:
+                    return "BandageRoll";
+
+                case Item.Tablets:
+                    return "Blister";
+
                 case Item.PistolRounds:
                     return "PistolBox";
 
