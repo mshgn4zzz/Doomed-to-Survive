@@ -62,6 +62,12 @@
 
 **Момент применения.** Кадры подчиняются времени действия. У [WeaponCycle](../Assets/Game/Combat/WeaponCycle.cs) и [CompanionArms](../Assets/Game/Combat/CompanionArms.cs) общие правила подачи патронов через [Weapon](../Assets/Game/Combat/Weapon.cs). При смене непустого магазина заряд меняется при посадке. При стрельбе до пустого магазина нужен ещё и затвор. У помпы момент подачи свой для каждого патрона.
 
+[Поручение](../Assets/Game/World/MilaOrders.Retrieve.cs) выбирает видимый запас в радиусе 14 м и проверяет путь по навигационной сетке. Команда через **G** завершается на подборе. Просьба в [разговоре](../Assets/Game/Application/Conversation.Supplies.cs) добавляет путь обратно к игроку. [MilaDirector](../Assets/Game/World/MilaDirector.Retrieve.cs) дожидается взгляда игрока и запускает тот же обмен с проверкой количества. Вещи, за которыми пришлось вернуться зря, в инвентаре не появляются.
+
+[PlayerRack](../Assets/Game/World/PlayerRack.cs) проецирует рукоять с камеры мира на камеру рук. [HeldSupplies](../Assets/Game/World/HeldSupplies.Reach.cs) использует центр и габариты исходной модели припаса, для выключателей берёт положение рычажка каждый кадр. Подбор оружия можно прервать до захвата. Запасы с полки зачисляются сразу, как только нажатие **F** обработано.
+
+[FieldCraft](../Assets/Game/Application/FieldCraft.cs) хранит один рецепт Милы. [Expedition](../Assets/Game/Application/Expedition.FieldCraft.cs) сначала проверяет готовые средства в её сумке, затем ищет способ сделать бинт или питьевую воду. Перенос зарезервированных материалов блокируется, изготовление завершается на 74% анимации. [MilaCraft](../Assets/Game/World/MilaCraft.cs) сворачивает полосу ткани, устанавливает фильтр и подводит струю к воронке. После действия [CompanionMind](../Assets/Game/Behaviour/CompanionMind.cs) снова оценивает обстановку.
+
 ## Воспроизведение проверок
 
 В Unity откройте **Window → General → Test Runner**. EditMode охватывает правила без запуска полигона, PlayMode открывает обе сцены, использует виртуальные устройства Input System и проверяет последствия действий. [InitialPlayTests](../Assets/Game/RulesTests/InitialPlayTests.cs) входит в Play из чистой сцены только в отдельном пакетном редакторе.
