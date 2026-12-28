@@ -39,6 +39,7 @@ namespace Landing.World
             Parcel = new MilaParcel(props, _frame, _right, _left);
             Care = new PairTreatment(props, _frame, _observer, _right, _left);
             Rescue = new RescueGrip(props, _frame, _observer, _right, _left);
+            Gestures = new MilaGestures(props, _frame, _right, _left);
             _ink.AttachArms(_frame.gameObject);
         }
 
@@ -46,6 +47,7 @@ namespace Landing.World
         public MilaParcel Parcel { get; }
         public PairTreatment Care { get; }
         public RescueGrip Rescue { get; }
+        public MilaGestures Gestures { get; }
         public bool IsRelief { get; set; } = true;
         public float TimeAfterShot => _fired;
         public bool IsRaised
@@ -125,6 +127,18 @@ namespace Landing.World
             ShowHands(0, .044f + .11f * snap);
         }
 
+        public void Converse(Mood mood, float elapsed, float utterance, bool isListening, bool isPlanning)
+        {
+            Gestures.Play(mood, elapsed, utterance, isListening, isPlanning);
+            Vector3 body = Gestures.Body;
+            SetStance(_observer.position, false, body.x, body.y, body.z, -1, true);
+            HideWeapons();
+            Rescue.Hide();
+            Parcel.Hide();
+            Care.Hide();
+            Gestures.Place(_base);
+        }
+
         public void Share(Handover gift, float mouth, float step)
         {
             float lift = Ramp(gift.Phase, .048f, .525f);
@@ -133,6 +147,7 @@ namespace Landing.World
             SetStance(_observer.position, false, .017f + reach * .092f, -.013f - .034f * reach,
                 .025f + .029f * reach, step, true);
             HideWeapons();
+            Gestures.Hide();
             Care.Hide();
             Rescue.Hide();
             Parcel.Show(gift, _base, lift, release);
@@ -152,6 +167,7 @@ namespace Landing.World
             SetStance(_observer.position, false, .013f + lift * .082f - pull * .021f,
                 -.015f - .043f * lift, .008f + .016f * lift, step, true);
             HideWeapons();
+            Gestures.Hide();
             Parcel.Hide();
             Rescue.Hide();
             Care.Show(use, isPatient, _base);
@@ -185,6 +201,7 @@ namespace Landing.World
 
             SetStance(_observer.position, true, push, bend, .019f * reach, -1, true);
             HideWeapons();
+            Gestures.Hide();
             Parcel.Hide();
             Care.Hide();
             Rescue.Show(isLiftingPlayer, _base, phase, reach, pull, release);
@@ -268,6 +285,7 @@ namespace Landing.World
             Parcel.Hide();
             Care.Hide();
             Rescue.Hide();
+            Gestures.Hide();
             MilaFirearm next = _pistol;
 
             if (isCarbine)

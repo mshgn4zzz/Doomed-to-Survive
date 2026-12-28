@@ -12,6 +12,7 @@ namespace Landing.Application
         private bool _isOffended;
 
         public bool IsActive { get; private set; }
+        public bool IsPlanning { get; private set; }
         public int Count { get; private set; }
         public string Line { get; private set; }
         public Mood Expression { get; private set; }
@@ -54,6 +55,7 @@ namespace Landing.Application
         public void End()
         {
             IsActive = false;
+            IsPlanning = false;
             Count = 0;
             Line = "";
             Expression = Mood.Listening;
@@ -118,6 +120,7 @@ namespace Landing.Application
         private void Say(Mood mood, string line)
         {
             Count = 0;
+            IsPlanning = false;
             Expression = mood;
             Line = line;
         }
@@ -375,6 +378,7 @@ namespace Landing.Application
         private void PlanRoute()
         {
             Say(Mood.Listening, Suggest());
+            IsPlanning = true;
 
             if (_session.Order == Order.Follow)
             {

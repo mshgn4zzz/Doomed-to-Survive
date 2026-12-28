@@ -14,6 +14,7 @@ namespace Landing.World
         private Vector4 _shape;
         private Vector4 _region;
         private Vector4 _plane;
+        private Vector4 _ears;
         private Vector2 _glance;
         private Sprite _drawing;
         private Sprite _cupPose;
@@ -82,7 +83,8 @@ namespace Landing.World
                 shape.w = 1;
             }
 
-            if (_isApplied && _shape == shape && _drawing == _paint.sprite && _glance == glance)
+            Vector4 ears = GetEars(mood, seconds, isListening);
+            if (_isApplied && _shape == shape && _drawing == _paint.sprite && _glance == glance && _ears == ears)
             {
                 return;
             }
@@ -103,12 +105,14 @@ namespace Landing.World
 
             _shape = shape;
             _glance = glance;
+            _ears = ears;
             IsSpeaking = mouth > 0;
             _paint.GetPropertyBlock(_properties);
             _properties.SetVector("_MilaFace", _region);
             _properties.SetVector("_MilaMood", shape);
             _properties.SetVector("_MilaGlance", glance);
             _properties.SetVector("_MilaSpeechPlane", _plane);
+            _properties.SetVector("_MilaEars", ears);
             _properties.SetVector("_MilaLips", _lips);
             _properties.SetVector("_MilaLids", _lids);
             _properties.SetTexture("_MilaDetails", _details);
@@ -220,6 +224,54 @@ namespace Landing.World
                 default:
                     return Vector4.zero;
             }
+        }
+
+        private Vector4 GetEars(Mood mood, float seconds, bool isListening)
+        {
+            float time = Mathf.Floor(seconds * 17) / 17;
+            float delay = Mathf.Max(time - .091f, 0);
+            float quiver = Mathf.Sin(27 * delay) * Mathf.Exp(-7 * delay);
+            float lift = 1.13f;
+            float sweep = 0;
+
+            switch (mood)
+            {
+                case Mood.Offended:
+                    lift = -5.3f;
+                    sweep = -2.72f;
+                    break;
+
+                case Mood.Worried:
+                    lift = -4.23f;
+                    sweep = 2.98f;
+                    float response = Mathf.Max(0, time - .856f);
+                    quiver += Mathf.Sin(23 * response) * Mathf.Exp(-6.07f * response);
+                    break;
+
+                case Mood.Exhausted:
+                    lift = -8.3f;
+                    break;
+
+                case Mood.Grateful:
+                case Mood.Relieved:
+                    lift = 1.85f - 6.2f * Mathf.Exp(-3.9f * time);
+                    break;
+
+                case Mood.Amused:
+                    lift = 5.18f;
+                    sweep = -1.61f;
+                    break;
+            }
+
+            if (isListening)
+            {
+                lift += 3.4f;
+            }
+
+            float left = lift + sweep + 6.4f * quiver;
+            float right = lift - .4f * sweep + 2.34f * quiver;
+            float bob = 3.79f * Mathf.Sin(time * 3.17f) - quiver * 5.33f;
+            return new Vector4(left, right, bob, sweep * .51f + 2.8f * quiver);
         }
 
         private Vector2 GetGlance(Mood mood, float seconds, bool isListening)

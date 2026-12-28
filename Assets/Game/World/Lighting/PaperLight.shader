@@ -19,6 +19,7 @@ Shader "Evening/Paper Light"
         [PerRendererData] _MilaBody("Drawing profile", Vector) = (0,0,0,0)
         [PerRendererData] _MilaFace("Eye and mouth space", Vector) = (0,0,0,0)
         [PerRendererData] _MilaMood("Brows, mouth, opening, lids", Vector) = (0,0,0,0)
+        [PerRendererData] _MilaEars("Left, right, forelock, flick", Vector) = (0,0,0,0)
         [PerRendererData] _MilaPupils("Iris centres", Vector) = (0,0,0,0)
         [PerRendererData] _MilaGlance("Gaze", Vector) = (0,0,0,0)
         [PerRendererData] _MilaSpeechPlane("Mouth axis, height and rest", Vector) = (0,0,0,0)
@@ -73,7 +74,7 @@ Shader "Evening/Paper Light"
             half4 _Highlight;
             float4 _Wound;
             float4 _MilaBody, _MilaTurn, _MilaCup, _MilaStance, _MilaTuft;
-            float4 _MilaFace, _MilaMood, _MilaLips, _MilaLids;
+            float4 _MilaFace, _MilaMood, _MilaLips, _MilaLids, _MilaEars;
             float4 _MilaPupils, _MilaGlance, _MilaSpeechPlane, _MilaIntent;
             float _MilaSectors, _MilaRadius;
             float4 _MilaAspects, _MilaGrid, _MilaStride, _MilaJoints;
@@ -165,6 +166,17 @@ Shader "Evening/Paper Light"
                 offset += float2((.761 - frameUV.y) * size.y, offset.x) * lean;
                 offset.y += size.y * shoulder * (.0021 * breath - .0013 * _MilaMood.z);
                 offset.x += .0031 * size.x * shoulder * breath;
+                UNITY_BRANCH if (_MilaSpeechPlane.z < .01 && frameUV.y > .784)
+                {
+                    float2 p = float2(frameUV.x, 1-frameUV.y) * _MilaFace.zw - _MilaFace.xy;
+                    float ear = 1-smoothstep(12,40,abs(abs(p.x)-69));
+                    ear *= (1-smoothstep(20,48,abs(p.y+86))) * smoothstep(-132,-85,p.y);
+                    float lock = (1-smoothstep(21,51,abs(p.x))) * (1-smoothstep(-159,-121,p.y));
+                    float bound = p.x < 0 ? _MilaEars.x : _MilaEars.y;
+                    float2 move = float2(sign(p.x)*bound*.437+_MilaEars.w,bound) * ear;
+                    move += float2(_MilaEars.z, -_MilaEars.w)*lock;
+                    offset += move * (size.y/_MilaFace.w);
+                }
             }
             o.world = origin + right * offset.x + float3(0, offset.y, 0);
             o.frameUV = frameUV;

@@ -196,6 +196,54 @@ def touch():
     oval((.007,-.026,.001),(.008,.002,.006),'nail',(0,-3,6))
 
 
+def gesture(name,rest=False,point=False):
+    # Stable wrist for all gestures. In her palm-local coordinates the finger
+    # axis is +Y and the thumb is on +X. The hand is open toward +Z.
+    part(name)
+    palm((0,-15,-1,12),(.8,2,0,27),(2,36,-1,40),(-1,72,1,39),(-6,88,3,18),axis=(1,0,0))
+    if rest:
+        thumb=[(9,8,2,17),(25,33,7,18),(33,46,16,15),(42,58,27,12),
+               (43,70,38,10),(41,79,42,7),(39,81,43,3)]
+    elif point:
+        thumb=[(9,7,4,17),(23,34,8,18),(29,47,19,16),(30,63,29,13),
+               (23,78,33,11),(18,87,36,9),(16,91,36,4)]
+    else:
+        thumb=[(9,7,4,17),(25,29,8,18),(33,39,19,15),(36,55,26,13),
+               (29,68,31,11),(16,75,35,10),(7,75,36,4)]
+    skin(thumb,axis=(0,0,1))
+    for j in range(4):
+        x=26-19*j
+        dx=(1.5-j)*2.3
+        r=10.4-j*.51
+        lines=[(x*.8,54,1,14),(x,77,2,12)]
+        if point and not j:
+            lines += [(x+1,108,0,10.2),(x+3,136,2,8.9),(x+3.4,155,4,8.3),
+                      (x+3.1,161,4.6,6),(x+3,163,4.4,2)]
+            oval(((x+3)*.001,.151,-.0046),(.0061,.0076,.0014),"nail",(9,0,1))
+        elif rest:
+            length=(80,89,85,66)[j]
+            y=76+length*(.992-j*.044)
+            z=28+j*6.6
+            lines += [(x+dx*.5,78+length*.412,7+2*j,r),(x+dx,75+length*(.79-j*.031),z*.63,r-1),
+                      (x+dx,y-3,z,r-1.6),(x+dx,y,z+3,r-3.1),(x+dx,y+2,z+5,2)]
+            oval(((x+dx)*.001,(y-6)*.001,(z-11)*.001),(.006,.0077,.00135),
+                 "nail",(29+j*5.2,0,-1))
+        else:
+            y=103-j*3
+            lines += [(x+dx,y+4,8,r+1.3),(x+dx,y+11,21,r+.5),
+                      (x+dx,y+9,37,r-.22),(x+dx,y-6,43,r-.93),
+                      (x+dx,y-16,35,r-1.6),(x+dx,y-22,22,r-2.7),(x+dx,y-24,18,3)]
+        skin(lines)
+    sculpt()
+    if rest:
+        oval((.050,.069,.036),(.0018,.0081,.0062),'nail',(21,-9,2))
+    elif point:
+        oval((.026,.085,.043),(.0045,.0085,.0013),'nail',(0,-22,27))
+    else:
+        oval((.019,.075,.045),(.0082,.0055,.0016),'nail',(0,-6,9))
+    creases([((-26,56,15),(-6,52,19)),((-13,40,20),(9,29,21))])
+
+
 def carton(title, caliber, material, width, length, radius, count):
     part(title)
     # A folded printed carton and three exposed case heads.
@@ -226,6 +274,9 @@ if __name__ == "__main__":
     palm_up()
     clasp()
     touch()
+    gesture("MilaSoft",rest=True)
+    gesture("MilaTense")
+    gesture("MilaPoint",point=True)
     carton("PistolBox","9 мм","bluepack",.102,.055,.0055,"ПСТ • 08")
     carton("RifleBox","5,45","greenpack",.122,.068,.0051,"ГЖ • 11")
     carton("PumpBox","12/70","redpack",.108,.076,.0081,"№ 3")

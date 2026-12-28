@@ -5,19 +5,14 @@ namespace Landing.World
 {
     public partial class MilaPawn
     {
-        public void Converse(Mood mood, float elapsed, float utterance, float mouth, bool isListening)
+        public void Converse(Mood mood, float elapsed, float utterance, float mouth, bool isListening, bool isPlanning)
         {
             Actor.Stop();
             IsCrouching = false;
             _duck = 0;
             _restFacing = Vector3.ProjectOnPlane(_rig.Camera.transform.position - Position, Vector3.up).normalized;
             Actor.SetHeight(1.77f);
-            string stance = "Idle";
-
-            if (mood == Mood.Amused || mood == Mood.Relieved || mood == Mood.Offended)
-            {
-                stance = "Smile";
-            }
+            Arms.Converse(mood, elapsed, utterance, isListening, isPlanning);
 
             if (isListening)
             {
@@ -35,7 +30,7 @@ namespace Landing.World
 
             bool isBlinking = Mathf.Repeat(elapsed + 1.74f, interval) < hold;
             isBlinking |= mood == Mood.Relieved && utterance < .21f;
-            Actor.Ink.ShowExpression(stance, mood, mouth, isBlinking, utterance, isListening);
+            Actor.Ink.React(mood, mouth, utterance, isBlinking, isListening);
         }
     }
 }

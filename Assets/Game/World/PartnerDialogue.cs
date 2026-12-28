@@ -77,7 +77,8 @@ namespace Landing.World
         {
             _elapsed += dt;
             _utterance += dt;
-            _mila.Converse(_lines.Expression, _elapsed, _utterance, _audio.Speech.GetOpening(), isAnswering);
+            float opening = _audio.Speech.GetOpening();
+            _mila.Converse(_lines.Expression, _elapsed, _utterance, opening, isAnswering, _lines.IsPlanning);
             _sight.WatchSpeaker(_mila.Position, _elapsed);
         }
 

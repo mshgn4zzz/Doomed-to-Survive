@@ -71,9 +71,9 @@ namespace Landing.World
             _face.Pose(mood, mouth, isBlinking, seconds, isListening);
         }
 
-        public void React(Mood mood, float mouth, float seconds)
+        public void React(Mood mood, float mouth, float seconds, bool isBlinking = false, bool isListening = false)
         {
-            _face.Pose(mood, mouth, false, seconds, false);
+            _face.Pose(mood, mouth, isBlinking, seconds, isListening);
         }
 
         public void ShowDirection(string[] row, Vector3 forward, Vector3 observer, float factor = 1,

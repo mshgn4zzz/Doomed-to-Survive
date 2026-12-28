@@ -11,6 +11,7 @@ namespace Landing.World
     {
         private readonly Dictionary<string, Mesh> _pieces = new Dictionary<string, Mesh>();
         private readonly Material _world;
+        private readonly Material _partner;
         private readonly Material _foreground;
         private readonly Material _selected;
 
@@ -24,6 +25,8 @@ namespace Landing.World
             }
 
             _world = CreateMaterial(shader, .00195f, 0, new Color(.095f, .05f, .095f));
+            _partner = CreateMaterial(shader, .0022f, 0, new Color(.073f, .033f, .062f));
+            _partner.SetVector("_Gesture", new Vector4(0, 0, 1, 0));
             _foreground = CreateMaterial(shader, .00118f, 1, new Color(.086f, .048f, .086f));
             _selected = CreateMaterial(shader, .0064f, 0, outline);
 
@@ -73,6 +76,10 @@ namespace Landing.World
                 renderer.shadowCastingMode = ShadowCastingMode.Off;
                 renderer.receiveShadows = false;
             }
+            else if (layer == FieldRig.PartnerLayer && mesh.name.StartsWith("Mila", StringComparison.Ordinal))
+            {
+                renderer.sharedMaterial = _partner;
+            }
 
             return item.transform;
         }
@@ -86,6 +93,7 @@ namespace Landing.World
         {
             UnityEngine.Object.Destroy(_world);
             UnityEngine.Object.Destroy(_foreground);
+            UnityEngine.Object.Destroy(_partner);
             UnityEngine.Object.Destroy(_selected);
 
             foreach (Mesh mesh in _pieces.Values)

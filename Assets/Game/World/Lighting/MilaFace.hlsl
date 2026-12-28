@@ -123,8 +123,8 @@ half3 ReadExpression(Varyings i, half3 original)
     q -= _MilaGlance.xy * focus;
 
     float2 delta = saturate(float2(1 - abs(p.x) / 22, 1 - abs(p.y) / 12));
-    float frown = 1 - smoothstep(0, .7, dot(p * float2(.045,.065), p * float2(.045,.065)));
-    q.y += _MilaMood.y * (2.43 - min(9, p.x * p.x * .054)) * frown;
+    float frown = (1-smoothstep(11,17,abs(p.x))) * (1-smoothstep(5,11,abs(p.y)));
+    q.y += _MilaMood.y * (2.19 - min(6.6, p.x * p.x * .053)) * frown;
 
     float2 direction = float2(1, -1) * (_SpriteRect.zw - _SpriteRect.xy) / _MilaFace.zw;
     half3 ink = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv + (q - p) * direction).rgb * i.tint.rgb;
