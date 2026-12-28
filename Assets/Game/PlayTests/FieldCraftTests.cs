@@ -61,6 +61,29 @@ namespace Landing.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator PutTheBottleAwayWhenHitAndWaitForAQuietMomentBeforeTryingAgain()
+        {
+            yield return Meet();
+            Empty(Item.Water);
+            _mila.Pack.Add(Item.RawWater, 2);
+            _mila.Pack.Add(Item.Filter, 1);
+            _mila.Body.SpendNeeds(0, 25, 0);
+            yield return AwaitCondition(() => Session.Craft.IsActive, 1, "No filtration");
+            yield return new WaitForSeconds(.78f);
+            _mila.Body.Hurt(7);
+            yield return null;
+            Assert.IsFalse(Session.Craft.IsActive);
+            yield return new WaitForSeconds(.69f);
+            Assert.IsFalse(Mila.Arms.Craft.IsVisible);
+            Assert.IsFalse(Session.Craft.IsActive);
+            Assert.AreEqual(2, _mila.Pack.Count(Item.RawWater));
+            Assert.AreEqual(1, _mila.Pack.Count(Item.Filter));
+            yield return AwaitCondition(() => Session.Craft.IsActive, 3, "Did not return to the filter");
+            Assert.Less(Session.Craft.Phase, .05f);
+            Assert.AreEqual(Item.Water, Session.Craft.Plan.Result);
+        }
+
+        [UnityTest]
         public IEnumerator LeaveTheFilterIntactOnAnAlarmAndPickUpTheWeapon()
         {
             yield return Meet();

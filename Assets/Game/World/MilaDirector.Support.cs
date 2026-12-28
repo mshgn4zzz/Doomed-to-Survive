@@ -68,7 +68,7 @@ namespace Landing.World
                     _mila.ShowUse(_session.MilaUse);
                 }
             }
-            else if (_session.TryImprovise(_enemies.IsSafe()))
+            else if (_nextCraft <= 0 && _session.TryImprovise(_enemies.IsSafe()))
             {
                 _session.PartnerArms.CancelReload();
                 _mila.Improvise(_session.Craft, 0);
@@ -98,6 +98,11 @@ namespace Landing.World
             if (result == UseStep.Applied)
             {
                 _audio.At("cloth2", _mila.Position, .49f);
+            }
+
+            if (result == UseStep.Interrupted)
+            {
+                _nextCraft = CraftDelay;
             }
 
             if (craft.IsActive == false)

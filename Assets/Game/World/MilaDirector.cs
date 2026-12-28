@@ -9,6 +9,7 @@ namespace Landing.World
     public partial class MilaDirector
     {
         private const float SwitchTime = .594f;
+        private const float CraftDelay = 2.71f;
         private readonly FieldRig _rig;
         private readonly Conversation _conversation;
         private readonly InteractionClock _interaction;
@@ -52,6 +53,7 @@ namespace Landing.World
         private float _holdCover;
         private float _changeCover;
         private float _waitToLoot;
+        private float _nextCraft;
         private float _stepTime;
         private Vector3 _firingLane;
         private int _stepSign = 1;
@@ -59,7 +61,6 @@ namespace Landing.World
         private int _index;
         private int _shots;
         private int _burst;
-        private float _nextCraft;
         private bool _isReserved;
 
         public MilaDirector(Expedition session, CompanionMind mind, WalkSurface floor, MilaPawn mila,
@@ -159,8 +160,9 @@ namespace Landing.World
                 if (_session.Craft.IsActive)
                 {
                     _session.Craft.Cancel();
-                    _nextCraft = 2.71f;
+                    _nextCraft = CraftDelay;
                 }
+
                 _revision = _orders.Revision;
                 _dodge = 0;
                 _passing = null;

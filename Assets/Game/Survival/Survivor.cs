@@ -74,7 +74,8 @@ namespace Landing.Survival
 
         public long CountMeals()
         {
-            return (long)Pack.Count(Item.Stew) + Pack.Count(Item.Broth) + Pack.Count(Item.Milk) + Pack.Count(Item.SweetDrink);
+            return (long)Pack.Count(Item.Stew) + Pack.Count(Item.Broth) +
+                Pack.Count(Item.Milk) + Pack.Count(Item.SweetDrink);
         }
 
         public long CountDrinks()

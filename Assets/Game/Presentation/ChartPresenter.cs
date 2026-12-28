@@ -151,7 +151,8 @@ namespace Landing.Presentation
             Centre = Vector2.Lerp(Centre, _aim, follow);
             _view.Display(Sheet, _book, Centre, Scale, _motor.Position, _sight.Yaw);
             _firstGuide -= dt;
-            bool isGuideVisible = _options.IsShowingHints || (_firstGuide > 0 && _options.IsHintChoiceExplicit == false);
+            bool isGuideVisible = _options.IsShowingHints ||
+                _firstGuide > 0 && _options.IsHintChoiceExplicit == false;
             _view.Animate(Fraction, dt, _motor.Energy, _turn, isGuideVisible);
         }
 
