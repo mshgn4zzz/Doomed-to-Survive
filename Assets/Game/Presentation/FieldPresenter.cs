@@ -167,6 +167,15 @@ namespace Landing.Presentation
                 hint = "ЛКМ    ПРЕРВАТЬ";
                 isEmpty = false;
             }
+            else if (_session.IsBeingTreated())
+            {
+                title = _names.GetName(_session.MilaUse.Item).ToUpperInvariant();
+                mode = "ПОМОЩЬ МИЛЫ";
+                count = Mathf.RoundToInt(_session.MilaUse.Phase * 100).ToString();
+                reserve = "%";
+                hint = "ЛКМ    ПРЕРВАТЬ";
+                isEmpty = false;
+            }
             else if (_session.Gift.IsActive)
             {
                 Handover gift = _session.Gift;
@@ -300,6 +309,11 @@ namespace Landing.Presentation
             {
                 fade = 0;
                 cycle = _session.PlayerUse.Phase;
+            }
+            else if (_session.IsBeingTreated())
+            {
+                fade = 0;
+                cycle = _session.MilaUse.Phase;
             }
             else if (_session.Gift.IsActive)
             {

@@ -48,29 +48,32 @@ namespace Landing.World
 
         public void ReadCommands(FieldInput input)
         {
-            if (_session.Gift.IsActive)
+            bool isShared = _session.Gift.IsActive || _session.IsBeingTreated();
+            if (isShared || _session.PlayerUse.IsActive)
             {
-                if (input.IsPressed || input.IsHeavy || input.IsBash || input.IsReload || input.IsJump ||
-                    input.IsAiming || input.Selected > 0 || input.Wheel != 0 ||
-                    input.IsSprint && input.Move.sqrMagnitude > .01f)
-                {
-                    _session.Gift.Cancel();
-                }
+                bool isLeaving = input.IsJump || input.Selected > 0 || input.Wheel != 0 ||
+                    input.IsSprint && input.Move.sqrMagnitude > .01f;
+                bool isAttack = input.IsPressed || input.IsHeavy || input.IsBash;
 
-                return;
-            }
-
-            if (_session.PlayerUse.IsActive)
-            {
-                if (input.IsPressed || input.IsHeavy || input.IsBash || input.IsReload || input.IsJump ||
-                    input.Selected > 0 || input.Wheel != 0 || input.IsSprint && input.Move.sqrMagnitude > .01f)
+                if (isAttack || isLeaving || input.IsReload || isShared && input.IsAiming)
                 {
-                    if (input.IsPressed || input.IsHeavy)
+                    if (isAttack)
                     {
                         _arms.WaitForRelease();
                     }
 
-                    Interrupt(_session.PlayerUse);
+                    if (_session.Gift.IsActive)
+                    {
+                        _session.Gift.Cancel();
+                    }
+                    else if (_session.IsBeingTreated())
+                    {
+                        Interrupt(_session.MilaUse);
+                    }
+                    else
+                    {
+                        Interrupt(_session.PlayerUse);
+                    }
                 }
 
                 return;
@@ -106,6 +109,13 @@ namespace Landing.World
 
             float last = use.Phase;
             bool isInReach = use.IsHelping == false || _orders.IsTogether();
+
+            if (use.IsHelping && _orders.IsWithinReach() == false)
+            {
+                dt *= .396f;
+                isInReach &= use.Phase < .27f;
+            }
+
             bool isSafe = use.Item != Item.Bedroll || _enemies.IsSafe();
             UseStep step = _session.AdvanceUse(isMila, dt, isInReach, isSafe);
 
@@ -143,7 +153,7 @@ namespace Landing.World
                 return result;
             }
 
-            if (isMila == false)
+            if (isMila == false || _session.IsBeingTreated())
             {
                 _arms.CancelInput();
             }
@@ -151,6 +161,15 @@ namespace Landing.World
             if (_feedback.Message == Interrupted)
             {
                 _feedback.Tell("", 0);
+            }
+
+            if (_session.IsBeingTreated())
+            {
+                _feedback.Say("Дай я посмотрю. Руку на весу подержишь?", 2.2f, VoiceTone.Quiet);
+            }
+            else if (_session.PlayerUse.IsActive && _session.PlayerUse.IsHelping)
+            {
+                _feedback.Say("Только потихоньку, ладно?", 1.94f, VoiceTone.Quiet);
             }
 
             Play("cloth2", isMila, .32f);

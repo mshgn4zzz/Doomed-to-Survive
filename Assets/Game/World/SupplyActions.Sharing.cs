@@ -50,7 +50,14 @@ namespace Landing.World
         public bool AdvanceHandover(float dt)
         {
             Handover gift = _session.Gift;
-            UseStep step = _session.AdvanceHandover(dt, _orders.IsTogether(), _enemies.IsSafe());
+            bool isTogether = _orders.IsTogether() && (gift.Phase < .43f || _orders.IsWithinReach());
+
+            if (_orders.IsWithinReach() == false)
+            {
+                dt *= .382f;
+            }
+
+            UseStep step = _session.AdvanceHandover(dt, isTogether, _enemies.IsSafe());
 
             if (step == UseStep.Applied)
             {
@@ -61,6 +68,11 @@ namespace Landing.World
                 else
                 {
                     Play("cloth2", true, .56f);
+                    if (string.IsNullOrEmpty(_reply))
+                    {
+                        _reply = "Спасибо. А тебе хватит?";
+                    }
+
                     _feedback.Say(_reply, 2.87f, VoiceTone.Warm);
                     _reply = null;
                 }

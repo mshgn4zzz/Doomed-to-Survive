@@ -6,6 +6,7 @@ namespace Landing.Application
     public class ItemUse
     {
         private int _hits;
+        private int _targetHits;
         private float _elapsed;
         private float _duration;
 
@@ -17,13 +18,14 @@ namespace Landing.Application
         public bool IsReceived { get; private set; }
         public float Phase { get; private set; }
 
-        public void Begin(Item item, Vitals actor, bool isHelping, bool isAutomatic, bool isReceived = false)
+        public void Begin(Item item, Vitals actor, Vitals target, bool isHelping, bool isAutomatic, bool isReceived)
         {
             Item = item;
             IsHelping = isHelping;
             IsAutomatic = isAutomatic;
             IsReceived = isReceived;
             _hits = actor.Hits;
+            _targetHits = target.Hits;
             _elapsed = 0;
             Phase = 0;
             _duration = GetDuration(item);
@@ -31,7 +33,7 @@ namespace Landing.Application
             IsActive = true;
         }
 
-        public UseStep Advance(float seconds, Vitals actor, bool isInReach, bool isSafe)
+        public UseStep Advance(float seconds, Vitals actor, Vitals target, bool isInReach, bool isSafe)
         {
             if (IsActive == false || seconds <= 0)
             {
@@ -39,7 +41,8 @@ namespace Landing.Application
             }
 
             bool isHurt = actor.IsDown || actor.Hits != _hits || actor.Stun > 0;
-            bool isBlocked = IsHelping && isInReach == false || Item == Item.Bedroll && isSafe == false;
+            bool isInterrupted = IsHelping && (isInReach == false || target.Hits != _targetHits || target.Stun > 0);
+            bool isBlocked = isInterrupted || Item == Item.Bedroll && isSafe == false;
 
             if (isHurt || isBlocked && IsApplied == false)
             {

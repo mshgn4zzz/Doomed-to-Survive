@@ -19,7 +19,6 @@ namespace Landing.World
         private float _phase;
         private float _height;
         private float _clock;
-        private bool _isHelping;
         private bool _isLeftUsed;
         private bool _isRightUsed;
 
@@ -51,6 +50,24 @@ namespace Landing.World
             }
 
             ItemUse action = session.PlayerUse;
+
+            if (action.IsActive && action.IsHelping || session.IsBeingTreated())
+            {
+                if (session.IsBeingTreated())
+                {
+                    action = session.MilaUse;
+                }
+
+                _anchor.gameObject.SetActive(false);
+                _height = 0;
+                IsActive = true;
+                Prop = null;
+                Item = action.Item;
+                _phase = action.Phase;
+                Lowering = Ramp(0, .098f) * (1 - Ramp(.916f, 1));
+                return;
+            }
+
             bool isAtStation = use != null && use.Focus != null && use.Fraction > 0;
             bool isTreating = action.IsActive || isAtStation;
             bool isReaching = UpdateReach(use, session, sight, dt, isTreating);
@@ -65,14 +82,12 @@ namespace Landing.World
             if (action.IsActive)
             {
                 _phase = action.Phase;
-                _isHelping = action.IsHelping;
                 Item = action.Item;
             }
 
             if (isAtStation)
             {
                 _phase = use.Fraction;
-                _isHelping = false;
                 Item = Item.Bedroll;
 
                 if (use.Focus.Station == Station.Clinic)
@@ -123,12 +138,6 @@ namespace Landing.World
 
         private void Show(bool isLit)
         {
-            if (_isHelping)
-            {
-                GiveCare();
-                return;
-            }
-
             switch (Item)
             {
                 case Item.Water:

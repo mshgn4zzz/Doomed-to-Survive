@@ -37,14 +37,23 @@ namespace Landing.World
             _pistol = new MilaFirearm(props, _frame, false);
             _carbine = new MilaFirearm(props, _frame, true);
             Parcel = new MilaParcel(props, _frame, _right, _left);
+            Care = new PairTreatment(props, _frame, _observer, _right, _left);
             _ink.AttachArms(_frame.gameObject);
         }
 
         public MilaFirearm Weapon { get; private set; }
         public MilaParcel Parcel { get; }
+        public PairTreatment Care { get; }
         public bool IsRelief { get; set; } = true;
         public float TimeAfterShot => _fired;
-        public bool IsRaised => _frame.gameObject.activeSelf;
+        public bool IsRaised
+        {
+            get
+            {
+                return _frame.gameObject.activeSelf && Weapon != null;
+            }
+        }
+
         public MilaArm Left => _left;
         public MilaArm Right => _right;
 
@@ -114,14 +123,15 @@ namespace Landing.World
             ShowHands(0, .044f + .11f * snap);
         }
 
-        public void Share(Handover gift, float mouth)
+        public void Share(Handover gift, float mouth, float step)
         {
             float lift = Ramp(gift.Phase, .048f, .525f);
             float release = Ramp(gift.Phase, .642f, .97f);
             float reach = lift * (1 - release);
             SetStance(_observer.position, false, .017f + reach * .092f, -.013f - .034f * reach,
-                .025f + .029f * reach, -1, true);
+                .025f + .029f * reach, step, true);
             HideWeapons();
+            Care.Hide();
             Parcel.Show(gift, _base, lift, release);
             Mood mood = Mood.Grateful;
             if (gift.IsFromMila)
@@ -130,6 +140,29 @@ namespace Landing.World
             }
 
             _ink.React(mood, mouth, gift.Phase * .67f);
+        }
+
+        public void Treat(ItemUse use, bool isPatient, float step, float mouth)
+        {
+            float lift = Ramp(use.Phase, .025f, .29f) * (1 - Ramp(use.Phase, .781f, .969f));
+            float pull = Ramp(use.Phase, .545f, .646f) * (1 - Ramp(use.Phase, .686f, .79f));
+            SetStance(_observer.position, false, .013f + lift * .082f - pull * .021f,
+                -.015f - .043f * lift, .008f + .016f * lift, step, true);
+            HideWeapons();
+            Parcel.Hide();
+            Care.Show(use, isPatient, _base);
+            Mood mood = Mood.Worried;
+            if (isPatient)
+            {
+                mood = Mood.Exhausted;
+            }
+
+            if (use.IsApplied)
+            {
+                mood = Mood.Relieved;
+            }
+
+            _ink.React(mood, mouth, use.Phase * 2.8f);
         }
 
         private void SetStance(Vector3 target, bool isLow, float lean, float bend, float tuck, float step,
@@ -197,6 +230,7 @@ namespace Landing.World
         {
             SetStance(target, isLow, lean, bend, tuck, step, false);
             Parcel.Hide();
+            Care.Hide();
             MilaFirearm next = _pistol;
 
             if (isCarbine)

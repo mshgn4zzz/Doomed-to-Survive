@@ -71,7 +71,7 @@ namespace Landing.World
             Handled = null;
 
             if (_session.Player.Body.IsDown || _session.Arms.IsAttacking() || _session.PlayerUse.IsActive ||
-                _session.Gift.IsActive)
+                _session.Gift.IsActive || _session.IsBeingTreated())
             {
                 Clear();
                 return;

@@ -41,6 +41,25 @@ namespace Landing.World
                 _floor.HasView(_mila.GetChest(), _sight.Eye.position);
         }
 
+        public bool IsWithinReach()
+        {
+            return (_mila.Position - _motor.Position).sqrMagnitude <= 1.64f * 1.64f;
+        }
+
+        public void StepIntoReach(float phase)
+        {
+            Vector3 offset = _motor.Position - _mila.Position;
+
+            if (phase < .44f && offset.sqrMagnitude > 1.336f * 1.336f && IsTogether())
+            {
+                float approach = Mathf.Clamp((offset.magnitude - 1.246f) * 6.74f, .756f, 3.92f);
+                _mila.Actor.Move(_motor.Position, approach, 1.206f);
+                return;
+            }
+
+            _mila.Actor.Stop();
+        }
+
         public void Direct(Order order)
         {
             if (CanAnswer() == false)

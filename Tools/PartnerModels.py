@@ -178,6 +178,24 @@ def clasp():
     oval((-.004,-.055,.036),(.009,.0018,.006),"nail",(6,-8,7))
 
 
+def touch():
+    # A gentle grip, index and thumb parted for the little case from the orange kit.
+    part("MilaPinch")
+    palm((99,-84,-38,12),(92,-66,-32,30),(74,-37,-20,40),(60,-6,-9,36),(47,5,-11,19))
+    skin([(87,-62,-23,21),(62,-44,-11,23),(42,-36,3,18),(23,-22,4,12),
+          (2,-18,0,9),(-5,-19,0,5)])
+    skin([(68,-20,8,16),(55,12,16,13),(36,24,17,11),(12,23,11,10),
+          (1,18,3,9),(-4,17,1,6),(-6,16,0,3)])
+    for i in range(3):
+        z=-5-i*18
+        y=24-i*4
+        skin([(80,-26,z-8,16),(63,4,z,13),(51,y,z+1,11-i*.8),(34,y-2,z,10.6-i*.8),
+              (28,y-16,z+1,10-i*.9),(39,y-31,z+3,8-i*.8),(43,y-33,z+4,4)])
+    sculpt()
+    oval((.003,.026,.008),(.008,.002,.006),'nail',(19,-34,19))
+    oval((.007,-.026,.001),(.008,.002,.006),'nail',(0,-3,6))
+
+
 def carton(title, caliber, material, width, length, radius, count):
     part(title)
     # A folded printed carton and three exposed case heads.
@@ -207,6 +225,7 @@ if __name__ == "__main__":
     load()
     palm_up()
     clasp()
+    touch()
     carton("PistolBox","9 мм","bluepack",.102,.055,.0055,"ПСТ • 08")
     carton("RifleBox","5,45","greenpack",.122,.068,.0051,"ГЖ • 11")
     carton("PumpBox","12/70","redpack",.108,.076,.0081,"№ 3")

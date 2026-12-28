@@ -116,38 +116,5 @@ namespace Landing.World
             Transform hand = Set("OpenPalm", start, spin, size);
             Grasp(hand, Vector3.zero, true);
         }
-
-        private void GiveCare()
-        {
-            float help = Ramp(.18f, .517f);
-            float work = Beat(.469f, .633f, .751f, .873f);
-            Vector3 hand = Vector3.Lerp(new Vector3(-.169f, -.129f, .301f),
-                new Vector3(-.108f, -.086f + .027f * work, .53f), help);
-            Transform palm = Set("OpenPalm", hand, Quaternion.Euler(-16, 1, 21 + work * 12), .92f);
-            Grasp(palm, Vector3.zero, true);
-            var start = new Vector3(.092f, -.06f, .317f);
-            var toward = new Vector3(.031f, .004f + .028f * work, .584f);
-            Vector3 point = Vector3.Lerp(start, toward, help);
-            point.x += .021f * Mathf.Sin(work * Mathf.PI * 2);
-            string key = "BandageRoll";
-            var spin = Quaternion.Euler(9 - work * 34, 3, 5 + work * 15);
-
-            if (Item == Item.Medkit)
-            {
-                key = "MedicineVial";
-            }
-            else if (Item == Item.Dressing)
-            {
-                key = "DressingRoll";
-            }
-            else if (Item == Item.Tablets)
-            {
-                key = "Blister";
-                spin *= Quaternion.Euler(-55, 0, 0);
-            }
-
-            Prop = Set(key, point, spin);
-            Pinch(point + Vector3.right * .024f, Quaternion.Euler(12, -25, -10 - 26 * work));
-        }
     }
 }

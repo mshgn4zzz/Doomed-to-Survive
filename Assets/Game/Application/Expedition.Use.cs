@@ -4,6 +4,11 @@ namespace Landing.Application
 {
     public partial class Expedition
     {
+        public bool IsBeingTreated()
+        {
+            return MilaUse.IsActive && MilaUse.IsHelping;
+        }
+
         public TransferResult StartHealing(bool isMila, bool isHelping, bool isTogether)
         {
             if (isHelping && isTogether == false)
@@ -71,7 +76,8 @@ namespace Landing.Application
                 return TransferResult.Down;
             }
 
-            if (use.IsActive || actor.Body.Stun > 0 || isMila == false && Arms.IsAttacking())
+            if (use.IsActive || actor.Body.Stun > 0 || isHelping && target.Body.Stun > 0 ||
+                (isMila == false || isHelping) && Arms.IsAttacking())
             {
                 return TransferResult.Busy;
             }
@@ -111,12 +117,12 @@ namespace Landing.Application
                 other.Cancel();
             }
 
-            if (isMila == false)
+            if (isMila == false || isHelping)
             {
                 Arms.Cancel();
             }
 
-            use.Begin(item, actor.Body, isHelping, isAutomatic, isReceived);
+            use.Begin(item, actor.Body, target.Body, isHelping, isAutomatic, isReceived);
             return TransferResult.Done;
         }
 
@@ -132,7 +138,7 @@ namespace Landing.Application
             Survivor actor = GetPerson(isMila);
             Survivor target = GetPerson(use.IsHelping != isMila);
             bool isInReach = isTogether && target.Body.IsDown == false;
-            UseStep step = use.Advance(dt, actor.Body, isInReach, isSafe);
+            UseStep step = use.Advance(dt, actor.Body, target.Body, isInReach, isSafe);
 
             if (step != UseStep.Applied)
             {

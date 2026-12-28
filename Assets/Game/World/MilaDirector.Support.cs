@@ -14,8 +14,8 @@ namespace Landing.World
 
             if (player.IsActive && player.IsHelping && _session.Mila.Body.IsDown == false)
             {
-                _mila.Actor.Stop();
-                _mila.ShowUse(player, true);
+                _orders.StepIntoReach(player.Phase);
+                _mila.ShowUse(player, true, _audio.Speech.GetOpening());
                 _update = 0;
                 return true;
             }
@@ -33,14 +33,22 @@ namespace Landing.World
                 return false;
             }
 
-            _mila.Actor.Stop();
+            if (use.IsHelping)
+            {
+                _orders.StepIntoReach(use.Phase);
+            }
+            else
+            {
+                _mila.Actor.Stop();
+            }
+
             _supplies.Advance(true, dt);
             _action = 0;
             _aid = 0;
 
             if (use.IsActive)
             {
-                _mila.ShowUse(use);
+                _mila.ShowUse(use, false, _audio.Speech.GetOpening());
                 return true;
             }
 

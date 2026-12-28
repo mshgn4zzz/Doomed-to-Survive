@@ -201,6 +201,23 @@ Shader "Evening/Paper Light"
                 if (_MilaBody.w < .5) heading = forward;
                 o.world += size.y * StanceOffset(frameUV.y, _MilaStance, heading);
             }
+            UNITY_BRANCH if (!caster && _MilaBody.w > .5)
+            {
+                float2 sight = _WorldSpaceCameraPos.xz - origin.xz;
+                float distance = length(sight);
+                float close = 1 - smoothstep(.91,2.38,distance);
+                float head = smoothstep(.63,.775,frameUV.y);
+                UNITY_BRANCH if (close * head > .0001)
+                {
+                    float2 towards = sight / max(.002,distance);
+                    float plane = min(distance*.51, size.y * (.054 + .7 * _MilaStance.x));
+                    float delta = dot(o.world.xz-origin.xz,towards) - plane;
+                    float2 across = float2(-towards.y,towards.x);
+                    float3 compensate = float3(0,_WorldSpaceCameraPos.y-o.world.y,0);
+                    compensate.xz = -across * dot(o.world.xz-origin.xz,across);
+                    o.world += compensate * (.861*close*head*delta / max(distance-plane,.193));
+                }
+            }
             o.clipPos = TransformWorldToHClip(o.world);
             o.rightAndFrame = float4(right, sector);
             o.normalSign = flip * float2(mirror, 1);

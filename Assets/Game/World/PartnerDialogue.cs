@@ -128,11 +128,11 @@ namespace Landing.World
                     break;
 
                 case Topic.TendMila:
-                    Respond(_supplies.Aid(false, true), "Только потихоньку, ладно?");
+                    Explain(_supplies.Aid(false, true));
                     break;
 
                 case Topic.TendPlayer:
-                    Respond(_supplies.Aid(true, true), "Давай руку. Вот так, не дёргайся.");
+                    Explain(_supplies.Aid(true, true));
                     break;
 
                 case Topic.OfferWater:
@@ -150,12 +150,7 @@ namespace Landing.World
                     break;
 
                 case Topic.ShareAmmo:
-                    TransferResult result = _supplies.Request(true);
-                    if (result != TransferResult.Done)
-                    {
-                        _feedback.Tell(_names.Explain(result));
-                    }
-
+                    Explain(_supplies.Request(true));
                     break;
             }
         }
@@ -192,22 +187,15 @@ namespace Landing.World
 
         private void Offer(Item item, string response)
         {
-            TransferResult result = _supplies.Offer(item, response);
+            Explain(_supplies.Offer(item, response));
+        }
+
+        private void Explain(TransferResult result)
+        {
             if (result != TransferResult.Done)
             {
                 _feedback.Tell(_names.Explain(result));
             }
-        }
-
-        private void Respond(TransferResult result, string line)
-        {
-            if (result == TransferResult.Done)
-            {
-                _feedback.Say(line, 2.87f, VoiceTone.Warm);
-                return;
-            }
-
-            _feedback.Tell(_names.Explain(result));
         }
     }
 }

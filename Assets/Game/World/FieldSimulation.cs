@@ -12,6 +12,7 @@ namespace Landing.World
         private readonly PlayerArms _arms;
         private readonly Encounter _enemies;
         private readonly MilaDirector _brain;
+        private readonly MilaPawn _mila;
         private readonly ShootingGallery _gallery;
         private readonly ImpactPool _effects;
         private readonly SoundTimer _voice;
@@ -26,7 +27,7 @@ namespace Landing.World
         public FieldSimulation(Expedition session, PlayerSight sight, PaperHands hands, LootYard stock, PlayerArms arms,
             Encounter enemies, MilaDirector brain, ShootingGallery gallery, ImpactPool effects, SoundTimer voice,
             LabActions lab, FieldFeedback feedback, FieldInteraction use, TrialDirector trial, SupplyActions supplies,
-            MilaVoice speech, RattleRack rattles)
+            MilaVoice speech, RattleRack rattles, MilaPawn mila)
         {
             _session = session;
             _sight = sight;
@@ -35,6 +36,7 @@ namespace Landing.World
             _arms = arms;
             _enemies = enemies;
             _brain = brain;
+            _mila = mila;
             _gallery = gallery;
             _effects = effects;
             _voice = voice;
@@ -59,7 +61,7 @@ namespace Landing.World
             }
 
             _supplies.ReadCommands(input);
-            bool isBusy = _session.PlayerUse.IsActive || _session.Gift.IsActive;
+            bool isBusy = _session.PlayerUse.IsActive || _session.Gift.IsActive || _session.IsBeingTreated();
 
             if (isBusy)
             {
@@ -90,6 +92,7 @@ namespace Landing.World
             }
 
             _sight.Advance(input, dt);
+            _sight.WatchHands(_mila.Position, input, dt);
             _lab.Handle(input);
 
             if (isHelping)

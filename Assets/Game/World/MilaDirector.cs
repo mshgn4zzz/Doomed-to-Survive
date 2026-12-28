@@ -142,7 +142,7 @@ namespace Landing.World
 
             if (_session.Gift.IsActive)
             {
-                _mila.Actor.Stop();
+                _orders.StepIntoReach(_session.Gift.Phase);
                 _action = 0;
                 _update = 0;
 
@@ -392,7 +392,7 @@ namespace Landing.World
                 IsReuniting = _session.History.Pause > 0 && _orders.IsTogether(),
                 IsPartnerHurt = player.Health < 51 || player.Bleeding > 0 || player.Poison > 0,
                 IsPartnerLow = _session.IsShortOfAmmo(),
-                IsAidAvailable = _session.PlayerUse.IsActive == false && _session.TryChooseTreatment(out _),
+                IsAidAvailable = isReadyToShare && _session.TryChooseTreatment(out _),
                 IsAmmoAvailable = isReadyToShare && _session.GetSpareRounds() > 0,
                 IsProvisionAvailable = isReadyToShare && _session.TryChooseProvision(out _),
                 IsPointAssigned = _orders.IsHeading,

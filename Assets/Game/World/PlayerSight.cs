@@ -27,6 +27,8 @@ namespace Landing.World
         private Quaternion _portraitRotation;
         private float _portraitLens;
         private float _blendBack;
+        private bool _isLookingAway;
+        private float _watch;
 
         public PlayerSight(FieldRig rig, PlayerMotor motor, Expedition expedition, FieldOptions options)
         {
@@ -65,6 +67,8 @@ namespace Landing.World
             _pitch = 3.9f;
             _yaw = 0;
             _down = 0;
+            _watch = 0;
+            _isLookingAway = false;
             _kick = Vector2.zero;
             _trauma = 0;
             _glide = Vector2.zero;
@@ -170,6 +174,58 @@ namespace Landing.World
             _portraitRotation = Eye.rotation;
             _portraitLens = _camera.fieldOfView;
             _blendBack = 0;
+        }
+
+        public void WatchHands(Vector3 partner, FieldInput input, float dt)
+        {
+            bool isHelping = _expedition.IsBeingTreated() ||
+                _expedition.PlayerUse.IsActive && _expedition.PlayerUse.IsHelping;
+
+            if (isHelping == false && _expedition.Gift.IsActive == false)
+            {
+                _isLookingAway = false;
+                _watch = 0;
+                return;
+            }
+
+            if (_blendBack > 0)
+            {
+                return;
+            }
+
+            Vector3 point = partner + Vector3.up * 1.212f;
+            Vector3 toward = point - Eye.position;
+            if (toward.sqrMagnitude < .072f || input.Look.sqrMagnitude > 1 ||
+                _watch <= 0 && Vector3.Dot(Eye.forward, toward.normalized) < .655f)
+            {
+                _isLookingAway = true;
+            }
+
+            if (_isLookingAway)
+            {
+                _watch = 0;
+                return;
+            }
+
+            float phase = _expedition.Gift.Phase;
+            if (_expedition.IsBeingTreated())
+            {
+                phase = _expedition.MilaUse.Phase;
+            }
+            else if (isHelping)
+            {
+                phase = _expedition.PlayerUse.Phase;
+            }
+
+            Vector3 forward = Vector3.ProjectOnPlane(-toward, Vector3.up).normalized;
+            toward += forward * .332f;
+            _watch = Mathf.SmoothStep(0, 1, phase / .297f) *
+                (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.745f, .998f, phase)));
+            float engage = _watch * (1 - Mathf.Exp(-8.9f * dt));
+            Vector3 angle = Quaternion.LookRotation(toward, Vector3.up).eulerAngles;
+            _yaw = Mathf.LerpAngle(_yaw, angle.y, engage);
+            _pitch = Mathf.DeltaAngle(0, Mathf.LerpAngle(_pitch, angle.x, engage));
+            Present(Mathf.SmoothStep(0, 1, Aim));
         }
 
         public void Face(Vector3 point, float dt)

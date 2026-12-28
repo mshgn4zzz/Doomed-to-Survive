@@ -68,6 +68,36 @@ namespace Landing.RulesTests
         }
 
         [Test]
+        public void InterruptOnAnActualHitToEitherPatientButContinueThroughBleeding()
+        {
+            foreach (bool isMila in new[] { true, false })
+            {
+                _session = new Expedition(new Workshop(), new Loadout());
+                Survivor medic = _session.Player;
+                Survivor patient = _session.Mila;
+                if (isMila)
+                {
+                    medic = _session.Mila;
+                    patient = _session.Player;
+                }
+
+                int stock = medic.Pack.Count(Item.Bandage);
+                patient.Body.Hurt(38, bleedSeconds: 7);
+                Assert.AreEqual(TransferResult.Done, _session.StartHealing(isMila, true, true));
+                _session.Advance(.62f);
+                Assert.AreEqual(UseStep.None, _session.AdvanceUse(isMila, .62f, true, true));
+                patient.Body.Hurt(7, stunSeconds: .62f);
+                Assert.AreEqual(UseStep.Interrupted, _session.AdvanceUse(isMila, 1, true, true));
+                Assert.AreEqual(stock, medic.Pack.Count(Item.Bandage));
+                Assert.AreEqual(TransferResult.Busy, _session.StartHealing(isMila, true, true));
+                _session.Advance(.77f);
+                Assert.AreEqual(TransferResult.Done, _session.StartHealing(isMila, true, true));
+                Assert.AreEqual(UseStep.Applied, _session.AdvanceUse(isMila, 1.47f, true, true));
+                Assert.AreEqual(stock - 1, medic.Pack.Count(Item.Bandage));
+            }
+        }
+
+        [Test]
         public void ResolveCompetingTreatmentsWithoutDoubleSpending()
         {
             int bandages = _session.Mila.Pack.Count(Item.Bandage);
