@@ -41,9 +41,13 @@
 
 Мила следует предоставленному листу дизайна. Каштановые волосы, собачьи уши в тон волосам, карие глаза, тёмная футболка с полосками на рукавах, чёрные шорты, красные носки и тёмные кеды сохраняются в прологе и в игре. Её выражения лица и движения читаются по графическому контуру и нескольким тонам тени.
 
-[SpriteShadowCaster](../Assets/Game/World/Lighting/SpriteShadowCaster.cs) привязывает материал к SpriteRenderer и обновляет параметры конкретного кадра. [PaperLight](../Assets/Game/World/Lighting/PaperLight.shader) использует освещение URP и рассчитывает силуэт для прохода ShadowCaster. При смене кадра обновляется и тень. Списки источников света на персонажах не требуются.
+[SpriteShadowCaster](../Assets/Game/World/Lighting/SpriteShadowCaster.cs) привязывает материал к SpriteRenderer и обновляет параметры выбранного участка атласа. [DrawingRelief](../Assets/Game/World/Lighting/DrawingRelief.cs) передаёт шейдеру [PaperLight](../Assets/Game/World/Lighting/PaperLight.shader) поверхность рисунка, движение и позу. [DrawingShadow](../Assets/Game/World/Lighting/DrawingShadow.cs) отключает плоскую тень спрайта и показывает объёмную сетку только в проходе для теней. Свет дают обычные источники URP. Списки ламп на персонажах не требуются.
 
 ### Противники
+
+У обоих врагов 24 рисунка в сумме. [ThreatForms](../Tools/ThreatForms.py) готовит сечения для каждого. Кулак Грузчика при ударе выступает вперёд, грудь утоплена между рёбрами. У Глотки учитываются углубление во рту, края челюстей и узел внутри. Для каждого рисунка есть своя сетка тени. Враги пока по-прежнему показаны с одной стороны. Восстановление глубины работает с этим набором ракурсов.
+
+[ThreatPose](../Assets/Game/World/ThreatPose.cs) задаёт замах, вдох, отдачу от попадания и затухание движения при падении. [InkBend](../Assets/Game/World/Lighting/InkBend.cs) вычисляет положение уязвимой точки после наклона и для попадания переводит координаты обратно в рисунок. Сдвиг передаётся и в проход тени. Для пересчёта данных запустите `python3 -B Tools/ThreatForms.py` с NumPy, Pillow и OpenVDB. При изменении рисунков проверьте [форму при попадании](../Assets/Game/PlayTests/ResidentTests.cs).
 
 | Противник | Силуэт и предупреждение | Листы |
 | --- | --- | --- |
@@ -58,7 +62,7 @@
 
 ### Как добавить кадр
 
-[Atlas.txt](../Assets/Content/Resources/Frames/Atlas.txt) описывает 173 кадра на 34 листах. [ArtLibrary](../Assets/Game/World/ArtLibrary.cs) читает их при загрузке. Поля через пробел имеют следующий порядок.
+[Atlas.txt](../Assets/Content/Resources/Frames/Atlas.txt) описывает 175 кадров на 34 листах. [ArtLibrary](../Assets/Game/World/ArtLibrary.cs) читает их при загрузке. Поля через пробел имеют следующий порядок.
 
 ```text
 лист ключ x y ширина высота опора [центрX [высотаУязвимойЗоны]]
@@ -68,13 +72,15 @@
 
 ### Предмет в руках
 
-[HeldSupplies](../Assets/Game/World/HeldSupplies.cs) размещает трёхмерные предметы, перчатки и рукава в той же камере, что и оружие. При повороте крышка остаётся в пальцах. Крышка аптечки вращается вокруг петли, а бинт натягивается между предплечьем и катушкой. Для подбора используется сетка предмета с полки. Два независимых экземпляра [ItemUse](../Assets/Game/Application/ItemUse.cs) определяют момент расхода. У [Милы](../Assets/Game/World/MilaPawn.Use.cs) свои кадры для питья, еды, лекарств, бинтов, первой помощи и спальника.
+[HeldSupplies](../Assets/Game/World/HeldSupplies.cs) размещает трёхмерные предметы, перчатки и рукава в той же камере, что и оружие. При повороте крышка остаётся в пальцах. Крышка аптечки вращается вокруг петли, а бинт натягивается между предплечьем и катушкой. Для подбора используется сетка предмета с полки. Два независимых экземпляра [ItemUse](../Assets/Game/Application/ItemUse.cs) определяют момент расхода. У [Милы](../Assets/Game/World/MilaPawn.Use.cs) собственные трёхмерные кисти и предметы. При передаче припасов один предмет проходит через руки обоих героев. Когда Мила ест, [ложка, банка и кружка](../Assets/Game/World/MilaParcel.Meals.cs) двигаются между руками и губами. При [перевязке](../Assets/Game/World/PairTreatment.cs) бинт наматывается на запястье. Спальник [раскатывается и сворачивается](../Assets/Game/World/MilaBedding.cs) по обе стороны от спящей позы.
 
 Сетки собираются в Blender в фоновом режиме из корня проекта. Параметры деталей задаются в метрах. Надписи на банках и аптечке разложены на треугольники из [Russo One](../Assets/Content/Resources/Print/RussoOne-Regular.ttf).
 
 ```sh
 blender -b --factory-startup --python-exit-code 1 --python Tools/Forge.py
 blender -b --factory-startup --python-exit-code 1 --python Tools/ProvisionModels.py
+blender -b --factory-startup --python-exit-code 1 --python Tools/OpeningModels.py
+blender -b --factory-startup --python-exit-code 1 --python Tools/PartnerModels.py
 python3 Tools/CheckProject.py
 ```
 

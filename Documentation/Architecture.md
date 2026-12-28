@@ -52,6 +52,16 @@
 
 **Звук.** В [Landing.mixer](../Assets/Content/Resources/Landing.mixer) выделены Master, Foley, Guns, Music, Voice и Interface. [Soundstage](../Assets/Game/Audio/Soundstage.cs) ищет группы по именам, держит отдельные источники фортепиано и фона, переиспользует до 30 источников для эффектов. Описание и атрибуция исходных записей — в [Sound.md](Sound.md).
 
+## Действия в паре
+
+**Разговор на полигоне.** [FieldInteraction](../Assets/Game/World/FieldInteraction.cs) определяет цель под прицелом. Клавиша F рядом с Милой запускает [PartnerDialogue](../Assets/Game/World/PartnerDialogue.cs). [Conversation](../Assets/Game/Application/Conversation.Turns.cs) выбирает до трёх ответов из текущей ситуации, а [DialoguePresenter](../Assets/Game/Presentation/DialoguePresenter.cs) принимает выбор и отслеживает выход из разговора. До завершения ответа управляющие клавиши не передаются оружию. Опасность и потеря видимости прерывают разговор. В панели C остаются приказы, сумка и состояние.
+
+**Передача.** [Handover](../Assets/Game/Application/Handover.cs) хранит фазу общего действия. В момент касания [Expedition](../Assets/Game/Application/Expedition.Handover.cs) заново проверяет возможность обмена. При отказе до касания предмет остаётся у прежнего владельца. После касания предмет уже в сумке получателя, даже если его не удалось применить. [HandoverTests](../Assets/Game/PlayTests/HandoverTests.cs) проверяет передачу в обе стороны.
+
+**Общий обед.** [SharedRecipe](../Assets/Game/Application/SharedRecipe.cs) запоминает, из какой сумки берётся каждый ингредиент. [Expedition.Kitchen](../Assets/Game/Application/Expedition.Kitchen.cs) проверяет оба вклада до начала приготовления и при разливе. [PairCooking](../Assets/Game/World/PairCooking.cs) управляет руками, наполнением кружек и струёй. При прерывании до разлива запасы остаются на месте. После разлива у каждого своя порция. Сценарии с прерыванием, близкой дистанцией и приседом есть в [SupperTests](../Assets/Game/PlayTests/SupperTests.cs).
+
+**Момент применения.** Кадры подчиняются времени действия. У [WeaponCycle](../Assets/Game/Combat/WeaponCycle.cs) и [CompanionArms](../Assets/Game/Combat/CompanionArms.cs) общие правила подачи патронов через [Weapon](../Assets/Game/Combat/Weapon.cs). При смене непустого магазина заряд меняется при посадке. При стрельбе до пустого магазина нужен ещё и затвор. У помпы момент подачи свой для каждого патрона.
+
 ## Воспроизведение проверок
 
 В Unity откройте **Window → General → Test Runner**. EditMode охватывает правила без запуска полигона, PlayMode открывает обе сцены, использует виртуальные устройства Input System и проверяет последствия действий. [InitialPlayTests](../Assets/Game/RulesTests/InitialPlayTests.cs) входит в Play из чистой сцены только в отдельном пакетном редакторе.
