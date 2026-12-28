@@ -84,6 +84,7 @@ namespace Landing.World
             {
                 _arms.CancelInput();
                 _session.Arms.Cancel();
+                input.Move = _use.ApproachMila(input.Move);
                 input.IsCrouch = true;
                 input.IsJump = false;
                 input.IsAiming = false;
@@ -116,6 +117,7 @@ namespace Landing.World
             _enemies.Advance(dt);
             _supplies.Advance(false, dt);
             _brain.Advance(dt);
+            _sight.FollowRescue(_mila.Position, input.Look, _brain.ReviveTime, dt);
             _use.Advance(input, dt);
 
             _hands.Advance(dt, _use);

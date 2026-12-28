@@ -178,6 +178,12 @@ namespace Landing.World
                 case "Hi":
                     return new Vector4(156.4f, 181.6f, width, height);
 
+                case "LowFront":
+                    return new Vector4(169.2f, 236.7f, width, height);
+
+                case "Care":
+                    return new Vector4(184.1f, 201.7f, width, height);
+
                 case "Wonder":
                     return new Vector4(148.8f, 132, width, height);
 
@@ -196,6 +202,12 @@ namespace Landing.World
         {
             switch (name)
             {
+                case "LowFront":
+                    return new Vector4(1, .025f, 5.8f, .76f);
+
+                case "Care":
+                    return new Vector4(.981f, -.193f, 6.2f, .685f);
+
                 case "Wonder":
                     return new Vector4(.973f, -.23f, 5.38f, .29f);
 

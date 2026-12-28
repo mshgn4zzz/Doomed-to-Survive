@@ -1,4 +1,5 @@
 using Landing.Application;
+using Landing.Audio;
 using Landing.Behaviour;
 using Landing.Survival;
 using UnityEngine;
@@ -94,20 +95,28 @@ namespace Landing.World
 
         private void Rescue(float dt)
         {
-            if (IsNear(_motor.Position, 1.64f) == false || _orders.IsTogether() == false)
+            if (IsNear(_motor.Position, 1.342f) == false || _orders.IsTogether() == false)
             {
                 _aid = 0;
-                Travel(_motor.Position, 6.05f, .83f);
+                float distance = Vector3.Distance(_motor.Position, _mila.Position);
+                float pace = Mathf.Clamp((distance - 1.185f) * 5.61f, .78f, 5.87f);
+                Travel(_motor.Position, pace, 1.122f);
                 return;
             }
 
             _mila.Actor.Stop();
-            _mila.Show("Care", _motor.Position);
             _aid += dt;
+            _mila.Lift(true, Mathf.Clamp01(_aid / 2.5f), _audio.Speech.GetOpening());
+
+            if (_aid >= .642f && _aid - dt < .642f)
+            {
+                _audio.At("cloth2", _mila.GetChest(), .56f);
+            }
 
             if (_aid >= 2.5f && _session.TryRescue(_session.Player))
             {
-                _feedback.Say("Вот так. Дыши… Не пугай меня больше.");
+                _mila.Show("Care", _motor.Position);
+                _feedback.Say("Вот так. Дыши… Не пугай меня больше.", 3.2f, VoiceTone.Quiet);
                 _audio.Play("cloth1", .78f);
                 _update = 0;
                 _aid = 0;

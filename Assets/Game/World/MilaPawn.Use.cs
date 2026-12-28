@@ -15,6 +15,14 @@ namespace Landing.World
         private readonly string[] _camp = { "KneelRoll", "Unroll", "Camp" };
         private readonly float[] _restHeights = { .69f, .66f, .47f };
 
+        public void Lift(bool isLiftingPlayer, float phase, float mouth)
+        {
+            _restFacing = Vector3.zero;
+            IsCrouching = true;
+            Actor.SetHeight(1.197f);
+            Arms.Lift(isLiftingPlayer, phase, mouth);
+        }
+
         public void Share(Handover gift, float mouth)
         {
             _restFacing = Vector3.zero;

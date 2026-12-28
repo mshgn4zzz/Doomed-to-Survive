@@ -10,6 +10,7 @@ namespace Landing.World
     {
         private readonly FieldRig _rig;
         private readonly Conversation _conversation;
+        private readonly InteractionClock _interaction;
         private readonly Expedition _session;
         private readonly CompanionMind _mind;
         private readonly WalkSurface _floor;
@@ -60,14 +61,15 @@ namespace Landing.World
         private bool _isReserved;
 
         public MilaDirector(Expedition session, CompanionMind mind, WalkSurface floor, MilaPawn mila,
-            Conversation conversation,
-            MilaOrders orders, PlayerMotor motor, Encounter enemies, LootYard stock,
+            Conversation conversation, InteractionClock interaction, MilaOrders orders, PlayerMotor motor,
+            Encounter enemies, LootYard stock,
             Soundstage audio, ImpactPool effects, FieldFeedback feedback, FieldNames names, SupplyActions supplies,
             FieldRig rig)
         {
             _rig = rig;
             _session = session;
             _conversation = conversation;
+            _interaction = interaction;
             _mind = mind;
             _floor = floor;
             _mila = mila;
@@ -215,7 +217,17 @@ namespace Landing.World
             {
                 case Plan.Down:
                     _mila.Actor.Stop();
-                    _mila.Show("Down", _motor.Position);
+
+                    if (_interaction.IsHolding(_mila) && _interaction.Fraction >= .26f && _orders.IsTogether())
+                    {
+                        float progress = Mathf.InverseLerp(.26f, 1, _interaction.Fraction);
+                        _mila.Lift(false, progress, _audio.Speech.GetOpening());
+                    }
+                    else
+                    {
+                        _mila.Show("Down", _motor.Position);
+                    }
+
                     break;
 
                 case Plan.Revive:
@@ -241,6 +253,7 @@ namespace Landing.World
                     if (_session.History.Pause > 2.02f)
                     {
                         _mila.Show("Care", _motor.Position);
+                        _mila.Actor.Ink.React(Mood.Worried, _audio.Speech.GetOpening(), _action);
                     }
                     else
                     {

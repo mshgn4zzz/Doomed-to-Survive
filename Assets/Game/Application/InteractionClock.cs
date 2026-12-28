@@ -10,6 +10,11 @@ namespace Landing.Application
 
         public float Fraction { get; private set; }
 
+        public bool IsHolding(object target)
+        {
+            return _target == target && Fraction > 0;
+        }
+
         public bool TryComplete(object target, bool isHeld, float seconds, float duration)
         {
             if (isHeld == false || target == null || duration < 0)

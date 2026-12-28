@@ -165,6 +165,8 @@ namespace Landing.PlayTests
             yield return new WaitForSeconds(1.34f);
             Assert.IsTrue(Motor.IsDucked);
             Assert.Greater(use.Fraction, .42f);
+            Assert.IsTrue(Orders.IsWithinReach());
+            Assert.Greater(Vector3.Distance(Motor.Position, Mila.Position), 1.145f);
             int before = Session.Arms.Current.Loaded;
             Devices.Aim(true, true);
             yield return new WaitForSeconds(.16f);

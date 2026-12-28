@@ -372,6 +372,12 @@ namespace Landing.World
                 case "Inhale":
                     return new Vector4(93, 107, 126, 107);
 
+                case "LowFront":
+                    return new Vector4(141.1f, 193.1f, 198, 193.6f);
+
+                case "Care":
+                    return new Vector4(155.1f, 164.7f, 203.8f, 159.5f);
+
                 case "Wonder":
                     return new Vector4(127, 109, 158, 102);
 

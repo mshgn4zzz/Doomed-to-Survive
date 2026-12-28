@@ -89,6 +89,14 @@ half3 ReadReaction(Varyings i, float2 p)
     float2 uv = down * ((src-y)*edge*(1-smoothstep(1.84,1.93,abs(y)/h)));
     float2 eye = ToIris(i) / float2(9.4,8.35);
     uv -= _MilaGlance.xy * (1-smoothstep(.35,1.26,dot(eye,eye))) * .49;
+    UNITY_BRANCH if (_MilaStance.w > 2.5)
+    {
+        float cheek = abs(p.x+1);
+        float worry = smoothstep(4,13,cheek) * (1-smoothstep(18,38,cheek));
+        float brow = (1-smoothstep(5,14,abs(p.y+61))) * smoothstep(-75,-68,p.y);
+        uv.y += _MilaMood.x * worry * brow * 8.8;
+        uv.y -= 2.3 * (1-smoothstep(.31,1.74,dot(eye,eye)));
+    }
     uv *= float2(1,-1) * (_SpriteRect.zw - _SpriteRect.xy) / _MilaFace.zw;
     return SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv+uv).rgb * i.tint.rgb;
 }

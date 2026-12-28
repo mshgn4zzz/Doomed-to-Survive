@@ -50,9 +50,33 @@ namespace Landing.World
         public SupplyPoint Focus => _point;
         public bool IsMila { get; private set; }
 
+        public bool IsHoldingMila()
+        {
+            return IsMila && _clock.Fraction > 0 && _mila.Arms.Rescue.IsVisible;
+        }
+
         public bool CanRequestSupply()
         {
             return _orders.CanRequest(_point);
+        }
+
+        public Vector2 ApproachMila(Vector2 movement)
+        {
+            if (movement.sqrMagnitude > .013f || _clock.Fraction > .45f)
+            {
+                return movement;
+            }
+
+            Vector3 offset = _mila.Position - _sight.Eye.position;
+            offset.y = 0;
+            float length = offset.magnitude;
+            if (length <= 1.234f)
+            {
+                return movement;
+            }
+
+            Vector3 travel = Quaternion.Euler(0, -_sight.Yaw, 0) * offset.normalized;
+            return new Vector2(travel.x, travel.z) * Mathf.Clamp01((length - 1.187f) * 3.06f);
         }
 
         public void GuideRescue(FieldInput input, float dt)
@@ -256,7 +280,7 @@ namespace Landing.World
         {
             if (_session.Mila.Body.IsDown)
             {
-                OutlineMila(true);
+                OutlineMila(_clock.Fraction <= 0);
                 _isReviving = true;
                 Prompt = "Поднять Милу  ·  держать";
 
@@ -265,7 +289,22 @@ namespace Landing.World
                     Prompt = "";
                 }
 
-                if (_clock.TryComplete(_mila, input.IsUseHeld, dt, 2.45f) && _session.TryRescue(_session.Mila))
+                bool isHolding = input.IsUseHeld;
+                if (_clock.Fraction > .24f && _orders.IsWithinReach() == false)
+                {
+                    if (_clock.Fraction > .27f || isHolding == false)
+                    {
+                        _clock.Clear();
+                    }
+                    else
+                    {
+                        Prompt = "Подойдите ближе";
+                    }
+
+                    return;
+                }
+
+                if (_clock.TryComplete(_mila, isHolding, dt, 2.45f) && _session.TryRescue(_session.Mila))
                 {
                     _feedback.Say("Спасибо… Думала, что ты уйдёшь.", 3.2f, VoiceTone.Quiet);
                     _audio.Play("cloth2", .74f);
@@ -310,7 +349,8 @@ namespace Landing.World
             Transform eye = _sight.Eye;
             var ray = new Ray(eye.position, eye.forward);
 
-            if (_session.Mila.Body.IsDown && CanHelp(eye))
+            bool isDown = _session.Mila.Body.IsDown;
+            if (isDown && CanHelp(eye))
             {
                 return _mila.Actor.Body;
             }
@@ -318,6 +358,11 @@ namespace Landing.World
             if (Physics.Raycast(ray, out RaycastHit hit, Reach, FieldRig.UseMask, QueryTriggerInteraction.Collide) &&
                 hit.collider.gameObject.layer != 0)
             {
+                if (isDown && hit.collider == _mila.Actor.Body)
+                {
+                    return null;
+                }
+
                 return hit.collider;
             }
 
@@ -325,6 +370,11 @@ namespace Landing.World
                 QueryTriggerInteraction.Collide) && near.collider.gameObject.layer != 0 &&
                 Physics.Linecast(eye.position, near.point, FieldRig.BuildingMask) == false)
             {
+                if (isDown && near.collider == _mila.Actor.Body)
+                {
+                    return null;
+                }
+
                 return near.collider;
             }
 

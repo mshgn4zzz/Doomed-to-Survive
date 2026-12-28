@@ -27,6 +27,8 @@ namespace Landing.World
         private Quaternion _portraitRotation;
         private float _portraitLens;
         private float _blendBack;
+        private bool _isWatchingRescue;
+        private float _rescueRoll;
         private bool _isLookingAway;
         private float _watch;
 
@@ -67,6 +69,8 @@ namespace Landing.World
             _pitch = 3.9f;
             _yaw = 0;
             _down = 0;
+            _rescueRoll = 0;
+            _isWatchingRescue = false;
             _watch = 0;
             _isLookingAway = false;
             _kick = Vector2.zero;
@@ -226,6 +230,54 @@ namespace Landing.World
             _yaw = Mathf.LerpAngle(_yaw, angle.y, engage);
             _pitch = Mathf.DeltaAngle(0, Mathf.LerpAngle(_pitch, angle.x, engage));
             Present(Mathf.SmoothStep(0, 1, Aim));
+        }
+
+        public void FollowRescue(Vector3 partner, Vector2 look, float seconds, float dt)
+        {
+            if (_expedition.Player.Body.IsDown == false || seconds <= 0)
+            {
+                _isWatchingRescue = false;
+                if (_down <= 0)
+                {
+                    _rescueRoll = 0;
+                }
+                else if (_expedition.Player.Body.IsDown)
+                {
+                    _rescueRoll = Mathf.MoveTowards(_rescueRoll, 0, dt * 91);
+                }
+
+                return;
+            }
+
+            if (seconds <= dt * 2)
+            {
+                _isWatchingRescue = true;
+            }
+
+            if (look.sqrMagnitude > .92f)
+            {
+                _isWatchingRescue = false;
+            }
+
+            float grab = Mathf.SmoothStep(0, 1, seconds / .663f);
+            float lift = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.98f, 2.429f, seconds));
+            _rescueRoll = 14 * grab + 14 * lift;
+
+            if (_isWatchingRescue)
+            {
+                Vector3 point = partner + Vector3.up * (.779f + lift * .097f);
+                Vector3 difference = point - Eye.position;
+                if (difference.sqrMagnitude > .013f)
+                {
+                    Vector3 angles = Quaternion.LookRotation(difference).eulerAngles;
+                    float pan = 1 - Mathf.Exp(-8.1f * dt);
+                    float step = Mathf.Clamp(Mathf.DeltaAngle(_yaw, angles.y) * pan, -183 * dt, 183 * dt);
+                    _yaw += step;
+                    _pitch += Mathf.Clamp(Mathf.DeltaAngle(_pitch, angles.x) * pan, -96 * dt, 96 * dt);
+                }
+            }
+
+            Present(0);
         }
 
         public void Face(Vector3 point, float dt)
@@ -396,7 +448,7 @@ namespace Landing.World
             yaw += _strike.y * shake;
             pitch += sway * (-_stepSpring.y * shake + tremor * Mathf.Sin(_clock * 102.2f) * .81f);
             yaw += sway * (_stepSpring.x * shake + tremor * Mathf.Sin(_clock * 68.3f) * .47f);
-            float roll = -10.8f * _motor.Lean + _down * 31 + shake * (_bank - 1.36f * _motor.Tilt);
+            float roll = -10.8f * _motor.Lean + _down * (31 - _rescueRoll) + shake * (_bank - 1.36f * _motor.Tilt);
             roll += tremor * Mathf.Sin(_clock * 83.3f) * .86f + bob * Mathf.Sin(time) * .41f;
             Eye.rotation = Quaternion.Euler(Mathf.Clamp(pitch, -88, 88), yaw, roll);
             Retreat = 0;

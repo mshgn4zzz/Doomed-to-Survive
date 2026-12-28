@@ -45,8 +45,28 @@ namespace Landing.Presentation
             _hold.fillMethod = Image.FillMethod.Horizontal;
         }
 
-        public void Show(float spread, float fade, float progress)
+        public void Show(float spread, float fade, float progress, bool isHelping)
         {
+            if (progress > 0)
+            {
+                float anchor = .5f;
+                float y = -116;
+
+                if (isHelping)
+                {
+                    anchor = 1;
+                    y = -214;
+                    fade = 0;
+                }
+
+                _track.rectTransform.anchorMin = new Vector2(.5f, anchor);
+                _track.rectTransform.anchorMax = _track.rectTransform.anchorMin;
+                _track.rectTransform.anchoredPosition = new Vector2(0, y);
+                _hold.rectTransform.anchorMin = _track.rectTransform.anchorMin;
+                _hold.rectTransform.anchorMax = _track.rectTransform.anchorMax;
+                _hold.rectTransform.anchoredPosition = _track.rectTransform.anchoredPosition;
+            }
+
             _cross.alpha = fade;
             _track.enabled = progress > 0;
             _hold.fillAmount = progress;

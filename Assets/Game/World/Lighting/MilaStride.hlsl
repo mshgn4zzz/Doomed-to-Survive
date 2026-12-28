@@ -5,7 +5,7 @@
 // the shoe contact on the floor and the mesh seen only by shadow cameras.
 float3 StanceOffset(float y, float4 stance, float2 heading)
 {
-    float low = stance.w < .86 ? 1 : 0;
+    float low = stance.w < .86 || stance.w > 2.5 ? 1 : 0;
     float shoulder = smoothstep(.474 - .18 * low, .704 - .13 * low, y);
     float face = smoothstep(.725 - .137 * low, .89 - .076 * low, y);
     float2 offset = heading * (stance.x * shoulder + stance.z * face);

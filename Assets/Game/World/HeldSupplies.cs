@@ -51,6 +51,16 @@ namespace Landing.World
 
             ItemUse action = session.PlayerUse;
 
+            if (use != null && use.IsHoldingMila())
+            {
+                _anchor.gameObject.SetActive(false);
+                _height = 0;
+                Prop = null;
+                Lowering = 1;
+                IsActive = true;
+                return;
+            }
+
             if (action.IsActive && action.IsHelping || session.IsBeingTreated())
             {
                 if (session.IsBeingTreated())

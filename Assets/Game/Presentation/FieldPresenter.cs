@@ -325,7 +325,7 @@ namespace Landing.Presentation
                 cycle = _use.Fraction;
             }
 
-            _view.Reticle.Show(width * fade, fade, _use.Fraction);
+            _view.Reticle.Show(width * fade, fade, _use.Fraction, _use.IsMila);
             _view.Reticle.Mark(_feedback.Damage, _hitTime / .45f, _feedback.IsWeak, _feedback.IsKill);
             _view.Gear.SetProgress(cycle);
         }

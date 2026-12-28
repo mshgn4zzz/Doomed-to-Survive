@@ -15,6 +15,7 @@ namespace Landing.Presentation
         private readonly RectTransform _prompt;
         private readonly RectTransform _request;
         private readonly RectTransform _down;
+        private readonly CanvasGroup _warning;
         private readonly Text _speechText;
         private readonly Text _noticeText;
         private readonly Text _promptText;
@@ -62,8 +63,10 @@ namespace Landing.Presentation
             print.Label(_request, "Попросить Милу", 23, 1, 213, 55, 22, print.Art.Text, cream);
 
             _down = print.Place(_root, "Blackout", 0, 25, 906, 223);
-            print.Picture(_down, "Red", 0, 40, 709, 137);
-            print.Label(_down, "ТЫ ТЕРЯЕШЬ СОЗНАНИЕ", 0, 45, 621, 80, 38, print.Art.Title, cream);
+            RectTransform sign = print.Place(_down, "Fainting", 0, 40, 709, 137);
+            _warning = sign.gameObject.AddComponent<CanvasGroup>();
+            print.Picture(sign, "Red", 0, 0, 709, 137);
+            print.Label(sign, "ТЫ ТЕРЯЕШЬ СОЗНАНИЕ", 0, 5, 621, 80, 38, print.Art.Title, cream);
             print.Picture(_down, "Brush", 0, -55, 820, 132);
             _rescue = print.Label(_down, "", 0, -51, 710, 84, 23, print.Art.Text, cream);
             _help = print.Picture(_down, "Tape", 0, -99, 465, 15);
@@ -124,8 +127,14 @@ namespace Landing.Presentation
             if (isDown)
             {
                 color = _night;
-                color.a = .69f;
-                _active.alpha = .19f;
+                float lift = Mathf.SmoothStep(0, 1, help / .205f);
+                float rise = Mathf.SmoothStep(0, 1, help);
+                _warning.alpha = 1 - lift;
+                _down.anchorMin = new Vector2(.5f, .5f * (1 - lift));
+                _down.anchorMax = _down.anchorMin;
+                _down.anchoredPosition = new Vector2(0, Mathf.Lerp(25, 137, lift));
+                color.a = .69f - .271f * lift - .31f * rise;
+                _active.alpha = .19f - .19f * lift;
                 _rescue.text = label;
                 _help.fillAmount = Mathf.Clamp01(help);
             }
