@@ -32,7 +32,7 @@ namespace Landing.World
             if (request.Station == Station.Weapon && request.Weapon == WeaponId.Carbine &&
                 _session.PartnerArms.TryTakeCarbine())
             {
-                request.LiftCarbine();
+                request.LiftWeapon();
                 FinishGrasp(request);
                 _audio.At("Action", _mila.Position, .48f);
                 _feedback.Say("У меня карабин. Буду прикрывать тебя издалека.");

@@ -45,6 +45,7 @@ namespace Landing.World
 
         public string Prompt { get; private set; }
         public bool IsTalking { get; private set; }
+        public WeaponPickup Pickup { get; } = new WeaponPickup();
         public SupplyPoint Handled { get; private set; }
         public float Fraction => _clock.Fraction;
         public SupplyPoint Focus => _point;
@@ -101,9 +102,19 @@ namespace Landing.World
                 return;
             }
 
-            if (input.IsObserving && input.IsUseHeld == false && input.IsUse == false)
+            if (input.IsObserving && input.IsUseHeld == false && input.IsUse == false && Pickup.IsActive == false)
             {
                 Clear();
+                return;
+            }
+
+            if (Pickup.IsActive)
+            {
+                if (Pickup.TryGrasp(dt, _sight.Eye, _session.Player.Body.Hits))
+                {
+                    Equip(Pickup.Rack);
+                }
+
                 return;
             }
 
@@ -164,6 +175,7 @@ namespace Landing.World
         {
             ChangeTarget(null);
             IsTalking = false;
+            Pickup.Stop();
             Handled = null;
         }
 
@@ -516,6 +528,26 @@ namespace Landing.World
             _audio.Play("cloth1", .54f, .8f);
         }
 
+        private void Equip(SupplyPoint point)
+        {
+            Weapon weapon = _session.Arms.Kit.Get(point.Weapon);
+            bool isCurrent = _session.Arms.Current == weapon;
+            _arms.Equip(point.Weapon);
+            if (isCurrent)
+            {
+                _audio.Play("beltHandle1", .51f, 1.095f, Bus.Guns);
+            }
+
+            if (weapon.IsMelee)
+            {
+                _feedback.Tell(_names.GetName(point.Weapon));
+                return;
+            }
+
+            _session.Player.Pack.Add(weapon.Ammo, weapon.Capacity * 2);
+            _feedback.Tell(_names.GetName(point.Weapon) + "   ·   боезапас пополнен");
+        }
+
         private void Use(SupplyPoint point)
         {
             switch (point.Station)
@@ -532,18 +564,11 @@ namespace Landing.World
                     break;
 
                 case Station.Weapon:
-                    Weapon weapon = _session.Arms.Kit.Get(point.Weapon);
-                    _arms.Equip(point.Weapon);
-
-                    if (weapon.IsMelee == false)
-                    {
-                        _session.Player.Pack.Add(weapon.Ammo, weapon.Capacity * 2);
-                        _feedback.Tell(_names.GetName(point.Weapon) + "   ·   боезапас пополнен");
-                    }
-                    else
-                    {
-                        _feedback.Tell(_names.GetName(point.Weapon));
-                    }
+                    _arms.CancelInput();
+                    _session.Arms.Cancel();
+                    Pickup.Start(point, _session.Player.Body.Hits);
+                    ChangeTarget(null);
+                    _audio.Play("cloth2", .51f);
 
                     break;
 

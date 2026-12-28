@@ -60,8 +60,14 @@ namespace Landing.World
                 input = default;
             }
 
+            if (_use.Pickup.IsActive && _use.Pickup.IsHeld == false && (input.IsPressed || input.IsBash ||
+                input.IsReload || input.IsHeavy || input.Selected > 0 || input.Wheel != 0 || input.IsSprint))
+            {
+                _use.Clear();
+            }
+
             _supplies.ReadCommands(input);
-            bool isBusy = _session.PlayerUse.IsActive || _session.IsOccupiedTogether();
+            bool isBusy = _session.PlayerUse.IsActive || _session.IsOccupiedTogether() || _use.Pickup.IsActive;
 
             if (isBusy)
             {

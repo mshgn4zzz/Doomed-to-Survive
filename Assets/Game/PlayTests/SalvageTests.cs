@@ -122,7 +122,7 @@ namespace Landing.PlayTests
                 {
                     if (point.Station == Station.Weapon)
                     {
-                        point.LiftCarbine();
+                        point.LiftWeapon();
                     }
                     else
                     {

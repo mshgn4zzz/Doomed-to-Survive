@@ -28,6 +28,7 @@ namespace Landing.World
             Target = target;
         }
 
+        public Transform Mount => _prop;
         public Collider Target { get; }
         public MeshFilter Visual { get; }
         public Material Surface => _normal;
@@ -93,11 +94,11 @@ namespace Landing.World
             return true;
         }
 
-        public void LiftCarbine()
+        public void LiftWeapon()
         {
-            if (IsShowing && Station == Station.Weapon && Weapon == WeaponId.Carbine)
+            if (IsShowing && Station == Station.Weapon)
             {
-                RemoveStock(1.038f);
+                RemoveStock(2.389f);
             }
         }
 

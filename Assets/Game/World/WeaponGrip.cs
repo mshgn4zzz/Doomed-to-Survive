@@ -113,7 +113,8 @@ namespace Landing.World
             Vector3 axis = arm.localPosition - elbow;
             arm.localPosition = elbow + .933f * axis;
             arm.localRotation = Quaternion.LookRotation(axis);
-            arm.localScale = new Vector3(.851f, .851f, axis.magnitude * .933f / .48f);
+            float width = .851f * Mathf.Lerp(.541f, 1, Mathf.InverseLerp(.235f, 1, hand.parent.localScale.x));
+            arm.localScale = new Vector3(width, width, axis.magnitude * .933f / .48f);
         }
     }
 }

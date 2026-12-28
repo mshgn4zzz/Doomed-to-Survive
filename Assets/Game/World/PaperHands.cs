@@ -42,6 +42,7 @@ namespace Landing.World
             _motor = motor;
             _props = props;
             _camera = CreateCamera();
+            Rack = new PlayerRack(props, rig.Camera, _camera);
             Equipment = new HeldSupplies(props, _camera, rig.Camera, mila.Arms.Parcel);
             _sheet = new RenderTexture(1600, 900, 24, RenderTextureFormat.ARGB32);
             _sheet.name = "Hand cel";
@@ -70,6 +71,7 @@ namespace Landing.World
         public RenderTexture Frame => _sheet;
         public Camera Camera => _camera;
         public HeldSupplies Equipment { get; }
+        public PlayerRack Rack { get; }
 
         public Vector3 GetBarrel()
         {
@@ -123,7 +125,18 @@ namespace Landing.World
             pose.SetRest(slot);
             float aim = Mathf.SmoothStep(0, 1, _sight.Aim);
             pose = ApplyIdle(pose, aim, dt);
-            pose.SetMotion(arms, _recoil * (1 - .5f * aim));
+            WeaponPickup pickup = use?.Pickup;
+            if (pickup == null || pickup.IsHeld == false)
+            {
+                pose.SetMotion(arms, _recoil * (1 - .5f * aim));
+            }
+            else if (slot == WeaponId.Pistol && arms.Current.Loaded == 0)
+            {
+                pose.Action.z = -.049f;
+            }
+
+            pose = Rack.Place(pickup, arms, pose);
+            _pivot.localScale = Vector3.one * Rack.Scale;
             _barrel = pose.Muzzle;
             _pivot.localPosition = pose.Position;
             _pivot.localRotation = Quaternion.Euler(pose.Euler);
@@ -140,7 +153,7 @@ namespace Landing.World
                 _magazine.gameObject.SetActive(pose.IsMagazineVisible);
             }
 
-            bool isArmed = Equipment.Lowering < .92f;
+            bool isArmed = Equipment.Lowering < .92f && Rack.IsReaching == false;
             _pivot.gameObject.SetActive(isArmed);
             _hands.Place(pose, arms.Current.IsMelee, isArmed);
             UpdateFlash(pose, dt);
