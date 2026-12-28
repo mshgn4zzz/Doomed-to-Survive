@@ -26,6 +26,21 @@ namespace Landing.World
             }
 
             IsRelief = playback.Relief;
+            _isEquipped = playback.Motion == StudyMotion.Switch;
+            if (_isEquipped)
+            {
+                _fired = 1;
+                _isEmpty = false;
+                _breath = time * Mathf.PI;
+                float action = Mathf.Clamp01((time - .605f) / .594f);
+                if (time > 2.49f)
+                {
+                    action = 1 - Mathf.Clamp01((time - 2.49f) / .594f);
+                }
+
+                Transition(target, false, action);
+                return;
+            }
 
             if (playback.Motion == StudyMotion.Escort)
             {

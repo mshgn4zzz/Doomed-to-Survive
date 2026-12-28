@@ -36,6 +36,7 @@ namespace Landing.World
                 return false;
             }
 
+            _switchTime = 0;
             _pressing = _enemy;
             _passing = null;
             _pushTime = 0;

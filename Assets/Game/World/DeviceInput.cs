@@ -15,7 +15,7 @@ namespace Landing.World
             Key.Digit6
         };
 
-        private readonly Key[] _studyKeys = { Key.Digit7, Key.Digit8, Key.Digit9 };
+        private readonly Key[] _studyKeys = { Key.Digit7, Key.Digit8, Key.Digit9, Key.Digit0 };
 
         private readonly Key[] _testKeys =
         {

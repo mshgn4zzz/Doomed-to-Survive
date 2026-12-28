@@ -383,7 +383,7 @@ def check_hand_models():
                 "Fist", "TriggerPalm", "MagazineGrip", "FeedShell", "Support", "PaperPalm", "PaperThumb",
                 "MilaUpper", "MilaForearm", "MilaSupport", "MilaBrace", "MilaTrigger", "MilaMagazine",
                 "MilaOpen", "MilaClasp", "MilaPinch", "MilaSoft", "MilaTense", "MilaPoint",
-                "PistolBox", "RifleBox", "PumpBox",
+                "PistolBox", "RifleBox", "PumpBox", "SlingHook", "SlingStrip", "SidePocket",
                 "MessMug", "WaterFill", "SoupFill", "MilkFill", "DrinkingFilter", "PourStream", "PipeWater",
                 "HomeGrip", "HomeSleeve", "HomePack", "HomeLid", "Ember", "SmokeGrip", "HaltPalm"}
     if required - parts:

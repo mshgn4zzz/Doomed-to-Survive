@@ -39,6 +39,7 @@ namespace Landing.World
             _racker.gameObject.SetActive(false);
             _pistol = new MilaFirearm(props, _frame, false);
             _carbine = new MilaFirearm(props, _frame, true);
+            Harness = new MilaHarness(props, _frame);
             Parcel = new MilaParcel(props, _frame, _right, _left);
             Care = new PairTreatment(props, _frame, _observer, _right, _left);
             Rescue = new RescueGrip(props, _frame, _observer, _right, _left);
@@ -50,6 +51,9 @@ namespace Landing.World
         }
 
         public MilaFirearm Weapon { get; private set; }
+        public MilaFirearm Pistol => _pistol;
+        public MilaFirearm Carbine => _carbine;
+        public MilaHarness Harness { get; }
         public MilaParcel Parcel { get; }
         public PairTreatment Care { get; }
         public RescueGrip Rescue { get; }
@@ -121,16 +125,13 @@ namespace Landing.World
             float lift = .115f + .0034f * Mathf.Sin(_breath);
             Vector3 line = _base + new Vector3(lateral, lift, reach);
             line += (1 - raised) * new Vector3(.027f, -.181f, -.141f);
-            Vector3 axis = _frame.InverseTransformPoint(target) - line;
-            axis.z = Mathf.Max(.19f, axis.z);
-            axis.y = Mathf.Clamp(axis.y, -axis.z * .737f, axis.z * .934f);
-            Quaternion facing = Quaternion.LookRotation(axis);
+            Quaternion facing = TurnToward(target, line - _base);
             Quaternion motion = Quaternion.Euler((1 - raised) * 32 - angle * snap, recoil * .72f, -snap * 3.6f);
             line += new Vector3(0, .018f, -stroke) * snap;
             Weapon.SetBore(line, facing * motion);
             float slide = Ramp(_fired, 0, .019f) * (1 - Ramp(_fired, .022f, .078f));
 
-            if (_isEmpty && isCarbine == false)
+            if ((_isEmpty || _isSlideOpen) && isCarbine == false)
             {
                 slide = Ramp(_fired, 0, .021f);
             }
@@ -212,6 +213,7 @@ namespace Landing.World
             }
 
             Weapon = null;
+            Harness.Hide();
             _pistol.Frame.gameObject.SetActive(false);
             _carbine.Frame.gameObject.SetActive(false);
             _trigger.gameObject.SetActive(false);
@@ -222,9 +224,9 @@ namespace Landing.World
         }
 
         private void FaceTarget(Vector3 target, bool isLow, bool isCarbine, float lean, float bend, float tuck,
-            float step = -1)
+            float step = -1, bool isPassive = false)
         {
-            SetStance(target, isLow, lean, bend, tuck, step, false);
+            SetStance(target, isLow, lean, bend, tuck, step, isPassive);
             ShowActivity(null);
             MilaFirearm next = _pistol;
 
@@ -249,6 +251,7 @@ namespace Landing.World
 
         private void ShowHands(float load, float spread, float rack = 0)
         {
+            CarryReserve();
             Transform gun = Weapon.Frame;
             _trigger.SetPositionAndRotation(gun.position, gun.rotation);
             _trigger.localScale = gun.localScale;

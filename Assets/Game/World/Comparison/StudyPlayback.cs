@@ -60,7 +60,7 @@ namespace Landing.World
                 Yaw = Mathf.Repeat(Yaw + RotationSpeed * delta, 360f);
             }
 
-            if (input.Selected >= 1 && input.Selected <= 9)
+            if (input.Selected >= 1 && input.Selected <= 10)
             {
                 Motion = (StudyMotion)(input.Selected - 1);
                 _seconds = 0;

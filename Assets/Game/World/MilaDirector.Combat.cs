@@ -118,6 +118,20 @@ namespace Landing.World
                 return;
             }
 
+            if (_switchTime > 0 && _enemy != null)
+            {
+                _mila.Actor.Stop();
+                float before = ChangeProgress;
+                _switchTime = Mathf.Max(0, _switchTime - dt);
+                _mila.ChangeWeapon(_enemy.GetWeakPoint(), ChangeProgress);
+                if (before < .427f && ChangeProgress >= .427f)
+                {
+                    _audio.At("cloth1", _mila.GetChest(), .49f, 1.12f, Bus.Guns);
+                }
+
+                return;
+            }
+
             if (_session.Activity == Plan.SeekCover)
             {
                 if (IsNear(_cover, .55f))

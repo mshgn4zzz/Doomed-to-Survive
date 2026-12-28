@@ -20,6 +20,11 @@ namespace Landing.Combat
         public float ReloadPhase { get; private set; }
         public bool IsReloading => ReloadPhase > 0 && ReloadPhase < 1;
 
+        public bool IsPistolEmpty()
+        {
+            return _kit.Get(WeaponId.Pistol).Loaded == 0;
+        }
+
         public bool IsCarbineEquipped()
         {
             return Current.Id == WeaponId.Carbine;

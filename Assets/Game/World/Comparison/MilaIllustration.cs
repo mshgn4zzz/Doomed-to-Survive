@@ -50,6 +50,7 @@ namespace Landing.World
                 case StudyMotion.Pistol:
                 case StudyMotion.Carbine:
                 case StudyMotion.Escort:
+                case StudyMotion.Switch:
                     Arms.Preview(playback, Transform.position + forward * 12 + Vector3.up * 1.33f);
                     return;
 

@@ -6,11 +6,56 @@ using Landing.World;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using VContainer;
 
 namespace Landing.PlayTests
 {
     public class PartnerReloadTests : LiveRun
     {
+        [UnityTest]
+        public IEnumerator SlingTheCarbineAtShortRangeWithoutShootingDuringTheSwap()
+        {
+            Mila.Actor.Warp(new Vector3(0, .05f, -5));
+            Motor.Warp(new Vector3(1.71f, .05f, -4.25f));
+            Orders.Direct(Order.Hold);
+            Assert.IsTrue(Session.PartnerArms.TryTakeCarbine());
+            yield return new WaitForSeconds(.278f);
+            Assert.IsTrue(Mila.Arms.IsRaised);
+            Assert.IsTrue(Mila.Arms.Weapon.IsCarbine);
+            Assert.IsTrue(Mila.Arms.Harness.IsVisible);
+            Threat attacker = Enemies.Spawn(Breed.Announcer);
+            attacker.Actor.Warp(Mila.Position + Vector3.forward * 3.873f);
+            var director = Scope.Resolve<MilaDirector>();
+            yield return AwaitCondition(() => director.IsChangingWeapon, 1, "No draw");
+            float deadline = Time.unscaledTime + 1;
+            LookAt(Mila.GetChest());
+            bool isMidpoint = false;
+            while (director.IsChangingWeapon && Time.unscaledTime < deadline)
+            {
+                Assert.IsTrue(Mila.Arms.Pistol.Frame.gameObject.activeInHierarchy);
+                Assert.IsTrue(Mila.Arms.Carbine.Frame.gameObject.activeInHierarchy);
+                Assert.AreEqual(8, Session.Ammunition);
+                Assert.Less(Mila.Arms.Left.Reach, 1.062f);
+                Assert.Less(Mila.Arms.Right.Reach, 1.062f);
+                if (director.ChangeProgress > .459f && isMidpoint == false)
+                {
+                    isMidpoint = true;
+                    Frame.Capture("live-sling");
+                }
+
+                yield return null;
+            }
+
+            Assert.IsTrue(isMidpoint);
+            Assert.IsFalse(director.IsChangingWeapon);
+            Assert.IsFalse(Mila.Arms.Weapon.IsCarbine);
+            Assert.IsFalse(Session.PartnerArms.IsCarbineEquipped());
+            Assert.AreEqual(8, Session.Ammunition);
+            yield return AwaitCondition(() => Session.Ammunition < 8, 2, "Sidearm never fired");
+            Assert.IsTrue(Mila.Arms.Harness.IsVisible);
+            Assert.Less(attacker.Mind.Health, attacker.Mind.Maximum);
+        }
+
         [UnityTest]
         public IEnumerator MoveTheSupportHandToTheRealLatchAndChamberBeforeReturningToFire()
         {

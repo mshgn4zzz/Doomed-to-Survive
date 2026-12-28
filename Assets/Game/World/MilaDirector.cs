@@ -8,6 +8,7 @@ namespace Landing.World
 {
     public partial class MilaDirector
     {
+        private const float SwitchTime = .594f;
         private readonly FieldRig _rig;
         private readonly Conversation _conversation;
         private readonly InteractionClock _interaction;
@@ -43,6 +44,7 @@ namespace Landing.World
         private float _linger = 5.3f;
         private float _action;
         private float _nextShot;
+        private float _switchTime;
         private float _aim;
         private float _dash;
         private float _aid;
@@ -85,11 +87,18 @@ namespace Landing.World
         }
 
         public float ReviveTime => _aid;
+        public bool IsChangingWeapon => _switchTime > 0;
+        public float ChangeProgress => 1 - _switchTime / SwitchTime;
         public Threat Target => _enemy;
 
         public void Advance(float dt)
         {
             _mila.Advance(dt);
+            if (_switchTime > 0 && (_session.Mila.Body.IsDown || _session.Mila.Body.Stun > 0 ||
+                _session.Player.Body.IsDown || _enemies.IsSafe() || _session.IsHoldingFire))
+            {
+                _switchTime = 0;
+            }
 
             if (_session.MilaUse.IsActive || _session.IsOccupiedTogether() ||
                 _session.PlayerUse.IsActive && _session.PlayerUse.IsHelping)
@@ -328,6 +337,7 @@ namespace Landing.World
 
         public void Reset()
         {
+            _switchTime = 0;
             _dodge = 0;
             _linger = 5.3f;
             _nextShot = 0;
@@ -363,14 +373,20 @@ namespace Landing.World
             Vitals player = _session.Player.Body;
             _enemy = SelectEnemy();
 
-            bool isFighting = _enemy != null && body.IsDown == false && player.IsDown == false;
+            bool isFighting = _enemy != null && body.IsDown == false && player.IsDown == false && _switchTime <= 0;
+            if (_enemy == null)
+            {
+                _switchTime = 0;
+            }
+
             if (isFighting && _session.IsHoldingFire == false && _session.PartnerArms.IsReloading == false)
             {
                 float distance = Vector3.Distance(_mila.Position, _enemy.Position);
 
                 if (_session.PartnerArms.TrySwitch(mila.Pack, distance))
                 {
-                    _nextShot = .47f;
+                    _switchTime = SwitchTime;
+                    _nextShot = SwitchTime;
                     _burst = 0;
                     _action = 0;
                     _audio.At("beltHandle1", _mila.Position, .46f);

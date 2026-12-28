@@ -12,7 +12,7 @@ namespace Landing.Presentation
         private readonly Text _caption;
         private readonly string[] _actions =
         {
-            "Стойка", "Шаг", "Шорох", "Присед", "Бег", "Крадётся", "Пистолет", "Карабин", "Дозор"
+            "Стойка", "Шаг", "Шорох", "Присед", "Бег", "Крадётся", "Пистолет", "Карабин", "Дозор", "Смена"
         };
         private float _time = HintDuration;
         private StudyMotion _motion;
@@ -23,11 +23,11 @@ namespace Landing.Presentation
             _root = print.CanvasRoot("Mila • comparison", 3);
             var band = print.Place(_root, "Controls", 0, 58, 1026, 100, .5f, 0);
             _instructions = band.gameObject.AddComponent<CanvasGroup>();
-            print.Picture(band, "Brush", 0, 0, 1169, 118);
-            const string Second = "V   Обход     Колесо   Ракурс     R   Вращение     F   Свет     T   Фонарь" +
-                "     F9   Сброс     Z   Клавиши";
-            _caption = print.Label(band, "", 0, 16, 1072, 34, 17, print.Art.Title, print.Ink("FFF0D4"));
-            print.Label(band, Second, 0, -16, 920, 30, 18, print.Art.Text, print.Ink("CFDBD8"));
+            print.Picture(band, "Brush", 0, 0, 1241, 118);
+            const string Second = "ЛКМ   Стоп     V   Обход     Колесо   Ракурс     R   Вращение     F   Свет" +
+                "     T   Фонарь     F9   Сброс     Z   Клавиши";
+            _caption = print.Label(band, "", 0, 16, 1164, 34, 17, print.Art.Title, print.Ink("FFF0D4"));
+            print.Label(band, Second, 0, -16, 1098, 30, 18, print.Art.Text, print.Ink("CFDBD8"));
         }
 
         public void Refresh(FieldInput input, StudyPlayback playback, float delta)
@@ -52,7 +52,7 @@ namespace Landing.Presentation
                 string line = "";
                 for (int i = 0; i < _actions.Length; i++)
                 {
-                    string item = (i + 1) + "  " + _actions[i];
+                    string item = (i + 1) % 10 + "  " + _actions[i];
                     if (i == (int)_motion)
                     {
                         item = "<color=#F9C17C>" + item + "</color>";
@@ -68,7 +68,7 @@ namespace Landing.Presentation
                     status = "вкл.";
                 }
 
-                _caption.text = line + "ЛКМ   Стоп   C   Объём " + status;
+                _caption.text = line + "C   Объём " + status;
             }
 
             _time = Mathf.Max(0, _time - delta);

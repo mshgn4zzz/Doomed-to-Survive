@@ -126,6 +126,7 @@ namespace Landing.World
         public void Advance(float dt)
         {
             Actor.Advance(dt);
+            Arms.SetLoadout(_session.PartnerArms);
             Arms.Advance(dt);
             if (_session.MilaUse.IsCamping == false)
             {
@@ -185,7 +186,17 @@ namespace Landing.World
                 }
             }
 
+            Arms.SetLoadout(_session.PartnerArms);
             Arms.Aim(target, isLow, _session.PartnerArms.IsCarbineEquipped(), readiness, phase);
+        }
+
+        public void ChangeWeapon(Vector3 target, float phase)
+        {
+            IsCrouching = false;
+            _restFacing = Vector3.zero;
+            Actor.SetHeight(1.75f);
+            Arms.SetLoadout(_session.PartnerArms);
+            Arms.Transition(target, _session.PartnerArms.IsCarbineEquipped(), phase);
         }
 
         public void Defend(Vector3 direction, float phase)
@@ -292,6 +303,17 @@ namespace Landing.World
                 return;
             }
 
+            if (frame == "Ready")
+            {
+                if (isHolding)
+                {
+                    movement = _restFacing;
+                }
+
+                Arms.Guard(Position + movement, isCarbine, isCrouching, isHolding);
+                return;
+            }
+
             if (isCrouching)
             {
                 Actor.Ink.ShowDirection(Actor.Ink.Views.Crouch, _restFacing, camera.position, .646f);
@@ -301,23 +323,6 @@ namespace Landing.World
             if (frame == "Idle" || frame == "Smile")
             {
                 Actor.Ink.ShowDirection(Actor.Ink.Views.Standing, _restFacing, camera.position, 1, frame);
-                return;
-            }
-
-            if (frame == "Ready")
-            {
-                string[] row = Actor.Ink.Views.Pistol;
-                if (isCarbine)
-                {
-                    row = Actor.Ink.Views.Rifle;
-                }
-
-                if (isHolding)
-                {
-                    movement = _restFacing;
-                }
-
-                Actor.Ink.ShowDirection(row, movement, camera.position);
                 return;
             }
 

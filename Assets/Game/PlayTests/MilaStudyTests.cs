@@ -452,6 +452,68 @@ namespace Landing.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator MoveTheRifleOnItsSlingAndDrawThePistolFromTheHolster()
+        {
+            yield return OpenMap();
+            yield return Press(Key.Digit0);
+            Assert.AreEqual(StudyMotion.Switch, _playback.Motion);
+            MilaArms hands = _sprite.Arms;
+            Assert.IsTrue(hands.IsRaised);
+            Assert.IsTrue(hands.Weapon.IsCarbine);
+            Assert.IsTrue(hands.Harness.IsVisible);
+            _devices.Aim(true, false);
+            yield return null;
+            bool isSeries = System.Environment.GetEnvironmentVariable("MILA_CONTACTS") == "1";
+            float peak = 0;
+            Vector3 position = _floor.Illustration.position;
+            for (int i = 0; i < 6; i++)
+            {
+                var view = new StudyPlayback();
+                view.Advance(new FieldInput { Selected = 10 }, 0);
+                Vector3 look = _floor.Illustration.TransformDirection(Quaternion.AngleAxis(i * 60, Vector3.up)
+                    * Vector3.forward);
+                _sight.Eye.position = position + look * 2.084f + Vector3.up * 1.347f;
+                _sight.Eye.LookAt(position + Vector3.up * 1.131f);
+                view.Advance(default, .605f);
+                for (int step = 0; step <= 36; step++)
+                {
+                    _sprite.Show(view, _sight.Eye.position);
+                    MilaFirearm rifle = hands.Carbine;
+                    MilaFirearm pistol = hands.Pistol;
+                    Assert.IsTrue(rifle.Frame.gameObject.activeInHierarchy);
+                    Assert.IsTrue(pistol.Frame.gameObject.activeInHierarchy);
+                    Assert.IsTrue(hands.Harness.IsVisible);
+                    peak = Mathf.Max(peak, Mathf.Max(hands.Right.Reach, hands.Left.Reach));
+                    Assert.Less(hands.Right.Reach, 1.062f, $"right {step}");
+                    Assert.Less(hands.Left.Reach, 1.062f, $"left {step}");
+
+                    if (step <= 13)
+                    {
+                        Vector3 belt = hands.Harness.Pocket.position;
+                        Assert.Less(Vector3.Distance(belt, pistol.Frame.position), .001f);
+                    }
+                    else if (step >= 24)
+                    {
+                        Assert.Less(Vector3.Distance(hands.Harness.SlingPoint, rifle.Frame.localPosition), .001f);
+                    }
+
+                    if (isSeries && step % 3 == 0 || i == 1 && (step == 6 || step == 21 || step == 33))
+                    {
+                        _frame.Capture($"Mila-Swap-{i}-{step:D2}");
+                    }
+
+                    view.Advance(default, .594f / 36);
+                }
+            }
+
+            Assert.Less(peak, 1.062f);
+            Assert.IsFalse(hands.Weapon.IsCarbine);
+            yield return Press(Key.Digit7);
+            Assert.IsFalse(hands.Harness.IsVisible);
+            Assert.IsFalse(hands.Carbine.Frame.gameObject.activeInHierarchy);
+        }
+
+        [UnityTest]
         public IEnumerator MarchUnderTheCarbineAtEachBearingWithoutSpinningTheGunTowardTheCamera()
         {
             yield return OpenMap();

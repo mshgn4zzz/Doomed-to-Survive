@@ -10,6 +10,7 @@ namespace Landing.World
         Sneak,
         Pistol,
         Carbine,
-        Escort
+        Escort,
+        Switch
     }
 }
