@@ -82,25 +82,48 @@ namespace Landing.World
                 direction = Vector3.forward;
             }
 
+            float nearest = float.MaxValue;
+            spot = default;
             for (int i = 0; i < 8; i++)
             {
                 Vector3 side = Quaternion.Euler(0, i * 45, 0) * direction;
                 Vector3 from = item + side * Reach + Vector3.up * .32f;
-
                 if (Physics.Raycast(from, Vector3.down, out RaycastHit ground, 2.26f, FieldRig.BuildingMask,
-                    QueryTriggerInteraction.Ignore) == false ||
-                    TryFind(ground.point, out Vector3 at, .43f) == false ||
+                    QueryTriggerInteraction.Ignore) == false)
+                {
+                    continue;
+                }
+
+                float height = item.y - ground.point.y;
+                float standOff = .625f;
+                if (height < .723f)
+                {
+                    standOff = .521f;
+                }
+
+                Vector3 end = item + side * standOff;
+                end.y = ground.point.y;
+                if (TryFind(end, out Vector3 at, .986f) == false || item.y - at.y > 1.93f || item.y < at.y - .14f)
+                {
+                    continue;
+                }
+
+                float distance = Vector3.ProjectOnPlane(at - item, Vector3.up).magnitude;
+                if (distance + .024f >= nearest || distance > 1.362f ||
                     HasView(at + Vector3.up * HandLevel, item) == false || CanReach(actor, at) == false)
                 {
                     continue;
                 }
 
+                nearest = distance;
                 spot = at;
-                return true;
+                if (distance <= standOff + .026f)
+                {
+                    return true;
+                }
             }
 
-            spot = default;
-            return false;
+            return nearest < float.MaxValue;
         }
 
         public bool CanReach(Vector3 origin, Vector3 target)

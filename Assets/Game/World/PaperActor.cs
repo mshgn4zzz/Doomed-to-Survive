@@ -16,6 +16,7 @@ namespace Landing.World
         private readonly MilaRelief _mila;
         private readonly MilaFace _face;
         private string _current;
+        private Transform _arms;
         private float _flash;
 
         public PaperActor(ArtLibrary art, Transform parent, float height, string frame, bool isMila = false)
@@ -48,7 +49,18 @@ namespace Landing.World
 
         public void AttachArms(GameObject arms)
         {
+            _arms = arms.transform;
             _mila.AttachArms(arms);
+        }
+
+        public void SetFootOffset(Vector3 shift)
+        {
+            Pivot.localPosition = shift;
+            _contact.transform.localPosition = shift;
+            if (_arms != null)
+            {
+                _arms.localPosition = shift;
+            }
         }
 
         public void ObserveFrom(Transform eye)

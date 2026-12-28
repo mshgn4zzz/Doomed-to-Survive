@@ -22,13 +22,13 @@ namespace Landing.World
         public Vector3 Elbow => _forearm.position;
         public float Reach { get; private set; }
 
-        public void ReachFor(Vector3 socket, Vector3 hand, float spread)
+        public void ReachFor(Vector3 socket, Vector3 hand, float spread, float raise = 0)
         {
             Vector3 shoulder = _frame.TransformPoint(socket);
             Vector3 offset = hand - shoulder;
             float distance = Mathf.Max(.001f, offset.magnitude);
             Vector3 direction = offset / distance;
-            Vector3 hint = new Vector3(_side * (.5f + spread), -1, -.356f);
+            var hint = new Vector3(_side * (.5f + spread + .61f * raise), -1 + 1.86f * raise, -.356f);
             Vector3 away = Vector3.ProjectOnPlane(_frame.TransformDirection(hint), direction);
 
             if (away.sqrMagnitude < .0001f)

@@ -109,6 +109,12 @@ namespace Landing.PlayTests
             Assert.AreEqual(reserve - 6, Session.Player.Pack.Count(Item.RifleRounds));
             Assert.IsFalse(request.TryTake(Session.Player));
             Assert.IsNull(Orders.Request);
+            Assert.IsTrue(Mila.Arms.Pickup.IsCarrying);
+            yield return new WaitForSeconds(.254f);
+            Assert.IsTrue(Mila.Arms.Pickup.IsCarrying);
+            Assert.AreEqual(stock + 6, Session.Mila.Pack.Count(Item.RifleRounds));
+            yield return new WaitForSeconds(.35f);
+            Assert.IsFalse(Mila.Arms.Pickup.IsVisible);
         }
 
         [UnityTest]

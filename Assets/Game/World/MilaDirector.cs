@@ -92,6 +92,11 @@ namespace Landing.World
         {
             _mila.Advance(dt);
 
+            if (TryStow(dt))
+            {
+                return;
+            }
+
             if (_conversation.IsActive && _enemies.IsSafe() && _session.Mila.Body.IsDown == false &&
                 _session.Player.Body.IsDown == false)
             {
@@ -135,7 +140,7 @@ namespace Landing.World
                 _revision = _orders.Revision;
                 _dodge = 0;
                 _passing = null;
-                _isReserved = false;
+                ReleaseGrip();
                 _action = 0;
                 _linger = 0;
                 _holdCover = 0;
@@ -311,7 +316,7 @@ namespace Landing.World
             _stepTime = 0;
             _waitToLoot = 0;
             _sweep = 0;
-            _isReserved = false;
+            ReleaseGrip();
             _mila.Reset();
             _update = 0;
             _changeCover = 0;

@@ -19,6 +19,7 @@ namespace Landing.World
         public SupplyPoint(Transform prop, Collider target, Material plain, Material bright, float time)
         {
             _prop = prop;
+            Visual = prop.GetComponentInChildren<MeshFilter>(true);
             _surfaces = prop.GetComponentsInChildren<Renderer>(true);
             _normal = plain;
             _focus = bright;
@@ -28,6 +29,8 @@ namespace Landing.World
         }
 
         public Collider Target { get; }
+        public MeshFilter Visual { get; }
+        public Material Surface => _normal;
         public Vector3 Position => Target.transform.position;
         public Station Station { get; set; }
         public StairLight Breaker { get; set; }
@@ -86,13 +89,16 @@ namespace Landing.World
             }
 
             owner.Pack.Add(Item, Amount);
-            _refill = _delay;
-            _isExpired = _delay <= 0;
-            _isShowing = false;
-            Target.enabled = false;
-            Highlight(false);
-            _prop.gameObject.SetActive(false);
+            RemoveStock(_delay);
             return true;
+        }
+
+        public void LiftCarbine()
+        {
+            if (IsShowing && Station == Station.Weapon && Weapon == WeaponId.Carbine)
+            {
+                RemoveStock(1.038f);
+            }
         }
 
         public void Refill()
@@ -112,6 +118,16 @@ namespace Landing.World
             _isShowing = true;
             _prop.gameObject.SetActive(true);
             Target.enabled = true;
+        }
+
+        private void RemoveStock(float delay)
+        {
+            _refill = delay;
+            _isExpired = delay <= 0;
+            _isShowing = false;
+            Target.enabled = false;
+            Highlight(false);
+            _prop.gameObject.SetActive(false);
         }
     }
 }

@@ -182,7 +182,7 @@ namespace Landing.World
             }
 
             IsStuck = _progress >= 1.52f;
-            Ink.Pivot.localPosition = Vector3.zero;
+            Ink.SetFootOffset(Vector3.zero);
 
             if (IsMoving && _isPartner == false)
             {

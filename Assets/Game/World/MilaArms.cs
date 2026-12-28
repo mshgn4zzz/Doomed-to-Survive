@@ -42,6 +42,7 @@ namespace Landing.World
             Care = new PairTreatment(props, _frame, _observer, _right, _left);
             Rescue = new RescueGrip(props, _frame, _observer, _right, _left);
             Gestures = new MilaGestures(props, _frame, _right, _left);
+            Pickup = new MilaPickup(props, _frame, _right, _left);
             _ink.AttachArms(_frame.gameObject);
         }
 
@@ -50,6 +51,7 @@ namespace Landing.World
         public PairTreatment Care { get; }
         public RescueGrip Rescue { get; }
         public MilaGestures Gestures { get; }
+        public MilaPickup Pickup { get; }
         public bool IsRelief { get; set; } = true;
         public float TimeAfterShot => _fired;
         public bool IsRaised
@@ -67,6 +69,7 @@ namespace Landing.World
         {
             ShowActivity(null);
             HideWeapons();
+            _ink.SetFootOffset(Vector3.zero);
             _breath = 0;
             _fired = 1;
             _isEmpty = false;
@@ -129,6 +132,46 @@ namespace Landing.World
             Weapon.SetSlide(slide);
             Weapon.Magazine.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
             ShowHands(0, .044f + .11f * snap);
+        }
+
+        public void TakeSupply(SupplyPoint point, float phase, bool isLow)
+        {
+            ShowActivity(Pickup);
+            Pickup.Prepare(point);
+            Vector3 delta = Pickup.Target - _frame.parent.position;
+            Vector3 ahead = Vector3.ProjectOnPlane(delta, Vector3.up);
+            float distance = ahead.magnitude;
+            float lean = Ramp(phase, 0, .471f) * (1 - Ramp(phase, .57f, .941f));
+            float length = .019f + Mathf.Clamp(.052f + (distance - .59f) * .278f, .043f, .244f) * lean;
+            float lift = Mathf.Clamp((delta.y - 1.247f) * .642f, -.176f, .069f);
+            float tilt = .048f;
+            float overhang = Mathf.Max(0, distance - .783f);
+
+            if (isLow)
+            {
+                lift = Mathf.Clamp(delta.y - .47f, -.132f, .042f);
+                length = .018f + Mathf.Clamp(distance - .504f, .044f, .182f) * lean;
+                tilt = .047f;
+                overhang = Mathf.Max(0, distance - .732f);
+            }
+            else if (delta.y > 1.476f)
+            {
+                tilt = -.034f;
+                overhang += Mathf.InverseLerp(1.476f, 1.704f, delta.y) * .071f;
+            }
+
+            if (point.Station == Station.Weapon)
+            {
+                overhang = Mathf.Max(0, distance - .621f);
+                length = .027f + .117f * lean;
+            }
+
+            float advance = Mathf.Min(.431f, overhang) * Ramp(phase, 0, .361f) * (1 - Ramp(phase, .659f, 1));
+            _ink.SetFootOffset(ahead.normalized * advance);
+            SetStance(Pickup.Target, isLow, length, lift * lean, tilt * lean, -1, true);
+            Pickup.PickUp(_base, phase, isLow);
+            float blink = Ramp(phase, .132f, .224f) * (1 - Ramp(phase, .238f, .307f));
+            _ink.React(Mood.Listening, 0, phase, blink > .578f);
         }
 
         public void Converse(Mood mood, float elapsed, float utterance, bool isListening, bool isPlanning)

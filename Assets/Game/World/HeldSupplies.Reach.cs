@@ -85,7 +85,7 @@ namespace Landing.World
 
         private void PreparePickup(SupplyPoint point)
         {
-            MeshFilter filter = point.Target.GetComponentInChildren<MeshFilter>(true);
+            MeshFilter filter = point.Visual;
 
             if (filter == null)
             {

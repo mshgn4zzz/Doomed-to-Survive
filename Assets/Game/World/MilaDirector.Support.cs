@@ -261,40 +261,16 @@ namespace Landing.World
                 return;
             }
 
+            float speed = 2.27f;
+            if (_session.Activity == Plan.FetchRounds)
+            {
+                speed = 5.94f;
+            }
+
             Vector3 at = _target.Position;
-            if (IsNear(_pickup, .347f) == false ||
-                _floor.HasView(_mila.Position + Vector3.up * 1.38f, at) == false)
+            if (TryGrasp(_target, _pickup, speed) && _target.TryTake(_session.Mila))
             {
-                float speed = 2.27f;
-
-                if (_session.Activity == Plan.FetchRounds)
-                {
-                    speed = 5.94f;
-                }
-
-                Travel(_pickup, speed, .135f);
-                _isReserved = false;
-                return;
-            }
-
-            _mila.Actor.Stop();
-            if (at.y - _mila.Position.y > .82f)
-            {
-                _mila.Show("Push", at);
-            }
-            else
-            {
-                _mila.Show("Scavenge", at);
-            }
-
-            if (_isReserved == false)
-            {
-                _action = 0;
-                _isReserved = true;
-            }
-
-            if (_action >= .71f && _target.TryTake(_session.Mila))
-            {
+                FinishGrasp(_target);
                 string item = _names.GetName(_target.Item).ToLowerInvariant();
                 _feedback.Tell("Мила взяла   ·   " + item + "   ×" + _target.Amount, 2.46f);
                 _audio.At("cloth2", at, .46f, .97f);

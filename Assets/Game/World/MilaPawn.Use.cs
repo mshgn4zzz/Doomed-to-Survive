@@ -17,6 +17,24 @@ namespace Landing.World
             Arms.Lift(isLiftingPlayer, phase, mouth);
         }
 
+        public void ReachFor(SupplyPoint point, float phase)
+        {
+            _restFacing = Vector3.zero;
+            if (point.IsShowing)
+            {
+                IsCrouching = point.Position.y - Position.y < .82f;
+            }
+
+            float height = 1.736f;
+            if (IsCrouching)
+            {
+                height = 1.144f;
+            }
+
+            Actor.SetHeight(height);
+            Arms.TakeSupply(point, phase, IsCrouching);
+        }
+
         public void Share(Handover gift, float mouth)
         {
             _restFacing = Vector3.zero;
