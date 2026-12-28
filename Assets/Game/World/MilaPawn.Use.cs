@@ -6,9 +6,6 @@ namespace Landing.World
 {
     public partial class MilaPawn
     {
-        private readonly string[] _dose = { "CheckPills", "Dispense", "Dose" };
-        private readonly string[] _gauze = { "Wrap1", "Wrap2", "Wrap3" };
-        private readonly string[] _medicine = { "AidKit1", "AidKit2", "AidKit3" };
         private readonly string[] _camp = { "KneelRoll", "Unroll", "Camp" };
         private readonly float[] _restHeights = { .69f, .66f, .47f };
 
@@ -39,10 +36,9 @@ namespace Landing.World
                 return;
             }
 
-            if (use.Item == Item.Water || use.Item == Item.Broth || use.Item == Item.SweetDrink ||
-                use.Item == Item.Milk || use.Item == Item.Stew)
+            if (use.Item != Item.Bedroll)
             {
-                if (Arms.Parcel.IsEating == false || _restFacing == Vector3.zero)
+                if (Arms.Parcel.IsEating == false && Arms.Care.IsSelfCare == false || _restFacing == Vector3.zero)
                 {
                     Vector3 direction = _rig.Camera.transform.position - Position;
                     _restFacing = Vector3.ProjectOnPlane(direction, Vector3.up).normalized;
@@ -50,7 +46,16 @@ namespace Landing.World
 
                 IsCrouching = false;
                 Actor.SetHeight(1.75f);
-                Arms.TakeMeal(use, _restFacing);
+                if (use.Item == Item.Tablets || use.Item == Item.Medkit || use.Item == Item.Bandage ||
+                    use.Item == Item.Dressing)
+                {
+                    Arms.TreatSelf(use, _restFacing, mouth);
+                }
+                else
+                {
+                    Arms.TakeMeal(use, _restFacing);
+                }
+
                 return;
             }
 
@@ -66,22 +71,10 @@ namespace Landing.World
                 step = 1;
             }
 
-            string[] poses = SelectPoses(use);
-            float height = 1;
-
-            if (poses == _camp)
-            {
-                height = _restHeights[step];
-            }
-            else if (phase >= .81f && poses != _gauze && poses != _dose)
-            {
-                step = 1;
-            }
-
-            string frame = poses[step];
-            IsCrouching = height < .8f;
+            float height = _restHeights[step];
+            IsCrouching = true;
             Actor.SetHeight(1.75f * height);
-            Actor.Ink.Show(frame, false, height);
+            Actor.Ink.Show(_camp[step], false, height);
         }
 
         private float GetApproach()
@@ -92,28 +85,6 @@ namespace Landing.World
             }
 
             return -1;
-        }
-
-        private string[] SelectPoses(ItemUse use)
-        {
-            switch (use.Item)
-            {
-                case Item.Tablets:
-                    return _dose;
-
-                case Item.Medkit:
-                    return _medicine;
-
-                case Item.Dressing:
-                case Item.Bandage:
-                    return _gauze;
-
-                case Item.Bedroll:
-                    return _camp;
-
-                default:
-                    throw new System.ArgumentOutOfRangeException(nameof(use));
-            }
         }
     }
 }

@@ -121,6 +121,12 @@ namespace Landing.PlayTests
                     continue;
                 }
 
+                if (item != Item.Bedroll)
+                {
+                    yield return CheckSelfCare(item, start);
+                    continue;
+                }
+
                 var cells = new HashSet<string>();
                 float deadline = Time.unscaledTime + 4;
 
@@ -266,6 +272,121 @@ namespace Landing.PlayTests
             yield return new WaitForSeconds(.7f);
             Devices.Keys();
             Assert.AreEqual(100, Session.Player.Body.Health);
+        }
+
+        [UnityTest]
+        public IEnumerator LetMilaTreatHerselfFromEveryBearingAndPutTheToolsAway()
+        {
+            Orders.Direct(Order.Hold);
+            Mila.Actor.Warp(new Vector3(0, .051f, -5));
+            Motor.Warp(new Vector3(2.134f, .051f, -4.216f));
+            yield return null;
+            bool isSeries = System.Environment.GetEnvironmentVariable("MILA_CONTACTS") == "1";
+            var items = new[] { Item.Medkit, Item.Dressing, Item.Tablets };
+            var hands = Mila.Arms.Care;
+            foreach (Item item in items)
+            {
+                Vitals body = Session.Mila.Body;
+                var use = new ItemUse();
+                use.Begin(item, body, body, false, false, false);
+                for (int frame = 0; frame < 244 && use.Phase < .632f; frame++)
+                {
+                    use.Advance(1f / 60, body, body, true, true);
+                }
+
+                Vector3 point = Vector3.zero;
+                for (int step = 0; step < 12; step++)
+                {
+                    Vector3 offset = Quaternion.AngleAxis(step * 30, Vector3.up) * Vector3.forward;
+                    Sight.Eye.position = Mila.Position + offset * 1.247f + Vector3.up * 1.472f;
+                    Sight.Eye.LookAt(Mila.Position + Vector3.up * 1.228f + Vector3.forward * .076f);
+                    Mila.ShowUse(use);
+                    Assert.IsTrue(hands.IsSelfCare);
+                    Assert.IsFalse(hands.IsHelpingHandVisible);
+                    Assert.AreEqual(step, Mila.Actor.Ink.Views.Index);
+                    Assert.IsTrue(hands.Tool.gameObject.activeInHierarchy);
+
+                    if (step == 0)
+                    {
+                        point = hands.Tool.position;
+                    }
+
+                    Assert.Less(Vector3.Distance(point, hands.Tool.position), .0005f);
+                    if (isSeries || step == 1)
+                    {
+                        Frame.Capture($"care-{item}-{step:D2}");
+                    }
+                }
+
+                Mila.Show("Idle", Mila.Position + Vector3.forward);
+                Assert.IsFalse(hands.IsVisible);
+            }
+        }
+
+        private IEnumerator CheckSelfCare(Item item, Vector3 start)
+        {
+            ItemUse use = Session.MilaUse;
+            var aid = Mila.Arms.Care;
+            bool isSeries = System.Environment.GetEnvironmentVariable("MILA_CONTACTS") == "1";
+            float peak = 0;
+            float distance = 0;
+            bool isBound = false;
+            bool isLocked = false;
+            bool hasTablet = false;
+            Vector3 first = Vector3.zero;
+            int samples = 0;
+            int previous = -1;
+            float deadline = Time.unscaledTime + 4;
+
+            while (use.IsActive && Time.unscaledTime < deadline)
+            {
+                yield return null;
+                if (use.IsActive == false || use.Phase <= 0)
+                {
+                    continue;
+                }
+
+                Assert.IsTrue(aid.IsSelfCare, item.ToString());
+                Assert.IsFalse(Mila.Arms.IsRaised);
+                Assert.IsFalse(aid.IsHelpingHandVisible);
+                Assert.IsTrue(aid.Tool.gameObject.activeInHierarchy);
+                if (samples == 0)
+                {
+                    first = aid.Tool.position;
+                }
+
+                int step = Mathf.FloorToInt(use.Phase * 20);
+                if (step != previous)
+                {
+                    if (isSeries)
+                    {
+                        Frame.Capture($"aid-{item}-{step:D2}");
+                    }
+
+                    if (step == 13)
+                    {
+                        Frame.Capture("mila-" + item);
+                    }
+                }
+
+                peak = Mathf.Max(peak, Mathf.Max(Mila.Arms.Left.Reach, Mila.Arms.Right.Reach));
+                distance = Mathf.Max(distance, Vector3.Distance(first, aid.Tool.position));
+                isBound |= aid.IsWrapped;
+                isLocked |= aid.IsSecured;
+                hasTablet |= aid.IsDispensing;
+                previous = step;
+                samples++;
+            }
+
+            Assert.Greater(samples, 69);
+            Assert.Less(peak, 1.041f);
+            Assert.Greater(distance, .169f);
+            Assert.AreEqual(item == Item.Dressing, isLocked);
+            Assert.AreEqual(item == Item.Dressing || item == Item.Bandage, isBound);
+            Assert.AreEqual(item == Item.Tablets, hasTablet);
+            Assert.IsFalse(aid.IsSelfCare);
+            Assert.Less(Vector3.Distance(Mila.Position, start), .17f);
+            Assert.IsTrue(use.IsApplied);
         }
 
         private IEnumerator CheckMeal(Item item, Vector3 start)

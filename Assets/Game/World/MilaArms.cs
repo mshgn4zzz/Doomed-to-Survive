@@ -161,6 +161,38 @@ namespace Landing.World
             _ink.React(mood, mouth, gift.Phase * .67f);
         }
 
+        public void TreatSelf(ItemUse use, Vector3 direction, float opening)
+        {
+            float phase = use.Phase;
+            float lift = Ramp(phase, .039f, .332f) * (1 - Ramp(phase, .718f, .98f));
+            float pain = Ramp(phase, .642f, .736f) * (1 - Ramp(phase, .746f, .823f));
+            float take = 0;
+            if (use.Item == Item.Tablets)
+            {
+                take = Ramp(phase, .519f, .616f) * (1 - Ramp(phase, .673f, .825f));
+            }
+
+            float tuck = .018f + .038f * lift - .029f * take;
+            float lean = .022f + lift * .054f - .026f * pain;
+            SetStance(_frame.position + direction, false, lean, -.03f - .018f * lift + .024f * pain,
+                tuck, -1, true);
+            HideWeapons();
+            Gestures.Hide();
+            Rescue.Hide();
+            Parcel.Hide();
+            Vector3 lips = _base + new Vector3(.003f, .166f - .49f * tuck, .118f + tuck);
+            Care.DressWound(use, _base, lips);
+            Mood expression = Mood.Exhausted;
+            if (phase > .815f)
+            {
+                expression = Mood.Relieved;
+            }
+
+            bool isBlinking = pain > .71f || take > .843f;
+            float mouth = Mathf.Max(opening, Mathf.Max(take * .52f, pain * .41f));
+            _ink.React(expression, mouth, phase * 2.22f, isBlinking);
+        }
+
         public void TakeMeal(ItemUse use, Vector3 direction)
         {
             float phase = use.Phase;

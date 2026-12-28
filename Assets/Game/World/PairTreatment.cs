@@ -31,6 +31,7 @@ namespace Landing.World
         private Vector3 _elbow;
         private Vector3 _wrist;
         private bool _isPatient;
+        private bool _isSelfCare;
 
         public PairTreatment(PropLibrary props, Transform rig, Transform eye, MilaArm right, MilaArm left)
         {
@@ -60,6 +61,9 @@ namespace Landing.World
         }
 
         public bool IsVisible => _frame.gameObject.activeInHierarchy;
+        public bool IsSelfCare => IsVisible && _isSelfCare;
+        public bool IsDispensing => _tablet.gameObject.activeInHierarchy;
+        public bool IsHelpingHandVisible => _glove.gameObject.activeInHierarchy;
         public bool IsWrapped => _wrap.gameObject.activeInHierarchy;
         public bool IsSecured => _lock.gameObject.activeInHierarchy;
         public Vector3 Wrist => _wrist;
@@ -74,11 +78,54 @@ namespace Landing.World
             }
         }
 
+        public void DressWound(ItemUse use, Vector3 chest, Vector3 lips)
+        {
+            _frame.gameObject.SetActive(true);
+            _phase = use.Phase;
+            _chest = chest;
+            _isPatient = false;
+            _isSelfCare = true;
+            _glove.gameObject.SetActive(false);
+            _toolGrip.gameObject.SetActive(false);
+            _support.gameObject.SetActive(false);
+            _working.gameObject.SetActive(false);
+            _fingers.gameObject.SetActive(false);
+            _offhand.gameObject.SetActive(true);
+            float raise = Ramp(.017f, .264f) * (1 - Ramp(.831f, .993f));
+            var rest = new Vector3(-.156f, -.39f, .117f);
+            var held = new Vector3(.045f, -.151f, .266f);
+            float dose = 0;
+            if (use.Item == Item.Tablets)
+            {
+                held = new Vector3(-.072f, -.131f, .28f);
+                dose = Ramp(.532f, .634f) * (1 - Ramp(.698f, .846f));
+            }
+
+            var tilt = Quaternion.Euler(-15, 58, 13);
+            Vector3 near = chest + Vector3.Lerp(rest, held, raise);
+            Quaternion finish = Quaternion.Euler(-47, 145, 8);
+            Vector3 hold = lips - finish * new Vector3(.002f, .017f, .086f);
+            _wrist = _frame.TransformPoint(Vector3.Lerp(near, hold, dose));
+            _left.ReachFor(_chest - Vector3.right * .127f, _wrist, -.089f);
+            _elbow = _left.Elbow;
+            Vector3 forearm = _wrist - _elbow;
+            Quaternion arm = Quaternion.LookRotation(forearm);
+            Quaternion pose = Quaternion.Slerp(arm, _frame.rotation * tilt, raise * .532f);
+            if (use.Item == Item.Tablets)
+            {
+                pose = Quaternion.Slerp(pose, _frame.rotation * finish, dose);
+            }
+
+            _offhand.SetPositionAndRotation(_wrist, pose);
+            SetTool(use.Item);
+        }
+
         public void Show(ItemUse use, bool isPatient, Vector3 chest)
         {
             _frame.gameObject.SetActive(true);
             _phase = use.Phase;
             _chest = chest;
+            _isSelfCare = false;
             _isPatient = isPatient;
             float lift = Ramp(.032f, .293f) * (1 - Ramp(.773f, .984f));
             var reach = new Vector3(-.052f + .084f * lift, -.263f + .191f * lift, .263f + .192f * lift);

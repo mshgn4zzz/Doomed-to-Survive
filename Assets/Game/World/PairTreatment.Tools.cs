@@ -13,7 +13,13 @@ namespace Landing.World
             _dressing.gameObject.SetActive(isDressing);
             _vial.gameObject.SetActive(item == Item.Medkit);
             _case.gameObject.SetActive(item == Item.Tablets);
-            _tablet.gameObject.SetActive(item == Item.Tablets && _phase >= .454f && _phase <= .78f);
+            float swallow = .781f;
+            if (_isSelfCare)
+            {
+                swallow = .651f;
+            }
+
+            _tablet.gameObject.SetActive(item == Item.Tablets && _phase >= .454f && _phase <= swallow);
             _ribbon.gameObject.SetActive(isWrapping && _phase >= .328f && _phase < .724f);
             _wrap.gameObject.SetActive(isWrapping && _phase >= .356f);
             _lock.gameObject.SetActive(isDressing && _phase >= .648f);
@@ -22,6 +28,11 @@ namespace Landing.World
             Tool = _roll;
             float press = Ramp(.198f, .367f) * (1 - Ramp(.716f, .958f));
             var axis = Quaternion.LookRotation(_wrist - _elbow);
+            if (_isSelfCare && item == Item.Tablets)
+            {
+                axis = _offhand.rotation;
+                press = Ramp(.152f, .336f) * (1 - Ramp(.455f, .561f));
+            }
             Vector3 from = GetStart();
 
             if (isWrapping)
@@ -59,6 +70,11 @@ namespace Landing.World
                 return _eye.position + _frame.TransformDirection(-.134f, -.421f, -.359f);
             }
 
+            if (_isSelfCare)
+            {
+                return _frame.TransformPoint(_chest + new Vector3(.133f, -.302f, .224f));
+            }
+
             return _frame.TransformPoint(_chest + new Vector3(.187f, -.224f, .221f));
         }
 
@@ -69,7 +85,12 @@ namespace Landing.World
             float radius = .122f;
             float scale = .838f;
 
-            if (_isPatient)
+            if (_isSelfCare)
+            {
+                radius = .091f;
+                scale = .489f;
+            }
+            else if (_isPatient)
             {
                 radius = .104f;
                 scale = .489f;
@@ -103,7 +124,15 @@ namespace Landing.World
             Quaternion spin = axis * Quaternion.Euler(-28 - tap * 34, 24, 12);
             Tool.SetPositionAndRotation(Vector3.Lerp(start, Contact, reach), spin);
             Vector3 palm = _wrist + axis * new Vector3(.003f, .037f, .055f);
-            _tablet.SetPositionAndRotation(Vector3.Lerp(Contact, palm, Ramp(.45f, .572f)), axis);
+            float fall = Ramp(.45f, .572f);
+
+            if (_isSelfCare)
+            {
+                fall = Ramp(.436f, .498f);
+                palm = _wrist + axis * new Vector3(.002f, .017f, .086f);
+            }
+
+            _tablet.SetPositionAndRotation(Vector3.Lerp(Contact, palm, fall), axis);
         }
 
         private void ApplyKit(Quaternion axis, float reach, Vector3 start)
