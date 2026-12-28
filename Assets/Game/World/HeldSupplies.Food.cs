@@ -72,10 +72,10 @@ namespace Landing.World
             Hold(fingers, Quaternion.Euler(-12 * sip, -12, -32 - sip * 14));
         }
 
-        private void SupportCup()
+        private void SupportCup(float size = 1)
         {
             Vector3 socket = Local(Prop, new Vector3(-.034f, -.015f, .006f));
-            Transform hand = Set("Cradle", socket, Prop.localRotation, 1.02f);
+            Transform hand = Set("Cradle", socket, Prop.localRotation, 1.02f * size);
             Grasp(hand, new Vector3(-.098f, -.038f, -.057f), true);
         }
 

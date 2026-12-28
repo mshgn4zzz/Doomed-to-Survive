@@ -127,17 +127,26 @@ namespace Landing.PlayTests
             Assert.AreEqual(Item.Broth, _lines.Provision);
             Frame.Capture("talk-supper");
             yield return Tap(Key.Digit1);
-            yield return AwaitCondition(() => Session.MilaUse.IsActive, 1.6f, "No dinner");
-            Assert.AreEqual(1, Session.Player.Pack.Count(Item.Broth));
-            Assert.AreEqual(1, Session.Mila.Pack.Count(Item.Broth));
-            Assert.AreEqual(Item.Broth, Session.MilaUse.Item);
-            yield return new WaitForSeconds(.23f);
+            yield return AwaitCondition(() => Session.Gift.IsActive, 1.6f, "No offer");
+            yield return new WaitForSeconds(.31f);
             HeldSupplies held = Scope.Resolve<PaperHands>().Equipment;
             Assert.IsTrue(held.IsActive);
             Assert.AreEqual("BrothCup", held.Prop.name);
-            Assert.AreEqual("Give", Mila.Actor.Ink.Current);
+            Assert.IsTrue(Mila.Arms.Parcel.IsVisible);
+            Assert.IsNull(Mila.Arms.Parcel.Prop);
+            Assert.IsNull(Mila.Arms.Weapon);
+            Assert.AreEqual(2, Session.Player.Pack.Count(Item.Broth));
+            Assert.AreEqual(0, Session.Mila.Pack.Count(Item.Broth));
             Frame.Capture("talk-share");
-            yield return new WaitForSeconds(.74f);
+            yield return AwaitCondition(() => Session.Gift.IsAccepted, .6f, "No dinner");
+            Assert.IsNull(held.Prop);
+            Assert.AreEqual("BrothCup", Mila.Arms.Parcel.Prop.name);
+            Assert.AreEqual(1, Session.Player.Pack.Count(Item.Broth));
+            Assert.AreEqual(1, Session.Mila.Pack.Count(Item.Broth));
+            Assert.AreEqual(Item.Broth, Session.MilaUse.Item);
+            Assert.IsTrue(Session.MilaUse.IsActive);
+            Frame.Capture("talk-accepted");
+            yield return new WaitForSeconds(1.43f);
             Assert.IsFalse(held.IsActive);
             Frame.Capture("talk-shared-meal");
             yield return new WaitForSeconds(1.04f);
@@ -158,16 +167,43 @@ namespace Landing.PlayTests
             yield return new WaitForSeconds(1.1f);
             Assert.AreEqual(Topic.OfferWater, _lines.GetReply(0).Topic);
             yield return Tap(Key.Digit1);
-            yield return AwaitCondition(() => Session.MilaUse.IsActive, 1.6f, "Mila never reached for the bottle");
+            yield return AwaitCondition(() => Session.MilaUse.IsActive, 2.4f, "Mila never reached for the bottle");
             Assert.IsFalse(_lines.IsActive);
             Assert.AreEqual(before - 1, Session.Player.Pack.Count(Item.Water));
             Assert.AreEqual(hers + 1, Session.Mila.Pack.Count(Item.Water));
             Assert.AreEqual(Item.Water, Session.MilaUse.Item);
             yield return new WaitForSeconds(.8f);
             Frame.Capture("talk-bottle");
-            yield return new WaitForSeconds(1);
+            yield return new WaitForSeconds(1.57f);
             Assert.AreEqual(hers, Session.Mila.Pack.Count(Item.Water));
             Assert.Greater(Session.Mila.Body.Water, water);
+        }
+
+        [UnityTest]
+        public IEnumerator RequestTheSpareMagazineAndReceiveItAtArmsLength()
+        {
+            yield return Meet(1.57f);
+            Bag stock = Session.Player.Pack;
+            stock.TryRemove(Item.PistolRounds, stock.Count(Item.PistolRounds));
+            yield return Tap(Key.Digit1);
+            yield return new WaitForSeconds(1.06f);
+            Assert.AreEqual(Topic.ShareAmmo, _lines.GetReply(1).Topic);
+            yield return Tap(Key.Digit2);
+            yield return AwaitCondition(() => Session.Gift.IsActive, 1.71f, "Mila did not reach for her reserve");
+            Assert.IsTrue(Session.Gift.IsFromMila);
+            Assert.IsTrue(Session.Gift.IsAmmunition);
+            yield return new WaitForSeconds(.415f);
+            Frame.Capture("talk-offer-ammo");
+            Assert.AreEqual("PistolBox", Mila.Arms.Parcel.Prop.name);
+            Assert.AreEqual(0, stock.Count(Item.PistolRounds));
+            yield return AwaitCondition(() => Session.Gift.IsAccepted, .61f, "The magazine stayed with Mila");
+            Assert.AreEqual(8, stock.Count(Item.PistolRounds));
+            Assert.AreEqual(8, Session.Mila.Pack.Count(Item.PistolRounds));
+            Assert.AreEqual("PistolBox", Scope.Resolve<PaperHands>().Equipment.Prop.name);
+            Frame.Capture("talk-take-ammo");
+            yield return new WaitForSeconds(.62f);
+            Assert.IsFalse(Mila.Arms.Parcel.IsVisible);
+            Assert.AreEqual(SharedMoment.OfferedRounds, Session.History.Latest);
         }
 
         [UnityTest]

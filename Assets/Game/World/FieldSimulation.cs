@@ -59,7 +59,7 @@ namespace Landing.World
             }
 
             _supplies.ReadCommands(input);
-            bool isBusy = _session.PlayerUse.IsActive;
+            bool isBusy = _session.PlayerUse.IsActive || _session.Gift.IsActive;
 
             if (isBusy)
             {
@@ -68,7 +68,7 @@ namespace Landing.World
                 input.Lean = 0;
                 input.Move *= .48f;
 
-                if (_session.PlayerUse.Item == Item.Bedroll)
+                if (_session.PlayerUse.IsActive && _session.PlayerUse.Item == Item.Bedroll)
                 {
                     input.Move = default;
                     input.IsCrouch = true;

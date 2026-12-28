@@ -4,7 +4,7 @@ using Landing.Survival;
 
 namespace Landing.World
 {
-    public class SupplyActions
+    public partial class SupplyActions
     {
         private const string Interrupted = "Действие прервано";
         private readonly Expedition _session;
@@ -48,6 +48,18 @@ namespace Landing.World
 
         public void ReadCommands(FieldInput input)
         {
+            if (_session.Gift.IsActive)
+            {
+                if (input.IsPressed || input.IsHeavy || input.IsBash || input.IsReload || input.IsJump ||
+                    input.IsAiming || input.Selected > 0 || input.Wheel != 0 ||
+                    input.IsSprint && input.Move.sqrMagnitude > .01f)
+                {
+                    _session.Gift.Cancel();
+                }
+
+                return;
+            }
+
             if (_session.PlayerUse.IsActive)
             {
                 if (input.IsPressed || input.IsHeavy || input.IsBash || input.IsReload || input.IsJump ||

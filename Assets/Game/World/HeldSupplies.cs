@@ -23,11 +23,15 @@ namespace Landing.World
         private bool _isLeftUsed;
         private bool _isRightUsed;
 
-        public HeldSupplies(PropLibrary library, Transform camera)
+        public HeldSupplies(PropLibrary library, Camera camera, Camera scene, MilaParcel partner)
         {
+            _view = camera;
+            _scene = scene;
+            _partner = partner;
             _library = library;
             _anchor = new GameObject("Equipment").transform;
-            _anchor.SetParent(camera, false);
+            _anchor.SetParent(camera.transform, false);
+            _parcel = new ParcelModel(library, _anchor, true);
             _leftArm = library.Add("Sleeve", _anchor, FieldRig.ModelLayer, true);
             _rightArm = library.Add("Sleeve", _anchor, FieldRig.ModelLayer, true);
             _anchor.gameObject.SetActive(false);
@@ -41,6 +45,11 @@ namespace Landing.World
         public void Advance(Expedition session, FieldInteraction use, float dt, PlayerSight sight, float gait)
         {
             _clock += dt;
+            if (session.Gift.IsActive == false && _parcel.Current != null)
+            {
+                _parcel.Hide();
+            }
+
             ItemUse action = session.PlayerUse;
             bool isAtStation = use != null && use.Focus != null && use.Fraction > 0;
             bool isTreating = action.IsActive || isAtStation;

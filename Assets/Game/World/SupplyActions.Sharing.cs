@@ -1,0 +1,101 @@
+using Landing.Application;
+using Landing.Audio;
+using Landing.Combat;
+using Landing.Survival;
+
+namespace Landing.World
+{
+    public partial class SupplyActions
+    {
+        private string _reply;
+
+        public bool CanAccept()
+        {
+            return _sight.Aim <= .1f && _session.Arms.Action == WeaponMotion.Ready &&
+                _session.PlayerUse.IsActive == false && _enemies.IsSafe();
+        }
+
+        public TransferResult Offer(Item item, string response)
+        {
+            TransferResult result = _session.OfferMeal(item, _orders.IsTogether(), _enemies.IsSafe());
+
+            if (result == TransferResult.Done)
+            {
+                _reply = response;
+                _arms.CancelInput();
+                Play("cloth1", false, .32f);
+            }
+
+            return result;
+        }
+
+        public TransferResult Request(bool isAmmunition)
+        {
+            if (_sight.Aim > .1f)
+            {
+                return TransferResult.Busy;
+            }
+
+            TransferResult result = _session.RequestSupplies(isAmmunition, _orders.IsTogether(), _enemies.IsSafe());
+
+            if (result == TransferResult.Done)
+            {
+                _arms.CancelInput();
+                Play("cloth1", true, .32f);
+            }
+
+            return result;
+        }
+
+        public bool AdvanceHandover(float dt)
+        {
+            Handover gift = _session.Gift;
+            UseStep step = _session.AdvanceHandover(dt, _orders.IsTogether(), _enemies.IsSafe());
+
+            if (step == UseStep.Applied)
+            {
+                if (gift.IsFromMila)
+                {
+                    Receive(gift);
+                }
+                else
+                {
+                    Play("cloth2", true, .56f);
+                    _feedback.Say(_reply, 2.87f, VoiceTone.Warm);
+                    _reply = null;
+                }
+            }
+
+            if (gift.IsActive)
+            {
+                _mila.Share(gift, _audio.Speech.GetOpening());
+            }
+
+            return gift.IsActive;
+        }
+
+        private void Receive(Handover gift)
+        {
+            string line = "Давай поедим, пока тихо. Я тебе оставила.";
+            string sound = "cloth2";
+
+            if (gift.IsAmmunition)
+            {
+                line = "Держи. Я себе на один магазин оставила.";
+                sound = "MagazineIn";
+            }
+            else if (gift.Item == Item.Water || gift.Item == Item.SweetDrink)
+            {
+                line = "Ты совсем белый. Вот, попей. У меня ещё есть.";
+            }
+            else if (gift.Item == Item.Broth)
+            {
+                line = "Держи свою кружку. Я нам на двоих разлила.";
+            }
+
+            _feedback.Say(line, 2.81f, VoiceTone.Warm);
+            _feedback.Tell("Мила передала   ·   " + _names.GetName(gift.Item) + "   +" + gift.Amount, 2.47f);
+            _audio.At(sound, _mila.Position, .61f);
+        }
+    }
+}

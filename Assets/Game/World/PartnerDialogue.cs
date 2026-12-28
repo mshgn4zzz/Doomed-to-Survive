@@ -150,10 +150,10 @@ namespace Landing.World
                     break;
 
                 case Topic.ShareAmmo:
-                    if (_session.TryShareAmmo())
+                    TransferResult result = _supplies.Request(true);
+                    if (result != TransferResult.Done)
                     {
-                        _feedback.Say("Лови. Себе на один магазин оставила.", 2.8f, VoiceTone.Warm);
-                        _audio.Play("Action", .35f, 1.08f, Bus.Guns);
+                        _feedback.Tell(_names.Explain(result));
                     }
 
                     break;
@@ -165,7 +165,7 @@ namespace Landing.World
             return _session.Player.Body.IsDown == false && _session.Mila.Body.IsDown == false &&
                 _session.Player.Body.Stun <= 0 && _session.Mila.Body.Stun <= 0 &&
                 _session.PlayerUse.IsActive == false && _session.MilaUse.IsActive == false &&
-                _mila.IsJumping == false && _orders.IsTogether();
+                _session.Gift.IsActive == false && _mila.IsJumping == false && _orders.IsTogether();
         }
 
         private void Speak()
@@ -192,19 +192,11 @@ namespace Landing.World
 
         private void Offer(Item item, string response)
         {
-            TransferResult result = _session.Exchange(item, false, _orders.IsTogether());
-
-            if (result == TransferResult.Done)
+            TransferResult result = _supplies.Offer(item, response);
+            if (result != TransferResult.Done)
             {
-                result = _supplies.Start(item, true, UseIntent.Share);
-
-                if (result != TransferResult.Done)
-                {
-                    _session.Exchange(item, true, true);
-                }
+                _feedback.Tell(_names.Explain(result));
             }
-
-            Respond(result, response);
         }
 
         private void Respond(TransferResult result, string line)

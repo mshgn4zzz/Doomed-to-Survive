@@ -70,7 +70,8 @@ namespace Landing.World
             IsTalking = false;
             Handled = null;
 
-            if (_session.Player.Body.IsDown || _session.Arms.IsAttacking() || _session.PlayerUse.IsActive)
+            if (_session.Player.Body.IsDown || _session.Arms.IsAttacking() || _session.PlayerUse.IsActive ||
+                _session.Gift.IsActive)
             {
                 Clear();
                 return;

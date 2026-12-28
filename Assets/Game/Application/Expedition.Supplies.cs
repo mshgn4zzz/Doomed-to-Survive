@@ -33,7 +33,7 @@ namespace Landing.Application
 
         public bool CanShareAmmo()
         {
-            return IsShortOfAmmo() && GetSpareRounds() > 0 && IsPairStanding();
+            return Gift.IsActive == false && IsShortOfAmmo() && GetSpareRounds() > 0 && IsPairStanding();
         }
 
         public bool TryShareAmmo()
@@ -104,15 +104,7 @@ namespace Landing.Application
                 return false;
             }
 
-            if (food == Item.Water || food == Item.SweetDrink)
-            {
-                History.Remember(SharedMoment.OfferedWater);
-            }
-            else
-            {
-                History.Remember(SharedMoment.OfferedFood);
-            }
-
+            RememberFood(food);
             return true;
         }
 

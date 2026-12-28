@@ -1,3 +1,4 @@
+using Landing.Application;
 using UnityEngine;
 
 namespace Landing.World
@@ -35,10 +36,12 @@ namespace Landing.World
             _loader = props.Add("MilaMagazine", _frame, FieldRig.PartnerLayer);
             _pistol = new MilaFirearm(props, _frame, false);
             _carbine = new MilaFirearm(props, _frame, true);
+            Parcel = new MilaParcel(props, _frame, _right, _left);
             _ink.AttachArms(_frame.gameObject);
         }
 
         public MilaFirearm Weapon { get; private set; }
+        public MilaParcel Parcel { get; }
         public bool IsRelief { get; set; } = true;
         public float TimeAfterShot => _fired;
         public bool IsRaised => _frame.gameObject.activeSelf;
@@ -111,8 +114,26 @@ namespace Landing.World
             ShowHands(0, .044f + .11f * snap);
         }
 
-        private void FaceTarget(Vector3 target, bool isLow, bool isCarbine, float lean, float bend, float tuck,
-            float step = -1)
+        public void Share(Handover gift, float mouth)
+        {
+            float lift = Ramp(gift.Phase, .048f, .525f);
+            float release = Ramp(gift.Phase, .642f, .97f);
+            float reach = lift * (1 - release);
+            SetStance(_observer.position, false, .017f + reach * .092f, -.013f - .034f * reach,
+                .025f + .029f * reach, -1, true);
+            HideWeapons();
+            Parcel.Show(gift, _base, lift, release);
+            Mood mood = Mood.Grateful;
+            if (gift.IsFromMila)
+            {
+                mood = Mood.Relieved;
+            }
+
+            _ink.React(mood, mouth, gift.Phase * .67f);
+        }
+
+        private void SetStance(Vector3 target, bool isLow, float lean, float bend, float tuck, float step,
+            bool isHelping)
         {
             Vector3 forward = Vector3.ProjectOnPlane(target - _ink.Pivot.position, Vector3.up);
             if (forward.sqrMagnitude < .001f)
@@ -145,9 +166,37 @@ namespace Landing.World
 
             float scale = 1.77f * height;
             var stance = new Vector4(lean / scale, bend / scale, tuck / scale, height);
+            if (isHelping)
+            {
+                stance.w = 2;
+            }
+
             _base += new Vector3(0, bend, lean);
             _ink.ShowDirection(row, forward, _observer.position, height, isRelief: IsRelief, stride: stride,
                 stance: stance);
+        }
+
+        private void HideWeapons()
+        {
+            if (Weapon == null && _trigger.gameObject.activeSelf == false)
+            {
+                return;
+            }
+
+            Weapon = null;
+            _pistol.Frame.gameObject.SetActive(false);
+            _carbine.Frame.gameObject.SetActive(false);
+            _trigger.gameObject.SetActive(false);
+            _brace.gameObject.SetActive(false);
+            _loader.gameObject.SetActive(false);
+            _cradle.gameObject.SetActive(false);
+        }
+
+        private void FaceTarget(Vector3 target, bool isLow, bool isCarbine, float lean, float bend, float tuck,
+            float step = -1)
+        {
+            SetStance(target, isLow, lean, bend, tuck, step, false);
+            Parcel.Hide();
             MilaFirearm next = _pistol;
 
             if (isCarbine)
@@ -160,6 +209,7 @@ namespace Landing.World
                 _fired = 1;
                 _isEmpty = false;
                 Weapon = next;
+                _trigger.gameObject.SetActive(true);
                 _pistol.Frame.gameObject.SetActive(isCarbine == false);
                 _carbine.Frame.gameObject.SetActive(isCarbine);
                 _brace.gameObject.SetActive(isCarbine == false);

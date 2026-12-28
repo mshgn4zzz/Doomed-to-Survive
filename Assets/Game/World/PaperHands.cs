@@ -34,14 +34,15 @@ namespace Landing.World
         private float _down;
         private int _slot = -1;
 
-        public PaperHands(Expedition session, PlayerSight sight, PlayerMotor motor, ArtLibrary art, PropLibrary props)
+        public PaperHands(Expedition session, PlayerSight sight, PlayerMotor motor, ArtLibrary art, PropLibrary props,
+            FieldRig rig, MilaPawn mila)
         {
             _session = session;
             _sight = sight;
             _motor = motor;
             _props = props;
             _camera = CreateCamera();
-            Equipment = new HeldSupplies(props, _camera.transform);
+            Equipment = new HeldSupplies(props, _camera, rig.Camera, mila.Arms.Parcel);
             _sheet = new RenderTexture(1600, 900, 24, RenderTextureFormat.ARGB32);
             _sheet.name = "Hand cel";
             _sheet.antiAliasing = 4;

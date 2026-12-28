@@ -47,8 +47,12 @@ namespace Landing.Application
 
             bool isReceived = intent == UseIntent.Share;
 
-            if (isReceived && (isMila == false || item != Item.Water && item != Item.Stew &&
-                item != Item.Milk && item != Item.Broth && item != Item.SweetDrink))
+            if (Gift.IsActive && (isReceived == false || Gift.IsAccepted == false))
+            {
+                return TransferResult.Busy;
+            }
+
+            if (isReceived && (isMila == false || IsMeal(item) == false))
             {
                 return TransferResult.NotNeeded;
             }
@@ -177,12 +181,13 @@ namespace Landing.Application
         {
             PlayerUse.Cancel();
             MilaUse.Cancel();
+            Gift.Cancel();
         }
 
         private bool IsReservedForUse(Item item, bool isMila)
         {
             ItemUse use = GetUse(isMila);
-            return use.IsActive && use.IsApplied == false && use.Item == item;
+            return Gift.IsReserved(item, isMila) || use.IsActive && use.IsApplied == false && use.Item == item;
         }
 
         private Survivor GetPerson(bool isMila)

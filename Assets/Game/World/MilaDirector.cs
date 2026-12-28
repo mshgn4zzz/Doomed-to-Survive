@@ -129,6 +129,7 @@ namespace Landing.World
                     _supplies.Interrupt(_session.MilaUse);
                 }
 
+                _session.Gift.Cancel();
                 _revision = _orders.Revision;
                 _dodge = 0;
                 _passing = null;
@@ -137,6 +138,18 @@ namespace Landing.World
                 _linger = 0;
                 _holdCover = 0;
                 _update = 0;
+            }
+
+            if (_session.Gift.IsActive)
+            {
+                _mila.Actor.Stop();
+                _action = 0;
+                _update = 0;
+
+                if (_supplies.AdvanceHandover(dt))
+                {
+                    return;
+                }
             }
 
             if (AdvancePush(dt))
@@ -361,6 +374,7 @@ namespace Landing.World
                 }
             }
 
+            bool isReadyToShare = _supplies.CanAccept();
             var situation = new Situation
             {
                 IsDown = body.IsDown,
@@ -379,8 +393,8 @@ namespace Landing.World
                 IsPartnerHurt = player.Health < 51 || player.Bleeding > 0 || player.Poison > 0,
                 IsPartnerLow = _session.IsShortOfAmmo(),
                 IsAidAvailable = _session.PlayerUse.IsActive == false && _session.TryChooseTreatment(out _),
-                IsAmmoAvailable = _session.GetSpareRounds() > 0,
-                IsProvisionAvailable = _session.TryChooseProvision(out _),
+                IsAmmoAvailable = isReadyToShare && _session.GetSpareRounds() > 0,
+                IsProvisionAvailable = isReadyToShare && _session.TryChooseProvision(out _),
                 IsPointAssigned = _orders.IsHeading,
                 IsSupplyAssigned = _orders.Request != null,
                 IsLootNear = _target != null && _linger <= 0 && _waitToLoot <= 0,

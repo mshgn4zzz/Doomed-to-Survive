@@ -129,48 +129,15 @@ namespace Landing.World
                 return;
             }
 
-            _mila.Show("Give", _motor.Position);
-
-            if (_action < 1.09f)
-            {
-                return;
-            }
-
             _action = 0;
             _update = 0;
-
-            switch (_session.Activity)
+            if (_supplies.Request(_session.Activity == Plan.Resupply) == TransferResult.Done)
             {
-                case Plan.ShareProvisions:
-                    if (_session.TryShareProvision(out Item food))
-                    {
-                        string line = "Давай поедим, пока тихо. Я тебе оставила.";
-
-                        if (food == Item.Water || food == Item.SweetDrink)
-                        {
-                            line = "Ты совсем белый. Вот, попей. У меня ещё есть.";
-                        }
-
-                        if (food == Item.Broth)
-                        {
-                            line = "Держи свою кружку. Я нам на двоих разлила.";
-                        }
-
-                        _feedback.Say(line);
-                        _feedback.Tell("Мила передала   ·   " + _names.GetName(food) + "   +1     /   Tab", 3);
-                        _audio.At("cloth2", _mila.Position, .63f);
-                    }
-
-                    break;
-
-                case Plan.Resupply:
-                    if (_session.TryShareAmmo())
-                    {
-                        _feedback.Say("Держи. Я себе немного оставила.");
-                        _audio.At("MagazineIn", _mila.Position, .61f);
-                    }
-
-                    break;
+                _mila.Share(_session.Gift, 0);
+            }
+            else
+            {
+                _mila.Show("Ready", _motor.Position);
             }
         }
 

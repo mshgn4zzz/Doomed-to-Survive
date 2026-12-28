@@ -84,7 +84,8 @@ namespace Landing.Presentation
             }
 
             _view.State.ShowEffort(_session.Player.Body, cost, dt);
-            bool isBusy = _sight.Aim > .16f || _session.Arms.IsAttacking() || _session.PlayerUse.IsActive;
+            bool isBusy = _sight.Aim > .16f || _session.Arms.IsAttacking() || _session.PlayerUse.IsActive ||
+                _session.Gift.IsActive;
             _options.AdvanceBriefing(dt, isBusy);
             _view.Hints.Refresh(_options.IsShowingHints, current.IsMelee, _options.IsBriefing, dt);
             _nextStatus -= dt;
@@ -117,6 +118,15 @@ namespace Landing.Presentation
                 if (_session.MilaUse.IsHelping)
                 {
                     activity = "Помогает вам";
+                }
+            }
+
+            if (_session.Gift.IsActive)
+            {
+                activity = "Берёт припасы";
+                if (_session.Gift.IsFromMila)
+                {
+                    activity = "Делится с вами";
                 }
             }
 
@@ -156,6 +166,21 @@ namespace Landing.Presentation
                 reserve = "шт.";
                 hint = "ЛКМ    ПРЕРВАТЬ";
                 isEmpty = false;
+            }
+            else if (_session.Gift.IsActive)
+            {
+                Handover gift = _session.Gift;
+                title = _names.GetName(gift.Item).ToUpperInvariant();
+                mode = "МИЛЕ";
+                count = gift.Amount.ToString("00");
+                reserve = "шт.";
+                hint = "ПЕРЕДАЧА";
+                isEmpty = false;
+
+                if (gift.IsFromMila)
+                {
+                    mode = "ОТ МИЛЫ";
+                }
             }
             else if (_use.Fraction > 0)
             {
@@ -275,6 +300,11 @@ namespace Landing.Presentation
             {
                 fade = 0;
                 cycle = _session.PlayerUse.Phase;
+            }
+            else if (_session.Gift.IsActive)
+            {
+                fade = 0;
+                cycle = _session.Gift.Phase;
             }
             else if (_use.Fraction > 0)
             {

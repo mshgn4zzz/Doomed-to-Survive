@@ -1,5 +1,6 @@
 using Landing.Application;
 using Landing.Survival;
+using UnityEngine;
 
 namespace Landing.World
 {
@@ -18,15 +19,17 @@ namespace Landing.World
         private readonly float[] _restHeights = { .69f, .66f, .47f };
         private readonly float[] _supportHeights = { 1, .95f, .87f };
 
+        public void Share(Handover gift, float mouth)
+        {
+            _restFacing = Vector3.zero;
+            IsCrouching = false;
+            Actor.SetHeight(1.75f);
+            Arms.Share(gift, mouth);
+        }
+
         public void ShowUse(ItemUse use, bool isPatient = false)
         {
             float phase = use.Phase;
-            if (use.IsReceived && phase < .215f)
-            {
-                Actor.SetHeight(1.75f);
-                Actor.Ink.Show("Give");
-                return;
-            }
 
             int step = 0;
 

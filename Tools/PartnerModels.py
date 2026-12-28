@@ -14,14 +14,18 @@ here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
 from OpeningModels import skin, palm, sculpt, creases
 import Forge as forge
-from Forge import part, surface, link, oval
+from Forge import part, surface, link, oval, box
+from ProvisionModels import type_on, lathe
 
 forge.target = here.parent / "Assets/Content/Resources/Paper/Partner.bytes"
 forge.palette.update({
     "hand": ("ffb791", .064), "inside": ("e69379", .072), "nail": ("ffd3b3", .155),
     "shadow": ("b96959", .085), "crease": ("bc7764", .047), "cuff": ("242229", .08),
     "roll": ("39353b", .086), "shirt": ("39343b", .089), "trim": ("fcdfc6", .13),
-    "stitch": ("1b171e", .052), "hem": ("454149", .06)
+    "stitch": ("1b171e", .052), "hem": ("454149", .06),
+    "board":("ae8c5a",.09), "newedge":("ceb789",.075), "bluepack":("273744",.119),
+    "news":("ded0b0",.095), "lot":("39352d",.137), "greenpack":("3b5439",.088),
+    "redpack":("802f2e",.14),"brasscap":("b58b48",.42),"neck":("835d31",.37)
 })
 
 
@@ -136,10 +140,74 @@ def load():
     oval((-.014,-.059,.028),(.008,.002,.006),'nail',(2,-17,0))
 
 
+def palm_up():
+    part("MilaOpen")
+    palm((0,-20,-2,8),(2,0,0,28),(3,39,-1,42),(-1,74,1,39),(-7,91,3,17),axis=(1,0,0))
+    skin([(9,7,3,17),(25,32,8,19),(37,48,15,16),(52,59,25,12),(58,73,36,9),
+          (59,81,39,6),(58,84,38,3)],axis=(0,0,1))
+    for j in range(4):
+        x=26-19*j
+        dx=(1.5-j)*6
+        length=(83,92,87,68)[j]
+        curl=14+j*3
+        skin([(x*.8,54,1,15),(x,77,2,12),(x+dx*.5,78+length*.41,3,10.2-j*.47),
+              (x+dx,75+length*.74,curl*.51,9.5-j*.4),(x+dx,70+length,curl,8.5-j*.51),
+              (x+dx,74+length,curl+4,6.6-j*.45),(x+dx,77+length,curl+4,2)])
+        oval(((x+dx)*.001,(65+length)*.001,(curl-10+j*.45)*.001),(.006,.009,.0014),
+             "nail",(25,-2,0))
+    sculpt()
+    oval((.063,.075,.034),(.002,.008,.006),'nail',(21,-9,2))
+    creases([((-29,62,15),(-4,57,20)),((-15,41,20),(11,28,21)),((9,68,22),(22,74,17))])
+
+
+def clasp():
+    # Right hand around the side of a cup, wrist behind its centre.
+    part("MilaClasp")
+    palm((56,-81,-32,11),(54,-65,-24,31),(49,-33,-8,40),(51,3,-7,43),(49,25,-5,25))
+    skin([(53,-61,-19,21),(50,-32,6,25),(41,-22,27,19),(28,-34,32,14),
+          (5,-45,35,12),(-10,-47,34,10),(-16,-47,34,5)])
+    for i in range(4):
+        z=21-18.7*i
+        y=19-2*i
+        x=6+3*i
+        skin([(49,-6,z-2,14),(51,y,z,13),(41,38-2*i,z+2,11-i*.5),
+              (19,49-2*i,z,10.2-i*.47),(x-8,53-3*i,z+1,9-i*.56),
+              (x-18,50-3*i,z+1,7-i*.49),(x-20,49-3*i,z,4)])
+        oval(((x-11)*.001,(59-i*3.5)*.001,(z+1)*.001),(.008,.002,.006),'nail',(0,-7,15))
+    sculpt()
+    oval((-.004,-.055,.036),(.009,.0018,.006),"nail",(6,-8,7))
+
+
+def carton(title, caliber, material, width, length, radius, count):
+    part(title)
+    # A folded printed carton and three exposed case heads.
+    box((0,0,0),(width,length,.055),"board",.0019)
+    for side in (-1,1):
+        box((side*(width*.5-.001),0,0),(.0023,length+.001,.053),material,.0004)
+        box((0,side*(length*.5+.0001),0),(width-.002,.0012,.047),"newedge",.00036)
+    box((0,-length*.5-.0009,.001),(width*.93,.0007,.041),material,.0003)
+    box((0,length*.5+.0009,.001),(width*.91,.0006,.041),material,.0003)
+    box((-.009,0,.0278),(width-.021,length+.0002,.0016),"news",.00046)
+    type_on(caliber,(0,-length*.5-.00138,.005),width*.655,"news")
+    type_on("ПАТРОНЫ",(0,-length*.5-.00141,-.0125),width*.57,"news")
+    type_on("ГПЗ",(-.016,.0057,.0289),width*.46,material,flat=True)
+    type_on(count,(-.016,-.0095,.0289),width*.58,"lot",flat=True)
+    for k in range(3):
+        at=(.5*width-.0102,(k-1)*radius*2.35)
+        lathe([(.025,radius),(.0283,radius),(.0285,radius*.86),(.029,radius*.86)],"brasscap",18,at)
+        lathe([(.029,radius*.49),(.0292,radius*.49)],"neck",14,at)
+        lathe([(.0292,radius*.37),(.0294,radius*.34)],"newedge",14,at)
+
+
 if __name__ == "__main__":
     limb()
     trigger()
     steady()
     brace()
     load()
+    palm_up()
+    clasp()
+    carton("PistolBox","9 мм","bluepack",.102,.055,.0055,"ПСТ • 08")
+    carton("RifleBox","5,45","greenpack",.122,.068,.0051,"ГЖ • 11")
+    carton("PumpBox","12/70","redpack",.108,.076,.0081,"№ 3")
     forge.export()

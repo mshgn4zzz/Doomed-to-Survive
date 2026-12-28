@@ -478,7 +478,8 @@ Shader "Evening/Paper Light"
                 half3 albedo = Cutout(i).rgb;
                 UNITY_BRANCH if (_MilaFace.z > 0)
                     albedo = ReadExpression(i, albedo);
-                UNITY_BRANCH if (_MilaStance.w > 0 && _MilaIntent.z > 0 && i.frameUV.y > .74 && _MilaBody.w > .5)
+                UNITY_BRANCH if (_MilaStance.w > 0 && _MilaStance.w <= 1 && _MilaIntent.z > 0 &&
+                    i.frameUV.y > .74 && _MilaBody.w > .5)
                     albedo = ReadFocus(i, albedo);
                 UNITY_BRANCH if (_MilaCup.z > 0)
                     albedo = ReadCup(i, albedo);

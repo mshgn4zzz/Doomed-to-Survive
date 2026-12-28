@@ -8,7 +8,12 @@ namespace Landing.World
     {
         private const float PickupDuration = .472f;
         private const float PressDuration = .317f;
+        private readonly Camera _view;
+        private readonly Camera _scene;
+        private readonly MilaParcel _partner;
+        private readonly ParcelModel _parcel;
         private MeshFilter _pickup;
+        private Handover _gift;
         private Vector3 _target;
         private float _remaining;
         private bool _isCollecting;
@@ -33,14 +38,14 @@ namespace Landing.World
                 return true;
             }
 
-            ItemUse gift = session.MilaUse;
-            _isOffering = gift.IsActive && gift.IsReceived && gift.Phase < .352f && sight.Aim < .05f;
+            _gift = session.Gift;
+            _isOffering = _gift.IsActive;
 
             if (_isOffering)
             {
                 _remaining = 0;
-                Item = gift.Item;
-                _phase = Mathf.Clamp01(gift.Phase / .352f);
+                Item = _gift.Item;
+                _phase = _gift.Phase;
                 return true;
             }
 
@@ -139,48 +144,63 @@ namespace Landing.World
 
         private void OfferSupply()
         {
-            float reach = Ramp(.18f, .622f);
-            float drop = Ramp(.635f, .878f);
-            var position = new Vector3(-.052f + reach * .048f, -.105f + reach * .032f, .355f + reach * .235f);
-            var spin = Quaternion.Euler(6 - 13 * reach, -10 + 16 * reach, 4 - 9 * reach);
+            bool isHeld = _gift.IsFromMila == _gift.IsAccepted;
+            float stretch = Ramp(.156f, .542f) * (1 - Ramp(.625f, .88f));
+            var position = new Vector3(-.059f, -.102f, .339f);
+            var grip = Quaternion.Euler(5, -12, 4);
+            var target = new Vector3(-.032f, -.079f, .613f);
+            var spin = Quaternion.Euler(-7, 8, -4);
+            float scale = 1;
 
-            if (_phase > .64f)
+            if (_partner.IsVisible)
             {
-                position += new Vector3(-.111f, -.053f - drop * .067f, -.087f - drop * .11f);
-                Transform open = Set("OpenPalm", position, Quaternion.Euler(7, 24, 43 - 15 * drop));
+                Vector3 point = _scene.WorldToViewportPoint(_partner.Centre);
+                if (point.z > .23f && point.x > .18f && point.x < .82f && point.y > .067f && point.y < .81f)
+                {
+                    float distance = point.z * Mathf.Tan(_scene.fieldOfView * Mathf.Deg2Rad * .5f) /
+                        Mathf.Tan(_view.fieldOfView * Mathf.Deg2Rad * .5f);
+                    point.z = Mathf.Clamp(distance, .389f, 1.19f);
+                    scale = Mathf.Lerp(1, Mathf.Clamp(point.z / distance, .55f, 1.12f), stretch);
+                    target = _anchor.InverseTransformPoint(_view.ViewportToWorldPoint(point));
+                    spin = Quaternion.Inverse(_anchor.rotation) * _partner.Rotation;
+                }
+            }
+
+            position = Vector3.Lerp(position, target, stretch);
+            position.y += .038f * Mathf.Sin(stretch * Mathf.PI);
+            spin = Quaternion.Slerp(grip, spin, stretch);
+
+            if (isHeld == false)
+            {
+                _parcel.Hide();
+                Prop = null;
+                position += new Vector3(-.121f, _parcel.GetBottom(Item) - .045f, -.092f) * scale;
+                position += new Vector3(-.078f, -.061f, -.025f) * (1 - stretch);
+                Transform open = Set("OpenPalm", position, Quaternion.Euler(-18, 38, 55 - 14 * stretch), scale);
                 Grasp(open, Vector3.zero, true);
                 return;
             }
 
-            switch (Item)
+            Prop = _parcel.Show(Item, position, spin, scale);
+
+            if (_gift.IsAmmunition)
             {
-                case Item.Water:
-                    Prop = Set("WaterBottle", position, spin);
-                    Set("BottleCap", Local(Prop, Vector3.up * .1262f), spin);
-                    Cradle(Prop, .9f);
-                    break;
+                var socket = new Vector3(-.022f, -.011f, .002f);
+                Transform palm = Set("Cradle", Local(Prop, socket), spin, scale);
+                Grasp(palm, new Vector3(-.097f, -.037f, -.059f), true);
+            }
+            else if (Item == Item.Broth || Item == Item.SweetDrink)
+            {
+                SupportCup(scale);
+            }
+            else
+            {
+                if (Item == Item.Water)
+                {
+                    scale *= .91f;
+                }
 
-                case Item.Broth:
-                    Prop = Set("BrothCup", position, spin);
-                    SupportCup();
-                    break;
-
-                case Item.SweetDrink:
-                    Prop = Set("SweetCup", position, spin);
-                    SupportCup();
-                    break;
-
-                case Item.Milk:
-                    Prop = Set("MilkTin", position, spin);
-                    Set("MilkTop", Local(Prop, Vector3.up * .051f), spin);
-                    Cradle(Prop);
-                    break;
-
-                case Item.Stew:
-                    Prop = Set("StewTin", position, spin);
-                    Set("PullTop", Local(Prop, Vector3.up * .051f), spin);
-                    Cradle(Prop);
-                    break;
+                Cradle(Prop, scale);
             }
         }
 
