@@ -1,0 +1,104 @@
+using System.Collections;
+using Landing.Application;
+using Landing.Behaviour;
+using Landing.World;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.TestTools;
+using VContainer;
+
+namespace Landing.PlayTests
+{
+    public class KitTests : LiveRun
+    {
+        [UnityTest]
+        public IEnumerator MoveTheRifleFromTheHandsToTheBackForDialogueAndBackForAnAlarm()
+        {
+            Orders.Direct(Order.Hold);
+            Mila.Actor.Warp(new Vector3(0, .051f, -5));
+            Motor.Warp(new Vector3(.131f, .051f, -7.027f));
+            var lines = Scope.Resolve<Conversation>();
+            yield return null;
+            Assert.IsFalse(Mila.Carry.IsVisible);
+            Assert.IsTrue(Session.PartnerArms.TryTakeCarbine());
+            yield return new WaitForSeconds(.405f);
+            LookAt(Mila.GetChest());
+            yield return null;
+            Assert.IsTrue(Scope.Resolve<FieldInteraction>().IsMila);
+            Assert.IsTrue(Mila.Arms.IsRaised);
+            Assert.IsFalse(Mila.Carry.IsVisible);
+            yield return Tap(Key.F);
+            yield return AwaitCondition(() => lines.IsActive, 1, "No choices");
+            yield return new WaitForSeconds(.746f);
+            Assert.IsTrue(Mila.Carry.IsVisible);
+            Assert.IsTrue(Mila.Arms.Gestures.IsVisible);
+            Assert.IsFalse(Mila.Arms.Carbine.Frame.gameObject.activeInHierarchy);
+            Assert.IsFalse(Mila.Arms.Pistol.Frame.gameObject.activeInHierarchy);
+            Frame.Capture("sling-talk");
+            Enemies.Spawn(Breed.Announcer).Actor.Warp(Mila.Position + Vector3.forward * 6.2f);
+            yield return AwaitCondition(() => lines.IsActive == false && Mila.Arms.IsRaised, 1, "No weapon");
+            Assert.IsFalse(Mila.Carry.IsVisible);
+            Assert.IsTrue(Mila.Arms.Carbine.Frame.gameObject.activeInHierarchy);
+            Assert.IsTrue(Mila.Arms.Pistol.Frame.gameObject.activeInHierarchy);
+        }
+
+        [UnityTest]
+        public IEnumerator BuckleTheHolsterToTheHipAndKeepTheRifleOnTheBackAsTheCameraCircles()
+        {
+            Orders.Direct(Order.Hold);
+            Mila.Actor.Warp(new Vector3(0, .051f, -5));
+            Assert.IsTrue(Session.PartnerArms.TryTakeCarbine());
+            yield return null;
+            var gait = new MilaGait(Mila.Actor.Ink);
+            bool isSeries = System.Environment.GetEnvironmentVariable("MILA_CONTACTS") == "1";
+            for (int kind = 0; kind < 4; kind++)
+            {
+                Vector3 centre = Vector3.zero;
+                for (int step = 0; step < 12; step++)
+                {
+                    Vector3 offset = Quaternion.AngleAxis(step * 30, Vector3.up) * Vector3.forward;
+                    Sight.Eye.position = Mila.Position + offset * 1.905f + Vector3.up * 1.204f;
+                    Vector3 target = Mila.Position + Vector3.up * .907f;
+                    if (kind == 3)
+                    {
+                        target -= Vector3.up * .322f;
+                    }
+
+                    Sight.Eye.LookAt(target);
+                    if (kind == 0)
+                    {
+                        var ink = Mila.Actor.Ink;
+                        ink.ShowDirection(ink.Views.Standing, Vector3.forward, Sight.Eye.position);
+                    }
+                    else
+                    {
+                        gait.Draw(Vector3.forward, Sight.Eye.position, 1.26f, kind == 2, kind == 3, true);
+                    }
+
+                    var kit = Mila.Carry;
+                    kit.Align();
+                    Assert.IsTrue(kit.IsVisible);
+                    Assert.IsFalse(Mila.Arms.IsRaised);
+                    Assert.Less(Vector3.Distance(kit.Pistol.position, kit.Holster.position), .0004f);
+                    Assert.Less(Quaternion.Angle(kit.Pistol.rotation, kit.Holster.rotation), .081f);
+                    if (step == 0)
+                    {
+                        centre = kit.Carbine.position;
+                    }
+
+                    Assert.Less(Vector3.Distance(centre, kit.Carbine.position), .002f);
+                    Assert.Less(centre.z - Mila.Position.z, .019f);
+                    if (isSeries || step == 6)
+                    {
+                        Frame.Capture($"carry-back-{kind}-{step:D2}");
+                    }
+                }
+            }
+
+            Mila.Actor.Ink.Show("Down");
+            Mila.Carry.Align();
+            Assert.IsFalse(Mila.Carry.IsVisible);
+        }
+    }
+}

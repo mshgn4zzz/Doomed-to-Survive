@@ -18,10 +18,11 @@ namespace Landing.Entry
         private readonly Surveyor _survey;
         private readonly ChartPresenter _chart;
         private readonly DialoguePresenter _dialogue;
+        private readonly MilaPawn _mila;
 
         public RangePresenter(DeviceInput input, Soundstage audio, FieldSimulation simulation,
             FieldPresenter field, BookPresenter book, FieldInteraction use, Surveyor survey,
-            ChartPresenter chart, DialoguePresenter dialogue)
+            ChartPresenter chart, DialoguePresenter dialogue, MilaPawn mila)
         {
             _input = input;
             _audio = audio;
@@ -32,6 +33,7 @@ namespace Landing.Entry
             _survey = survey;
             _chart = chart;
             _dialogue = dialogue;
+            _mila = mila;
         }
 
         public void Start()
@@ -66,6 +68,7 @@ namespace Landing.Entry
             }
 
             _dialogue.Advance(dt);
+            _mila.Carry.Align();
             _field.Refresh(Time.deltaTime, input.IsObserving || _chart.IsVisible || _dialogue.IsVisible);
         }
 

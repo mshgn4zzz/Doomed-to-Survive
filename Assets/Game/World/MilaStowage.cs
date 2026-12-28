@@ -1,0 +1,114 @@
+using Landing.Combat;
+using UnityEngine;
+
+namespace Landing.World
+{
+    public class MilaStowage
+    {
+        private readonly PaperActor _ink;
+        private readonly MilaArms _arms;
+        private readonly CompanionArms _kit;
+        private readonly Transform _frame;
+        private readonly MilaHarness _harness;
+        private readonly MilaFirearm _pistol;
+        private readonly MilaFirearm _rifle;
+
+        public MilaStowage(PropLibrary props, PaperActor ink, MilaArms arms, CompanionArms kit)
+        {
+            _ink = ink;
+            _arms = arms;
+            _kit = kit;
+            _frame = new GameObject("Mila • travel sling").transform;
+            _frame.SetParent(ink.Pivot.parent, false);
+            _harness = new MilaHarness(props, _frame);
+            _pistol = new MilaFirearm(props, _frame, false);
+            _rifle = new MilaFirearm(props, _frame, true);
+            _pistol.Frame.gameObject.SetActive(true);
+            _rifle.Frame.gameObject.SetActive(true);
+            _frame.gameObject.SetActive(false);
+        }
+
+        public bool IsVisible => _frame.gameObject.activeInHierarchy;
+        public Transform Carbine => _rifle.Frame;
+        public Transform Pistol => _pistol.Frame;
+        public Transform Holster => _harness.Pocket;
+
+        public void Align()
+        {
+            bool isShowing = _kit.IsCarbineAvailable && _arms.IsRaised == false &&
+                _arms.Pickup.IsHoldingRifle == false && _ink.Heading.sqrMagnitude > .91f;
+            if (isShowing != _frame.gameObject.activeSelf)
+            {
+                _frame.gameObject.SetActive(isShowing);
+            }
+
+            if (isShowing == false)
+            {
+                return;
+            }
+
+            _frame.SetPositionAndRotation(_ink.Pivot.position, Quaternion.LookRotation(_ink.Heading, Vector3.up));
+            Vector4 motion = _ink.Stride;
+            Vector4 stance = _ink.Stance;
+            Vector3 chest = new Vector3(0, 1.261f, .011f);
+            Vector3 hip = new Vector3(.015f, .863f, -.028f);
+            float slope = 0;
+            float sway = 0;
+            float lateral = 0;
+            bool isLow = _ink.Pivot.localScale.x < 1.36f;
+            if (motion.y > .5f)
+            {
+                sway = Mathf.Sin((motion.x - .5f) * Mathf.PI * .5f);
+                lateral = .012f * sway;
+                chest = new Vector3(lateral, 1.203f + .022f * sway * sway, .023f);
+                hip.x += lateral * .74f;
+                hip.y -= .028f * (1 - sway * sway);
+                if (motion.y > 1.5f)
+                {
+                    chest.y -= .044f;
+                    chest.z += .097f;
+                    slope = 8.53f;
+                }
+            }
+
+            if (isLow)
+            {
+                chest = new Vector3(lateral, .729f + .017f * sway * sway, .128f);
+                hip = new Vector3(.018f + lateral, .397f, -.05f);
+                slope = 12.35f;
+            }
+
+            float height = _ink.Pivot.localScale.x;
+            chest += new Vector3(0, stance.y, stance.x) * height;
+            hip += new Vector3(0, stance.y * .317f, stance.x * .268f) * height;
+            _harness.Align(chest, isLow, sway);
+            Vector3 pocket = hip + new Vector3(.17f, .027f, -.022f + .043f * sway);
+            if (isLow)
+            {
+                pocket += new Vector3(-.012f, .064f, .021f);
+            }
+
+            Holster.localPosition = pocket;
+            Pistol.SetLocalPositionAndRotation(pocket, Holster.localRotation);
+            _pistol.SetSlide(0);
+            if (_kit.IsPistolEmpty())
+            {
+                _pistol.SetSlide(1);
+            }
+
+            float lean = Mathf.Clamp(slope + stance.x * 92, 0, 23);
+            Vector3 away = Quaternion.Euler(lean, 0, 0) * Vector3.back;
+            Vector3 along = new Vector3(.647f + sway * .057f, -.808f, -.132f);
+            if (isLow)
+            {
+                along = new Vector3(.763f, -.632f, -.079f);
+            }
+
+            Vector3 axis = Quaternion.Euler(lean, 0, 0) * along;
+            Vector3 anchor = Vector3.Lerp(chest, hip, .246f) + away * .129f;
+            anchor += new Vector3(-.081f, 0, -.011f * sway);
+            Carbine.SetLocalPositionAndRotation(anchor, Quaternion.LookRotation(axis, away));
+            _harness.WearAcrossBack(chest, hip, Carbine, isLow);
+        }
+    }
+}

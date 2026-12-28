@@ -28,11 +28,13 @@ namespace Landing.World
             Actor = new Walker("Mila", FieldRig.PartnerLayer, rig.PartnerSpawn, 1.77f, .314f, floor, art, "Idle");
             Arms = new MilaArms(props, Actor.Ink, rig.Camera.transform);
             _gait = new MilaGait(Actor.Ink);
+            Carry = new MilaStowage(props, Actor.Ink, Arms, session.PartnerArms);
             Actor.Ink.ObserveFrom(rig.Camera.transform);
         }
 
         public Walker Actor { get; }
         public MilaArms Arms { get; }
+        public MilaStowage Carry { get; }
         public Vector3 Position => Actor.Position;
         public float HurtTime => _hurt;
         public bool IsCrouching { get; private set; }

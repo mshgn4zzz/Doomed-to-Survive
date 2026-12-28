@@ -46,6 +46,9 @@ namespace Landing.World
         public Transform Pivot => _paint.transform;
         public SpriteRenderer Surface => _paint;
         public string Current => _current;
+        public Vector3 Heading { get; private set; }
+        public Vector4 Stride { get; private set; }
+        public Vector4 Stance { get; private set; }
         public bool IsSpeaking => _face != null && _face.IsSpeaking;
         public bool IsExpressive => _face != null && _face.IsApplied;
         public DirectionalFrames Views => _relief.Views;
@@ -76,6 +79,9 @@ namespace Landing.World
         {
             _face?.Clear();
             SetFrame(frame, isFlipped, factor);
+            Heading = Vector3.zero;
+            Stride = Vector4.zero;
+            Stance = Vector4.zero;
             _relief.Apply(null, Vector3.zero, true);
         }
 
@@ -83,6 +89,9 @@ namespace Landing.World
             bool isListening)
         {
             SetFrame(frame, false, 1);
+            Heading = Vector3.zero;
+            Stride = Vector4.zero;
+            Stance = Vector4.zero;
             _relief.Apply(null, Vector3.zero, true);
             _face.Pose(mood, mouth, isBlinking, seconds, isListening);
         }
@@ -123,6 +132,9 @@ namespace Landing.World
                 stride.z = Views.Column;
             }
 
+            Heading = forward;
+            Stride = stride;
+            Stance = stance;
             _relief.Apply(row, forward, isRelief, stride, stance);
         }
 

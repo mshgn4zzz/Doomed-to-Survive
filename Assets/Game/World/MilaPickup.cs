@@ -46,6 +46,7 @@ namespace Landing.World
         public bool IsVisible => _frame.gameObject.activeInHierarchy;
         public bool IsCarrying => IsVisible && _model != null && _model.gameObject.activeInHierarchy;
         public Transform Model => _model;
+        public bool IsHoldingRifle => IsCarrying && _model == _carbine;
         public Vector3 Centre { get; private set; }
         public Vector3 Target { get; private set; }
         public Vector3 Contact { get; private set; }
