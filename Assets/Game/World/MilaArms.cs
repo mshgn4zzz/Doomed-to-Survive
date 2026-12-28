@@ -1,4 +1,5 @@
 using Landing.Application;
+using Landing.Survival;
 using UnityEngine;
 
 namespace Landing.World
@@ -158,6 +159,33 @@ namespace Landing.World
             }
 
             _ink.React(mood, mouth, gift.Phase * .67f);
+        }
+
+        public void TakeMeal(ItemUse use, Vector3 direction)
+        {
+            float phase = use.Phase;
+            float lift = Ramp(phase, .124f, .37f) * (1 - Ramp(phase, .766f, .957f));
+            float sip = Ramp(phase, .408f, .573f) * (1 - Ramp(phase, .675f, .81f));
+            float tuck = .018f + .037f * lift - .049f * sip;
+            float lean = .016f + lift * .059f - .04f * sip;
+            SetStance(_frame.position + direction, false, lean, -.013f - .024f * lift + .023f * sip,
+                tuck, -1, true);
+            HideWeapons();
+            Gestures.Hide();
+            Rescue.Hide();
+            Care.Hide();
+
+            float height = .147f;
+            if (use.Item == Item.Stew || use.Item == Item.Broth)
+            {
+                height = .156f;
+            }
+
+            Vector3 lips = _base + new Vector3(.003f, height - .49f * tuck, .118f + tuck);
+            Parcel.TakeMeal(use, _base, lips);
+            float open = Ramp(phase, .457f, .535f) * (1 - Ramp(phase, .598f, .661f));
+            bool isBlinking = phase > .573f && phase < .685f;
+            _ink.React(Mood.Listening, .555f * open, phase * 1.94f, isBlinking);
         }
 
         public void Treat(ItemUse use, bool isPatient, float step, float mouth)

@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Landing.World
 {
-    public class MilaParcel
+    public partial class MilaParcel
     {
         private readonly Transform _frame;
         private readonly Transform _palm;
@@ -22,6 +22,11 @@ namespace Landing.World
             _clasp = props.Add("MilaClasp", _frame, FieldRig.PartnerLayer);
             _free = props.Add("MilaOpen", _frame, FieldRig.PartnerLayer);
             _free.localScale = new Vector3(-1, 1, 1);
+            _pinch = props.Add("MilaPinch", _frame, FieldRig.PartnerLayer);
+            _spoon = props.Add("DiningSpoon", _frame, FieldRig.PartnerLayer);
+            _meat = props.Add("StewBite", _frame, FieldRig.PartnerLayer);
+            _soup = props.Add("SoupBite", _frame, FieldRig.PartnerLayer);
+            PutAwayCutlery();
             _prop = new ParcelModel(props, _frame, false);
             _right = right;
             _left = left;
@@ -36,6 +41,11 @@ namespace Landing.World
         public void Show(Handover gift, Vector3 chest, float lift, float release)
         {
             _frame.gameObject.SetActive(true);
+            if (_isEating)
+            {
+                PutAwayCutlery();
+            }
+
             bool isCarrying = gift.IsFromMila != gift.IsAccepted;
             float reach = lift * (1 - release);
             var held = new Vector3(-.048f, -.151f, .263f);

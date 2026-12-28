@@ -27,6 +27,7 @@ namespace Landing.World
         }
 
         public Transform Current { get; private set; }
+        public Transform Lid { get; private set; }
 
         public Transform Show(Item item, Vector3 position, Quaternion spin, float scale = 1)
         {
@@ -41,6 +42,12 @@ namespace Landing.World
             {
                 Hide();
                 Current = model;
+                if (model.childCount > 0)
+                {
+                    Lid = model.GetChild(0);
+                    ResetLid(item);
+                }
+
                 model.gameObject.SetActive(true);
             }
 
@@ -55,6 +62,7 @@ namespace Landing.World
             {
                 Current.gameObject.SetActive(false);
                 Current = null;
+                Lid = null;
             }
         }
 
@@ -111,10 +119,21 @@ namespace Landing.World
             }
         }
 
+        private void ResetLid(Item item)
+        {
+            float offset = .051f;
+
+            if (item == Item.Water)
+            {
+                offset = .1262f;
+            }
+
+            Lid.SetLocalPositionAndRotation(Vector3.up * offset, Quaternion.identity);
+        }
+
         private void AddTop(Transform model, Item item)
         {
             string key;
-            float offset = .051f;
 
             switch (item)
             {
@@ -124,7 +143,6 @@ namespace Landing.World
 
                 case Item.Water:
                     key = "BottleCap";
-                    offset = .1262f;
                     break;
 
                 case Item.Stew:
@@ -135,8 +153,7 @@ namespace Landing.World
                     return;
             }
 
-            Transform lid = _props.Add(key, model, _layer, _isHeld);
-            lid.localPosition = Vector3.up * offset;
+            _props.Add(key, model, _layer, _isHeld);
         }
     }
 }

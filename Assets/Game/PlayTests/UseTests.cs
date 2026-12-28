@@ -114,6 +114,13 @@ namespace Landing.PlayTests
                 }
 
                 Assert.AreEqual(TransferResult.Done, supplies.Start(item, true));
+                if (item == Item.Stew || item == Item.Milk || item == Item.Water || item == Item.Broth ||
+                    item == Item.SweetDrink)
+                {
+                    yield return CheckMeal(item, start);
+                    continue;
+                }
+
                 var cells = new HashSet<string>();
                 float deadline = Time.unscaledTime + 4;
 
@@ -259,6 +266,80 @@ namespace Landing.PlayTests
             yield return new WaitForSeconds(.7f);
             Devices.Keys();
             Assert.AreEqual(100, Session.Player.Body.Health);
+        }
+
+        private IEnumerator CheckMeal(Item item, Vector3 start)
+        {
+            ItemUse use = Session.MilaUse;
+            bool isSeries = System.Environment.GetEnvironmentVariable("MILA_CONTACTS") == "1";
+            var hands = Mila.Arms.Parcel;
+            float deadline = Time.unscaledTime + 4;
+            int previous = -1;
+            float peak = 0;
+            float arc = 0;
+            float tip = 1;
+            int samples = 0;
+            Vector3 initial = Vector3.zero;
+            Transform model = null;
+            while (use.IsActive && Time.unscaledTime < deadline)
+            {
+                yield return null;
+                if (use.IsActive == false || use.Phase <= 0)
+                {
+                    continue;
+                }
+
+                Assert.IsTrue(hands.IsEating, item.ToString());
+                Assert.IsFalse(Mila.Arms.IsRaised);
+                Assert.IsNotNull(hands.Prop);
+                int step = Mathf.FloorToInt(use.Phase * 20);
+
+                if (samples == 0)
+                {
+                    initial = hands.Contact;
+                    model = hands.Prop;
+                }
+
+                Assert.AreSame(model, hands.Prop);
+                peak = Mathf.Max(peak, Mathf.Max(Mila.Arms.Right.Reach, Mila.Arms.Left.Reach));
+                arc = Mathf.Max(arc, Vector3.Distance(hands.Contact, initial));
+                tip = Mathf.Min(tip, Vector3.Distance(hands.Contact, hands.Lips));
+                if (step != previous)
+                {
+                    if (isSeries)
+                    {
+                        Frame.Capture($"meal-{item}-{step:D2}");
+                    }
+
+                    if (step == 12)
+                    {
+                        Assert.Less(Vector3.Distance(hands.Contact, hands.Lips), .013f);
+                        Frame.Capture("mila-" + item);
+                    }
+                }
+
+                if (use.Phase > .49f && use.Phase < .66f)
+                {
+                    bool isHot = item == Item.Stew || item == Item.Broth;
+                    Assert.AreEqual(isHot, hands.Spoon.gameObject.activeInHierarchy);
+
+                    if (item == Item.Water)
+                    {
+                        Assert.Greater(Vector3.Distance(hands.Centre, hands.Lid.position), .19f);
+                    }
+                }
+
+                samples++;
+                previous = step;
+            }
+
+            Assert.Greater(samples, 69);
+            Assert.Greater(arc, .262f);
+            Assert.Less(tip, .004f);
+            Assert.Less(peak, 1.016f, item.ToString());
+            Assert.IsFalse(hands.IsEating);
+            Assert.IsTrue(use.IsApplied);
+            Assert.Less(Vector3.Distance(Mila.Position, start), .17f);
         }
 
         private void PrepareItem(Survivor owner, Item item)

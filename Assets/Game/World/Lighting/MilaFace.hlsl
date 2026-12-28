@@ -1,23 +1,6 @@
 #ifndef LANDING_MILA_FACE_INCLUDED
 #define LANDING_MILA_FACE_INCLUDED
 
-half3 ReadCup(Varyings i, half3 original)
-{
-    float2 p = (i.frameUV - _MilaCup.xy) / abs(_MilaCup.zw);
-    p.y -= .17 * p.x * p.x;
-    float2 uv = (float2(141,74) + p * float2(61,36)) / float2(1024,256);
-    half3 enamel = SAMPLE_TEXTURE2D(_MilaDetails, sampler_MainTex, uv).rgb;
-    float2 inside = 1 - smoothstep(float2(.90,.77), float2(1.05,1.01), abs(p));
-    float mask = min(inside.x, inside.y);
-    if (_MilaCup.w < 0)
-    {
-        float blue = smoothstep(.015,.065, original.b - original.r);
-        float paper = smoothstep(.3,.55,original.b) * (1 - smoothstep(.08,.2,original.r - original.g));
-        mask *= max(blue, paper);
-    }
-    return lerp(original, enamel * i.tint.rgb, mask);
-}
-
 float2 ToIris(Varyings i)
 {
     float2 at = float2(i.frameUV.x, 1 - i.frameUV.y) * _MilaBody.xy;
@@ -101,6 +84,54 @@ half3 ReadReaction(Varyings i, float2 p)
     return SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv+uv).rgb * i.tint.rgb;
 }
 
+half3 ReadProfile(Varyings i, half3 original, float2 p)
+{
+    float2 direction = float2(1,-1) * (_SpriteRect.zw - _SpriteRect.xy) / _MilaFace.zw;
+    float turn = -_MilaSpeechPlane.z;
+    bool single = turn > 1.5;
+    float size = _MilaSpeechPlane.w;
+    float2 coord = ToIris(i)/size;
+    float2 delta = coord / float2(13.45,12.7);
+    float eye = saturate(1.71 - dot(delta,delta));
+    if (eye > 0)
+    {
+        float2 offset = _MilaGlance.xy * float2(.56,.64);
+        offset.y += _MilaMood.w * 2;
+        original = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv - offset * eye * direction).rgb * i.tint.rgb;
+    }
+
+    UNITY_BRANCH if (_MilaMood.w > .9 && p.y < -10)
+    {
+        float side = single || p.x < 0 ? -1 : 1;
+        float width = single ? 13.6 : (side < 0 ? 15.1 : 12.41);
+        float shift = side * (single ? 5.3 : 1.3);
+        float2 eyeSpace = float2(coord.x - shift,coord.y+2);
+        float2 cover = 1-smoothstep(float2(width,12.3),float2(width+3.4,15.3),abs(eyeSpace));
+        if (single)
+            cover.x *= 1-smoothstep(6.78,8.52,coord.x);
+        float2 loc = float2(side*15.3 + eyeSpace.x * 9.56/width,clamp(eyeSpace.y*.55,-5.3,5.5));
+        half3 shut = SAMPLE_TEXTURE2D(_MilaDetails,sampler_MainTex,_MilaLids.xy+loc*_MilaLids.zw).rgb;
+        float2 cheek = float2(-6.8,-12.1) * size;
+        half3 fur = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, i.uv+(cheek-p)*direction,0).rgb;
+        float fringe = smoothstep(-16,-13,eyeSpace.y - 2*abs(.034*eyeSpace.x));
+        half3 blink = lerp(fur*.979,shut,1-smoothstep(.04,.51,shut.r));
+        original = lerp(original, blink*i.tint.rgb, min(cover.x,cover.y)*fringe);
+    }
+    UNITY_BRANCH if (_MilaMood.z > 0 && p.y >= -10)
+    {
+        float2 axis = _MilaSpeechPlane.xy;
+        float2 local = float2(dot(p,axis),dot(p,float2(-axis.y,axis.x))) / size;
+        if (single)
+            local.x -= 2.9;
+        float2 loc = local * float2(single ? 1.09 : .72, .6/max(.427,_MilaMood.z));
+        loc.y = clamp(loc.y,-6,5.96);
+        half3 mouth = SAMPLE_TEXTURE2D(_MilaDetails,sampler_MainTex,_MilaLips.xy+loc*_MilaLips.zw).rgb;
+        float2 mask = 1-smoothstep(float2(5.93,2.1),float2(9.3,6.6),abs(loc));
+        original = lerp(original, mouth*i.tint.rgb, min(mask.x,mask.y)*smoothstep(.01,.514,_MilaMood.z));
+    }
+    return original;
+}
+
 half3 ReadExpression(Varyings i, half3 original)
 {
     float2 p = float2(i.frameUV.x, 1 - i.frameUV.y) * _MilaFace.zw - _MilaFace.xy;
@@ -108,6 +139,7 @@ half3 ReadExpression(Varyings i, half3 original)
         return original;
 
     UNITY_BRANCH if (_MilaSpeechPlane.z > 0) return ReadReaction(i,p);
+    UNITY_BRANCH if (_MilaSpeechPlane.z < 0) return ReadProfile(i,original,p);
     float2 q = p;
     float dx = abs(p.x + 1);
     float browY = 1 - smoothstep(5, 15, abs(p.y + 56));

@@ -6,9 +6,6 @@ namespace Landing.World
 {
     public partial class MilaPawn
     {
-        private readonly string[] _eat = { "StewOpen", "StewScoop", "StewEat" };
-        private readonly string[] _milk = { "MilkOpen", "MilkRaise", "MilkTaste" };
-        private readonly string[] _water = { "Uncap", "Raise", "Swallow" };
         private readonly string[] _dose = { "CheckPills", "Dispense", "Dose" };
         private readonly string[] _gauze = { "Wrap1", "Wrap2", "Wrap3" };
         private readonly string[] _medicine = { "AidKit1", "AidKit2", "AidKit3" };
@@ -42,6 +39,21 @@ namespace Landing.World
                 return;
             }
 
+            if (use.Item == Item.Water || use.Item == Item.Broth || use.Item == Item.SweetDrink ||
+                use.Item == Item.Milk || use.Item == Item.Stew)
+            {
+                if (Arms.Parcel.IsEating == false || _restFacing == Vector3.zero)
+                {
+                    Vector3 direction = _rig.Camera.transform.position - Position;
+                    _restFacing = Vector3.ProjectOnPlane(direction, Vector3.up).normalized;
+                }
+
+                IsCrouching = false;
+                Actor.SetHeight(1.75f);
+                Arms.TakeMeal(use, _restFacing);
+                return;
+            }
+
             float phase = use.Phase;
             int step = 0;
 
@@ -67,11 +79,9 @@ namespace Landing.World
             }
 
             string frame = poses[step];
-            bool isFlipped = frame == "Raise";
             IsCrouching = height < .8f;
             Actor.SetHeight(1.75f * height);
-            bool isCup = use.Item == Item.Broth || use.Item == Item.SweetDrink;
-            Actor.Ink.Show(frame, isFlipped, height, isCup);
+            Actor.Ink.Show(frame, false, height);
         }
 
         private float GetApproach()
@@ -88,13 +98,6 @@ namespace Landing.World
         {
             switch (use.Item)
             {
-                case Item.Water:
-                    return _water;
-
-                case Item.SweetDrink:
-                case Item.Milk:
-                    return _milk;
-
                 case Item.Tablets:
                     return _dose;
 
@@ -109,7 +112,7 @@ namespace Landing.World
                     return _camp;
 
                 default:
-                    return _eat;
+                    throw new System.ArgumentOutOfRangeException(nameof(use));
             }
         }
     }

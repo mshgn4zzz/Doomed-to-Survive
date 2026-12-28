@@ -146,7 +146,10 @@ namespace Landing.PlayTests
             Assert.AreEqual(Item.Broth, Session.MilaUse.Item);
             Assert.IsTrue(Session.MilaUse.IsActive);
             Frame.Capture("talk-accepted");
+            Transform sharedCup = Mila.Arms.Parcel.Prop;
             yield return new WaitForSeconds(1.43f);
+            Assert.IsTrue(Mila.Arms.Parcel.IsEating);
+            Assert.AreSame(sharedCup, Mila.Arms.Parcel.Prop);
             Assert.IsFalse(held.IsActive);
             Frame.Capture("talk-shared-meal");
             yield return new WaitForSeconds(1.04f);

@@ -8,7 +8,6 @@ namespace Landing.World
         private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
         private readonly SpriteRenderer _paint;
         private readonly Texture2D _details;
-        private readonly Texture2D _cup;
         private readonly Vector4 _lips;
         private readonly Vector4 _lids;
         private Vector4 _shape;
@@ -17,7 +16,6 @@ namespace Landing.World
         private Vector4 _ears;
         private Vector2 _glance;
         private Sprite _drawing;
-        private Sprite _cupPose;
         private bool _isApplied;
 
         public MilaFace(ArtLibrary art, SpriteRenderer paint)
@@ -25,7 +23,6 @@ namespace Landing.World
             _paint = paint;
             Sprite speech = art.Get("Speak");
             _details = speech.texture;
-            _cup = art.Get("Item16").texture;
             _lips = GetDetails(speech, 87.6f, 112.6f);
             _lids = GetDetails(art.Get("Blink"), 85.7f, 94.2f);
         }
@@ -44,32 +41,6 @@ namespace Landing.World
             _paint.SetPropertyBlock(_properties);
             _isApplied = false;
             IsSpeaking = false;
-        }
-
-        public void SetCup(bool isHolding)
-        {
-            Sprite pose = null;
-
-            if (isHolding)
-            {
-                pose = _paint.sprite;
-            }
-
-            if (pose == _cupPose)
-            {
-                return;
-            }
-
-            _cupPose = pose;
-            _paint.GetPropertyBlock(_properties);
-            _properties.SetVector("_MilaCup", GetLabel(pose));
-
-            if (pose != null)
-            {
-                _properties.SetTexture("_MilaDetails", _cup);
-            }
-
-            _paint.SetPropertyBlock(_properties);
         }
 
         public void Pose(Mood mood, float mouth, bool isBlinking, float seconds, bool isListening)
@@ -120,44 +91,6 @@ namespace Landing.World
             _isApplied = true;
         }
 
-        private Vector4 GetLabel(Sprite pose)
-        {
-            if (pose == null)
-            {
-                return Vector4.zero;
-            }
-
-            switch (pose.name)
-            {
-                case "StewOpen":
-                    return Locate(pose, 81, 217, 21.7f, 16);
-
-                case "StewScoop":
-                    return Locate(pose, 84, 220, 21.7f, 16);
-
-                case "StewEat":
-                    return Locate(pose, 76.5f, 217, 21.4f, 16);
-
-                case "MilkOpen":
-                    return Locate(pose, 83, 233, 18.6f, -15.5f);
-
-                case "MilkRaise":
-                    return Locate(pose, 55, 155, 18.6f, -15.5f);
-
-                case "MilkTaste":
-                    return Locate(pose, 55, 110, 19.7f, -14.6f);
-
-                default:
-                    return Vector4.zero;
-            }
-        }
-
-        private Vector4 Locate(Sprite pose, float x, float y, float width, float height)
-        {
-            Rect r = pose.rect;
-            return new Vector4(x / r.width, 1 - y / r.height, width / r.width, height / r.height);
-        }
-
         private Vector4 GetDetails(Sprite drawing, float x, float y)
         {
             float width = drawing.texture.width;
@@ -181,6 +114,15 @@ namespace Landing.World
 
                 case "Hi":
                     return new Vector4(156.4f, 181.6f, width, height);
+
+                case "Turn30":
+                    return new Vector4(128.7f, 148, width, height);
+
+                case "Turn60":
+                    return new Vector4(135.4f, 146, width, height);
+
+                case "Side":
+                    return new Vector4(174, 182, width, height);
 
                 case "LowFront":
                     return new Vector4(169.2f, 236.7f, width, height);
@@ -206,6 +148,15 @@ namespace Landing.World
         {
             switch (name)
             {
+                case "Turn30":
+                    return new Vector4(1, -.014f, -1, .836f);
+
+                case "Turn60":
+                    return new Vector4(.977f, .211f, -2, .826f);
+
+                case "Side":
+                    return new Vector4(.954f, .296f, -3, 1);
+
                 case "LowFront":
                     return new Vector4(1, .025f, 5.8f, .76f);
 

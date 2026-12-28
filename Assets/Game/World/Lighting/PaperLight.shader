@@ -23,7 +23,6 @@ Shader "Evening/Paper Light"
         [PerRendererData] _MilaPupils("Iris centres", Vector) = (0,0,0,0)
         [PerRendererData] _MilaGlance("Gaze", Vector) = (0,0,0,0)
         [PerRendererData] _MilaSpeechPlane("Mouth axis, height and rest", Vector) = (0,0,0,0)
-        [PerRendererData] _MilaCup("Enamel mug", Vector) = (0,0,0,0)
         [PerRendererData] _MilaLips("Vowel drawing", Vector) = (0,0,0,0)
         [PerRendererData] _MilaLids("Eyelid drawing", Vector) = (0,0,0,0)
         [PerRendererData] _MilaDetails("Expression atlas", 2D) = "white" {}
@@ -73,7 +72,7 @@ Shader "Evening/Paper Light"
             float4 _SpriteRect;
             half4 _Highlight;
             float4 _Wound;
-            float4 _MilaBody, _MilaTurn, _MilaCup, _MilaStance, _MilaTuft;
+            float4 _MilaBody, _MilaTurn, _MilaStance, _MilaTuft;
             float4 _MilaFace, _MilaMood, _MilaLips, _MilaLids, _MilaEars;
             float4 _MilaPupils, _MilaGlance, _MilaSpeechPlane, _MilaIntent;
             float _MilaSectors, _MilaRadius;
@@ -166,7 +165,7 @@ Shader "Evening/Paper Light"
                 offset += float2((.761 - frameUV.y) * size.y, offset.x) * lean;
                 offset.y += size.y * shoulder * (.0021 * breath - .0013 * _MilaMood.z);
                 offset.x += .0031 * size.x * shoulder * breath;
-                UNITY_BRANCH if (_MilaSpeechPlane.z < .01 && frameUV.y > .784)
+                UNITY_BRANCH if (abs(_MilaSpeechPlane.z) < .01 && frameUV.y > .784)
                 {
                     float2 p = float2(frameUV.x, 1-frameUV.y) * _MilaFace.zw - _MilaFace.xy;
                     float ear = 1-smoothstep(12,40,abs(abs(p.x)-69));
@@ -510,8 +509,6 @@ Shader "Evening/Paper Light"
                 UNITY_BRANCH if (_MilaStance.w > 0 && _MilaStance.w <= 1 && _MilaIntent.z > 0 &&
                     i.frameUV.y > .74 && _MilaBody.w > .5)
                     albedo = ReadFocus(i, albedo);
-                UNITY_BRANCH if (_MilaCup.z > 0)
-                    albedo = ReadCup(i, albedo);
                 half4 map = SampleRelief(i);
                 half2 tilt = (map.xy * 2 - 1) * i.normalSign;
                 float3 right = i.rightAndFrame.xyz;
