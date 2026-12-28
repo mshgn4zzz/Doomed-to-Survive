@@ -46,7 +46,7 @@ run_suite() {
         -projectPath "$root" -logFile "$log" -runTests -testPlatform "$suite" -testResults "$results" \
         >"$out/$suite.display" 2>&1 || status=$?
     if [[ ! -s "$results" ]]; then
-        tail -40 "$log" "$out/$suite.display" >&2
+        tail -n 40 -- "$log" "$out/$suite.display" >&2
         exit 1
     fi
     python3 - "$results" "$log" "$version" <<'PY'
