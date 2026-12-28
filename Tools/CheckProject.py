@@ -393,7 +393,7 @@ def check_hand_models():
         if offset != len(data):
             raise ValueError(f"{name}: trailing mesh data")
     required = {"WaterBottle", "BottleCap", "MedicineLid", "MedicineBox", "BandageRoll",
-                "DiningSpoon", "SleepingRoll", "Cradle", "ThreadGrip", "Pinch", "OpenPalm",
+                "DiningSpoon", "SleepingRoll", "Cradle", "ThreadGrip", "Pinch", "OpenPalm", "Touch",
                 "Pistol.Mag", "Carbine.Bolt", "Pump.Guard", "Pump.Shell", "Sleeve",
                 "Fist", "TriggerPalm", "MagazineGrip", "FeedShell", "Support", "PaperPalm", "PaperThumb",
                 "MilaUpper", "MilaForearm", "MilaSupport", "MilaBrace", "MilaTrigger", "MilaMagazine",

@@ -245,7 +245,13 @@ namespace Landing.PlayTests
             yield return Tap(Key.F);
             Assert.IsFalse(knob.IsLit);
             Assert.IsTrue(rig.Breakers[4].IsLit);
+            yield return new WaitForSeconds(.174f);
+            var hands = Scope.Resolve<PaperHands>();
+            Vector3 pinch = hands.Camera.WorldToViewportPoint(hands.Equipment.Contact);
+            Vector3 control = rig.Camera.WorldToViewportPoint(knob.Lever.position);
+            Assert.Less(Vector2.Distance(pinch, control), .008f, $"{pinch} / {control}");
             Frame.Capture("tuned-out");
+            yield return new WaitForSeconds(.285f);
             Threat threat = Enemies.Spawn(Breed.Porter);
             threat.Actor.Warp(GetSpot(7.936f, 3.079f, -6.117f));
             yield return Tap(Key.F);

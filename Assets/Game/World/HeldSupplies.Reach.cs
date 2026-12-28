@@ -8,6 +8,7 @@ namespace Landing.World
     {
         private const float PickupDuration = .472f;
         private const float PressDuration = .317f;
+        private const float TurnDuration = .461f;
         private readonly Camera _view;
         private readonly Camera _scene;
         private readonly MilaParcel _partner;
@@ -15,10 +16,17 @@ namespace Landing.World
         private MeshFilter _pickup;
         private Handover _gift;
         private Vector3 _target;
+        private Vector3 _stockSize;
+        private Quaternion _stockTurn;
         private float _remaining;
+        private float _pressTime;
+        private bool _isReceiver;
+        private bool _isClockwise;
         private bool _isCollecting;
         private bool _isReviving;
         private bool _isOffering;
+
+        public Vector3 Contact { get; private set; }
 
         private bool UpdateReach(FieldInteraction use, Expedition session, PlayerSight sight, float dt, bool isTreating)
         {
@@ -54,11 +62,22 @@ namespace Landing.World
             if (use.Handled != null)
             {
                 _isCollecting = use.Handled.Station == Station.Supplies;
-                _remaining = PressDuration;
-                Vector3 point = sight.Eye.InverseTransformPoint(use.Handled.Position);
-                _target = point / Mathf.Max(.2f, point.z);
-                _target.x = Mathf.Clamp(_target.x, -.38f, .38f);
-                _target.y = Mathf.Clamp(_target.y, -.31f, .31f);
+                _pressTime = PressDuration;
+                _isReceiver = false;
+                _target = use.Handled.Position;
+                StairLight switchboard = use.Handled.Breaker;
+                if (switchboard != null)
+                {
+                    _target = switchboard.Lever.position;
+                    _isClockwise = switchboard.IsLit;
+                    _isReceiver = switchboard.IsReceiver;
+                    if (_isReceiver)
+                    {
+                        _pressTime = TurnDuration;
+                    }
+                }
+
+                _remaining = _pressTime;
 
                 if (_isCollecting)
                 {
@@ -73,7 +92,7 @@ namespace Landing.World
                 return false;
             }
 
-            _phase = 1 - _remaining / PressDuration;
+            _phase = 1 - _remaining / _pressTime;
 
             if (_isCollecting)
             {
@@ -101,6 +120,9 @@ namespace Landing.World
             }
 
             _pickup.sharedMesh = filter.sharedMesh;
+            _stockSize = filter.transform.lossyScale;
+            _stockTurn = filter.transform.rotation;
+            _target = filter.transform.TransformPoint(filter.sharedMesh.bounds.center);
         }
 
         private void Reach()
@@ -203,45 +225,95 @@ namespace Landing.World
                 Cradle(Prop, scale);
             }
         }
-
         private void PocketSupply()
         {
-            float close = Ramp(.168f, .418f);
-            float pull = Ramp(.432f, .845f);
-            var point = new Vector3(.516f * _target.x, .516f * _target.y, .516f);
-            point += Vector3.Lerp(new Vector3(-.121f, -.091f, -.181f), Vector3.zero, close);
-            point += new Vector3(-.073f, -.111f, -.149f) * pull;
-
-            if (_phase < .363f)
-            {
-                var socket = new Vector3(-.102f, -.063f, -.066f);
-                Transform open = Set("OpenPalm", point + socket, Quaternion.Euler(5, 28, 29 + close * 21), .96f);
-                Grasp(open, Vector3.zero, true);
-                return;
-            }
+            float close = Ramp(.133f, .378f);
+            float pull = Ramp(.389f, .801f);
+            float fit = Ramp(.341f, .619f);
+            float bend = Mathf.Sin(pull * Mathf.PI);
+            Vector3 at = Project(.615f, out float scale);
+            var held = new Vector3(-.09f, -.111f, .365f);
+            Vector3 point = Vector3.Lerp(at, held, pull);
+            point.y += .041f * bend;
 
             Mesh mesh = _pickup.sharedMesh;
             Vector3 extents = mesh.bounds.extents;
             float radius = Mathf.Max(extents.x, extents.z);
             float size = Mathf.Min(.052f / Mathf.Max(.001f, radius), .107f / Mathf.Max(.001f, extents.y));
-            Quaternion spin = Quaternion.Euler(-13 - 12 * pull, 12 + 19 * pull, 8 + 14 * pull);
+            Quaternion spin = Quaternion.Inverse(_anchor.rotation) * _stockTurn;
+            spin = Quaternion.Slerp(spin, Quaternion.Euler(-22, 38, 21), fit);
+            Vector3 source = _stockSize * Mathf.Clamp(scale, .106f, 1.31f);
+            Vector3 stretch = Vector3.Lerp(source, Vector3.one * size, fit);
             Prop = _pickup.transform;
             Prop.gameObject.SetActive(true);
-            Prop.localScale = Vector3.one * size;
-            Prop.SetLocalPositionAndRotation(point - spin * (mesh.bounds.center * size), spin);
+            Prop.localScale = stretch;
+            Prop.SetLocalPositionAndRotation(point - spin * Vector3.Scale(mesh.bounds.center, stretch), spin);
             _visible.Add(Prop);
-            Transform hand = Set("Cradle", point - spin * Vector3.up * .016f, spin, .97f);
+            Contact = _anchor.TransformPoint(point);
+
+            if (_phase < .363f)
+            {
+                var ready = new Vector3(-.251f, -.196f, .241f);
+                var index = new Vector3(.051f, -.011f, .163f);
+                Quaternion rotation = Quaternion.Euler(-19 + 21 * close, 38 - 9 * close, 27 + 23 * close);
+                Vector3 place = Vector3.Lerp(ready, point - rotation * index, close);
+                Transform open = Set("OpenPalm", place, rotation, .846f);
+                Grasp(open, Vector3.zero, true);
+                return;
+            }
+
+            Quaternion turn = Quaternion.Slerp(Quaternion.Euler(1, 23, 14), spin, fit);
+            Transform hand = Set("Cradle", point - turn * Vector3.up * .016f, turn, .82f + .15f * fit);
             Grasp(hand, new Vector3(-.097f, -.037f, -.059f), true);
         }
 
         private void PushButton()
         {
-            float push = Beat(.111f, .403f, .489f, .882f);
-            var point = new Vector3(.42f * _target.x, .42f * _target.y, .447f);
-            point += Vector3.Lerp(new Vector3(-.233f, -.164f, -.171f), new Vector3(-.125f, -.021f, -.137f), push);
-            Quaternion spin = Quaternion.Euler(-9 + 12 * push, 27 + 6 * push, 20 + 23 * push);
-            Transform hand = Set("OpenPalm", point, spin, .97f);
+            float push = Beat(.103f, .387f, .493f, .919f);
+            float touch = Ramp(.142f, .388f);
+            float release = Ramp(.507f, .873f);
+            Vector3 at = Project(.638f, out float ratio);
+            float scale = Mathf.Lerp(.952f, Mathf.Clamp(.718f + ratio * .225f, .746f, .952f), push);
+            if (_isReceiver)
+            {
+                TurnDial(at, scale);
+                return;
+            }
+
+            Vector3 target = Vector3.Lerp(new Vector3(-.124f, -.113f, .415f), at, push);
+            target.y += .021f * Mathf.Sin(touch * Mathf.PI) - .069f * release;
+            Quaternion spin = Quaternion.Euler(-23 + 9 * push, 27 - 6 * push, 32 + 11 * push - 7 * release);
+            var fingertip = new Vector3(.043f, -.002f, .19f);
+            Transform hand = Set("Touch", target - spin * fingertip * scale, spin, scale);
+            Contact = hand.TransformPoint(fingertip);
             Grasp(hand, Vector3.zero, true);
+        }
+
+        private void TurnDial(Vector3 at, float scale)
+        {
+            float push = Beat(.086f, .332f, .652f, .939f);
+            float turn = Ramp(.35f, .609f) - .5f;
+            if (_isClockwise)
+            {
+                turn *= -1;
+            }
+
+            Vector3 target = Vector3.Lerp(new Vector3(.114f, -.157f, .397f), at, push);
+            Quaternion spin = Quaternion.Euler(-7 + 7 * push, 7 - 12 * push, -23 + turn * 67);
+            Transform hand = Set("Pinch", target, spin, scale);
+            Grasp(hand, new Vector3(.119f, -.046f, -.067f), false);
+            Contact = hand.position;
+        }
+
+        private Vector3 Project(float depth, out float scale)
+        {
+            Vector3 view = _scene.WorldToViewportPoint(_target);
+            scale = depth * Mathf.Tan(_view.fieldOfView * Mathf.Deg2Rad * .5f) /
+                (Mathf.Max(.18f, view.z) * Mathf.Tan(_scene.fieldOfView * Mathf.Deg2Rad * .5f));
+            view.x = Mathf.Clamp(view.x, .137f, .863f);
+            view.y = Mathf.Clamp(view.y, .109f, .871f);
+            view.z = depth;
+            return _anchor.InverseTransformPoint(_view.ViewportToWorldPoint(view));
         }
     }
 }

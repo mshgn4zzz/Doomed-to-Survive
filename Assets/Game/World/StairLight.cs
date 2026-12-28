@@ -13,6 +13,7 @@ namespace Landing.World
 
         public Transform Mount => _mount;
         public Transform Fixture => _fixture;
+        public Transform Lever => _lever;
         public bool IsReceiver => _isReceiver;
         public bool IsLit => _fixture.gameObject.activeSelf;
 

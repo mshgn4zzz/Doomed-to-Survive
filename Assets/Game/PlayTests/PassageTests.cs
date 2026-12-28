@@ -36,6 +36,9 @@ namespace Landing.PlayTests
             var hands = Scope.Resolve<PaperHands>();
             Assert.IsTrue(hands.Equipment.IsActive);
             Assert.IsNull(hands.Equipment.Prop);
+            var fingertip = hands.Camera.WorldToViewportPoint(hands.Equipment.Contact);
+            var lever = Sight.Eye.GetComponent<Camera>().WorldToViewportPoint(circuit.Lever.position);
+            Assert.Less(Vector2.Distance(fingertip, lever), .02f, $"{fingertip} / {lever}");
             Frame.Capture("press-breaker");
             yield return new WaitForSeconds(.456f);
             Assert.IsFalse(hands.Equipment.IsActive);
