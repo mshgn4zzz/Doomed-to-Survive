@@ -94,7 +94,7 @@ namespace Landing.Presentation
         }
 
         public void Notify(string message, string speech, string prompt, bool isRequestAvailable,
-            bool isWatching = false)
+            bool isLow = false)
         {
             if (_request.gameObject.activeSelf != isRequestAvailable)
             {
@@ -109,7 +109,7 @@ namespace Landing.Presentation
             }
 
             float promptHeight = -110;
-            if (isWatching)
+            if (isLow)
             {
                 promptHeight = 178;
             }

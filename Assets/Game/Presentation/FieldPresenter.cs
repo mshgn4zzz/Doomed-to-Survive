@@ -27,6 +27,12 @@ namespace Landing.Presentation
         private readonly FieldRig _rig;
         private float _nextStatus;
         private float _hitTime;
+        private int _playerHealth;
+        private int _milaHealth;
+        private int _rounds;
+        private int _reserve;
+        private WeaponId _item;
+        private bool _isReloading;
 
         public FieldPresenter(FieldView view, Expedition session, FieldNames names, PlayerMotor motor,
             PlayerSight sight, MilaPawn mila, MilaOrders orders, MilaDirector brain, FieldFeedback feedback,
@@ -90,8 +96,19 @@ namespace Landing.Presentation
             _view.Hints.Refresh(_options.IsShowingHints, current.IsMelee, _options.IsBriefing, dt);
             _nextStatus -= dt;
 
-            if (_nextStatus <= 0)
+            int health = Mathf.CeilToInt(_session.Player.Body.Health);
+            int partner = Mathf.CeilToInt(_session.Mila.Body.Health);
+            int reserve = _session.Player.Pack.Count(current.Ammo);
+            bool isReloading = _session.Arms.Action == WeaponMotion.Reload;
+            if (_nextStatus <= 0 || current.Id != _item || _playerHealth != health || _milaHealth != partner ||
+                _isReloading != isReloading || _rounds != current.Loaded || _reserve != reserve)
             {
+                _playerHealth = health;
+                _milaHealth = partner;
+                _rounds = current.Loaded;
+                _reserve = reserve;
+                _item = current.Id;
+                _isReloading = isReloading;
                 _nextStatus = .089f;
                 UpdateGauges();
             }
@@ -365,6 +382,11 @@ namespace Landing.Presentation
                 cycle = _use.Fraction;
             }
 
+            if (_use.Pickup.IsActive || _use.IsMila && string.IsNullOrEmpty(_use.Prompt) == false)
+            {
+                fade = 0;
+            }
+
             _view.Reticle.Show(width * fade, fade, _use.Fraction, _use.IsMila);
             _view.Reticle.Mark(_feedback.Damage, _hitTime / .45f, _feedback.IsWeak, _feedback.IsKill);
             _view.Gear.SetProgress(cycle);
@@ -395,7 +417,8 @@ namespace Landing.Presentation
                 speech = _feedback.Line;
             }
 
-            if (_session.Mila.Body.IsDown && _feedback.Notice <= 0)
+            if (_session.Mila.Body.IsDown && _feedback.Notice <= 0 && _use.IsMila == false &&
+                _session.Player.Body.IsDown == false)
             {
                 log = "Мила ранена. Подойдите и удерживайте F";
             }
@@ -405,8 +428,8 @@ namespace Landing.Presentation
                 log = "Поднимаете Милу   ·   держите F";
             }
 
-            bool isWatching = _use.IsMila && _session.MilaUse.IsCamping;
-            _view.Notify(log, speech, _use.Prompt, _use.CanRequestSupply(), isWatching);
+            bool isLow = _use.IsMila && (_session.MilaUse.IsCamping || _session.Mila.Body.IsDown);
+            _view.Notify(log, speech, _use.Prompt, _use.CanRequestSupply(), isLow);
         }
 
         private void ShowState()

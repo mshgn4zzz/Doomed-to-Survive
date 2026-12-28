@@ -12,6 +12,40 @@ namespace Landing.PlayTests
     public class ReadoutTests : LiveRun
     {
         [UnityTest]
+        public IEnumerator RefreshAmmunitionAndBothHealthLabelsOnTheFrameTheyChange()
+        {
+            PrepareArena();
+            Transform root = GameObject.Find("No. 9 • field instruments/Live").transform;
+            var partner = root.Find("Partner").GetComponentInChildren<Text>();
+            var health = root.Find("Physical state").GetComponentInChildren<Text>();
+            var gear = root.Find("Gear").GetComponentsInChildren<Text>();
+            string full = Session.Arms.Current.Loaded.ToString("00");
+            Assert.AreEqual(full, gear[2].text);
+            Devices.Aim(true, false);
+            yield return null;
+            Devices.Aim(false, false);
+            Assert.AreNotEqual(full, gear[2].text);
+            Assert.AreEqual(Session.Arms.Current.Loaded.ToString("00"), gear[2].text);
+            Session.Player.Body.Hurt(24, 0, 0, 0);
+            yield return null;
+            Assert.AreEqual("76", health.text);
+            Mila.TryDamage(45, 0, 0, 0);
+            yield return null;
+            StringAssert.StartsWith("МИЛА  55  ", partner.text);
+            Session.Player.Body.Restore();
+            yield return null;
+            Assert.AreEqual("100", health.text);
+            Session.Mila.Body.Restore();
+            yield return null;
+            StringAssert.StartsWith("МИЛА  100  ", partner.text);
+            Mila.TryDamage(200, 0, 0, 0);
+            yield return null;
+            Assert.IsTrue(Session.Mila.Body.IsDown);
+            StringAssert.StartsWith("МИЛА  0  ", partner.text);
+            Frame.Capture("hud-same-frame");
+        }
+
+        [UnityTest]
         public IEnumerator PlaceHealthAtTheTopAndOnlyShowExertionWhileRecovering()
         {
             Transform root = GameObject.Find("No. 9 • field instruments/Live").transform;
