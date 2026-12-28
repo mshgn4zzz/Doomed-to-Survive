@@ -1,7 +1,9 @@
 using System.Collections;
-using Landing.Entry;
+using Landing.Application;
 using Landing.Audio;
+using Landing.Entry;
 using Landing.Presentation;
+using Landing.Survival;
 using Landing.World;
 using NUnit.Framework;
 using UnityEngine;
@@ -310,6 +312,94 @@ namespace Landing.PlayTests
             yield return null;
             _devices.Keys();
             yield return VerifyTransfer();
+        }
+
+        [UnityTest]
+        public IEnumerator WalkFromTheBalconyIntoAConversationShareTheFirstMealAndFireAfterClosingTheBag()
+        {
+            yield return Tap(Key.F10);
+            yield return VerifyTransfer();
+            var scope = Object.FindAnyObjectByType<RangeScope>().Container;
+            var partner = scope.Resolve<MilaPawn>();
+            var sight = scope.Resolve<PlayerSight>();
+            var field = scope.Resolve<FieldInteraction>();
+            var options = scope.Resolve<FieldOptions>();
+            var book = scope.Resolve<BookPresenter>();
+            var lines = scope.Resolve<Conversation>();
+            var session = scope.Resolve<Expedition>();
+            var feedback = scope.Resolve<FieldFeedback>();
+            var hands = scope.Resolve<PaperHands>();
+            float limit = Time.time + 5;
+            while (Time.time < limit)
+            {
+                Vector3 toMila = partner.GetChest() - sight.Eye.position;
+                Vector3 angles = Quaternion.LookRotation(toMila).eulerAngles;
+                float horizontal = Mathf.DeltaAngle(sight.Yaw, angles.y);
+                float vertical = Mathf.DeltaAngle(angles.x, sight.Pitch);
+                if (field.IsMila && toMila.magnitude < 2.81f && Mathf.Abs(horizontal) < 3)
+                {
+                    break;
+                }
+
+                _devices.Aim(false, false, horizontal / options.Sensitivity, vertical / options.Sensitivity);
+                _devices.Keys(Key.W);
+                yield return null;
+            }
+
+            _devices.Aim(false, false);
+            _devices.Keys();
+            yield return null;
+            Assert.IsTrue(field.IsMila, $"{partner.Position} from {sight.Eye.position}");
+            yield return Tap(Key.F);
+            Assert.AreEqual(BookPage.Closed, book.Current);
+            Assert.IsTrue(lines.IsActive);
+            yield return Tap(Key.Digit1);
+            yield return new WaitForSeconds(.97f);
+            Assert.AreEqual(Topic.Combine, lines.GetReply(1).Topic);
+            yield return Tap(Key.Digit2);
+            yield return new WaitForSeconds(1.34f);
+            Assert.AreEqual(Topic.Prepare, lines.GetReply(0).Topic);
+            yield return Tap(Key.Digit1);
+            yield return new WaitForSeconds(2.17f);
+            Assert.IsFalse(lines.IsActive);
+            Assert.IsTrue(session.Cooking.IsActive);
+            Assert.IsTrue(hands.Equipment.IsActive);
+            _render.Capture("entry-shared-pot");
+            yield return new WaitForSeconds(3.21f);
+            Assert.AreEqual(SharedMoment.Supper, session.History.Latest);
+            Assert.AreEqual(1, session.Player.Pack.Count(Item.Broth));
+            Assert.AreEqual(1, session.Mila.Pack.Count(Item.Broth));
+            Assert.IsFalse(hands.Equipment.IsActive);
+            Assert.AreEqual(0, feedback.ShotCount);
+            yield return Tap(Key.Tab);
+            Assert.AreEqual(BookPage.Supplies, book.Current);
+            yield return Tap(Key.E);
+            Assert.AreEqual(BookPage.Partner, book.Current);
+            yield return Tap(Key.Q);
+            Assert.AreEqual(BookPage.Supplies, book.Current);
+            yield return Tap(Key.Escape);
+            Assert.AreEqual(BookPage.Closed, book.Current);
+            _devices.Aim(false, false, 84 / options.Sensitivity, 0);
+            yield return new WaitForSeconds(.38f);
+            int ammo = session.Arms.Current.Loaded;
+            _devices.Aim(true, false);
+            yield return null;
+            _devices.Aim(false, false);
+            yield return null;
+            Assert.AreEqual(1, feedback.ShotCount);
+            Assert.AreEqual(ammo - 1, session.Arms.Current.Loaded);
+            yield return Tap(Key.R);
+            yield return new WaitForSeconds(1.42f);
+            Assert.AreEqual(ammo, session.Arms.Current.Loaded);
+            Assert.IsTrue(Time.timeScale > .99f);
+        }
+
+        private IEnumerator Tap(Key key)
+        {
+            _devices.Keys(key);
+            yield return null;
+            _devices.Keys();
+            yield return null;
         }
 
         private Text FindCaption(string part)
