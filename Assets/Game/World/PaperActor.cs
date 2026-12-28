@@ -45,6 +45,7 @@ namespace Landing.World
         public SpriteRenderer Surface => _paint;
         public string Current => _current;
         public bool IsSpeaking => _face != null && _face.IsSpeaking;
+        public bool IsExpressive => _face != null && _face.IsApplied;
         public DirectionalFrames Views => _mila.Views;
 
         public void AttachArms(GameObject arms)
@@ -81,6 +82,11 @@ namespace Landing.World
             SetFrame(frame, false, 1);
             _mila.Apply(null, Vector3.zero, true);
             _face.Pose(mood, mouth, isBlinking, seconds, isListening);
+        }
+
+        public void Flinch(Vector4 pulse)
+        {
+            _mila.Flinch(pulse);
         }
 
         public void React(Mood mood, float mouth, float seconds, bool isBlinking = false, bool isListening = false)

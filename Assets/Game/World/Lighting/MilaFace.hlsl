@@ -66,6 +66,8 @@ half3 ReadReaction(Varyings i, float2 p)
     float x = dot(p,axis);
     float y = dot(p,down);
     float edge = 1 - smoothstep(7.6,11.9,abs(x));
+    if (h > 7)
+        edge = 1 - smoothstep(10.3,15.2,abs(x));
     float inner = min(abs(y) / opening,h);
     float outer = saturate((abs(y)-h*opening)/(h*(1.85-opening)));
     float src = (inner + outer*h*.85) * sign(y);

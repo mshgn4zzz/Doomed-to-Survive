@@ -7,6 +7,7 @@ namespace Landing.World
     {
         private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
         private readonly SpriteRenderer _paint;
+        private readonly MilaLandmarks _landmarks;
         private readonly Texture2D _details;
         private readonly Vector4 _lips;
         private readonly Vector4 _lids;
@@ -21,6 +22,7 @@ namespace Landing.World
         public MilaFace(ArtLibrary art, SpriteRenderer paint)
         {
             _paint = paint;
+            _landmarks = art.Landmarks;
             Sprite speech = art.Get("Speak");
             _details = speech.texture;
             _lips = GetDetails(speech, 87.6f, 112.6f);
@@ -28,6 +30,7 @@ namespace Landing.World
         }
 
         public bool IsSpeaking { get; private set; }
+        public bool IsApplied => _isApplied;
 
         public void Clear()
         {
@@ -139,7 +142,16 @@ namespace Landing.World
                 case "Alarm":
                     return new Vector4(95.5f, 119.6f, width, height);
 
+                case "Down":
+                    return new Vector4(244.4f, 213.8f, width, height);
+
                 default:
+                    Vector4 focus = _landmarks.GetFocus(name);
+                    if (focus.z > 0)
+                    {
+                        return new Vector4(focus.x, focus.y, width, height);
+                    }
+
                     return Vector4.zero;
             }
         }
@@ -172,8 +184,22 @@ namespace Landing.World
                 case "Alarm":
                     return new Vector4(.983f, .184f, 4.46f, .59f);
 
-                default:
+                case "Down":
+                    return new Vector4(.98f, -.199f, 7.24f, .71f);
+
+                case "Idle":
+                case "Smile":
+                case "Hi":
                     return Vector4.zero;
+
+                default:
+                    Vector4 focus = _landmarks.GetFocus(name);
+                    if (focus.w > .5f)
+                    {
+                        return new Vector4(.949f, .313f, -3, focus.z / 12.5f);
+                    }
+
+                    return new Vector4(1, 0, -1, focus.z / 12.5f);
             }
         }
 

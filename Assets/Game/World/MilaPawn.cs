@@ -112,6 +112,7 @@ namespace Landing.World
         {
             Land();
             _isUnrolling = false;
+            Actor.Ink.Flinch(Vector4.zero);
             _restFacing = Vector3.zero;
             Actor.Ink.Views.Reset();
             _gait.Reset();
@@ -260,8 +261,21 @@ namespace Landing.World
 
             if (_session.Mila.Body.IsDown || frame == "Down")
             {
+                float elapsed = _session.Mila.Body.DownSeconds;
                 Actor.SetHeight(.95f);
-                Actor.Ink.Show("Down", false, .62f);
+                if (elapsed < .103f)
+                {
+                    Actor.Ink.Show("Alarm", _isFacingLeft, .963f);
+                }
+                else if (elapsed < .24f)
+                {
+                    Actor.Ink.Show("LowFront", false, .747f);
+                }
+                else
+                {
+                    Actor.Ink.Show("Down", false, .62f);
+                }
+
                 return;
             }
 

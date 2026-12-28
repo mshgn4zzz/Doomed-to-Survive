@@ -43,6 +43,12 @@ namespace Landing.World
             _observer = eye;
         }
 
+        public void Flinch(Vector4 pulse)
+        {
+            _motion.SetVector("_MilaPulse", pulse);
+            _caster.SetPropertyBlock(_motion);
+        }
+
         public void Show(string pose, string[] row, Vector3 forward, bool isEnabled, Vector4 stride, Vector4 stance)
         {
             if (isEnabled == false)

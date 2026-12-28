@@ -32,6 +32,7 @@ Shader "Evening/Paper Light"
         [PerRendererData] _MilaTuft("Tuft axis", Vector) = (0,0,0,0)
         [PerRendererData] _MilaJoints("Sleeve controls", Vector) = (0,0,0,0)
         [PerRendererData] _MilaStance("Brace", Vector) = (0,0,0,0)
+        [PerRendererData] _MilaPulse("Hit response", Vector) = (0,0,0,0)
         [PerRendererData] _MilaIntent("Focus landmarks", Vector) = (0,0,0,0)
         [PerRendererData] _MilaBend("Turn guides", 2D) = "gray" {}
         [PerRendererData] _MilaGrid("Control grid", Vector) = (0,0,0,0)
@@ -72,7 +73,7 @@ Shader "Evening/Paper Light"
             float4 _SpriteRect;
             half4 _Highlight;
             float4 _Wound;
-            float4 _MilaBody, _MilaTurn, _MilaStance, _MilaTuft;
+            float4 _MilaBody, _MilaTurn, _MilaStance, _MilaTuft, _MilaPulse;
             float4 _MilaFace, _MilaMood, _MilaLips, _MilaLids, _MilaEars;
             float4 _MilaPupils, _MilaGlance, _MilaSpeechPlane, _MilaIntent;
             float _MilaSectors, _MilaRadius;
@@ -156,6 +157,7 @@ Shader "Evening/Paper Light"
             o.uv = v.uv;
             if (mirror < 0)
                 o.uv.x = _SpriteRect.x + _SpriteRect.z - v.uv.x;
+            offset += size * FlinchOffset(frameUV.y, _MilaPulse);
             UNITY_BRANCH if (_MilaFace.z > 0)
             {
                 float breath = sin(_Time.y * 2.93);
@@ -507,7 +509,8 @@ Shader "Evening/Paper Light"
                 UNITY_BRANCH if (_MilaFace.z > 0)
                     albedo = ReadExpression(i, albedo);
                 UNITY_BRANCH if (_MilaStance.w > 0 && _MilaStance.w <= 1 && _MilaIntent.z > 0 &&
-                    i.frameUV.y > .74 && _MilaBody.w > .5)
+                    i.frameUV.y > .74 && _MilaBody.w > .5 &&
+                    (_MilaFace.z <= 0 || (_MilaMood.z <= 0 && _MilaMood.w <= .9)))
                     albedo = ReadFocus(i, albedo);
                 half4 map = SampleRelief(i);
                 half2 tilt = (map.xy * 2 - 1) * i.normalSign;

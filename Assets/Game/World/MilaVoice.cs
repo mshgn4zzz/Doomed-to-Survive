@@ -11,6 +11,7 @@ namespace Landing.World
         private readonly MilaPawn _mila;
         private readonly PlayerSight _sight;
         private readonly MilaSpeech _track;
+        private readonly MilaResponse _response;
         private int _revision;
         private int _hits;
         private float _distress;
@@ -22,6 +23,7 @@ namespace Landing.World
             _mila = mila;
             _sight = sight;
             _track = stage.Speech;
+            _response = new MilaResponse(session, mila);
         }
 
         public void Advance(float dt)
@@ -29,6 +31,7 @@ namespace Landing.World
             if (_session.Mila.Body.Hits > _hits)
             {
                 _track.Say("Ай!", VoiceTone.Pain);
+                _response.Hurt();
 
                 if (_session.Mila.Body.IsDown)
                 {
@@ -45,6 +48,7 @@ namespace Landing.World
                 if (_feedback.Speech > 0)
                 {
                     _track.Say(_feedback.Line, _feedback.Tone);
+                    _response.StartLine();
                 }
             }
 
@@ -55,11 +59,13 @@ namespace Landing.World
                 if (_distress <= 0 && _session.Mila.Body.IsDown)
                 {
                     _track.Say("Эй!", VoiceTone.Call);
+                    _response.StartLine();
                 }
             }
 
             Vector3 mouth = _mila.GetChest() + Vector3.up * .19f;
             _track.Advance(dt, mouth, Vector3.Distance(_sight.Eye.position, mouth));
+            _response.Advance(_track, dt);
         }
     }
 }

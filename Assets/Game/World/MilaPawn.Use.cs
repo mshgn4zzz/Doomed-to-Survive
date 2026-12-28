@@ -101,15 +101,13 @@ namespace Landing.World
             IsCrouching = true;
             if (use.IsSleeping)
             {
-                float time = (phase - .463f) / .361f;
-                float breath = .0052f * Mathf.Sin(Mathf.PI * time);
                 Vector3 side = _rig.Camera.transform.right;
                 bool isFacingLeft = Vector3.Dot(side, _campAxis) < 0;
                 Actor.SetHeight(.731f);
                 Vector3 centre = _campAxis * (.184f + .12f * _room);
                 Actor.Ink.SetFootOffset(centre);
                 Actor.Body.center = centre + Vector3.up * .3655f;
-                Actor.Ink.Show("Camp", isFacingLeft, .453f + breath);
+                Actor.Ink.Show("Camp", isFacingLeft, .453f);
                 return;
             }
 
