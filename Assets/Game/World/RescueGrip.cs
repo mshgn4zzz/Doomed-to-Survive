@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Landing.World
 {
-    public class RescueGrip
+    public class RescueGrip : IHandAction
     {
         private readonly Transform _frame;
         private readonly Transform _eye;

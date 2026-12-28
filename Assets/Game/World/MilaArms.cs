@@ -17,6 +17,7 @@ namespace Landing.World
         private readonly MilaFirearm _carbine;
         private readonly MilaArm _right;
         private readonly MilaArm _left;
+        private IHandAction _action;
         private float _fired = 1;
         private float _breath;
         private bool _isEmpty;
@@ -64,6 +65,8 @@ namespace Landing.World
 
         public void Reset()
         {
+            ShowActivity(null);
+            HideWeapons();
             _breath = 0;
             _fired = 1;
             _isEmpty = false;
@@ -133,10 +136,7 @@ namespace Landing.World
             Gestures.Play(mood, elapsed, utterance, isListening, isPlanning);
             Vector3 body = Gestures.Body;
             SetStance(_observer.position, false, body.x, body.y, body.z, -1, true);
-            HideWeapons();
-            Rescue.Hide();
-            Parcel.Hide();
-            Care.Hide();
+            ShowActivity(Gestures);
             Gestures.Place(_base);
         }
 
@@ -147,10 +147,7 @@ namespace Landing.World
             float reach = lift * (1 - release);
             SetStance(_observer.position, false, .017f + reach * .092f, -.013f - .034f * reach,
                 .025f + .029f * reach, step, true);
-            HideWeapons();
-            Gestures.Hide();
-            Care.Hide();
-            Rescue.Hide();
+            ShowActivity(Parcel);
             Parcel.Show(gift, _base, lift, release);
             Mood mood = Mood.Grateful;
             if (gift.IsFromMila)
@@ -176,10 +173,7 @@ namespace Landing.World
             float lean = .022f + lift * .054f - .026f * pain;
             SetStance(_frame.position + direction, false, lean, -.03f - .018f * lift + .024f * pain,
                 tuck, -1, true);
-            HideWeapons();
-            Gestures.Hide();
-            Rescue.Hide();
-            Parcel.Hide();
+            ShowActivity(Care);
             Vector3 lips = _base + new Vector3(.003f, .166f - .49f * tuck, .118f + tuck);
             Care.DressWound(use, _base, lips);
             Mood expression = Mood.Exhausted;
@@ -202,10 +196,7 @@ namespace Landing.World
             float lean = .016f + lift * .059f - .04f * sip;
             SetStance(_frame.position + direction, false, lean, -.013f - .024f * lift + .023f * sip,
                 tuck, -1, true);
-            HideWeapons();
-            Gestures.Hide();
-            Rescue.Hide();
-            Care.Hide();
+            ShowActivity(Parcel);
 
             float height = .147f;
             if (use.Item == Item.Stew || use.Item == Item.Broth)
@@ -226,10 +217,7 @@ namespace Landing.World
             float pull = Ramp(use.Phase, .545f, .646f) * (1 - Ramp(use.Phase, .686f, .79f));
             SetStance(_observer.position, false, .013f + lift * .082f - pull * .021f,
                 -.015f - .043f * lift, .008f + .016f * lift, step, true);
-            HideWeapons();
-            Gestures.Hide();
-            Parcel.Hide();
-            Rescue.Hide();
+            ShowActivity(Care);
             Care.Show(use, isPatient, _base);
             Mood mood = Mood.Worried;
             if (isPatient)
@@ -260,10 +248,7 @@ namespace Landing.World
             }
 
             SetStance(_observer.position, true, push, bend, .019f * reach, -1, true);
-            HideWeapons();
-            Gestures.Hide();
-            Parcel.Hide();
-            Care.Hide();
+            ShowActivity(Rescue);
             Rescue.Show(isLiftingPlayer, _base, phase, reach, pull, release);
             Mood mood = Mood.Exhausted;
             if (isLiftingPlayer)
@@ -322,6 +307,22 @@ namespace Landing.World
                 stance: stance);
         }
 
+        private void ShowActivity(IHandAction next)
+        {
+            if (_action == next)
+            {
+                return;
+            }
+
+            _action?.Hide();
+            if (next != null)
+            {
+                HideWeapons();
+            }
+
+            _action = next;
+        }
+
         private void HideWeapons()
         {
             if (Weapon == null && _trigger.gameObject.activeSelf == false)
@@ -342,10 +343,7 @@ namespace Landing.World
             float step = -1)
         {
             SetStance(target, isLow, lean, bend, tuck, step, false);
-            Parcel.Hide();
-            Care.Hide();
-            Rescue.Hide();
-            Gestures.Hide();
+            ShowActivity(null);
             MilaFirearm next = _pistol;
 
             if (isCarbine)

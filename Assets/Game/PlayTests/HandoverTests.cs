@@ -34,6 +34,7 @@ namespace Landing.PlayTests
                 Session.CancelUses();
                 yield return null;
                 yield return null;
+                Assert.IsFalse(Mila.Arms.Parcel.IsVisible);
             }
         }
 
@@ -121,6 +122,7 @@ namespace Landing.PlayTests
             bool isSeenBefore = false;
             bool isSeenAfter = false;
             string name = null;
+            Transform received = null;
             yield return null;
 
             while (gift.IsActive && samples < 95)
@@ -144,6 +146,11 @@ namespace Landing.PlayTests
                     name = active.name;
                 }
 
+                if (isFromMila == false && gift.IsAccepted)
+                {
+                    received = parcel.Prop;
+                }
+
                 Assert.IsTrue(active.gameObject.activeInHierarchy);
                 Assert.AreEqual(name, active.name);
                 int step = Mathf.FloorToInt(gift.Phase * 20);
@@ -164,7 +171,13 @@ namespace Landing.PlayTests
             Assert.IsTrue(isSeenBefore);
             Assert.IsTrue(isSeenAfter);
             Assert.IsFalse(gift.IsActive);
-            Assert.IsFalse(Mila.Arms.Parcel.IsVisible);
+            Assert.AreEqual(isFromMila == false, Mila.Arms.Parcel.IsVisible);
+            if (isFromMila == false)
+            {
+                Assert.IsTrue(Mila.Arms.Parcel.IsEating);
+                Assert.AreSame(received, Mila.Arms.Parcel.Prop);
+                Assert.IsFalse(_hands.IsActive);
+            }
         }
     }
 }

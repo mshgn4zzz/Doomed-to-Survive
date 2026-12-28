@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Landing.World
 {
-    public partial class MilaParcel
+    public partial class MilaParcel : IHandAction
     {
         private readonly Transform _frame;
         private readonly Transform _palm;

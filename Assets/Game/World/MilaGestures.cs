@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Landing.World
 {
-    public partial class MilaGestures
+    public partial class MilaGestures : IHandAction
     {
         private readonly Transform _frame;
         private readonly TalkingHands _right;

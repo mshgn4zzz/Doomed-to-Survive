@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Landing.World
 {
-    public partial class PairTreatment
+    public partial class PairTreatment : IHandAction
     {
         private readonly Transform _frame;
         private readonly Transform _eye;
