@@ -137,6 +137,7 @@ namespace Landing.World
                 }
 
                 _session.Gift.Cancel();
+                _session.Cooking.Cancel();
                 _revision = _orders.Revision;
                 _dodge = 0;
                 _passing = null;
@@ -145,6 +146,17 @@ namespace Landing.World
                 _linger = 0;
                 _holdCover = 0;
                 _update = 0;
+            }
+
+            if (_session.Cooking.IsActive)
+            {
+                _orders.StepIntoReach(_session.Cooking.Phase);
+                _action = 0;
+                _update = 0;
+                if (_supplies.AdvanceMeal(dt))
+                {
+                    return;
+                }
             }
 
             if (_session.Gift.IsActive)

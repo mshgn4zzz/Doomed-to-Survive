@@ -85,7 +85,7 @@ namespace Landing.Presentation
 
             _view.State.ShowEffort(_session.Player.Body, cost, dt);
             bool isBusy = _sight.Aim > .16f || _session.Arms.IsAttacking() || _session.PlayerUse.IsActive ||
-                _session.Gift.IsActive;
+                _session.IsOccupiedTogether();
             _options.AdvanceBriefing(dt, isBusy);
             _view.Hints.Refresh(_options.IsShowingHints, current.IsMelee, _options.IsBriefing, dt);
             _nextStatus -= dt;
@@ -127,6 +127,15 @@ namespace Landing.Presentation
                 if (_session.Gift.IsFromMila)
                 {
                     activity = "Делится с вами";
+                }
+            }
+
+            if (_session.Cooking.IsActive)
+            {
+                activity = "Готовит с вами";
+                if (_session.Cooking.Plan.Result == Item.Water)
+                {
+                    activity = "Фильтрует воду";
                 }
             }
 
@@ -174,6 +183,20 @@ namespace Landing.Presentation
                 count = Mathf.RoundToInt(_session.MilaUse.Phase * 100).ToString();
                 reserve = "%";
                 hint = "ЛКМ    ПРЕРВАТЬ";
+                isEmpty = false;
+            }
+            else if (_session.Cooking.IsActive)
+            {
+                title = _names.GetName(_session.Cooking.Plan.Result).ToUpperInvariant();
+                mode = "НА ДВОИХ";
+                count = Mathf.RoundToInt(_session.Cooking.Phase * 100).ToString();
+                reserve = "%";
+                hint = "ЛКМ    ПРЕРВАТЬ";
+                if (_session.Cooking.IsMade)
+                {
+                    hint = "КАЖДОМУ ПО ПОРЦИИ";
+                }
+
                 isEmpty = false;
             }
             else if (_session.Gift.IsActive)
@@ -315,6 +338,11 @@ namespace Landing.Presentation
                 fade = 0;
                 cycle = _session.MilaUse.Phase;
             }
+            else if (_session.Cooking.IsActive)
+            {
+                fade = 0;
+                cycle = _session.Cooking.Phase;
+            }
             else if (_session.Gift.IsActive)
             {
                 fade = 0;
@@ -345,7 +373,7 @@ namespace Landing.Presentation
                 }
             }
 
-            if (_feedback.Notice > 0)
+            if (_feedback.Notice > 0 && _session.Cooking.IsActive == false)
             {
                 log = _feedback.Message;
             }

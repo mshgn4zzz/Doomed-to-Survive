@@ -150,6 +150,10 @@ namespace Landing.World
                     Offer(_lines.Provision, "Ты в следующий раз сам поешь, ладно?");
                     break;
 
+                case Topic.Prepare:
+                    Explain(_supplies.StartMeal(_lines.Meal));
+                    break;
+
                 case Topic.ShareAmmo:
                     Explain(_supplies.Request(true));
                     break;
@@ -161,7 +165,7 @@ namespace Landing.World
             return _session.Player.Body.IsDown == false && _session.Mila.Body.IsDown == false &&
                 _session.Player.Body.Stun <= 0 && _session.Mila.Body.Stun <= 0 &&
                 _session.PlayerUse.IsActive == false && _session.MilaUse.IsActive == false &&
-                _session.Gift.IsActive == false && _mila.IsJumping == false && _orders.IsTogether();
+                _session.IsOccupiedTogether() == false && _mila.IsJumping == false && _orders.IsTogether();
         }
 
         private void Speak()

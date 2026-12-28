@@ -217,8 +217,10 @@ def spoon():
 
 
 def cup(soup):
-    part("BrothCup" if soup else "SweetCup")
-    lathe([(-.053,.046),(-.048,.052),(.040,.054),(.048,.0549),(.048,.051),(.028,.051)], "enamel")
+    name = "BrothCup" if soup else "SweetCup"
+    part("MessMug" if soup is None else name)
+    lathe([(-.053,.046),(-.048,.052),(.040,.054),(.048,.0549),(.048,.051),
+           (-.038,.047),(-.045,.044)], "enamel")
     bead(.048,.054,.0025,"blue",32)
     bead(-.046,.052,.0021,"chalkblue",32)
     for i in range(12):
@@ -228,6 +230,15 @@ def cup(soup):
         if i:
             link(last, (x,0,z), .0063, "chalk", steps=10, edge=.0003)
         last=(x,0,z)
+    if soup is not None:
+        fill_cup(soup)
+    type_on("№ 42", (0,0,0), .048,"blueprint",.05446)
+    type_on("СТОЛОВАЯ", (0,0,-.013), .039,"blueprint",.0543)
+    for a, z in [(.032,.019),(-.026,-.036),(-.033,.011)]:
+        oval((a,-math.sqrt(.0533**2-a*a),z),(.003,.0011,.00198),"loam")
+
+
+def fill_cup(soup):
     ring(.033,.0508,.009,"broth" if soup else "creamTea",32)
     if soup:
         for i in range(14):
@@ -237,10 +248,49 @@ def cup(soup):
                  ["fat","meat","peas","meat"][i%4],(0,10,i*17))
     else:
         bead(.037,.045,.0019,"milk",32)
-    type_on("№ 42", (0,0,0), .048,"blueprint",.05446)
-    type_on("СТОЛОВАЯ", (0,0,-.013), .039,"blueprint",.0543)
-    for a, z in [(.032,.019),(-.026,-.036),(-.033,.011)]:
-        oval((a,-math.sqrt(.0533**2-a*a),z),(.003,.0011,.00198),"loam")
+
+
+def kitchen():
+    cup(None)
+    part("SoupFill")
+    fill_cup(True)
+    part("MilkFill")
+    fill_cup(False)
+    part("WaterFill")
+    ring(.033,.0508,.009,"glaze",36)
+    bead(.037,.046,.00125,"shoulder",30)
+    bead(.0372,.018,.00077,"chalkblue",18,(.018,0))
+    part("DrinkingFilter")
+    lathe([(-.049,.011),(-.011,.013),(.018,.054),(.034,.058),(.034,.054),
+           (.021,.051),(-.005,.014),(-.049,.008)],"tarnish",32,close=True)
+    bead(.033,.056,.003,"rim")
+    bead(-.041,.011,.0017,"rim")
+    lathe([(.006,.026),(.024,.051),(.037,.057),(.039,.054),(.021,.034),(.015,.021)],
+          "linen",24)
+    ring(.019,.022,.006,"loam",26)
+    for i in range(15):
+        a = i * 2.4
+        r = (i+1)/15*.025
+        oval((math.sin(a)*r,math.cos(a)*r,.023),(.004,.006,.003),
+             ["loam","shade","coffee"][i%3],(0,0,i*16))
+    link((-.049,.0,.026),(-.145,.0,.026),.008,"worn",.011)
+    link((-.048,.0,.026),(-.079,.0,.026),.009,"tarnish")
+    link((-.14,.0,.026),(-.151,.0,.026),.012,"tarnish")
+    part("PourStream")
+    lathe([(0,.005),(.08,.0048),(.24,.0051),(.48,.0045),(.88,.0036),(1,.0039)],"glaze",10)
+    oval((.0031,.001,.396),(.0019,.0019,.178),"chalkblue")
+    part("PipeWater")
+    lathe([(-.105,.036),(-.098,.041),(-.048,.043),(.043,.043),(.072,.037),
+           (.093,.021),(.096,.018),(.123,.018),(.129,.019),(.134,.018),(.134,.0148),
+           (.106,.011)],"olive",36)
+    for z,r in [(-.094,.041),(-.089,.041),(-.069,.043),(-.061,.043),
+                (.041,.043),(.048,.043),(.061,.041),(.127,.018),(.131,.0188)]:
+        bead(z,r,.0015,"army")
+    ring(-.004,.0436,.056,"textile",36)
+    type_on("НЕ ПИТЬ", (0,0,-.0046), .072,"redprint",.0442)
+    type_on("БЕЗ ОЧИСТКИ", (0,0,-.017), .06,"print",.04436)
+    ring(.013,.044,.006,"brick",40)
+
 
 def medicine():
     part("Blister")
@@ -513,6 +563,7 @@ if __name__ == "__main__":
     spoon()
     cup(True)
     cup(False)
+    kitchen()
     medicine()
     wraps()
     sleep_bag()

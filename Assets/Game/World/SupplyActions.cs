@@ -48,7 +48,7 @@ namespace Landing.World
 
         public void ReadCommands(FieldInput input)
         {
-            bool isShared = _session.Gift.IsActive || _session.IsBeingTreated();
+            bool isShared = _session.IsOccupiedTogether();
             if (isShared || _session.PlayerUse.IsActive)
             {
                 bool isLeaving = input.IsJump || input.Selected > 0 || input.Wheel != 0 ||
@@ -62,7 +62,11 @@ namespace Landing.World
                         _arms.WaitForRelease();
                     }
 
-                    if (_session.Gift.IsActive)
+                    if (_session.Cooking.IsActive)
+                    {
+                        _session.Cooking.Cancel();
+                    }
+                    else if (_session.Gift.IsActive)
                     {
                         _session.Gift.Cancel();
                     }
@@ -110,7 +114,7 @@ namespace Landing.World
             float last = use.Phase;
             bool isInReach = use.IsHelping == false || _orders.IsTogether();
 
-            if (use.IsHelping && _orders.IsWithinReach() == false)
+            if (use.IsHelping && _orders.CanWorkTogether() == false)
             {
                 dt *= .396f;
                 isInReach &= use.Phase < .27f;

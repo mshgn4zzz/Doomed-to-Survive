@@ -56,7 +56,7 @@ namespace Landing.World
             }
 
             _carryTime += dt;
-            bool isBusy = _conversation.IsActive || _session.MilaUse.IsActive || _session.Gift.IsActive ||
+            bool isBusy = _conversation.IsActive || _session.MilaUse.IsActive || _session.IsOccupiedTogether() ||
                 _session.PlayerUse.IsHelping && _session.PlayerUse.IsActive;
             bool isHurt = _session.Mila.Body.IsDown || _session.Mila.Body.Stun > 0;
             if (isBusy || isHurt || _grasp == null || _grasp.IsShowing || _session.Player.Body.IsDown ||

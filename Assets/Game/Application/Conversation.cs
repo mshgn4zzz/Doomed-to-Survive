@@ -109,8 +109,15 @@ namespace Landing.Application
                 case SharedMoment.OfferedRounds:
                     return "Себе я оставила. Просто дай знать, когда будешь перезаряжаться.";
 
+                case SharedMoment.Supper:
+                    return "У нас дома трое за стол садились. Пока кружки достаю, всё время забываю, где я.";
+
+                case SharedMoment.FilteredWater:
+                    return "Я тряпкой капли ловила. А за стеной всё равно капало. Ровно в такт.";
+
                 case SharedMoment.SharedCup:
-                    return "В школе такие же кружки были. Я всё думала, зачем на них номера. А сейчас вон, моя — сорок вторая.";
+                    return "В школе такие же кружки были. Я всё думала, зачем на них номера. " +
+                        "А сейчас вон, моя — сорок вторая.";
 
                 case SharedMoment.SharedSleep:
                     return "Мне снилось, что я опять на том балконе. Я даже сигарету не успела достать.";

@@ -185,7 +185,7 @@ namespace Landing.World
             bool isHelping = _expedition.IsBeingTreated() ||
                 _expedition.PlayerUse.IsActive && _expedition.PlayerUse.IsHelping;
 
-            if (isHelping == false && _expedition.Gift.IsActive == false)
+            if (isHelping == false && _expedition.IsOccupiedTogether() == false)
             {
                 _isLookingAway = false;
                 _watch = 0;
@@ -199,8 +199,15 @@ namespace Landing.World
 
             Vector3 point = partner + Vector3.up * 1.212f;
             Vector3 toward = point - Eye.position;
+            float alignment = Vector3.Dot(Eye.forward, toward.normalized);
+            if (_expedition.Cooking.IsActive)
+            {
+                alignment = Vector3.Dot(Vector3.ProjectOnPlane(Eye.forward, Vector3.up).normalized,
+                    Vector3.ProjectOnPlane(toward, Vector3.up).normalized);
+            }
+
             if (toward.sqrMagnitude < .072f || input.Look.sqrMagnitude > 1 ||
-                _watch <= 0 && Vector3.Dot(Eye.forward, toward.normalized) < .655f)
+                _watch <= 0 && alignment < .655f)
             {
                 _isLookingAway = true;
             }
@@ -212,7 +219,12 @@ namespace Landing.World
             }
 
             float phase = _expedition.Gift.Phase;
-            if (_expedition.IsBeingTreated())
+            if (_expedition.Cooking.IsActive)
+            {
+                phase = _expedition.Cooking.Phase;
+                toward.y -= .034f;
+            }
+            else if (_expedition.IsBeingTreated())
             {
                 phase = _expedition.MilaUse.Phase;
             }
@@ -223,7 +235,16 @@ namespace Landing.World
 
             Vector3 forward = Vector3.ProjectOnPlane(-toward, Vector3.up).normalized;
             toward += forward * .332f;
-            _watch = Mathf.SmoothStep(0, 1, phase / .297f) *
+            float acquire = .297f;
+            if (_expedition.Cooking.IsActive)
+            {
+                toward += forward * .096f;
+                float height = Mathf.Max(0, partner.y + 1.511f - Eye.position.y);
+                toward.y -= Mathf.Min(.217f, height * .456f);
+                acquire = .185f;
+            }
+
+            _watch = Mathf.SmoothStep(0, 1, phase / acquire) *
                 (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.745f, .998f, phase)));
             float engage = _watch * (1 - Mathf.Exp(-8.9f * dt));
             Vector3 angle = Quaternion.LookRotation(toward, Vector3.up).eulerAngles;

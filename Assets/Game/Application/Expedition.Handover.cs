@@ -102,8 +102,8 @@ namespace Landing.Application
                 return TransferResult.Unsafe;
             }
 
-            if (PlayerUse.IsActive || MilaUse.IsActive || Gift.IsActive || Arms.Action != WeaponMotion.Ready ||
-                Player.Body.Stun > 0 || Mila.Body.Stun > 0)
+            if (PlayerUse.IsActive || MilaUse.IsActive || Gift.IsActive || Cooking.IsActive ||
+                Arms.Action != WeaponMotion.Ready || Player.Body.Stun > 0 || Mila.Body.Stun > 0)
             {
                 return TransferResult.Busy;
             }

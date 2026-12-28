@@ -35,6 +35,14 @@ namespace Landing.World
             Arms.TakeSupply(point, phase, IsCrouching);
         }
 
+        public void PrepareMeal(SharedMeal meal, float mouth)
+        {
+            _restFacing = Vector3.zero;
+            IsCrouching = false;
+            Actor.SetHeight(1.75f);
+            Arms.PrepareMeal(meal, mouth, GetApproach());
+        }
+
         public void Share(Handover gift, float mouth)
         {
             _restFacing = Vector3.zero;

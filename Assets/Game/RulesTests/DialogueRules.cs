@@ -60,7 +60,7 @@ namespace Landing.RulesTests
         {
             foreach (SharedMoment moment in System.Enum.GetValues(typeof(SharedMoment)))
             {
-                _pair.Advance(28);
+                _pair.History.Advance(28);
                 _pair.History.Remember(moment);
                 _lines.Begin();
                 CheckPage();

@@ -50,9 +50,10 @@ namespace Landing.World
         public bool AdvanceHandover(float dt)
         {
             Handover gift = _session.Gift;
-            bool isTogether = _orders.IsTogether() && (gift.Phase < .43f || _orders.IsWithinReach());
+            bool isReady = _orders.CanWorkTogether();
+            bool isTogether = _orders.IsTogether() && (gift.Phase < .43f || isReady);
 
-            if (_orders.IsWithinReach() == false)
+            if (isReady == false)
             {
                 dt *= .382f;
             }

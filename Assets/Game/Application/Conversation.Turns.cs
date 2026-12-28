@@ -28,6 +28,7 @@ namespace Landing.Application
             IsActive = true;
             _meetings++;
             _memory = _session.History.Latest;
+            Meal = null;
 
             if (_isOffended)
             {
@@ -69,6 +70,11 @@ namespace Landing.Application
             {
                 case Topic.Needs:
                     CheckIn();
+                    break;
+
+                case Topic.Combine:
+                case Topic.SuggestAnother:
+                    OfferMeal(topic == Topic.SuggestAnother);
                     break;
 
                 case Topic.Memory:
@@ -202,6 +208,14 @@ namespace Landing.Application
                     question = "Чего ты на эту кружку так смотрела?";
                     break;
 
+                case SharedMoment.Supper:
+                    question = "А почему ты всегда ставишь третью кружку?";
+                    break;
+
+                case SharedMoment.FilteredWater:
+                    question = "Ты тоже слышала, пока вода капала?";
+                    break;
+
                 case SharedMoment.SharedSleep:
                     question = "Ты во сне что-то говорила.";
                     break;
@@ -262,6 +276,11 @@ namespace Landing.Application
                 Offer(Topic.ShareAmmo, "У тебя патроны лишние есть?");
             }
 
+            if (Count < 2)
+            {
+                Offer(Topic.Combine, "Сварганим что-нибудь на двоих?");
+            }
+
             Offer(Topic.Resume, "Я ещё кое-что хотел спросить.");
 
             if (Count < _answers.Length)
@@ -303,7 +322,8 @@ namespace Landing.Application
             Mood mood = Mood.Worried;
 
             if (_memory == SharedMoment.SharedSleep || _memory == SharedMoment.OfferedFood ||
-                _memory == SharedMoment.Escape || _memory == SharedMoment.SharedCup)
+                _memory == SharedMoment.Escape || _memory == SharedMoment.SharedCup ||
+                _memory == SharedMoment.Supper)
             {
                 mood = Mood.Amused;
             }
@@ -330,6 +350,14 @@ namespace Landing.Application
             else if (_memory == SharedMoment.SharedCup)
             {
                 support = "Забирай с собой. Теперь точно твоя.";
+            }
+            else if (_memory == SharedMoment.Supper)
+            {
+                support = "В следующий раз я накрою. На двоих.";
+            }
+            else if (_memory == SharedMoment.FilteredWater)
+            {
+                support = "А если в следующий раз постучать в ответ?";
             }
             else if (mood == Mood.Amused)
             {
@@ -359,6 +387,14 @@ namespace Landing.Application
 
                 case SharedMoment.SharedCup:
                     Say(Mood.Amused, "Тогда не стучи по ней ложкой. Вдруг ещё завуч придёт.");
+                    break;
+
+                case SharedMoment.Supper:
+                    Say(Mood.Grateful, "Тогда моя очередь мыть посуду. А ты расскажешь, чем дома занимался.");
+                    break;
+
+                case SharedMoment.FilteredWater:
+                    Say(Mood.Worried, "Только не сейчас. Давай сперва найдём ещё один выход отсюда.");
                     break;
 
                 case SharedMoment.SawFight:

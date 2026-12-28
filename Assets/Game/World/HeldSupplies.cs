@@ -61,6 +61,18 @@ namespace Landing.World
                 return;
             }
 
+            if (session.Cooking.IsActive)
+            {
+                _anchor.gameObject.SetActive(false);
+                _height = 0;
+                IsActive = true;
+                Prop = null;
+                Item = session.Cooking.Plan.Result;
+                _phase = session.Cooking.Phase;
+                Lowering = Ramp(0, .075f) * (1 - Ramp(.92f, 1));
+                return;
+            }
+
             if (action.IsActive && action.IsHelping || session.IsBeingTreated())
             {
                 if (session.IsBeingTreated())

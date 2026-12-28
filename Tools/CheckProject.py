@@ -384,6 +384,7 @@ def check_hand_models():
                 "MilaUpper", "MilaForearm", "MilaSupport", "MilaBrace", "MilaTrigger", "MilaMagazine",
                 "MilaOpen", "MilaClasp", "MilaPinch", "MilaSoft", "MilaTense", "MilaPoint",
                 "PistolBox", "RifleBox", "PumpBox",
+                "MessMug", "WaterFill", "SoupFill", "MilkFill", "DrinkingFilter", "PourStream", "PipeWater",
                 "HomeGrip", "HomeSleeve", "HomePack", "HomeLid", "Ember", "SmokeGrip", "HaltPalm"}
     if required - parts:
         raise ValueError(f"Missing hand models: {sorted(required - parts)}")

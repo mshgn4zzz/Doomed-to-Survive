@@ -61,7 +61,7 @@ namespace Landing.World
             }
 
             _supplies.ReadCommands(input);
-            bool isBusy = _session.PlayerUse.IsActive || _session.Gift.IsActive || _session.IsBeingTreated();
+            bool isBusy = _session.PlayerUse.IsActive || _session.IsOccupiedTogether();
 
             if (isBusy)
             {

@@ -43,6 +43,7 @@ namespace Landing.World
             Rescue = new RescueGrip(props, _frame, _observer, _right, _left);
             Gestures = new MilaGestures(props, _frame, _right, _left);
             Pickup = new MilaPickup(props, _frame, _right, _left);
+            Cooking = new PairCooking(props, _frame, observer, _right, _left);
             _ink.AttachArms(_frame.gameObject);
         }
 
@@ -52,6 +53,7 @@ namespace Landing.World
         public RescueGrip Rescue { get; }
         public MilaGestures Gestures { get; }
         public MilaPickup Pickup { get; }
+        public PairCooking Cooking { get; }
         public bool IsRelief { get; set; } = true;
         public float TimeAfterShot => _fired;
         public bool IsRaised
@@ -199,6 +201,26 @@ namespace Landing.World
             }
 
             _ink.React(mood, mouth, gift.Phase * .67f);
+        }
+
+        public void PrepareMeal(SharedMeal meal, float mouth, float step)
+        {
+            float phase = meal.Phase;
+            float lift = Ramp(phase, 0, .205f) * (1 - Ramp(phase, .804f, .987f));
+            float inspect = Ramp(phase, .135f, .506f) * (1 - Ramp(phase, .611f, .83f));
+            float height = Mathf.Max(0, _frame.position.y + 1.495f - _observer.position.y);
+            float crouch = Mathf.Min(.164f, height * .37f) * lift;
+            SetStance(_observer.position, false, .021f + .076f * lift, -.033f - .035f * inspect - crouch,
+                .037f + .056f * inspect, step, true);
+            ShowActivity(Cooking);
+            Cooking.Show(meal, _base);
+            Mood mood = Mood.Listening;
+            if (meal.IsMade)
+            {
+                mood = Mood.Grateful;
+            }
+
+            _ink.React(mood, mouth, phase * 3.42f, phase > .67f && phase < .698f);
         }
 
         public void TreatSelf(ItemUse use, Vector3 direction, float opening)

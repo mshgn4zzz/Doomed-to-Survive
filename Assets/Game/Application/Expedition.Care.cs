@@ -60,7 +60,13 @@ namespace Landing.Application
 
         private bool WillConsumeHeld(Bag pack, Item item, int cost, bool isMila)
         {
-            return cost > 0 && IsReservedForUse(item, isMila) && pack.Count(item) <= cost;
+            if (cost <= 0 || IsReservedForUse(item, isMila) == false)
+            {
+                return false;
+            }
+
+            int available = pack.Count(item) - cost;
+            return available <= 0 || available < Cooking.Reserved(item, isMila);
         }
     }
 }

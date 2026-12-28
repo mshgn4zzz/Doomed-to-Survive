@@ -46,9 +46,32 @@ namespace Landing.World
             return (_mila.Position - _motor.Position).sqrMagnitude <= 1.64f * 1.64f;
         }
 
+        public bool CanWorkTogether()
+        {
+            Vector3 offset = _motor.Position - _mila.Position;
+            return IsWithinReach() && offset.sqrMagnitude >= .893f * .893f && Mathf.Abs(offset.y) < .491f;
+        }
+
         public void StepIntoReach(float phase)
         {
             Vector3 offset = _motor.Position - _mila.Position;
+
+            if (phase < .34f && offset.sqrMagnitude < 1.121f * 1.121f && IsTogether())
+            {
+                Vector3 away = Vector3.ProjectOnPlane(-offset, Vector3.up);
+                if (away.sqrMagnitude < .01f)
+                {
+                    away = Vector3.ProjectOnPlane(_sight.Eye.forward, Vector3.up);
+                }
+
+                Vector3 step = _motor.Position + away.normalized * 1.254f;
+                if (_floor.TryFind(step, out Vector3 spot, .331f) &&
+                    _floor.HasView(spot + Vector3.up, _mila.GetChest()))
+                {
+                    _mila.Actor.Move(spot, 1.767f, .046f);
+                    return;
+                }
+            }
 
             if (phase < .44f && offset.sqrMagnitude > 1.336f * 1.336f && IsTogether())
             {
