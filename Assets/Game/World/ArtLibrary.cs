@@ -9,6 +9,9 @@ namespace Landing.World
         private readonly Dictionary<string, Sprite> _frames = new Dictionary<string, Sprite>();
         private readonly Dictionary<string, float> _sights = new Dictionary<string, float>();
 
+        private ReliefSheet _hostileRelief;
+        private ShadowBank _hostileShadows;
+
         public ArtLibrary()
         {
             TextAsset atlas = Resources.Load<TextAsset>("Frames/Atlas");
@@ -104,6 +107,36 @@ namespace Landing.World
         public Font Pencil { get; }
         public int FrameCount => _frames.Count;
 
+        public ReliefSheet GetRelief(bool isMila)
+        {
+            if (isMila)
+            {
+                return Relief;
+            }
+
+            if (_hostileRelief == null)
+            {
+                _hostileRelief = new ReliefSheet("Threat");
+            }
+
+            return _hostileRelief;
+        }
+
+        public ShadowBank GetShadows(bool isMila)
+        {
+            if (isMila)
+            {
+                return Shadows;
+            }
+
+            if (_hostileShadows == null)
+            {
+                _hostileShadows = new ShadowBank("Threat");
+            }
+
+            return _hostileShadows;
+        }
+
         public Sprite Get(string name)
         {
             return _frames[name];
@@ -121,6 +154,8 @@ namespace Landing.World
 
         public void Dispose()
         {
+            _hostileShadows?.Dispose();
+            _hostileRelief?.Dispose();
             Shadows.Dispose();
             Guides.Dispose();
             Seams.Dispose();

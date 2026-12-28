@@ -14,13 +14,13 @@ PAGES = set('Mila MilaTurn MilaLow MilaStride MilaPass MilaGuard Talk Armed Step
 OUTPUT = ROOT / 'Paper/MilaForms.bytes'
 
 
-def drawings():
+def drawings(pages_to_read=PAGES):
     pages = {}
     for entry in (ROOT / 'Frames/Atlas.txt').read_text().splitlines():
         if not entry.strip():
             continue
         page, name, x, y, w, h, _, *offset = entry.split()
-        if page not in PAGES:
+        if page not in pages_to_read:
             continue
         if page not in pages:
             pages[page] = np.asarray(Image.open(ROOT/f'Frames/{page}.png').convert('RGBA'))
@@ -231,15 +231,15 @@ class Form:
         return np.rint(height[::-1] * 65535 / 200).astype('<u2')
 
 
-def write_forms():
+def write_forms(pages_to_read=PAGES, constructor=Form, output=OUTPUT, across=ACROSS):
     keys, control = [], []
-    for name,data,pivot in drawings():
-        form = Form(data,pivot)
+    for name,data,pivot in drawings(pages_to_read):
+        form = constructor(data,pivot)
         keys.append(name)
         control.append(form.measure(name))
-    forms = np.stack(control).reshape(-1,ACROSS,ROWS,COLS)
-    with OUTPUT.open('wb') as bank:
-        bank.write(struct.pack('<4s4H',b'FRM1',COLS,ROWS,ACROSS,len(keys)))
+    forms = np.stack(control).reshape(-1,across,ROWS,COLS)
+    with output.open('wb') as bank:
+        bank.write(struct.pack('<4s4H',b'FRM1',COLS,ROWS,across,len(keys)))
         for key in keys:
             bank.write(struct.pack('B',len(key)) + key.encode('ascii'))
         bank.write(forms.transpose(0,2,1,3).tobytes())

@@ -18,6 +18,7 @@ namespace Landing.World
         {
             Actor = actor;
             Mind = mind;
+            Pose = new ThreatPose(actor, mind);
             Anchor = actor.Position;
             LastSeen = Anchor;
 
@@ -28,6 +29,7 @@ namespace Landing.World
         }
 
         public Walker Actor { get; }
+        public ThreatPose Pose { get; }
         public Predator Mind { get; }
         public Vector3 Anchor { get; }
         public Vector3 Position => Actor.Position;
@@ -128,16 +130,19 @@ namespace Landing.World
             {
                 _throat?.Extinguish();
                 ShowCorpse(dt);
+                Pose.Show(dt, 0, CorpseTime);
                 return;
             }
 
             if (Mind.Kind == Breed.Porter)
             {
                 ShowPorter(dt);
+                Pose.Show(dt, _release, 0);
                 return;
             }
 
             ShowAnnouncer(dt);
+            Pose.Show(dt, _release, 0);
             _throat.Show(Mind, _breath, _release);
         }
 
@@ -149,7 +154,7 @@ namespace Landing.World
         private void ShowPorter(float dt)
         {
             string frame = "Porter";
-            float height = 1 + .01f * Mathf.Cos(_breath);
+            float height = 1;
 
             switch (Mind.State)
             {

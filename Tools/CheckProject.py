@@ -232,10 +232,19 @@ def character_drawings(root):
     return atlas
 
 
-def check_body_forms():
+def threat_drawings(root):
+    atlas = {}
+    for entry in (root / "Frames/Atlas.txt").read_text().splitlines():
+        page, name, _, _, width, height, *_ = entry.split()
+        if page in {"Hook", "Heave", "Howl", "Lumber", "Sway", "Broken", "ThroatFall", "Charge"}:
+            atlas[name] = int(width)/int(height)
+    return atlas
+
+
+def check_body_forms(file="MilaForms", catalog=character_drawings):
     root = ASSETS / "Content/Resources"
-    atlas = character_drawings(root)
-    data = (root / "Paper/MilaForms.bytes").read_bytes()
+    atlas = catalog(root)
+    data = (root / f"Paper/{file}.bytes").read_bytes()
     signature, w, h, across, count = struct.unpack_from("<4s4H", data)
     if signature != b"FRM1" or (w, h) != (81, 185) or across < 1 or count % across:
         raise ValueError("Invalid surface control grid")
@@ -265,7 +274,7 @@ def check_body_forms():
             previous = strip
         if peak < 16000 or peak > 57345:
             raise ValueError(f"{key}: body surface out of bounds")
-    print(f"{count} pose surfaces, {count*w*h} height samples checked")
+    print(f"{file}: {count} pose surfaces, {count*w*h} height samples checked")
 
 
 def check_armholes():
@@ -292,14 +301,15 @@ def check_armholes():
     print(f"{count} shoulder seams checked")
 
 
-def check_shadow_volumes():
+def check_shadow_volumes(is_threat=False):
     root = ASSETS / "Content/Resources"
-    atlas = set(character_drawings(root))
-    mounted = {"IdleArmed", "LowFrontArmed", *(f"Front{n}Armed" for n in range(1,5))}
-    data = memoryview((root / "Paper/MilaShadows.bytes").read_bytes())
+    atlas = set(threat_drawings(root) if is_threat else character_drawings(root))
+    mounted = set() if is_threat else {"IdleArmed", "LowFrontArmed", *(f"Front{n}Armed" for n in range(1,5))}
+    bank = "ThreatShadows" if is_threat else "MilaShadows"
+    data = memoryview((root / f"Paper/{bank}.bytes").read_bytes())
     signature, count = struct.unpack_from("<4sH", data)
     if signature != b"UMB1" or count < 8:
-        raise ValueError("Invalid Mila silhouette bank")
+        raise ValueError(f"Invalid silhouette bank {bank}")
     offset = 6
     names = set()
     for _ in range(count):
@@ -325,6 +335,11 @@ def check_shadow_volumes():
         offset = end
     if offset != len(data):
         raise ValueError("Surplus silhouette data")
+    if is_threat:
+        if names != atlas:
+            raise ValueError(f"Unmatched shadows {names ^ atlas}")
+        print(f"{count} separate volumes checked for {len(atlas)} drawings of enemies")
+        return
     groups = {"Idle", "LowFront", "Ready", "WatchRifle", "Front1", "Front2", "Front3", "Front4"}
     # A full row shares one shadow as the viewer changes bearing.
     turns = (root / "Paper/TurnGuides.bytes").read_bytes()
@@ -398,8 +413,10 @@ def main():
     check_atlas()
     check_turn_guides()
     check_body_forms()
+    check_body_forms("ThreatForms", threat_drawings)
     check_armholes()
     check_shadow_volumes()
+    check_shadow_volumes(True)
     check_hand_models()
 
 

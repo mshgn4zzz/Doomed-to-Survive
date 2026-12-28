@@ -12,14 +12,15 @@ namespace Landing.World
         private readonly Dictionary<string, Mesh> _loaded = new Dictionary<string, Mesh>();
         private readonly BinaryReader _reader;
 
-        public ShadowBank()
+        public ShadowBank(string label = "Mila")
         {
-            var data = Resources.Load<TextAsset>("Paper/MilaShadows");
+            Label = label;
+            var data = Resources.Load<TextAsset>("Paper/" + label + "Shadows");
             var shader = Resources.Load<Shader>("MilaCaster");
 
             if (data == null || shader == null)
             {
-                throw new InvalidDataException("Missing Mila shadow volumes or caster shader.");
+                throw new InvalidDataException($"Missing shadow volumes or caster shader for {label}.");
             }
 
             var stream = new MemoryStream(data.bytes, false);
@@ -27,7 +28,7 @@ namespace Landing.World
 
             if (new string(_reader.ReadChars(4)) != "UMB1")
             {
-                throw new InvalidDataException("Unsupported Mila shadow data version.");
+                throw new InvalidDataException($"Unsupported shadow data version for {label}.");
             }
 
             int count = _reader.ReadUInt16();
@@ -49,12 +50,13 @@ namespace Landing.World
 
             if (stream.Position != stream.Length)
             {
-                throw new InvalidDataException("Incomplete Mila shadow data.");
+                throw new InvalidDataException($"Incomplete shadow data for {label}.");
             }
 
             Material = new Material(shader);
         }
 
+        public string Label { get; }
         public Material Material { get; }
         public int Count => _positions.Count;
 
@@ -88,7 +90,7 @@ namespace Landing.World
 
             mesh = new Mesh
             {
-                name = "Mila • shadow • " + key,
+                name = Label + " • shadow • " + key,
                 vertices = points,
                 triangles = indices
             };

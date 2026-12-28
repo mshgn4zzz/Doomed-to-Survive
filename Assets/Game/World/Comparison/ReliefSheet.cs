@@ -12,11 +12,14 @@ namespace Landing.World
         private readonly Dictionary<Sprite, RenderTexture> _maps = new Dictionary<Sprite, RenderTexture>();
         private readonly Vector2[] _points = new Vector2[(Rows + 1) * (Columns + 1)];
         private readonly ushort[] _triangles = new ushort[Rows * Columns * 6];
-        private readonly DrawingGrid _forms = new DrawingGrid("MilaForms", "FRM1", TextureFormat.RG16);
+        private readonly DrawingGrid _forms;
+        private readonly string _label;
         private readonly Material _bake;
 
-        public ReliefSheet()
+        public ReliefSheet(string label = "Mila")
         {
+            _label = label;
+            _forms = new DrawingGrid(label + "Forms", "FRM1", TextureFormat.RG16);
             var bake = Resources.Load<Shader>("MilaSurface");
 
             if (bake == null || bake.isSupported == false)
@@ -68,10 +71,12 @@ namespace Landing.World
             if (_maps.TryGetValue(frame, out RenderTexture map) == false)
             {
                 const int Height = 448;
-                int width = Mathf.RoundToInt(Height * frame.rect.width / frame.rect.height);
-                map = new RenderTexture(width, Height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear)
+                float scale = Mathf.Min(Height / frame.rect.height, 745f / frame.rect.width);
+                int width = Mathf.RoundToInt(scale * frame.rect.width);
+                int rows = Mathf.RoundToInt(scale * frame.rect.height);
+                map = new RenderTexture(width, rows, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear)
                 {
-                    name = "Mila • " + frame.name,
+                    name = _label + " • " + frame.name,
                     wrapMode = TextureWrapMode.Clamp,
                     filterMode = FilterMode.Trilinear,
                     useMipMap = true

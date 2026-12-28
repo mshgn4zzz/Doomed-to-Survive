@@ -22,14 +22,14 @@ SHEETS = set('Mila MilaTurn MilaLow MilaStride MilaPass MilaGuard Talk Armed Ste
 OUTPUT = ROOT / 'Paper/MilaShadows.bytes'
 
 
-def outlines():
+def outlines(sheets=SHEETS):
     items = {}
     pages = {}
     for entry in (ROOT / 'Frames/Atlas.txt').read_text().splitlines():
         if not entry.strip():
             continue
         page, name, x, y, w, h, _, *offset = entry.split()
-        if page not in SHEETS:
+        if page not in sheets:
             continue
         if page not in pages:
             pages[page] = np.asarray(Image.open(ROOT/f'Frames/{page}.png').getchannel('A'))
@@ -258,9 +258,9 @@ def all_meshes():
         yield name, surface(fit_pose(shapes[name], samples), samples, .44)
 
 
-def write_bank():
-    pieces = list(all_meshes())
-    with OUTPUT.open('wb') as bank:
+def write_bank(gather=all_meshes, output=OUTPUT):
+    pieces = list(gather())
+    with output.open('wb') as bank:
         bank.write(struct.pack('<4sH', b'UMB1', len(pieces)))
         for key, (vertices, triangles) in pieces:
             assert 4 < len(vertices) < 65535

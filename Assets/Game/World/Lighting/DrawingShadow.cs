@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 
 namespace Landing.World
 {
-    public class MilaShadow
+    public class DrawingShadow
     {
         private readonly ShadowBank _bank;
         private readonly SpriteRenderer _paint;
@@ -18,12 +18,12 @@ namespace Landing.World
         private Vector4 _lastStance;
         private Transform _observer;
 
-        public MilaShadow(ShadowBank bank, SpriteRenderer paint, DirectionalFrames views)
+        public DrawingShadow(ShadowBank bank, SpriteRenderer paint, DirectionalFrames views)
         {
             _bank = bank;
             _paint = paint;
             _views = views;
-            var volume = new GameObject("Mila • shadows only");
+            var volume = new GameObject(bank.Label + " • shadows only");
             volume.transform.SetParent(paint.transform, false);
             volume.layer = paint.gameObject.layer;
             _shape = volume.AddComponent<MeshFilter>();

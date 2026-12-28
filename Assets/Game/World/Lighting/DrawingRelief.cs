@@ -2,9 +2,11 @@ using UnityEngine;
 
 namespace Landing.World
 {
-    public class MilaRelief
+    public class DrawingRelief
     {
         private readonly ArtLibrary _art;
+        private readonly bool _isMila;
+        private readonly ReliefSheet _sheet;
         private readonly SpriteRenderer _paint;
         private readonly SpriteRenderer _contact;
         private readonly MaterialPropertyBlock _mark;
@@ -23,17 +25,25 @@ namespace Landing.World
         private bool _isArmed;
         private Vector4 _pulse;
 
-        public MilaRelief(ArtLibrary art, SpriteRenderer paint, SpriteRenderer contact, MaterialPropertyBlock mark)
+        public DrawingRelief(ArtLibrary art, SpriteRenderer paint, SpriteRenderer contact, MaterialPropertyBlock mark,
+            bool isMila)
         {
             _art = art;
             _paint = paint;
             _contact = contact;
             _mark = mark;
-            Shadow = new MilaShadow(art.Shadows, paint, Views);
+            _isMila = isMila;
+            _sheet = art.GetRelief(isMila);
+            Shadow = new DrawingShadow(art.GetShadows(isMila), paint, Views);
         }
 
         public DirectionalFrames Views { get; } = new DirectionalFrames();
-        public MilaShadow Shadow { get; }
+        public DrawingShadow Shadow { get; }
+
+        public void Prepare(Sprite frame)
+        {
+            _sheet.Prepare(frame);
+        }
 
         public void Flinch(Vector4 pulse)
         {
@@ -115,7 +125,7 @@ namespace Landing.World
                 profile = GetProfile(sprite);
                 Vector4 pupils = _art.Landmarks.GetPupils(_frameName);
                 _properties.SetVector("_MilaPupils", pupils);
-                _surface = _art.Relief.GetSurface(sprite, profile, pupils);
+                _surface = _sheet.GetSurface(sprite, profile, pupils);
                 _properties.SetTexture("_Relief", _surface);
             }
 
@@ -192,6 +202,11 @@ namespace Landing.World
 
         private Vector4 GetProfile(Sprite frame)
         {
+            if (_isMila == false)
+            {
+                return new Vector4(frame.rect.width, frame.rect.height, 1, 5);
+            }
+
             int kind = 1;
 
             switch (frame.texture.name)

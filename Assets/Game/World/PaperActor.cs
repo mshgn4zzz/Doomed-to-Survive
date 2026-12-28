@@ -13,11 +13,13 @@ namespace Landing.World
         private readonly SpriteShadowCaster _shadow;
         private readonly MaterialPropertyBlock _ink = new MaterialPropertyBlock();
         private readonly float _height;
-        private readonly MilaRelief _mila;
+        private readonly DrawingRelief _relief;
         private readonly MilaFace _face;
         private string _current;
         private Transform _arms;
         private float _flash;
+        private InkBend _bend;
+        private Transform _observer;
 
         public PaperActor(ArtLibrary art, Transform parent, float height, string frame, bool isMila = false)
         {
@@ -30,9 +32,9 @@ namespace Landing.World
             mark.transform.SetParent(parent, false);
             _contact = mark.AddComponent<SpriteRenderer>();
             _contact.sharedMaterial = art.Contact;
+            _relief = new DrawingRelief(art, _paint, _contact, _mark, isMila);
             if (isMila)
             {
-                _mila = new MilaRelief(art, _paint, _contact, _mark);
                 _face = new MilaFace(art, _paint);
                 _mark.SetFloat("_SoleWeight", 1);
             }
@@ -46,12 +48,12 @@ namespace Landing.World
         public string Current => _current;
         public bool IsSpeaking => _face != null && _face.IsSpeaking;
         public bool IsExpressive => _face != null && _face.IsApplied;
-        public DirectionalFrames Views => _mila.Views;
+        public DirectionalFrames Views => _relief.Views;
 
         public void AttachArms(GameObject arms)
         {
             _arms = arms.transform;
-            _mila.AttachArms(arms);
+            _relief.AttachArms(arms);
         }
 
         public void SetFootOffset(Vector3 shift)
@@ -66,27 +68,29 @@ namespace Landing.World
 
         public void ObserveFrom(Transform eye)
         {
-            _mila?.Shadow.ObserveFrom(eye);
+            _observer = eye;
+            _relief.Shadow.ObserveFrom(eye);
         }
 
         public void Show(string frame, bool isFlipped = false, float factor = 1)
         {
             _face?.Clear();
             SetFrame(frame, isFlipped, factor);
-            _mila?.Apply(null, Vector3.zero, true);
+            _relief.Apply(null, Vector3.zero, true);
         }
 
         public void ShowExpression(string frame, Mood mood, float mouth, bool isBlinking, float seconds,
             bool isListening)
         {
             SetFrame(frame, false, 1);
-            _mila.Apply(null, Vector3.zero, true);
+            _relief.Apply(null, Vector3.zero, true);
             _face.Pose(mood, mouth, isBlinking, seconds, isListening);
         }
 
         public void Flinch(Vector4 pulse)
         {
-            _mila.Flinch(pulse);
+            _bend = new InkBend(pulse);
+            _relief.Flinch(pulse);
         }
 
         public void React(Mood mood, float mouth, float seconds, bool isBlinking = false, bool isListening = false)
@@ -119,7 +123,7 @@ namespace Landing.World
                 stride.z = Views.Column;
             }
 
-            _mila.Apply(row, forward, isRelief, stride, stance);
+            _relief.Apply(row, forward, isRelief, stride, stance);
         }
 
         private void SetFrame(string frame, bool isFlipped, float factor)
@@ -127,10 +131,7 @@ namespace Landing.World
             if (_current != frame)
             {
                 Sprite sprite = _art.Get(frame);
-                if (_mila != null)
-                {
-                    _art.Relief.Prepare(sprite);
-                }
+                _relief.Prepare(sprite);
 
                 _paint.sprite = sprite;
                 _contact.sprite = sprite;
@@ -151,8 +152,15 @@ namespace Landing.World
 
         public Vector3 GetSightPoint()
         {
-            float height = Pivot.lossyScale.y * _art.GetSightHeight(_current);
-            return Pivot.position + Vector3.up * height;
+            float height = _art.GetSightHeight(_current);
+            Vector2 offset = _bend.GetOffset(height);
+            Vector3 right = Vector3.right;
+            if (_observer != null)
+            {
+                right = Vector3.Cross(Vector3.up, Pivot.position - _observer.position).normalized;
+            }
+
+            return Pivot.position + (Vector3.up * (height + offset.y) + right * offset.x) * Pivot.lossyScale.y;
         }
 
         public bool TryIntersect(Ray ray, float reach, out Vector3 contact)
@@ -187,8 +195,10 @@ namespace Landing.World
             Vector3 scale = Pivot.lossyScale;
             Vector2 pivot = sprite.pivot;
             Rect rect = sprite.rect;
-            float x = pivot.x + side * sprite.pixelsPerUnit / scale.x;
-            float y = pivot.y + delta.y * sprite.pixelsPerUnit / scale.y;
+            Vector2 projected = new Vector2(side / scale.x, delta.y / scale.y);
+            Vector2 source = _bend.GetDrawingPoint(projected);
+            float x = pivot.x + source.x * sprite.pixelsPerUnit;
+            float y = pivot.y + source.y * sprite.pixelsPerUnit;
 
             if (x < 0 || y < 0 || x >= rect.width || y >= rect.height)
             {

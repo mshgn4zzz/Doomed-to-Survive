@@ -165,6 +165,7 @@ namespace Landing.World
 
             enemy.LastSeen = _mila.Position;
             enemy.Agitate(3.2f);
+            enemy.Pose.Recoil(vitality - enemy.Mind.Health, impulse, isWeak, isGuarded, point, _sight.Eye.right);
 
             if (isPlayer)
             {
@@ -283,6 +284,7 @@ namespace Landing.World
 
             var actor = new Walker(_names.GetName(kind), FieldRig.MonsterLayer, position, height, radius,
                 _floor, _art, frame);
+            actor.Ink.ObserveFrom(_sight.Eye);
             var enemy = new Threat(actor, new Predator(kind));
             _threats.Add(enemy);
             Alive++;
