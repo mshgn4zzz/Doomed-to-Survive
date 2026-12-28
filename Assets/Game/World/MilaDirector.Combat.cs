@@ -1,5 +1,6 @@
 using Landing.Audio;
 using Landing.Behaviour;
+using Landing.Combat;
 using UnityEngine;
 
 namespace Landing.World
@@ -326,39 +327,35 @@ namespace Landing.World
         private void Reload(Vector3 target, float dt)
         {
             _mila.Actor.Stop();
-            float duration = 1.62f;
-
-            if (_session.PartnerArms.IsCarbineEquipped())
+            CompanionArms arms = _session.PartnerArms;
+            CycleEvent signal = arms.AdvanceReload(_session.Mila, dt);
+            if (arms.ReloadPhase <= 0)
             {
-                duration = 2.13f;
+                _update = 0;
+                return;
             }
 
-            float step = dt / (duration * _session.Mila.Body.GetReloadScale());
-            float phase = Mathf.Clamp01(_reloadPhase + step);
-            _mila.Reload(target, phase);
+            _mila.Reload(target, arms.ReloadPhase, arms.IsDryReload);
             Vector3 grip = _mila.Arms.Weapon.Frame.position;
-
-            if (_reloadPhase < .186f && phase >= .186f)
+            if ((signal & CycleEvent.Withdraw) != 0)
             {
                 _audio.At("MagazineOut", grip, .42f, 1.11f, Bus.Guns);
             }
 
-            if (_reloadPhase < .684f && phase >= .684f)
+            if ((signal & CycleEvent.Insert) != 0)
             {
                 _audio.At("MagazineIn", grip, .59f, 1.03f, Bus.Guns);
             }
 
-            if (_reloadPhase < .828f && phase >= .828f)
+            if ((signal & CycleEvent.Chamber) != 0)
             {
                 _audio.At("Ready", grip, .43f, 1.04f, Bus.Guns);
             }
 
-            _reloadPhase = phase;
-
-            if (phase >= 1)
+            if (arms.ReloadPhase >= 1)
             {
-                _session.ReloadCompanion();
                 _update = 0;
+                _nextShot = .071f;
             }
         }
     }

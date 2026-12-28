@@ -43,7 +43,6 @@ namespace Landing.World
         private float _linger = 5.3f;
         private float _action;
         private float _nextShot;
-        private float _reloadPhase;
         private float _aim;
         private float _dash;
         private float _aid;
@@ -92,6 +91,12 @@ namespace Landing.World
         {
             _mila.Advance(dt);
 
+            if (_session.MilaUse.IsActive || _session.IsOccupiedTogether() ||
+                _session.PlayerUse.IsActive && _session.PlayerUse.IsHelping)
+            {
+                _session.PartnerArms.CancelReload();
+            }
+
             if (TryStow(dt))
             {
                 return;
@@ -100,6 +105,7 @@ namespace Landing.World
             if (_conversation.IsActive && _enemies.IsSafe() && _session.Mila.Body.IsDown == false &&
                 _session.Player.Body.IsDown == false)
             {
+                _session.PartnerArms.CancelReload();
                 _mila.Actor.Stop();
                 _update = 0;
                 _action = 0;
@@ -131,6 +137,7 @@ namespace Landing.World
 
             if (_orders.Revision != _revision)
             {
+                _session.PartnerArms.CancelReload();
                 if (_session.MilaUse.IsActive && _session.MilaUse.Phase > 0)
                 {
                     _supplies.Interrupt(_session.MilaUse);
@@ -178,6 +185,7 @@ namespace Landing.World
 
             if (_session.Mila.Body.Stun > 0 && _session.Mila.Body.IsDown == false && _mila.IsJumping == false)
             {
+                _session.PartnerArms.CancelReload();
                 if (_session.MilaUse.IsActive)
                 {
                     _supplies.Interrupt(_session.MilaUse);
@@ -200,6 +208,13 @@ namespace Landing.World
 
             if (TryAvoidAttack(dt))
             {
+                if (_session.PartnerArms.IsReloading)
+                {
+                    _session.PartnerArms.CancelReload();
+                    _action = 0;
+                    _update = 0;
+                }
+
                 if (_session.MilaUse.IsActive)
                 {
                     _supplies.Interrupt(_session.MilaUse);
@@ -215,7 +230,7 @@ namespace Landing.World
 
             if (_action <= 0)
             {
-                _reloadPhase = 0;
+                _session.PartnerArms.CancelReload();
             }
 
             _action += dt;
@@ -316,7 +331,7 @@ namespace Landing.World
             _dodge = 0;
             _linger = 5.3f;
             _nextShot = 0;
-            _reloadPhase = 0;
+            _session.PartnerArms.CancelReload();
             _shots = 0;
             _burst = 0;
             _orders.ClearRequest();
@@ -348,7 +363,8 @@ namespace Landing.World
             Vitals player = _session.Player.Body;
             _enemy = SelectEnemy();
 
-            if (_enemy != null && body.IsDown == false && player.IsDown == false && _session.IsHoldingFire == false)
+            bool isFighting = _enemy != null && body.IsDown == false && player.IsDown == false;
+            if (isFighting && _session.IsHoldingFire == false && _session.PartnerArms.IsReloading == false)
             {
                 float distance = Vector3.Distance(_mila.Position, _enemy.Position);
 
@@ -415,6 +431,8 @@ namespace Landing.World
                 IsUnderFire = isUnderFire || isCover,
                 IsCoverAvailable = isCover,
                 IsOutOfRounds = isEmpty,
+                IsReloading = _session.PartnerArms.IsReloading,
+                IsMagazineLow = _enemies.IsSafe() && _session.Ammunition * 4 <= _session.PartnerArms.Current.Capacity,
                 IsReserveAvailable = isReserveAvailable,
                 IsCacheSafe = isSeekingAmmo && _target != null &&
                     _session.PartnerArms.GetReserveSize(_target.Item) > 0 && IsCacheSafe(_target.Position, _enemy),
@@ -440,6 +458,7 @@ namespace Landing.World
 
             if (plan != _session.Activity)
             {
+                _session.PartnerArms.CancelReload();
                 _action = 0;
                 _isReserved = false;
                 _session.SetActivity(plan);

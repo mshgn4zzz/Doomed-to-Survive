@@ -106,6 +106,34 @@ namespace Landing.Combat
             return true;
         }
 
+        public CycleEvent AdvanceFeed(Bag reserve, float before, float phase, bool isDry)
+        {
+            CycleEvent signal = CycleEvent.None;
+            float feed = WeaponCycle.InsertPoint;
+
+            if (isDry)
+            {
+                feed = WeaponCycle.ChamberPoint;
+            }
+
+            if (before < WeaponCycle.InsertPoint && phase >= WeaponCycle.InsertPoint && GetLoadAmount(reserve) > 0)
+            {
+                signal = CycleEvent.Insert;
+            }
+
+            if (before < feed && phase >= feed && Load(reserve, false) > 0)
+            {
+                signal |= CycleEvent.Loaded;
+
+                if (isDry)
+                {
+                    signal |= CycleEvent.Chamber;
+                }
+            }
+
+            return signal;
+        }
+
         public int GetLoadAmount(Bag bag)
         {
             int wanted = Capacity - Loaded;

@@ -11,6 +11,7 @@ namespace Landing.World
         private readonly Transform _cradle;
         private readonly Transform _brace;
         private readonly Transform _loader;
+        private readonly Transform _racker;
         private readonly MilaFirearm _pistol;
         private readonly MilaFirearm _carbine;
         private readonly MilaArm _right;
@@ -34,6 +35,8 @@ namespace Landing.World
             _cradle = props.Add("MilaSupport", _frame, FieldRig.PartnerLayer);
             _brace = props.Add("MilaBrace", _frame, FieldRig.PartnerLayer);
             _loader = props.Add("MilaMagazine", _frame, FieldRig.PartnerLayer);
+            _racker = props.Add("MilaPinch", _frame, FieldRig.PartnerLayer);
+            _racker.gameObject.SetActive(false);
             _pistol = new MilaFirearm(props, _frame, false);
             _carbine = new MilaFirearm(props, _frame, true);
             Parcel = new MilaParcel(props, _frame, _right, _left);
@@ -64,6 +67,7 @@ namespace Landing.World
             }
         }
 
+        public Transform LatchGrip => _racker;
         public MilaArm Left => _left;
         public MilaArm Right => _right;
 
@@ -213,6 +217,7 @@ namespace Landing.World
             _trigger.gameObject.SetActive(false);
             _brace.gameObject.SetActive(false);
             _loader.gameObject.SetActive(false);
+            _racker.gameObject.SetActive(false);
             _cradle.gameObject.SetActive(false);
         }
 
@@ -242,7 +247,7 @@ namespace Landing.World
             }
         }
 
-        private void ShowHands(float load, float spread)
+        private void ShowHands(float load, float spread, float rack = 0)
         {
             Transform gun = Weapon.Frame;
             _trigger.SetPositionAndRotation(gun.position, gun.rotation);
@@ -269,23 +274,48 @@ namespace Landing.World
             Vector3 position = Weapon.Magazine.TransformPoint(Weapon.Floorplate);
             Quaternion turn = Weapon.Magazine.rotation;
             bool isLoading = load >= .36f;
-
-            if (support.gameObject.activeSelf == isLoading)
+            bool isRacking = rack >= .419f;
+            bool isSupporting = isLoading == false && isRacking == false;
+            if (support.gameObject.activeSelf != isSupporting)
             {
-                support.gameObject.SetActive(isLoading == false);
-                _loader.gameObject.SetActive(isLoading);
+                support.gameObject.SetActive(isSupporting);
             }
 
-            if (isLoading)
+            if (_loader.gameObject.activeSelf != (isLoading && isRacking == false))
+            {
+                _loader.gameObject.SetActive(isLoading && isRacking == false);
+            }
+
+            if (_racker.gameObject.activeSelf != isRacking)
+            {
+                _racker.gameObject.SetActive(isRacking);
+            }
+
+            Vector3 scale = gun.localScale;
+            if (isRacking)
+            {
+                support = _racker;
+                socket = new Vector3(.087f, -.032f, -.072f);
+                scale.x *= -1;
+            }
+            else if (isLoading)
             {
                 support = _loader;
                 socket = new Vector3(-.064f, -.063f, -.061f);
             }
 
             Vector3 reach = Vector3.Lerp(grip, position, load);
-            reach += _frame.TransformDirection(new Vector3(-.089f, -.112f, .026f)) * (load * (1 - load) * 4);
-            support.SetPositionAndRotation(reach, Quaternion.Slerp(rest, turn, load));
-            support.localScale = gun.localScale;
+            reach += _frame.TransformDirection(-.089f, -.112f, .026f) * (load * (1 - load) * 4);
+            Quaternion spin = Quaternion.Slerp(rest, turn, load);
+            if (rack > 0)
+            {
+                reach = Vector3.Lerp(reach, Weapon.GetLatch(), rack);
+                reach += gun.right * (-.092f * (rack * (1 - rack) * 4));
+                spin = Quaternion.Slerp(spin, rest * Quaternion.Euler(3, -9, 17), rack);
+            }
+
+            support.SetPositionAndRotation(reach, spin);
+            support.localScale = scale;
             wrist = support.TransformPoint(socket);
             _left.ReachFor(_base - Vector3.right * halfWidth, wrist, spread - .168f);
         }

@@ -196,7 +196,7 @@ namespace Landing.World
             Arms.Defend(Position + direction * 2, _session.PartnerArms.IsCarbineEquipped(), phase);
         }
 
-        public void Reload(Vector3 target, float phase)
+        public void Reload(Vector3 target, float phase, bool isDry = true)
         {
             _restFacing = Vector3.zero;
             float height = 1.75f;
@@ -207,7 +207,7 @@ namespace Landing.World
             }
 
             Actor.SetHeight(height);
-            Arms.Reload(target, IsCrouching, _session.PartnerArms.IsCarbineEquipped(), phase);
+            Arms.Reload(target, IsCrouching, _session.PartnerArms.IsCarbineEquipped(), phase, isDry);
         }
 
         public void Show(string frame, Vector3 lookAt, bool isCrouching = false)

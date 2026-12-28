@@ -50,6 +50,18 @@ namespace Landing.World
         public Vector3 Floorplate { get; }
         public Vector3 Support { get; }
 
+        public float BoltTravel => -_slide.localPosition.z;
+
+        public Vector3 GetLatch()
+        {
+            if (IsCarbine)
+            {
+                return _slide.TransformPoint(-.073f, .108f, .154f);
+            }
+
+            return Frame.TransformPoint(-.031f, .072f, .021f);
+        }
+
         public Vector3 GetBarrel()
         {
             return Frame.TransformPoint(_barrel);

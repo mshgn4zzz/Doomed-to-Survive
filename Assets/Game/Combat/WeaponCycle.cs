@@ -416,29 +416,7 @@ namespace Landing.Combat
                 return signal;
             }
 
-            float feed = InsertPoint;
-
-            if (IsDryReload)
-            {
-                feed = ChamberPoint;
-            }
-
-            if (before < InsertPoint && phase >= InsertPoint && Current.GetLoadAmount(_owner.Pack) > 0)
-            {
-                signal |= CycleEvent.Insert;
-            }
-
-            if (before < feed && phase >= feed && Current.Load(_owner.Pack, false) > 0)
-            {
-                signal |= CycleEvent.Loaded;
-
-                if (IsDryReload)
-                {
-                    signal |= CycleEvent.Chamber;
-                }
-            }
-
-            return signal;
+            return signal | Current.AdvanceFeed(_owner.Pack, before, phase, IsDryReload);
         }
 
         private bool CheckLastShell()

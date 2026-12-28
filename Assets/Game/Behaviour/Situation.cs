@@ -21,6 +21,8 @@ namespace Landing.Behaviour
         public bool IsUnderFire;
         public bool IsCoverAvailable;
         public bool IsOutOfRounds;
+        public bool IsReloading;
+        public bool IsMagazineLow;
         public bool IsReserveAvailable;
         public bool IsCacheSafe;
         public bool IsTired;

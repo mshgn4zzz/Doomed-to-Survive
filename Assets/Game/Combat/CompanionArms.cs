@@ -1,3 +1,4 @@
+using System;
 using Landing.Survival;
 
 namespace Landing.Combat
@@ -15,6 +16,9 @@ namespace Landing.Combat
 
         public Weapon Current { get; private set; }
         public bool IsCarbineAvailable { get; private set; }
+        public bool IsDryReload { get; private set; }
+        public float ReloadPhase { get; private set; }
+        public bool IsReloading => ReloadPhase > 0 && ReloadPhase < 1;
 
         public bool IsCarbineEquipped()
         {
@@ -28,6 +32,7 @@ namespace Landing.Combat
                 return false;
             }
 
+            CancelReload();
             IsCarbineAvailable = true;
             Current = _kit.Get(WeaponId.Carbine);
             return true;
@@ -73,8 +78,57 @@ namespace Landing.Combat
                 return false;
             }
 
+            CancelReload();
             Current = next;
             return true;
+        }
+
+        public void CancelReload()
+        {
+            ReloadPhase = 0;
+            IsDryReload = false;
+        }
+
+        public CycleEvent AdvanceReload(Survivor owner, float seconds)
+        {
+            bool isBlocked = owner.Body.IsDown || owner.Body.Stun > 0;
+            if (isBlocked || IsReloading == false && Current.GetLoadAmount(owner.Pack) == 0)
+            {
+                CancelReload();
+                return CycleEvent.None;
+            }
+
+            if (seconds <= 0)
+            {
+                return CycleEvent.None;
+            }
+
+            if (IsReloading == false)
+            {
+                ReloadPhase = 0;
+                IsDryReload = Current.Loaded == 0;
+            }
+
+            float duration = 1.62f;
+            if (IsCarbineEquipped())
+            {
+                duration = 2.13f;
+            }
+
+            if (IsDryReload == false)
+            {
+                duration *= .84f;
+            }
+
+            float before = ReloadPhase;
+            ReloadPhase = Math.Min(1, before + seconds / (duration * owner.Body.GetReloadScale()));
+            CycleEvent result = Current.AdvanceFeed(owner.Pack, before, ReloadPhase, IsDryReload);
+            if (before < WeaponCycle.WithdrawPoint && ReloadPhase >= WeaponCycle.WithdrawPoint)
+            {
+                result |= CycleEvent.Withdraw;
+            }
+
+            return result;
         }
 
         public int GetReserveSize(Item ammo)

@@ -14,6 +14,11 @@ namespace Landing.Behaviour
                 return Plan.Revive;
             }
 
+            if (scene.IsReloading && scene.IsHoldingFire == false)
+            {
+                return Plan.Reload;
+            }
+
             if (scene.IsOutOfRounds && scene.IsReserveAvailable && scene.IsThreatVisible)
             {
                 return Plan.Reload;
@@ -77,6 +82,11 @@ namespace Landing.Behaviour
 
             if (scene.Order == Order.Hold)
             {
+                if (scene.IsMagazineLow && scene.IsReserveAvailable && scene.IsHoldingFire == false)
+                {
+                    return Plan.Reload;
+                }
+
                 return Plan.Guard;
             }
 

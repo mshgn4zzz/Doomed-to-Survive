@@ -46,7 +46,7 @@ namespace Landing.World
             _burst = 0;
             _nextShot = .667f;
             _action = 0;
-            _reloadPhase = 0;
+            _session.PartnerArms.CancelReload();
             _mila.Actor.Stop();
             _audio.At("Swing", chest, .49f, .89f);
             _mila.Defend(_pushAxis, 0);

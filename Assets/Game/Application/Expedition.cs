@@ -100,20 +100,13 @@ namespace Landing.Application
 
         public bool TryCompanionShot()
         {
-            if (Mila.Body.IsDown || Ammunition <= 0 || IsHoldingFire)
+            if (Mila.Body.IsDown || Mila.Body.Stun > 0 || PartnerArms.IsReloading || Ammunition <= 0 ||
+                IsHoldingFire)
             {
                 return false;
             }
 
             return PartnerArms.Current.TryFire();
-        }
-
-        public void ReloadCompanion()
-        {
-            if (Mila.Body.IsDown == false)
-            {
-                PartnerArms.Current.Load(Mila.Pack, false);
-            }
         }
 
         public TransferResult Exchange(Item item, bool isFromMila, bool isTogether)
