@@ -66,6 +66,11 @@ namespace Landing.Application
             }
 
             int available = pack.Count(item) - cost;
+            if (isMila && available < Craft.Reserved(item))
+            {
+                return true;
+            }
+
             return available <= 0 || available < Cooking.Reserved(item, isMila);
         }
     }

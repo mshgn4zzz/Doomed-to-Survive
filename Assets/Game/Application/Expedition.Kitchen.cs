@@ -98,16 +98,7 @@ namespace Landing.Application
                 return null;
             }
 
-            for (int i = 0; i < Workshop.Recipes.Count; i++)
-            {
-                Recipe recipe = Workshop.Recipes[i];
-                if (recipe.Result == result)
-                {
-                    return recipe;
-                }
-            }
-
-            return null;
+            return Workshop.Find(result);
         }
     }
 }

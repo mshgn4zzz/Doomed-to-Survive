@@ -134,6 +134,23 @@ namespace Landing.World
             _ink.React(expression, mouth, phase * 2.22f, isBlinking);
         }
 
+        public void Improvise(FieldCraft craft, Vector3 direction, float opening)
+        {
+            float phase = craft.Phase;
+            float lift = Ramp(phase, 0, .296f) * (1 - Ramp(phase, .794f, 1));
+            SetStance(_frame.parent.position + direction, false, .017f + lift * .053f,
+                -.022f - lift * .029f, .027f * lift, -1, true);
+            ShowActivity(Craft);
+            Craft.Show(craft, _base);
+            Mood expression = Mood.Listening;
+            if (craft.IsMade)
+            {
+                expression = Mood.Relieved;
+            }
+
+            _ink.React(expression, opening, phase * 2.163f, phase > .735f && phase < .781f);
+        }
+
         public void TakeMeal(ItemUse use, Vector3 direction)
         {
             float phase = use.Phase;

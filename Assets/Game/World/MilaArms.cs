@@ -47,6 +47,7 @@ namespace Landing.World
             Pickup = new MilaPickup(props, _frame, _right, _left);
             Cooking = new PairCooking(props, _frame, observer, _right, _left);
             Bedding = new MilaBedding(props, _frame, _right, _left);
+            Craft = new MilaCraft(props, _frame, _right, _left);
             _ink.AttachArms(_frame.gameObject);
         }
 
@@ -61,6 +62,7 @@ namespace Landing.World
         public MilaPickup Pickup { get; }
         public PairCooking Cooking { get; }
         public MilaBedding Bedding { get; }
+        public MilaCraft Craft { get; }
         public bool IsRelief { get; set; } = true;
         public float TimeAfterShot => _fired;
         public bool IsRaised

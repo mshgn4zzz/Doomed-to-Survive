@@ -185,7 +185,8 @@ namespace Landing.World
             return _session.Player.Body.IsDown == false && _session.Mila.Body.IsDown == false &&
                 _session.Player.Body.Stun <= 0 && _session.Mila.Body.Stun <= 0 &&
                 _session.PlayerUse.IsActive == false && _session.MilaUse.IsActive == false &&
-                _session.IsOccupiedTogether() == false && _mila.IsJumping == false && _orders.IsTogether();
+                _session.Craft.IsActive == false && _session.IsOccupiedTogether() == false &&
+                _mila.IsJumping == false && _orders.IsTogether();
         }
 
         private void Speak()

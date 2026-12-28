@@ -52,6 +52,19 @@ namespace Landing.World
             Arms.Share(gift, mouth, GetApproach());
         }
 
+        public void Improvise(FieldCraft craft, float opening)
+        {
+            if (Arms.Craft.IsVisible == false || _restFacing == Vector3.zero)
+            {
+                Vector3 look = _rig.Camera.transform.position - Position;
+                _restFacing = Vector3.ProjectOnPlane(look, Vector3.up).normalized;
+            }
+
+            IsCrouching = false;
+            Actor.SetHeight(1.75f);
+            Arms.Improvise(craft, _restFacing, opening);
+        }
+
         public void ShowUse(ItemUse use, bool isPatient = false, float mouth = 0)
         {
             if (use.IsHelping)

@@ -72,6 +72,11 @@ namespace Landing.Application
 
             bool isReceived = intent == UseIntent.Share;
 
+            if (Craft.IsActive && (isMila || isHelping))
+            {
+                return TransferResult.Busy;
+            }
+
             if (Cooking.IsActive || Gift.IsActive && (isReceived == false || Gift.IsAccepted == false))
             {
                 return TransferResult.Busy;
@@ -213,12 +218,14 @@ namespace Landing.Application
             MilaUse.Cancel();
             Gift.Cancel();
             Cooking.Cancel();
+            Craft.Cancel();
         }
 
         private bool IsReservedForUse(Item item, bool isMila)
         {
             ItemUse use = GetUse(isMila);
-            return Cooking.Reserved(item, isMila) > 0 || Gift.IsReserved(item, isMila) ||
+            return isMila && Craft.Reserved(item) > 0 || Cooking.Reserved(item, isMila) > 0 ||
+                Gift.IsReserved(item, isMila) ||
                 use.IsActive && use.IsApplied == false && use.Item == item;
         }
 

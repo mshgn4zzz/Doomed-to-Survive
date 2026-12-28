@@ -68,9 +68,57 @@ namespace Landing.World
                     _mila.ShowUse(_session.MilaUse);
                 }
             }
+            else if (_session.TryImprovise(_enemies.IsSafe()))
+            {
+                _session.PartnerArms.CancelReload();
+                _mila.Improvise(_session.Craft, 0);
+                _audio.At("cloth1", _mila.Position, .35f);
+                if (_session.Craft.Plan.Result == Item.Filter)
+                {
+                    _feedback.Say("Из крана не пей. Я сейчас фильтр соберу.", 2.49f, VoiceTone.Quiet);
+                }
+                else if (_session.Craft.Plan.Result == Item.Bandage)
+                {
+                    _feedback.Say("Я на бинты тряпку порву. Не жди меня.", 2.55f, VoiceTone.Quiet);
+                }
+            }
 
             _action = 0;
             _update = 0;
+        }
+
+        private bool AdvanceCraft(float dt)
+        {
+            FieldCraft craft = _session.Craft;
+            float previous = craft.Phase;
+            bool isSafe = _enemies.IsSafe() && _session.Player.Body.IsDown == false;
+            UseStep result = craft.Advance(dt, isSafe);
+            _action = 0;
+            _update = 0;
+            if (result == UseStep.Applied)
+            {
+                _audio.At("cloth2", _mila.Position, .49f);
+            }
+
+            if (craft.IsActive == false)
+            {
+                return false;
+            }
+
+            if (previous < .351f && craft.Phase >= .351f)
+            {
+                string sound = "cloth1";
+                if (craft.Plan.Result == Item.Water)
+                {
+                    sound = "impactGlass_light_000";
+                }
+
+                _audio.At(sound, _mila.Position, .36f);
+            }
+
+            _mila.Actor.Stop();
+            _mila.Improvise(craft, _audio.Speech.GetOpening());
+            return true;
         }
 
         private void Rest()

@@ -365,7 +365,8 @@ namespace Landing.World
 
             Prompt = "Мила   ·   поговорить";
 
-            if (_session.MilaUse.IsActive || _mila.IsJumping || _session.Mila.Body.Stun > 0 ||
+            if (_session.MilaUse.IsActive || _session.Craft.IsActive || _mila.IsJumping ||
+                _session.Mila.Body.Stun > 0 ||
                 _orders.IsTogether() == false)
             {
                 OutlineMila(false);

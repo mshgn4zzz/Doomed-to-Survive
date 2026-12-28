@@ -150,6 +150,19 @@ namespace Landing.Presentation
                 }
             }
 
+            if (_session.Craft.IsActive)
+            {
+                activity = "Рвёт ткань на бинт";
+                if (_session.Craft.Plan.Result == Item.Filter)
+                {
+                    activity = "Собирает фильтр";
+                }
+                else if (_session.Craft.Plan.Result == Item.Water)
+                {
+                    activity = "Фильтрует воду";
+                }
+            }
+
             if (_orders.IsReturning && _session.Activity == Plan.Retrieve)
             {
                 activity = "Несёт припасы";

@@ -19,5 +19,18 @@ namespace Landing.Survival
             new Recipe(Item.Dressing, 1, Item.Bandage, 1, Item.Tape, 1),
             new Recipe(Item.Rattle, 1, Item.Scrap, 1, Item.Tape, 1)
         }.AsReadOnly();
+
+        public Recipe Find(Item result)
+        {
+            for (int i = 0; i < Recipes.Count; i++)
+            {
+                if (Recipes[i].Result == result)
+                {
+                    return Recipes[i];
+                }
+            }
+
+            return null;
+        }
     }
 }

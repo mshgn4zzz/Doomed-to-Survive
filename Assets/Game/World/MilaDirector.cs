@@ -59,6 +59,7 @@ namespace Landing.World
         private int _index;
         private int _shots;
         private int _burst;
+        private float _nextCraft;
         private bool _isReserved;
 
         public MilaDirector(Expedition session, CompanionMind mind, WalkSurface floor, MilaPawn mila,
@@ -135,6 +136,7 @@ namespace Landing.World
             _changeCover -= dt;
             _holdCover -= dt;
             _waitToLoot -= dt;
+            _nextCraft -= dt;
             _stepTime -= dt;
 
             if (_enemy != null && (_enemy.Actor.IsRemoved || _enemy.Mind.IsDead))
@@ -154,6 +156,11 @@ namespace Landing.World
 
                 _session.Gift.Cancel();
                 _session.Cooking.Cancel();
+                if (_session.Craft.IsActive)
+                {
+                    _session.Craft.Cancel();
+                    _nextCraft = 2.71f;
+                }
                 _revision = _orders.Revision;
                 _dodge = 0;
                 _passing = null;
@@ -162,6 +169,11 @@ namespace Landing.World
                 _linger = 0;
                 _holdCover = 0;
                 _update = 0;
+            }
+
+            if (_session.Craft.IsActive && AdvanceCraft(dt))
+            {
+                return;
             }
 
             if (_session.Cooking.IsActive)
@@ -345,6 +357,7 @@ namespace Landing.World
             _shots = 0;
             _burst = 0;
             _orders.ClearRequest();
+            _nextCraft = 0;
             _action = 0;
             _dash = 0;
             _pressing = null;
@@ -452,7 +465,8 @@ namespace Landing.World
                 IsReserveAvailable = isReserveAvailable,
                 IsCacheSafe = isSeekingAmmo && _target != null &&
                     _session.PartnerArms.GetReserveSize(_target.Item) > 0 && IsCacheSafe(_target.Position, _enemy),
-                IsSelfCareNeeded = mila.TryChooseCare(out _),
+                IsSelfCareNeeded = mila.TryChooseCare(out _) ||
+                    _nextCraft <= 0 && _enemies.IsSafe() && _session.CanImprovise(),
                 IsReuniting = _session.History.Pause > 0 && _orders.IsTogether(),
                 IsPartnerHurt = player.Health < 51 || player.Bleeding > 0 || player.Poison > 0,
                 IsPartnerLow = _session.IsShortOfAmmo(),
