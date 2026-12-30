@@ -9,6 +9,9 @@ Shader "Landing/Contact"
         [PerRendererData] _FootView("Bearing", Vector) = (0,0,0,0)
         [PerRendererData] _MilaStride("Step", Vector) = (0,0,0,0)
         [PerRendererData] _Travel("Heading", Vector) = (0,0,0,0)
+        [PerRendererData] _Steps("Walking legs", 2D) = "white" {}
+        [PerRendererData] _StepRect("Step UV", Vector) = (0,0,0,0)
+        [PerRendererData] _FootSpan("Shoe placement", Vector) = (0,0,0,0)
         [PerRendererData] _SoleWeight("Sole contact", Float) = 0
     }
     SubShader
@@ -29,10 +32,12 @@ Shader "Landing/Contact"
             #pragma fragment Ink
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             TEXTURE2D(_MainTex);
+            TEXTURE2D(_Steps);
             SAMPLER(sampler_MainTex);
             CBUFFER_START(UnityPerMaterial)
                 float4 _Rect, _MilaGrid, _FootView, _MilaStride, _Travel;
                 float _SoleWeight;
+                float4 _StepRect, _FootSpan;
             CBUFFER_END
             #include "Assets/Game/World/Lighting/MilaTurn.hlsl"
             #include "Assets/Game/World/Lighting/MilaStride.hlsl"
@@ -54,6 +59,8 @@ Shader "Landing/Contact"
                 float scale = length(TransformObjectToWorldDir(float3(1,0,0), false));
                 o.uv = (uv - _Rect.xy) / _Rect.zw;
                 float x = position.x * unity_SpriteProps.x;
+                UNITY_BRANCH if (_FootSpan.z != 0)
+                    x += (_FootSpan.x + o.uv.x * _FootSpan.y) * sign(_FootSpan.w);
                 UNITY_BRANCH if (_MilaGrid.z > 0)
                 {
                     float yaw = dot(_FootView.xy, right);
@@ -83,6 +90,13 @@ Shader "Landing/Contact"
                 float2 strip = _Rect.xy + float2(u, .028 + abs(p.y)*.055) * _Rect.zw;
                 float bias = _SoleWeight * (1.5 + 4 * saturate(abs(p.y)));
                 half contact = SAMPLE_TEXTURE2D_BIAS(_MainTex, sampler_MainTex, strip, bias).a;
+                UNITY_BRANCH if (_FootSpan.z != 0)
+                {
+                    if (_FootSpan.z < 0) u = 1 - u;
+                    float2 at = float2(u, (.028 + abs(p.y)*.055) * abs(_FootSpan.w));
+                    strip = _StepRect.xy + at * _StepRect.zw;
+                    contact = SAMPLE_TEXTURE2D_BIAS(_Steps, sampler_MainTex, strip, bias).a;
+                }
                 half shade = density * .26 + contact * .37 * (1 - smoothstep(.08,.38,abs(p.y)));
                 half sole = .34 * density + .57 * contact * exp2(-28 * p.y * p.y);
                 shade = lerp(shade, sole, _SoleWeight);

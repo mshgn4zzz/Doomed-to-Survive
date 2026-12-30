@@ -1,0 +1,129 @@
+using System.Collections;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace Landing.PlayTests
+{
+    public partial class MilaStudyTests
+    {
+        [UnityTest]
+        public IEnumerator KeepTheDrawnGunAndBothBootsWhenReversingTheViewOfAMovingPartner()
+        {
+            yield return OpenMap();
+            const int InkLayer = 30;
+            Transform ink = _sprite.Surface.transform;
+            int layer = ink.gameObject.layer;
+            var camera = new GameObject("Mila • silhouette check").AddComponent<Camera>();
+            camera.enabled = false;
+            camera.orthographic = true;
+            camera.orthographicSize = 1.062f;
+            camera.cullingMask = 1 << InkLayer;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = Color.magenta;
+            camera.transform.position = _floor.Centre + new Vector3(0, .885f, -3.2f);
+            _sight.Eye.position = camera.transform.position;
+            ink.gameObject.layer = InkLayer;
+
+            try
+            {
+                foreach (bool isCarbine in new[] { false, true })
+                {
+                    foreach (float readiness in new[] { .27f, 1f })
+                    {
+                        for (int bearing = 1; bearing <= 3; bearing++)
+                        {
+                            CheckFootprints(camera, isCarbine, readiness, bearing);
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                ink.gameObject.layer = layer;
+                Object.Destroy(camera.gameObject);
+            }
+        }
+
+        private void CheckArmedShadow(Camera camera, Light lamp, MeshRenderer caster)
+        {
+            Vector3 centre = _floor.Centre;
+            lamp.transform.position = centre + new Vector3(1.63f, 2.46f, .05f);
+            lamp.transform.LookAt(centre + Vector3.up);
+            camera.transform.position = centre + new Vector3(-.6f, 2.42f, -.26f);
+            camera.transform.LookAt(centre - Vector3.right * .6f);
+            Vector3 target = centre + Vector3.forward * 10 + Vector3.up;
+            int[] area = new int[2];
+            for (int step = 0; step < 2; step++)
+            {
+                _sprite.Poses.Aim(target, false, true, .27f, step + .5f);
+                _sprite.Surface.enabled = false;
+                caster.enabled = true;
+                Color32[] shadow = ReadScene(camera);
+                _frame.Capture("Mila-Carry-Cast-" + step, 620, 620);
+                caster.enabled = false;
+                Color32[] light = ReadScene(camera);
+                for (int pixel = 0; pixel < shadow.Length; pixel++)
+                {
+                    if (light[pixel].g - shadow[pixel].g > 12)
+                    {
+                        area[step]++;
+                    }
+                }
+            }
+
+            Assert.Greater(area[1], 500);
+            Assert.Greater(area[0] - area[1], 110, $"Step and gather shadow areas {area[0]} and {area[1]}");
+        }
+
+        private void CheckFootprints(Camera camera, bool isCarbine, float readiness, int bearing)
+        {
+            int widest = 0;
+            int narrowest = int.MaxValue;
+            for (int sample = 0; sample < 4; sample++)
+            {
+                int first = MeasureStep(camera, isCarbine, readiness, 45 * bearing, sample);
+                int second = MeasureStep(camera, isCarbine, readiness, -45 * bearing, sample);
+                string pose = $"{_sprite.Surface.sprite.name} step {sample} at {bearing} · {first}/{second}";
+                Assert.Greater(Mathf.Min(first, second), 32, pose);
+                Assert.Less(Mathf.Abs(first - second), 14, pose);
+                narrowest = Mathf.Min(narrowest, first);
+                widest = Mathf.Max(widest, first);
+            }
+
+            Assert.Greater(widest - narrowest, 24, "Both feet stayed planted throughout the walk");
+        }
+
+        private int MeasureStep(Camera camera, bool isCarbine, float readiness, float angle, int sample)
+        {
+            Quaternion turn = Quaternion.Euler(0, 180f + angle, 0);
+            _floor.Illustration.rotation = turn;
+            Vector3 target = _floor.Centre + turn * Vector3.forward * 9 + Vector3.up;
+            _sprite.Poses.Aim(target, false, isCarbine, readiness, sample + .5f);
+            _drawing.CheckBody();
+            Color32[] pixels = ReadScene(camera);
+            Color32 background = pixels[0];
+            const int Size = 384;
+            int left = Size;
+            int right = 0;
+            int count = 0;
+
+            for (int row = 19; row < 87; row++)
+            {
+                for (int x = 0; x < Size; x++)
+                {
+                    Color32 colour = pixels[row * Size + x];
+                    if (Mathf.Abs(colour.b - background.b) > 31 || Mathf.Abs(colour.r - background.r) > 31)
+                    {
+                        left = Mathf.Min(left, x);
+                        right = Mathf.Max(right, x);
+                        count++;
+                    }
+                }
+            }
+
+            Assert.Greater(count, 670, $"{angle}° frame {sample} of {_sprite.Surface.sprite.name}");
+            return right - left;
+        }
+    }
+}

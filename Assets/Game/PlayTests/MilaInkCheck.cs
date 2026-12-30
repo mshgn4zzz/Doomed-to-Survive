@@ -31,7 +31,9 @@ namespace Landing.PlayTests
         public void CheckBody()
         {
             CheckPose(_surface.sprite.name);
-            MeshRenderer[] renderers = _surface.transform.parent.GetComponentsInChildren<MeshRenderer>(true);
+            Transform body = _surface.transform.parent;
+            Assert.IsEmpty(body.GetComponentsInChildren<SkinnedMeshRenderer>(true));
+            MeshRenderer[] renderers = body.GetComponentsInChildren<MeshRenderer>(true);
             foreach (MeshRenderer renderer in renderers)
             {
                 if (renderer.shadowCastingMode == ShadowCastingMode.ShadowsOnly)

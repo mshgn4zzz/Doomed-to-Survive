@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Landing.World
 {
-    public class DrawingRelief
+    public partial class DrawingRelief
     {
         private readonly ArtLibrary _art;
         private readonly bool _isMila;
@@ -60,7 +60,7 @@ namespace Landing.World
         public void Apply(string[] row, Vector3 forward, bool isEnabled, Vector4 stride = default,
             Vector4 stance = default)
         {
-            if (isEnabled == false)
+            if (isEnabled == false && stance.w <= 0)
             {
                 stride = Vector4.zero;
             }
@@ -166,6 +166,7 @@ namespace Landing.World
 
         private void ApplyMotion(Vector4 stride, Vector3 forward, Vector4 stance)
         {
+            BindSteps(stride, stance);
             _lastStride = stride;
             _lastStance = stance;
             _properties.SetVector("_MilaStance", stance);

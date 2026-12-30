@@ -31,10 +31,25 @@ Shader "Hidden/Landing/Mila Caster"
             float3 _LightDirection;
             float3 _LightPosition;
 
+            float3 StepUnderWeapon(float3 position, float4 stride)
+            {
+                float leg = 1 - smoothstep(.081, .454, position.y);
+                float support = (2 * smoothstep(-.042, .042, position.x) - 1) * (stride.x < 2 ? 1 : -1);
+                bool reach = fmod(floor(stride.x), 2) < .5;
+                float lift = reach ? 0 : .041 * saturate(-support);
+                if (stride.w < 0)
+                    return leg * float3(position.x * (reach ? .12 : -.57), lift, 0);
+                float slide = reach ? -.193 * support : -.049 * support;
+                return leg * float3(-.57 * position.x, lift, slide);
+            }
+
             float4 Cast(float3 vertex : POSITION) : SV_POSITION
             {
                 UNITY_BRANCH if (_MilaStride.y > .5)
+                {
+                    if (_MilaStance.w > 0) vertex += StepUnderWeapon(vertex, _MilaStride);
                     vertex += StrideOffset(vertex, _MilaStride, float2(0,-1), float2(1,0), true);
+                }
                 UNITY_BRANCH if (_MilaStance.w > 0)
                     vertex += StanceOffset(vertex.xy, _MilaStance, float2(0,-1));
                 vertex.xy += FlinchOffset(vertex.y, _MilaPulse);

@@ -14,7 +14,7 @@ using VContainer;
 
 namespace Landing.PlayTests
 {
-    public class MilaStudyTests
+    public partial class MilaStudyTests
     {
         private const string ScenePath = "Assets/Scenes/MilaComparison.unity";
         private const float Step = 1f / 60;
@@ -442,6 +442,8 @@ namespace Landing.PlayTests
             yield return OpenMap();
             yield return Press(Key.Tab);
             yield return Press(Key.Digit9);
+            yield return Press(Key.V);
+            Vector3 start = _sight.Eye.position;
             int flows = 0;
             bool isWet = false;
             for (int frame = 0; frame < 442; frame++)
@@ -455,12 +457,18 @@ namespace Landing.PlayTests
                 isWet = _sprite.Poses.Craft.IsPouring;
                 if (isWet)
                 {
-                    Assert.Less(Vector3.Distance(_sprite.Poses.Craft.Outlet, _sprite.Poses.Craft.Mouth), .001f);
-                    Assert.Less(Vector3.Distance(_sprite.Poses.Craft.End, _sprite.Poses.Craft.Funnel), .001f);
+                    MilaCraft model = _sprite.Poses.Craft;
+                    _drawing.CheckPose("PrepareAid");
+                    Assert.Less(Vector3.Distance(model.Outlet, model.Mouth), .001f);
+                    Assert.Less(Vector3.Distance(model.End, model.Funnel), .001f);
+                    Assert.Greater(model.Outlet.y, model.End.y);
+                    Assert.Greater(Vector3.Distance(model.Grip, model.Funnel), .2f);
+                    Assert.Less(Vector3.Distance(model.Grip, model.Funnel), .35f);
                 }
             }
 
             Assert.GreaterOrEqual(flows, 3);
+            Assert.Greater(Vector3.Distance(start, _sight.Eye.position), .4f);
             yield return Press(Key.F9);
             Assert.AreEqual(StudyMotion.Pose, _playback.Motion);
             Assert.IsFalse(_sprite.Poses.Craft.IsVisible);
@@ -651,6 +659,11 @@ namespace Landing.PlayTests
                     Assert.AreEqual(expected, _sprite.Surface.sprite.name);
                     _drawing.CheckBody();
                     Assert.AreEqual(1, Properties().GetVector("_MilaStride").y);
+                    Assert.IsNotNull(Properties().GetTexture("_Steps"));
+                    Assert.IsTrue((Properties().GetTexture("_StepSurface") as RenderTexture).IsCreated());
+                    Assert.Greater(Properties().GetVector("_StepCut").x, .38f);
+                    Assert.Less(Properties().GetVector("_StepCut").x, .47f);
+                    Assert.AreEqual(_sprite.Surface.flipX, Properties().GetVector("_FootSpan").w < 0);
                     Vector3 grip = _sprite.Poses.Weapon.Frame.forward;
                     Vector3 local = _floor.Illustration.InverseTransformDirection(grip);
 
@@ -675,7 +688,11 @@ namespace Landing.PlayTests
                 view.Advance(default, 1.0002f / 5.2f);
             }
 
+            yield return Press(Key.C);
+            Assert.AreEqual(Vector4.zero, Properties().GetVector("_MilaBody"));
+            Assert.Greater(Properties().GetVector("_StepCut").x, .38f);
             yield return Press(Key.Digit2);
+            Assert.AreEqual(Vector4.zero, Properties().GetVector("_StepCut"));
             Assert.IsFalse(_sprite.Poses.IsRaised);
             _drawing.CheckBody();
         }
@@ -806,6 +823,7 @@ namespace Landing.PlayTests
 
                 Assert.Greater(covered, 820, "The shadow disappeared under a ceiling light.");
                 Assert.Less(changed, covered * .12f, "The viewing angle changed the actual floor shadow.");
+                CheckArmedShadow(camera, lamp, volume);
             }
             finally
             {

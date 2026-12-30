@@ -57,6 +57,11 @@ namespace Landing.World
                 return;
             }
 
+            if (row == null && stride.y > .5f && stance.w > 0)
+            {
+                stride.w = -1;
+            }
+
             if (stride != _lastStride || stance != _lastStance)
             {
                 _motion.SetVector("_MilaStride", stride);

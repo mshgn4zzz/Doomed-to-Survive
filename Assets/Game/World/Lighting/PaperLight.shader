@@ -36,6 +36,12 @@ Shader "Evening/Paper Light"
         [PerRendererData] _MilaBend("Turn guides", 2D) = "gray" {}
         [PerRendererData] _MilaGrid("Control grid", Vector) = (0,0,0,0)
         [PerRendererData] _MilaStride("Step, gait and bearing", Vector) = (0,0,0,0)
+        [PerRendererData] _Steps("Walking legs", 2D) = "white" {}
+        [PerRendererData] _StepSurface("Step relief", 2D) = "bump" {}
+        [PerRendererData] _StepRect("Step UV", Vector) = (0,0,0,0)
+        [PerRendererData] _StepFit("Stride width", Vector) = (0,0,0,0)
+        [PerRendererData] _StepCut("Shorts and muzzle", Vector) = (0,0,0,0)
+        [PerRendererData] _FootSpan("Shoe placement", Vector) = (0,0,0,0)
         [PerRendererData] _MilaRadius("Cast radius", Float) = 0
         [PerRendererData] _MilaSectors("Turn sectors per radian", Float) = 0
         [PerRendererData] _MilaAspects("Drawing aspects", Vector) = (0,0,0,0)
@@ -58,6 +64,8 @@ Shader "Evening/Paper Light"
         TEXTURE2D(_Relief); SAMPLER(sampler_Relief);
         TEXTURE2D(_MilaDetails);
         TEXTURE2D(_MilaEnamel);
+        TEXTURE2D(_Steps);
+        TEXTURE2D(_StepSurface);
         TEXTURE2D(_View45);
         TEXTURE2D(_View90);
         TEXTURE2D(_View135);
@@ -76,6 +84,7 @@ Shader "Evening/Paper Light"
             float4 _MilaPupils, _MilaGlance, _MilaSpeechPlane, _MilaIntent;
             float _MilaSectors, _MilaRadius;
             float4 _MilaAspects, _MilaGrid, _MilaStride;
+            float4 _StepRect, _StepFit, _StepCut, _FootSpan;
             half4 _Fill;
         CBUFFER_END
 
@@ -104,6 +113,24 @@ Shader "Evening/Paper Light"
         {
             float lengthSq = dot(ray.xz, ray.xz);
             return lengthSq > 1e-8 ? ray.xz * rsqrt(lengthSq) : float2(0, -1);
+        }
+
+        bool IsBelowBelt(float2 uv)
+        {
+            return _StepCut.x > 0 && uv.y < _StepCut.x && (uv.y < .36 || uv.x < _StepCut.y);
+        }
+
+        float StepWidth(float y)
+        {
+            return 1 - smoothstep(.184, .361, y);
+        }
+
+        float2 StepUV(float2 uv)
+        {
+            float correction = (_StepFit.x + _StepFit.y * uv.x) * _StepFit.z;
+            float x = uv.x - correction * (1 - StepWidth(uv.y));
+            if (_FootSpan.z < 0) x = 1 - x;
+            return float2(x, uv.y * _StepFit.w);
         }
 
         float ElbowHeight()
@@ -155,6 +182,8 @@ Shader "Evening/Paper Light"
             o.uv = v.uv;
             if (mirror < 0)
                 o.uv.x = _SpriteRect.x + _SpriteRect.z - v.uv.x;
+            UNITY_BRANCH if (_StepCut.x > 0)
+                offset.x += size.x * sign(_FootSpan.w) * (_FootSpan.x + _FootSpan.y * frameUV.x) * StepWidth(frameUV.y);
             offset += size * FlinchOffset(frameUV.y, _MilaPulse);
             UNITY_BRANCH if (_MilaFace.z > 0)
             {
@@ -183,6 +212,8 @@ Shader "Evening/Paper Light"
             {
                 float2 surface = SwapSupport(frameUV) ? SupportUV(frameUV) : frameUV;
                 float depth = SAMPLE_TEXTURE2D_LOD(_Relief, sampler_Relief, surface, 2).b * .2;
+                UNITY_BRANCH if (IsBelowBelt(frameUV))
+                    depth = SAMPLE_TEXTURE2D_LOD(_StepSurface, sampler_Relief, StepUV(frameUV), 2).b * .2;
                 float displacement = (depth - .055) * smoothstep(0, .085, frameUV.y);
                 o.world.xz += direction * displacement * size.y;
 
@@ -210,7 +241,9 @@ Shader "Evening/Paper Light"
             {
                 float2 heading = _MilaTurn.zw;
                 if (dot(heading, heading) < .5) heading = forward;
-                o.world += size.y * StanceOffset(v.position.xy, _MilaStance, heading);
+                float2 local = v.position.xy;
+                if (_MilaStance.w > 3.5) local.x = (frameUV.x - .5) * _MilaAspects.x;
+                o.world += size.y * StanceOffset(local, _MilaStance, heading);
             }
             UNITY_BRANCH if (!caster && _MilaBody.w > .5)
             {
@@ -286,6 +319,15 @@ Shader "Evening/Paper Light"
 
         half4 SamplePaint(Varyings i)
         {
+            UNITY_BRANCH if (IsBelowBelt(i.frameUV))
+            {
+                float2 leg = StepUV(i.frameUV);
+                float2 uv = _StepRect.xy + leg * _StepRect.zw;
+                half4 paint = SAMPLE_TEXTURE2D(_Steps, sampler_MainTex, uv);
+                if (leg.x < 0 || leg.x > 1 || (leg.y > _StepCut.w && leg.x < _StepCut.z))
+                    paint.a = 0;
+                return paint;
+            }
             UNITY_BRANCH if (_MilaStride.w > .5)
                 return SampleStride(i);
             float sector = i.rightAndFrame.w;
@@ -356,6 +398,12 @@ Shader "Evening/Paper Light"
                     return half4(.5, .5, 1, 0);
                 UNITY_BRANCH if (_MilaBody.w > .5)
                 {
+                    UNITY_BRANCH if (IsBelowBelt(i.frameUV))
+                    {
+                        half4 map = SAMPLE_TEXTURE2D(_StepSurface, sampler_Relief, StepUV(i.frameUV));
+                        if (_FootSpan.z < 0) map.x = 1 - map.x;
+                        return map;
+                    }
                     if (_MilaStride.w > .5)
                     {
                         float2 baseUV = i.uv / (_SpriteRect.zw - _SpriteRect.xy);
@@ -393,6 +441,8 @@ Shader "Evening/Paper Light"
                     float t = .003 * k + .0021 * k * k;
                     float2 uv = i.frameUV + ray * t;
                     half2 layer = SAMPLE_TEXTURE2D_LOD(_Relief, sampler_Relief, uv, 1).ba;
+                    UNITY_BRANCH if (IsBelowBelt(uv))
+                        layer = SAMPLE_TEXTURE2D_LOD(_StepSurface, sampler_Relief, StepUV(uv), 1).ba;
                     half gap = (layer.x - depth) * .2 - t * max(.08, front);
                     half inside = all(abs(uv - .5) < .5) ? layer.y : 0;
                     occlusion = max(occlusion, inside * smoothstep(.003, .009 + t * .24, gap));
