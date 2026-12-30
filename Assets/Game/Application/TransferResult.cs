@@ -8,6 +8,7 @@ namespace Landing.Application
         NotNeeded,
         Unsafe,
         Down,
-        Busy
+        Busy,
+        LastWeapon
     }
 }

@@ -95,6 +95,17 @@ namespace Landing.Audio
                     _tone = .924f;
                     break;
 
+                case VoiceTone.Surprised:
+                    _accent = "MilaOh";
+                    _tone = 1.122f;
+                    break;
+
+                case VoiceTone.Playful:
+                    _accent = "MilaIh";
+                    _line = "у";
+                    _tone = .812f;
+                    break;
+
                 case VoiceTone.Call:
                     _accent = "MilaCall";
                     _refractory = .47f;
@@ -182,7 +193,19 @@ namespace Landing.Audio
                 volume = .86f;
             }
 
-            _next = Emit(_accent, point, volume, 1) + .053f;
+            if (Tone == VoiceTone.Surprised)
+            {
+                _next = Emit(_accent, point, .507f, 1.16f) + .032f;
+            }
+            else if (Tone == VoiceTone.Playful)
+            {
+                _next = Emit(_accent, point, .526f, 1.31f) * .79f;
+            }
+            else
+            {
+                _next = Emit(_accent, point, volume, 1) + .053f;
+            }
+
             _accent = null;
         }
 

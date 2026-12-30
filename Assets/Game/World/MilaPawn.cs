@@ -56,11 +56,6 @@ namespace Landing.World
         public void AlignDrawing(float delta)
         {
             Carry.Align();
-            if (_layers.IsEnabled == false)
-            {
-                return;
-            }
-
             _layerTime += delta;
             var frame = new InkFrame(Actor.Ink, Poses, _layerTime, true);
             _layers.Draw(frame, _rig.Camera.transform.position);
@@ -68,6 +63,7 @@ namespace Landing.World
 
         public void Dispose()
         {
+            Poses.Parcel.Dispose();
             _layers.Dispose();
         }
 

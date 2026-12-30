@@ -102,6 +102,17 @@ namespace Landing.World
             _face.Pose(mood, mouth, isBlinking, seconds, isListening);
         }
 
+        public void SetHandsFree(bool isFree)
+        {
+            _relief.Shadow.SetHandsFree(isFree);
+        }
+
+        public void ShowExchange(ParcelAct act, float mouth, float seconds)
+        {
+            _face.Pose(act.Feeling, mouth, act.IsBlinking, seconds, false);
+            _face.SetReaction(act);
+        }
+
         public void Flinch(Vector4 pulse)
         {
             _bend = new InkBend(pulse);

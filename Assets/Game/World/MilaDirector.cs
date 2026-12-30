@@ -11,6 +11,8 @@ namespace Landing.World
         private const float RescueDuration = 2.5f;
         private const float SwitchTime = .594f;
         private const float CraftDelay = 2.71f;
+        private const float PartingLook = .29f;
+        private const float TurnTime = .45f;
         private readonly FieldRig _rig;
         private readonly Conversation _conversation;
         private readonly InteractionClock _interaction;
@@ -42,6 +44,7 @@ namespace Landing.World
         private Vector3 _pickup;
         private Vector3 _waypoint;
         private Vector3 _cover;
+        private float _parting;
         private float _update;
         private float _linger = 5.3f;
         private float _action;
@@ -97,6 +100,16 @@ namespace Landing.World
         public void Advance(float dt)
         {
             _mila.Advance(dt);
+            if (_parting > 0)
+            {
+                _parting -= dt;
+                if (_revision != _orders.Revision || _conversation.IsActive || _session.MilaUse.IsActive ||
+                    _session.IsOccupiedTogether() || _session.Mila.Body.Stun > 0)
+                {
+                    _parting = 0;
+                }
+            }
+
             if (_switchTime > 0 && (_session.Mila.Body.IsDown || _session.Mila.Body.Stun > 0 ||
                 _session.Player.Body.IsDown || _enemies.IsSafe() || _session.IsHoldingFire))
             {
@@ -200,6 +213,12 @@ namespace Landing.World
                 {
                     return;
                 }
+
+                Handover gift = _session.Gift;
+                if (gift.IsInventory && gift.IsAccepted && gift.Progress >= 1 && gift.IsForCamp == false)
+                {
+                    _parting = PartingLook + TurnTime;
+                }
             }
 
             if (AdvancePush(dt))
@@ -248,6 +267,11 @@ namespace Landing.World
             }
 
             if (TryPerformCare(dt))
+            {
+                return;
+            }
+
+            if (_parting > 0 && TryResumeRoute(dt))
             {
                 return;
             }
@@ -367,6 +391,7 @@ namespace Landing.World
 
         public void Reset()
         {
+            _parting = 0;
             _switchTime = 0;
             _dodge = 0;
             _linger = 5.3f;

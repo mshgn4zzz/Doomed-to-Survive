@@ -1,4 +1,3 @@
-using System;
 using Landing.Behaviour;
 using Landing.Combat;
 using Landing.Survival;
@@ -102,53 +101,12 @@ namespace Landing.Application
         public bool TryCompanionShot()
         {
             if (Mila.Body.IsDown || Mila.Body.Stun > 0 || PartnerArms.IsReloading || Ammunition <= 0 ||
-                IsHoldingFire)
+                IsHoldingFire || Gift.IsActive)
             {
                 return false;
             }
 
             return PartnerArms.Current.TryFire();
-        }
-
-        public TransferResult Exchange(Item item, bool isFromMila, bool isTogether)
-        {
-            if (isTogether == false)
-            {
-                return TransferResult.TooFar;
-            }
-
-            if (Player.Body.IsDown || Mila.Body.IsDown)
-            {
-                return TransferResult.Down;
-            }
-
-            if (IsReservedForUse(item, isFromMila))
-            {
-                return TransferResult.Busy;
-            }
-
-            Survivor from = Player;
-            Survivor to = Mila;
-
-            if (isFromMila)
-            {
-                from = Mila;
-                to = Player;
-            }
-
-            int count = Math.Min(GetBundle(item), from.Pack.Count(item));
-
-            if (from.Pack.TrySend(to.Pack, item, count) == false)
-            {
-                return TransferResult.Missing;
-            }
-
-            if (Player.Pack.Count(Item.Lamp) == 0)
-            {
-                IsLampOn = false;
-            }
-
-            return TransferResult.Done;
         }
 
         public void Supply(Survivor person, int sets)
@@ -159,24 +117,6 @@ namespace Landing.Application
             person.Pack.Add(Item.Stew, sets);
             person.Pack.Add(Item.Water, sets);
             person.Pack.Add(Item.Bandage, sets);
-        }
-
-        private int GetBundle(Item item)
-        {
-            switch (item)
-            {
-                case Item.PistolRounds:
-                    return 8;
-
-                case Item.RifleRounds:
-                    return 15;
-
-                case Item.Shells:
-                    return 5;
-
-                default:
-                    return 1;
-            }
         }
     }
 }

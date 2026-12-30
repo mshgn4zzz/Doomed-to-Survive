@@ -8,6 +8,7 @@ namespace Landing.World
         private readonly PaperActor _ink;
         private readonly ArtLibrary _art;
         private InkPuppet _puppet;
+        private bool _isVisiting;
 
         public MilaLayers(PaperActor ink, ArtLibrary art)
         {
@@ -33,10 +34,18 @@ namespace Landing.World
 
         public void Draw(InkFrame frame, Vector3 observer)
         {
-            if (IsEnabled == false)
+            if (IsEnabled == false && frame.Exchange == null)
             {
+                if (_isVisiting)
+                {
+                    _puppet?.Hide();
+                    _isVisiting = false;
+                }
+
                 return;
             }
+
+            _isVisiting = frame.Exchange != null;
 
             if (_puppet == null)
             {

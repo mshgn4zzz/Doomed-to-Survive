@@ -70,16 +70,25 @@ namespace Landing.World
             bool isReady = _orders.CanWorkTogether();
             bool isTogether = _orders.IsTogether() && (gift.Phase < .43f || isReady);
 
-            if (isReady == false)
+            if (gift.IsInventory && gift.Phase < .224f && _mila.Actor.IsMoving)
+            {
+                dt *= .316f;
+            }
+            else if (isReady == false)
             {
                 dt *= .382f;
             }
 
+            float before = gift.Reaction;
             UseStep step = _session.AdvanceHandover(dt, isTogether, _enemies.IsSafe());
 
             if (step == UseStep.Applied)
             {
-                if (gift.IsFromMila)
+                if (gift.IsInventory)
+                {
+                    CloseHands(gift);
+                }
+                else if (gift.IsFromMila)
                 {
                     Receive(gift);
                 }
@@ -96,9 +105,24 @@ namespace Landing.World
                 }
             }
 
+            if (step == UseStep.Interrupted && gift.IsInventory && gift.IsAccepted == false)
+            {
+                _feedback.Tell("Не успели передать. Вещи остались на месте");
+            }
+
             if (gift.IsActive)
             {
+                if (gift.IsInventory && gift.IsAccepted && gift.IsFromMila == false)
+                {
+                    CommentOnGift(gift, before);
+                }
+
                 _mila.Share(gift, _audio.Speech.GetOpening());
+            }
+
+            if (gift.IsActive == false && gift.IsForCamp && _session.MilaUse.IsActive)
+            {
+                AskToWake();
             }
 
             return gift.IsActive;

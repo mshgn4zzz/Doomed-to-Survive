@@ -177,6 +177,15 @@ namespace Landing.Presentation
             if (_session.Gift.IsActive)
             {
                 activity = "Берёт припасы";
+                if (_session.Gift.IsWeapon)
+                {
+                    activity = "Осматривает оружие";
+                }
+                else if (_session.Gift.IsBundle)
+                {
+                    activity = "Принимает вещи";
+                }
+
                 if (_session.Gift.IsFromMila)
                 {
                     activity = "Делится с вами";
@@ -261,6 +270,21 @@ namespace Landing.Presentation
                 reserve = "шт.";
                 hint = "ПЕРЕДАЧА";
                 isEmpty = false;
+
+                if (gift.IsWeapon)
+                {
+                    title = _names.GetName(gift.Weapon.Id).ToUpperInvariant();
+                    reserve = "шт.";
+                }
+                else if (gift.IsBundle)
+                {
+                    title = "СТОПКА";
+                    if (gift.Kinds > 1)
+                    {
+                        count = gift.Kinds.ToString("00");
+                        reserve = "поз.";
+                    }
+                }
 
                 if (gift.IsFromMila)
                 {
@@ -409,7 +433,7 @@ namespace Landing.Presentation
             else if (_session.Gift.IsActive)
             {
                 fade = 0;
-                cycle = _session.Gift.Phase;
+                cycle = _session.Gift.Progress;
             }
             else if (_use.Fraction > 0)
             {

@@ -1,4 +1,5 @@
 using System.Collections;
+using Landing.Application;
 using Landing.Combat;
 using Landing.World;
 using NUnit.Framework;
@@ -14,6 +15,29 @@ namespace Landing.PlayTests
         private FieldInteraction _field;
         private PaperHands _hands;
         private bool _isSeries;
+
+        [UnityTest]
+        public IEnumerator KeepTheLoanWithMilaAtTheRackAfterRestocking()
+        {
+            PrepareRack();
+            WeaponId id = WeaponId.Carbine;
+            Weapon weapon = Session.Arms.Kit.Get(id);
+            Assert.AreEqual(TransferResult.Done, Session.PassWeapon(id, false, true, true));
+            Assert.AreEqual(UseStep.Applied, Session.AdvanceHandover(5, true, true));
+            yield return Tap(Key.F8);
+            SupplyPoint rack = Find(id);
+            yield return StandBy(rack);
+            StringAssert.Contains("У Милы", _field.Prompt);
+            int reserve = Session.Player.Pack.Count(weapon.Ammo);
+            yield return Tap(Key.F);
+            yield return new WaitForSeconds(.38f);
+            Assert.IsFalse(_field.Pickup.IsActive);
+            Assert.IsTrue(rack.IsShowing);
+            Assert.IsFalse(Session.Arms.Kit.IsOwned(id));
+            Assert.IsTrue(Session.PartnerArms.IsCarrying(id));
+            Assert.AreEqual(reserve, Session.Player.Pack.Count(weapon.Ammo));
+            Assert.IsFalse(Session.Arms.TryEquip(id));
+        }
 
         [UnityTest]
         public IEnumerator LetGoOfTheLastWeaponReachForEachGripAndDrawItFromTheDisplay()

@@ -18,6 +18,8 @@ Shader "Evening/Paper Light"
         [PerRendererData] _Wound("Vocal sac", Vector) = (0,0,0,0)
         [PerRendererData] _MilaBody("Drawing profile", Vector) = (0,0,0,0)
         [PerRendererData] _MilaFace("Eye and mouth space", Vector) = (0,0,0,0)
+        [PerRendererData] _MilaGestures("Expression accents", 2D) = "white" {}
+        [PerRendererData] _MilaReaction("Surprise, wink, mouth pose, weight", Vector) = (0,0,0,0)
         [PerRendererData] _MilaMood("Brows, mouth, opening, lids", Vector) = (0,0,0,0)
         [PerRendererData] _MilaEars("Left, right, forelock, flick", Vector) = (0,0,0,0)
         [PerRendererData] _MilaPupils("Iris centres", Vector) = (0,0,0,0)
@@ -50,6 +52,9 @@ Shader "Evening/Paper Light"
         [PerRendererData] _MilaJoint("Layer joint", Vector) = (0,0,0,1)
         [PerRendererData] _MilaSocket("Joint in donor drawing", Vector) = (0,0,0,0)
         [PerRendererData] _MilaArm("Elbow and wrist falloff", Vector) = (0,0,0,0)
+        [PerRendererData] _MilaInkArm("Drawn arm in world space", Float) = 0
+        [PerRendererData] _MilaOverlapX("Rear panel coordinate X", Vector) = (0,0,0,0)
+        [PerRendererData] _MilaOverlapY("Rear panel coordinate Y", Vector) = (0,0,0,0)
         [PerRendererData] _MilaSource("Layer facing and frame pivot", Vector) = (0,0,0,0)
         [PerRendererData] _MilaPiece("Layer offset, depth and role", Vector) = (0,0,0,0)
         [PerRendererData] _MilaHems("Clothing contours", 2D) = "black" {}
@@ -86,6 +91,7 @@ Shader "Evening/Paper Light"
         TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
         TEXTURE2D(_Relief); SAMPLER(sampler_Relief);
         TEXTURE2D(_MilaDetails);
+        TEXTURE2D(_MilaGestures);
         TEXTURE2D(_MilaEnamel);
         TEXTURE2D(_Underlay);
         TEXTURE2D(_MilaHems); SAMPLER(sampler_MilaHems);
@@ -106,10 +112,12 @@ Shader "Evening/Paper Light"
             half4 _Highlight;
             float4 _Wound;
             float4 _MilaBody, _MilaTurn, _MilaStance, _MilaCup, _MilaPulse, _Parcel;
+            float4 _MilaReaction;
             float4 _MilaFace, _MilaMood, _MilaLips, _MilaLids, _MilaEars;
             float4 _MilaPupils, _MilaGlance, _MilaSpeechPlane, _MilaIntent;
-            float _MilaSectors, _MilaRadius;
+            float _MilaSectors, _MilaRadius, _MilaInkArm;
             float4 _MilaPiece, _MilaJoint, _MilaSource, _MilaSocket, _MilaArm;
+            float4 _MilaOverlapX, _MilaOverlapY;
             float4 _MilaAspects, _MilaGrid, _MilaStride, _MilaReach;
             float4 _StepRect, _StepFit, _StepCut, _StepBasis, _FootSpan;
             float4 _Footing, _Ankles, _LegFit;
@@ -203,6 +211,19 @@ Shader "Evening/Paper Light"
         Varyings Face(Vertex v, float3 origin, float3 ray, bool caster)
         {
             Varyings o = (Varyings)0;
+            UNITY_BRANCH if (_MilaInkArm > .5)
+            {
+                o.world = TransformObjectToWorld(v.position);
+                o.clipPos = TransformWorldToHClip(o.world);
+                o.uv = v.uv;
+                float3 facing = TransformObjectToWorldDir(float3(0,0,1));
+                o.rightAndFrame = float4(facing.z, 0, -facing.x, 0);
+                o.normalSign = 1;
+                o.frameUV = v.position.xy * 500;
+                o.tint = v.color * unity_SpriteColor;
+                return o;
+            }
+
             float2 direction = Horizontal(ray);
             bool directional = dot(_MilaTurn.xy, _MilaTurn.xy) > .5;
             if (directional && !caster)
@@ -598,6 +619,15 @@ Shader "Evening/Paper Light"
             {
                 if (_CasterOptions.x == 0)
                     return half4(.5, .5, 1, 0);
+                UNITY_BRANCH if (_MilaInkArm > .5)
+                {
+                    float2 at = i.frameUV - _MilaJoint.xy;
+                    float2 bend = clamp(at * _MilaJoint.zw, -1, 1) * float2(.29,.64);
+                    float3 world = TransformObjectToWorldDir(float3(bend,0), false);
+                    world *= length(bend) * rsqrt(max(dot(world,world),.00001));
+                    half2 slope = half2(dot(i.rightAndFrame.xyz, world), world.y);
+                    return half4(slope * .5 + .5, .49, .928);
+                }
                 UNITY_BRANCH if (_MilaBody.w > .5)
                 {
                     UNITY_BRANCH if (IsBelowBelt(i.frameUV))
@@ -636,7 +666,7 @@ Shader "Evening/Paper Light"
             // the chin cast short moving shadows on the layers behind them.
             half Visibility(Varyings i, half3 direction, half depth)
             {
-                if (_MilaPiece.w < 0 || (IsBootProfile() && i.frameUV.y < _LegFit.x) ||
+                if (_MilaInkArm > .5 || _MilaPiece.w < 0 || (IsBootProfile() && i.frameUV.y < _LegFit.x) ||
                     (_MilaStride.y > 0 && i.frameUV.y < .55))
                     return 1;
                 float3 right = i.rightAndFrame.xyz;
@@ -659,7 +689,7 @@ Shader "Evening/Paper Light"
 
             bool HasPortrait()
             {
-                return _MilaPiece.w == 0 || _MilaPiece.w == 1;
+                return _MilaInkArm < .5 && (_MilaPiece.w == 0 || _MilaPiece.w == 1);
             }
 
             half3 Illuminate(Light source, half3 albedo, half3 n, half3 view, half4 map, Varyings i)
@@ -680,6 +710,7 @@ Shader "Evening/Paper Light"
                     form *= (.72 + .28 * map.a) * (.73 + .27 * saturate(dot(n, view)));
                     half3 halfway = SafeNormalize(view + source.direction);
                     half hair = smoothstep(.71h,.82h,i.frameUV.y) * (1 - smoothstep(.16h,.35h, albedo.g));
+                    if (_MilaInkArm > .5) hair = 0;
                     half skin = smoothstep(.24h,.56h,albedo.r) * smoothstep(.044h,.18h,albedo.r - albedo.b);
                     half hard = max(hair * .76, .52 * (1 - skin));
                     half gloss = pow(saturate(dot(halfway, n)), lerp(21.0,41.0,hard));
@@ -701,6 +732,8 @@ Shader "Evening/Paper Light"
 
             float3 Receiver(float3 p, float3 direction)
             {
+                if (_MilaInkArm > .5)
+                    return p + direction * .018;
                 float3 delta = TransformObjectToWorld(float3(0,0,0)) - p;
                 UNITY_BRANCH if (_MilaBody.w > .5)
                 {
@@ -743,6 +776,20 @@ Shader "Evening/Paper Light"
                 return lamp;
             }
 
+            half3 JoinInk(Varyings i, half3 ink)
+            {
+                if (_MilaOverlapY.w < .5 || i.frameUV.x > _MilaOverlapX.w || ink.r > .74)
+                    return ink;
+                float3 local = float3(i.frameUV,1);
+                float2 uv = float2(dot(local,_MilaOverlapX.xyz),dot(local,_MilaOverlapY.xyz));
+                if (any(uv < _MilaArm.xy) || any(uv > _MilaArm.zw))
+                    return ink;
+                half4 inner = SAMPLE_TEXTURE2D_LOD(_MainTex,sampler_MainTex,uv,1.65);
+                half overlap = smoothstep(.47h,.88h,inner.r) * smoothstep(.61h,.97h,inner.a);
+                overlap *= (1 - smoothstep(_MilaOverlapX.w - 6, _MilaOverlapX.w, i.frameUV.x));
+                return lerp(ink,inner.rgb,overlap * (1 - smoothstep(.24h,.71h,ink.r)));
+            }
+
             half4 Shade(Varyings i) : SV_Target
             {
                 half4 map;
@@ -777,6 +824,8 @@ Shader "Evening/Paper Light"
                 {
                     half4 ink = SamplePaint(i, FilterAt(i));
                     clip(ink.a * i.tint.a - InkCutoff());
+                    UNITY_BRANCH if (_MilaInkArm > .5)
+                        ink.rgb = JoinInk(i, ink.rgb);
                     albedo = ink.rgb * i.tint.rgb;
                     map = SampleRelief(i);
                 }

@@ -27,6 +27,7 @@ namespace Landing.Presentation
         private readonly LabActions _lab;
         private readonly WeaponPlates _plates;
         private readonly RebuildTrial _trial;
+        private readonly Handful _parcel = new Handful();
         private Item _selection;
         private int _closedAt = -4;
         private bool _isMila;
@@ -164,6 +165,7 @@ namespace Landing.Presentation
             }
 
             _isConfirming = false;
+            _parcel.Clear();
             bool isOpening = Current == BookPage.Closed;
             Current = page;
             _book.Show(page);
@@ -268,9 +270,17 @@ namespace Landing.Presentation
                     UseSelected();
                     return;
 
+                case BookAction.Pack:
+                    PackSelected(index == 1);
+                    break;
+
                 case BookAction.Trade:
                     Transfer();
-                    break;
+                    return;
+
+                case BookAction.ShareWeapon:
+                    PassInspected();
+                    return;
 
                 case BookAction.Section:
                     _book.Pack.ShowSection(index);

@@ -11,6 +11,9 @@ namespace Landing.Presentation
         private readonly MenuTap _partner;
         private readonly MenuTap _use;
         private readonly MenuTap _pass;
+        private readonly MenuTap _add;
+        private readonly MenuTap _subtract;
+        private readonly Text _packed;
         private readonly MenuTap[] _slots;
         private readonly Text[] _sizes;
         private readonly Image[] _items;
@@ -46,7 +49,10 @@ namespace Landing.Presentation
                 _slots[i] = button;
             }
 
-            _selected = pen.Title(page, "", -315, -215, 500, 24);
+            _selected = pen.Title(page, "", -429, -215, 277, 22);
+            _subtract = pen.Command(page, BookAction.Pack, 0, "−", -259, -214, 51, 43, "Brush", 24);
+            _add = pen.Command(page, BookAction.Pack, 1, "+", -88, -214, 51, 43, "Teal", 22);
+            _packed = pen.Print.Label(page, "", -174, -215, 123, 43, 17, pen.Art.Title, pen.Red);
             _detail = pen.Write(page, "", -315, -254, 500, 61, 19, pen.Ink);
             _use = pen.Command(page, BookAction.Use, 0, "Использовать", -448, -313, 246, 59, "Teal", 20);
             _pass = pen.Command(page, BookAction.Trade, 0, "Передать", -186, -313, 252, 59, "Brush", 20);
@@ -116,7 +122,7 @@ namespace Landing.Presentation
             }
         }
 
-        public void ShowSlot(int index, int amount, bool isSelected)
+        public void ShowSlot(int index, int amount, int packed, bool isSelected)
         {
             MenuTap slot = _slots[index];
             _items[index].color = Color.white;
@@ -138,6 +144,59 @@ namespace Landing.Presentation
                 slot.SetStyle(_pen.Art.Get("Teal"));
                 slot.SetIntensity(1);
             }
+
+            if (packed > 0)
+            {
+                _sizes[index].color = _pen.White;
+                _sizes[index].text = "×" + packed;
+                slot.SetStyle(_pen.Art.Get("Red"));
+                slot.SetIntensity(.9f);
+
+                if (isSelected)
+                {
+                    slot.SetStyle(_pen.Art.Get("Teal"));
+                    slot.SetIntensity(1);
+                }
+            }
+        }
+
+        public void ShowPacket(int amount, int packed, int kinds, bool isMila)
+        {
+            _packed.text = "В стопку";
+            _subtract.SetIntensity(.32f);
+            _add.SetIntensity(.34f);
+            if (packed < amount)
+            {
+                _add.SetIntensity(1);
+            }
+
+            if (packed > 0)
+            {
+                _packed.text = "В стопке " + packed;
+                _subtract.SetIntensity(1);
+            }
+
+            if (kinds == 0)
+            {
+                return;
+            }
+
+            _use.SetCaption("Разобрать");
+            _use.SetIntensity(1);
+            string caption = "Отдать стопку";
+
+            if (isMila)
+            {
+                caption = "Забрать стопку";
+            }
+
+            if (kinds == 1)
+            {
+                caption = "Передать";
+            }
+
+            _pass.SetCaption(caption);
+            _near.text = "Позиций в стопке   " + kinds + "    ·    Количество указано на вещах";
         }
 
         public void ShowSelection(string label, string description, bool isUsable, bool isTradeable)

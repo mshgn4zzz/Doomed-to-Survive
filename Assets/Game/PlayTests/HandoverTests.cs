@@ -129,7 +129,9 @@ namespace Landing.PlayTests
             {
                 MilaParcel parcel = Mila.Poses.Parcel;
                 Assert.IsTrue(parcel.IsVisible, item + " " + gift.Phase);
-                Drawing.CheckPose("Give");
+                Drawing.CheckPose("Idle");
+                Assert.IsTrue(parcel.IsExchanging);
+                Assert.IsTrue(Mila.Actor.Ink.Surface.forceRenderingOff);
                 Assert.AreEqual(MilaMotion.Handover, Mila.Poses.Motion);
                 Assert.IsTrue(_hands.IsActive);
                 bool isHeld = isFromMila == gift.IsAccepted;

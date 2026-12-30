@@ -20,6 +20,8 @@ namespace Landing.Presentation
         Replay,
         Inspect,
         Equip,
-        Finish
+        Finish,
+        Pack,
+        ShareWeapon
     }
 }

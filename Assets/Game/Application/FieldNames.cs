@@ -89,6 +89,9 @@ namespace Landing.Application
                 case TransferResult.TooFar:
                     return "Подойдите к Миле поближе";
 
+                case TransferResult.LastWeapon:
+                    return "Оставь себе хотя бы одно оружие";
+
                 case TransferResult.Busy:
                     return "Сначала закончите текущее действие";
 

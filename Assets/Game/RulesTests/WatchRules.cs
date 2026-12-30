@@ -31,6 +31,14 @@ namespace Landing.RulesTests
             Assert.AreEqual(1, _pair.Player.Pack.Count(Item.Bedroll));
             Assert.AreEqual(0, _pair.Mila.Pack.Count(Item.Bedroll));
             Assert.AreEqual(TransferResult.Done, _pair.StandWatch(true, true));
+            Assert.IsTrue(_pair.Gift.IsForCamp);
+            Assert.AreEqual(UseStep.None, _pair.AdvanceHandover(.41f, true, true));
+            Assert.AreEqual(1, _pair.Player.Pack.Count(Item.Bedroll));
+            Assert.AreEqual(0, _pair.Mila.Pack.Count(Item.Bedroll));
+            Assert.AreEqual(UseStep.Applied, _pair.AdvanceHandover(.37f, true, true));
+            Assert.IsFalse(_pair.MilaUse.IsActive);
+            Assert.AreEqual(UseStep.None, _pair.AdvanceHandover(2.5f, true, true));
+            Assert.IsTrue(_pair.MilaUse.IsActive);
             Assert.AreEqual(0, _pair.Player.Pack.Count(Item.Bedroll));
             Assert.AreEqual(1, _pair.Mila.Pack.Count(Item.Bedroll));
             Assert.AreEqual(TransferResult.Busy, _pair.Exchange(Item.Bedroll, true, true));
@@ -43,6 +51,21 @@ namespace Landing.RulesTests
             Assert.AreEqual(SharedMoment.Watch, _pair.History.Latest);
             Assert.AreEqual(100, _pair.Mila.Body.Rest);
             Assert.AreEqual(1, _pair.Mila.Pack.Count(Item.Bedroll));
+        }
+
+        [TestCase(.23f, 0)]
+        [TestCase(1.34f, 1)]
+        public void AbandonTheWatchOnDangerWithoutLosingTheBedroll(float seconds, int delivered)
+        {
+            _pair.Player.Pack.Add(Item.Bedroll, 1);
+            Assert.AreEqual(TransferResult.Done, _pair.StandWatch(true, true));
+            _pair.AdvanceHandover(seconds, true, true);
+            Assert.AreEqual(UseStep.Interrupted, _pair.AdvanceHandover(.2f, true, false));
+            Assert.AreEqual(UseStep.None, _pair.AdvanceHandover(4, true, true));
+            Assert.IsFalse(_pair.MilaUse.IsActive);
+            Assert.AreEqual(delivered, _pair.Mila.Pack.Count(Item.Bedroll));
+            Assert.AreEqual(1 - delivered, _pair.Player.Pack.Count(Item.Bedroll));
+            Assert.AreNotEqual(SharedMoment.Watch, _pair.History.Latest);
         }
 
         [Test]

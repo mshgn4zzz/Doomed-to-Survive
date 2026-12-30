@@ -60,6 +60,14 @@ namespace Landing.PlayTests
             Assert.AreEqual(Topic.Watch, lines.GetReply(0).Topic);
             Frame.Capture("camp-offer");
             yield return Tap(Key.Digit1);
+            yield return AwaitCondition(() => Session.Gift.IsActive, 1, "Did not take out our sleeping bag");
+            Assert.IsTrue(Session.Gift.IsForCamp);
+            Assert.AreEqual(1, Session.Player.Pack.Count(Item.Bedroll));
+            yield return AwaitCondition(() => Session.Gift.Reaction > .36f, 4, "No handoff at the landing");
+            Assert.IsTrue(Mila.Poses.Parcel.IsExchanging);
+            Assert.AreEqual(1, Session.Mila.Pack.Count(Item.Bedroll));
+            Assert.IsFalse(Session.MilaUse.IsActive);
+            Frame.Capture("camp-bedroll");
             yield return AwaitCondition(() => Session.MilaUse.IsActive, 2, "Did not accept our sleeping bag");
             yield return AwaitCondition(() => Mila.Poses.Motion == MilaMotion.Rest, 1, "Did not unroll");
             float rest = Session.Player.Body.Rest;

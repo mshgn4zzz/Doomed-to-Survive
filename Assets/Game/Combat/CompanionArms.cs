@@ -3,7 +3,7 @@ using Landing.Survival;
 
 namespace Landing.Combat
 {
-    public class CompanionArms
+    public partial class CompanionArms
     {
         private const float Near = 5.3f;
         private const float Far = 8.6f;
@@ -22,7 +22,7 @@ namespace Landing.Combat
 
         public bool IsPistolEmpty()
         {
-            return _kit.Get(WeaponId.Pistol).Loaded == 0;
+            return GetFirearm(WeaponId.Pistol).Loaded == 0;
         }
 
         public bool IsCarbineEquipped()
@@ -38,6 +38,7 @@ namespace Landing.Combat
             }
 
             CancelReload();
+            _isOwnCarbineReady = true;
             IsCarbineAvailable = true;
             Current = _kit.Get(WeaponId.Carbine);
             return true;
@@ -50,8 +51,8 @@ namespace Landing.Combat
                 return false;
             }
 
-            Weapon pistol = _kit.Get(WeaponId.Pistol);
-            Weapon carbine = _kit.Get(WeaponId.Carbine);
+            Weapon pistol = GetFirearm(WeaponId.Pistol);
+            Weapon carbine = GetFirearm(WeaponId.Carbine);
             Weapon next = Current;
 
             if (range > Far)

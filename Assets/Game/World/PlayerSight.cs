@@ -223,6 +223,16 @@ namespace Landing.World
                     Vector3.ProjectOnPlane(toward, Vector3.up).normalized);
             }
 
+            Handover gift = _expedition.Gift;
+            bool isTrading = gift.IsActive && gift.IsInventory;
+            float tight = Mathf.InverseLerp(72, 54, _options.Fov);
+            if (isTrading)
+            {
+                alignment = 1;
+                float inspect = Mathf.SmoothStep(0, 1, gift.Reaction * 5);
+                toward.y += .079f + .068f * inspect - (.063f + .043f * inspect) * tight;
+            }
+
             if (toward.sqrMagnitude < .072f || input.Look.sqrMagnitude > 1 ||
                 _watch <= 0 && alignment < .655f)
             {
@@ -235,7 +245,7 @@ namespace Landing.World
                 return;
             }
 
-            float phase = _expedition.Gift.Phase;
+            float phase = gift.Progress;
             if (_expedition.Cooking.IsActive)
             {
                 phase = _expedition.Cooking.Phase;
@@ -255,6 +265,11 @@ namespace Landing.World
             Vector3 forward = -flat.normalized;
             toward += forward * .136f;
             float acquire = .297f;
+            if (isTrading)
+            {
+                acquire = .149f;
+            }
+
             if (_expedition.Cooking.IsActive)
             {
                 toward.y += .075f;
@@ -266,6 +281,11 @@ namespace Landing.World
             _watch = Mathf.SmoothStep(0, 1, phase / acquire) *
                 (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.745f, .998f, phase)));
             float lean = Mathf.Clamp(flat.magnitude - .911f, 0, .401f);
+            if (isTrading)
+            {
+                lean *= .39f * (1 - tight);
+            }
+
             float dip = Mathf.Clamp((_motor.EyeHeight - 1.26f) * .418f, 0, .156f);
             Vector3 bend = (-forward + Vector3.down * dip * 2.25f) * (lean * _watch);
             _reach = Vector3.MoveTowards(_reach, bend, dt * 1.69f);

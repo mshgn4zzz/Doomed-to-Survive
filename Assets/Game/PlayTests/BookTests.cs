@@ -12,7 +12,7 @@ using VContainer;
 
 namespace Landing.PlayTests
 {
-    public class BookTests : LiveRun
+    public partial class BookTests : LiveRun
     {
         [UnityTest]
         public IEnumerator TurnPagesAndTransfer()
@@ -32,8 +32,14 @@ namespace Landing.PlayTests
             int stock = player.Count(Item.Water);
             Click(BookAction.Select, (int)Item.Water);
             Click(BookAction.Trade);
+            Assert.AreEqual(BookPage.Closed, Book.Current);
+            Assert.IsTrue(Session.Gift.IsActive);
+            Assert.AreEqual(stock, player.Count(Item.Water));
+            Assert.AreEqual(original, mila.Count(Item.Water));
+            yield return AwaitTransfer(() => Session.Gift.IsActive == false, 4, "Mila did not finish taking water");
             Assert.AreEqual(stock - 1, player.Count(Item.Water));
             Assert.AreEqual(original + 1, mila.Count(Item.Water));
+            Book.Open(BookPage.Supplies);
             Click(BookAction.Owner, 1);
             float thirst = Session.Mila.Body.Water;
             Click(BookAction.Use);

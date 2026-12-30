@@ -35,7 +35,8 @@ namespace Landing.World
 
         public void Align()
         {
-            bool isShowing = _kit.IsCarbineAvailable && _poses.Pickup.IsHoldingRifle == false &&
+            bool isCarrying = _kit.IsCarbineAvailable || _kit.IsCarrying(WeaponId.Pistol);
+            bool isShowing = isCarrying && _poses.Pickup.IsHoldingRifle == false &&
                 _ink.Heading.sqrMagnitude > .91f && _poses.Motion != MilaMotion.Rest;
             if (isShowing != _frame.gameObject.activeSelf)
             {
@@ -95,9 +96,16 @@ namespace Landing.World
             Holster.localPosition = pocket;
             Pistol.SetLocalPositionAndRotation(pocket, Holster.localRotation);
             bool isPistolStowed = _poses.IsRaised == false || _poses.Weapon.IsCarbine;
-            bool isRifleStowed = _poses.IsRaised == false || _poses.Weapon.IsCarbine == false;
+            bool isRifleStowed = _kit.IsCarbineAvailable && (_poses.IsRaised == false ||
+                _poses.Weapon.IsCarbine == false);
+            if (_poses.Parcel.IsExchanging && _poses.Parcel.Act.IsStowed == false)
+            {
+                isPistolStowed &= _poses.Parcel.Act.IsPistol == false;
+                isRifleStowed &= _poses.Parcel.Act.IsCarbine == false;
+            }
+
             Pistol.gameObject.SetActive(isPistolStowed);
-            Holster.gameObject.SetActive(isPistolStowed);
+            Holster.gameObject.SetActive(isPistolStowed || _poses.Parcel.IsExchanging);
             Carbine.gameObject.SetActive(isRifleStowed);
             _slide.localPosition = Vector3.zero;
             if (_kit.IsPistolEmpty())

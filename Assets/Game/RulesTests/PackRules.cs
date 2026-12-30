@@ -146,9 +146,14 @@ namespace Landing.RulesTests
             Assert.IsFalse(partner.TrySend(partner, Item.PistolRounds, 4));
             Assert.IsFalse(partner.TrySend(player, Item.PistolRounds, -1));
             Assert.AreEqual(TransferResult.Done, _session.Exchange(Item.PistolRounds, false, true));
+            Assert.AreEqual(16, partner.Count(Item.PistolRounds));
+            Assert.AreEqual(UseStep.Applied, _session.AdvanceHandover(4, true, true));
             Assert.AreEqual(24, partner.Count(Item.PistolRounds));
             Assert.AreEqual(total, player.Count(Item.PistolRounds) + partner.Count(Item.PistolRounds));
             Assert.AreEqual(TransferResult.Done, _session.Exchange(Item.PistolRounds, true, true));
+            Assert.AreEqual(24, partner.Count(Item.PistolRounds));
+            Assert.AreEqual(UseStep.Applied, _session.AdvanceHandover(4, true, true));
+            Assert.AreEqual(16, partner.Count(Item.PistolRounds));
             Assert.AreEqual(total, player.Count(Item.PistolRounds) + partner.Count(Item.PistolRounds));
         }
 

@@ -1,0 +1,131 @@
+using System.Collections;
+using Landing.Application;
+using Landing.Combat;
+using Landing.Presentation;
+using Landing.Survival;
+using Landing.World;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.TestTools;
+using VContainer;
+
+namespace Landing.PlayTests
+{
+    public partial class BookTests
+    {
+        [UnityTest]
+        public IEnumerator MoveIntoReachBeforeOpeningTheHands()
+        {
+            yield return MeetCompanion();
+            Motor.Warp(Mila.Position + Vector3.back * 3.28f);
+            yield return null;
+            LookAt(Mila.GetChest());
+            int steps = Mila.Footfalls;
+            yield return OfferFromInventory(Item.Water);
+            yield return AwaitTransfer(() => Mila.Actor.IsMoving, 1, "Mila did not approach");
+            yield return new WaitForSeconds(.293f);
+            Assert.IsFalse(Mila.Poses.Parcel.IsExchanging);
+            Assert.Greater(Mila.Actor.Ink.Stride.y, .5f);
+            Assert.Greater(Vector3.Dot(Mila.Actor.Ink.Heading, Vector3.back), .93f);
+            Frame.Capture("give-walking");
+            yield return AwaitTransfer(() => Session.Gift.IsAccepted, 2, "Hands never met");
+            Assert.Less(Vector3.Distance(Mila.Position, Motor.Position), 1.418f);
+            Assert.Greater(Mila.Footfalls, steps);
+            Assert.AreEqual("WaterBottle", Mila.Poses.Parcel.Prop.name);
+            yield return WatchStow();
+        }
+
+        [UnityTest]
+        public IEnumerator FaceThePlayerDuringAShortStepBack()
+        {
+            yield return MeetCompanion();
+            Motor.Warp(Mila.Position + Vector3.back * .715f);
+            yield return null;
+            yield return OfferFromInventory(Item.Cloth);
+            yield return AwaitTransfer(() => Mila.Actor.IsMoving, .471f, "Did not make room");
+            yield return null;
+            Assert.Greater(Vector3.Dot(Mila.Actor.Ink.Heading, Vector3.back), .93f);
+            Assert.Less(Mathf.Cos(Mila.Actor.Ink.Stride.w), -.8f);
+            Frame.Capture("give-step-back");
+            yield return AwaitTransfer(() => Session.Gift.IsAccepted, 2, "Missed close transfer");
+            yield return WatchStow();
+        }
+
+        [UnityTest]
+        public IEnumerator LowerBothPairsOfHandsWhenThePlayerBreaksOffBeforeContact()
+        {
+            yield return MeetCompanion();
+            Bag bag = Session.Player.Pack;
+            int stock = bag.Count(Item.Lamp);
+            int lamps = Session.Mila.Pack.Count(Item.Lamp);
+            yield return OfferFromInventory(Item.Lamp);
+            var pair = Scope.Resolve<PaperHands>().Equipment;
+            yield return AwaitTransfer(() => Session.Gift.Phase > .419f, 1, "Not offering");
+            Assert.IsTrue(Mila.Poses.Parcel.IsExchanging);
+            Assert.AreEqual("PocketTorch", pair.Prop.name);
+            Transform body = pair.Prop;
+            Devices.Aim(false, true);
+            yield return null;
+            Devices.Aim(false, false);
+            yield return null;
+            Assert.IsFalse(Session.Gift.IsAccepted);
+            Assert.IsFalse(Session.Gift.IsActive);
+            Assert.AreEqual(stock + 1, bag.Count(Item.Lamp));
+            Assert.AreEqual(lamps, Session.Mila.Pack.Count(Item.Lamp));
+            Assert.IsFalse(body.gameObject.activeInHierarchy);
+            Assert.IsFalse(Mila.Poses.Parcel.IsExchanging);
+            Assert.IsNull(pair.Prop);
+            Assert.IsFalse(Mila.IsLayered);
+            yield return AwaitTransfer(() => Sight.Aim < .05f, 1, "Sight stayed raised");
+            yield return OfferFromInventory(Item.Lamp);
+            yield return AwaitTransfer(() => Session.Gift.Reaction > .566f, 2, "No inspection on retry");
+            Light lamp = Mila.Poses.Parcel.Prop.GetComponentInChildren<Light>();
+            Assert.IsTrue(lamp.isActiveAndEnabled);
+            Session.Player.Body.Hurt(3);
+            yield return null;
+            yield return null;
+            Assert.IsFalse(lamp.isActiveAndEnabled);
+            Assert.IsFalse(Session.Gift.IsActive);
+            Assert.IsTrue(Session.Gift.IsAccepted);
+            Assert.IsFalse(Mila.Poses.Parcel.IsExchanging);
+            Assert.IsNull(pair.Prop);
+            Assert.AreEqual(stock + 1, bag.Count(Item.Lamp));
+            Assert.AreEqual(lamps + 1, Session.Mila.Pack.Count(Item.Lamp));
+        }
+
+        [UnityTest]
+        public IEnumerator KeepTheWeaponWithItsOwnerWhenLeavingMidGesture()
+        {
+            yield return MeetCompanion();
+            yield return Tap(Key.K);
+            Click(BookAction.Inspect, (int)WeaponId.Carbine);
+            Click(BookAction.ShareWeapon);
+            yield return AwaitTransfer(() => Session.Gift.Reaction > .4f, 3, "Did not catch the carbine");
+            Transform carbine = Mila.Poses.Parcel.Prop;
+            Transform bolt = carbine.Find("Carbine.Bolt");
+            Assert.Less(bolt.localPosition.z, -.067f);
+            Motor.Warp(Mila.Position + Vector3.back * 4.11f);
+            yield return null;
+            yield return null;
+            Assert.IsFalse(Session.Gift.IsActive);
+            Assert.IsTrue(Session.Gift.IsAccepted);
+            Assert.IsTrue(Session.PartnerArms.IsCarrying(WeaponId.Carbine));
+            Assert.IsFalse(Session.Arms.Kit.IsOwned(WeaponId.Carbine));
+            Assert.IsFalse(carbine.gameObject.activeInHierarchy);
+            Assert.AreEqual(Vector3.zero, bolt.localPosition);
+            Assert.IsFalse(Mila.Poses.Parcel.IsExchanging);
+            Assert.IsNull(Mila.Poses.Parcel.Prop);
+        }
+
+        private IEnumerator OfferFromInventory(Item item)
+        {
+            Session.Player.Pack.Add(item, 1);
+            yield return Tap(Key.Tab);
+            Click(BookAction.Select, (int)item);
+            Click(BookAction.Trade);
+            Assert.IsTrue(Session.Gift.IsActive, item.ToString());
+            Assert.AreEqual(item, Session.Gift.Item);
+        }
+    }
+}

@@ -9,6 +9,7 @@ namespace Landing.Presentation
         private readonly MenuTap[] _slots = new MenuTap[6];
         private readonly RawImage[] _models = new RawImage[6];
         private readonly Text[] _names = new Text[6];
+        private readonly Text[] _loans = new Text[6];
         private readonly Text _heading;
         private readonly Text _mode;
         private readonly Text _stats;
@@ -16,6 +17,7 @@ namespace Landing.Presentation
         private readonly Text _caption;
         private readonly Text _turn;
         private readonly MenuTap _take;
+        private readonly MenuTap _lend;
         private readonly RectTransform _map;
         private readonly Text[] _plot = new Text[30];
         private readonly RawImage _selected;
@@ -34,6 +36,7 @@ namespace Landing.Presentation
                 Transform anchor = _slots[i].transform;
                 _models[i] = CreatePlate(anchor, 0, 17, 194);
                 _names[i] = pen.Print.Label(anchor, "", 0, -52, 213, 41, 22, pen.Art.Title, pen.Ink);
+                _loans[i] = pen.Print.Label(anchor, "У Милы", -73, 43, 79, 28, 16, pen.Art.Title, pen.Red);
             }
 
             _heading = pen.Title(page, "", 313, 270, 488, 37);
@@ -52,13 +55,22 @@ namespace Landing.Presentation
 
             _turn = pen.Print.Label(_map, "", 0, 0, 179, 146, 23, pen.Art.Title, pen.White);
             _tip = pen.Write(page, "", 310, -229, 499, 98, 20, pen.Faint);
-            _take = pen.Command(page, BookAction.Equip, 0, "Взять в руки", 305, -306, 437, 64, "Teal");
+            _take = pen.Command(page, BookAction.Equip, 0, "Взять в руки", 181, -306, 248, 64, "Teal", 21);
+            _lend = pen.Command(page, BookAction.ShareWeapon, 0, "Отдать Миле", 433, -306, 248, 64, "Brush", 21);
         }
 
-        public void ShowSlot(int index, Texture sheet, string name, bool isSelected)
+        public void ShowSlot(int index, Texture sheet, string name, bool isSelected, bool isOnLoan)
         {
             _models[index].texture = sheet;
             _models[index].uvRect = GetCell(index);
+            _loans[index].enabled = isOnLoan;
+            float offset = 0;
+            if (isOnLoan)
+            {
+                offset = 11;
+            }
+
+            _models[index].rectTransform.anchoredPosition = new Vector2(offset, 17);
             _names[index].text = index + 1 + "    " + name;
             float opacity = .34f;
             Color ink = _pen.Ink;
@@ -75,17 +87,32 @@ namespace Landing.Presentation
             _slots[index].SetIntensity(opacity);
         }
 
-        public void ShowProfile(string title, string mode, string stats, string note, bool isHeld)
+        public void ShowProfile(string title, string mode, string stats, string note, bool isHeld, bool isOnLoan,
+            bool isNear)
         {
             _heading.text = title;
             _mode.text = mode;
             _stats.text = stats;
             _tip.text = note;
-            string caption = "Взять в руки     [ Enter ]";
+            string caption = "Взять в руки";
+            _lend.SetCaption("Отдать Миле");
+            _take.SetIntensity(1);
+            _lend.SetIntensity(.5f);
+            if (isNear)
+            {
+                _lend.SetIntensity(1);
+            }
 
             if (isHeld)
             {
-                caption = "Уже в руках    ·    Вернуться";
+                caption = "Уже в руках";
+            }
+
+            if (isOnLoan)
+            {
+                caption = "У Милы";
+                _take.SetIntensity(.42f);
+                _lend.SetCaption("Забрать у Милы");
             }
 
             _take.SetCaption(caption);

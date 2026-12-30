@@ -5,6 +5,8 @@ namespace Landing.Audio
         Plain,
         Warm,
         Quiet,
+        Surprised,
+        Playful,
         Call,
         Alarm,
         Pain

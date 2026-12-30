@@ -171,14 +171,17 @@ def check_mila_layers():
         _, label, _, _, width, height, *_ = entry.split()
         sizes[label] = int(width), int(height)
     profile = root / "Paper"
-    gear = profile / "MilaEquipment.png"
-    with gear.open("rb") as file:
-        header = file.read(26)
-    master = ROOT / "Tools/MilaEquipment.svg"
-    if (header[:8] != bytes.fromhex("89504e470d0a1a0a") or header[25] != 6 or
-            struct.unpack(">II", header[16:24]) != (1536, 1536) or
-            'viewBox="0 0 384 384"' not in master.read_text()):
-        raise ValueError(f"{gear}: check RGBA equipment sheet and source drawing")
+    for name, grid in (("MilaEquipment", 384), ("MilaGestures", 256)):
+        gear = profile / f"{name}.png"
+        with gear.open("rb") as file:
+            header = file.read(26)
+        master = ROOT / f"Tools/{name}.svg"
+        meta = gear.with_suffix(".png.meta").read_text()
+        if (len(header) != 26 or header[:8] != bytes.fromhex("89504e470d0a1a0a") or header[25] != 6 or
+                struct.unpack(">II", header[16:24]) != (1536, 1536) or
+                f'viewBox="0 0 {grid} {grid}"' not in master.read_text() or
+                "alphaIsTransparency: 1" not in meta or "enableMipMap: 1" not in meta):
+            raise ValueError(f"{gear}: check RGBA atlas, source drawing, mipmaps and transparency")
     sections = {}
     for block in (profile / "MilaPieces.txt").read_text().split("@ "):
         if not block.strip():
@@ -414,7 +417,7 @@ def check_hand_models():
                 "MilaOpen", "MilaClasp", "MilaPinch", "MilaSoft", "MilaTense", "MilaPoint"}
     parts = set()
     totals = 0
-    for name in ("Props", "Handling", "Opening", "Partner"):
+    for name in ("Props", "Handling", "Opening", "Partner", "Parcel"):
         source = ASSETS / "Content/Resources/Paper" / (name + ".bytes")
         data = memoryview(source.read_bytes())
         if data[:4] != b"L9PM":
@@ -448,9 +451,12 @@ def check_hand_models():
             totals += indices // 3
         if offset != len(data):
             raise ValueError(f"{name}: trailing mesh data")
-    required = {"WaterBottle", "BottleCap", "MedicineLid", "MedicineBox", "BandageRoll",
+    required = {"StringBag", "BagLoops", "WaterBottle", "BottleCap", "MedicineLid", "MedicineBox", "BandageRoll",
                 "DiningSpoon", "SleepingRoll", "Cradle", "ThreadGrip", "Pinch", "OpenPalm", "Touch",
-                "Pistol.Mag", "Carbine.Bolt", "Pump.Guard", "Pump.Shell", "Sleeve",
+                "Pistol", "Carbine", "Pump", "Knife", "Hatchet", "Pipe", "Sleeve",
+                "Pistol.Mag", "Pistol.Slide", "Carbine.Mag", "Carbine.Bolt", "Pump.Guard", "Pump.Shell",
+                "LooseBandage", "DressingRoll", "Fastener", "PocketTorch", "Switch", "Indicator", "Rattle",
+                "StewTin", "PullTop", "MilkTin", "MilkTop", "BrothCup", "SweetCup", "Blister", "RollStraps",
                 "Fist", "TriggerPalm", "MagazineGrip", "FeedShell", "Support", "PaperPalm", "PaperThumb",
                 "PistolBox", "RifleBox", "PumpBox", "SlingHook", "SlingStrip", "SidePocket",
                 "MessMug", "WaterFill", "SoupFill", "MilkFill", "DrinkingFilter", "PourStream", "PipeWater",

@@ -484,6 +484,11 @@ namespace Landing.World
 
                 case Station.Weapon:
                     Prompt = _names.GetName(_point.Weapon) + "   ·   взять";
+                    if (_session.PartnerArms.IsCarrying(_point.Weapon))
+                    {
+                        Prompt = "У Милы   ·   забрать в арсенале";
+                    }
+
                     break;
 
                 case Station.Rest:
@@ -566,6 +571,12 @@ namespace Landing.World
                     break;
 
                 case Station.Weapon:
+                    if (_session.PartnerArms.IsCarrying(point.Weapon))
+                    {
+                        _feedback.Tell("Верни оружие через арсенал, чтобы снова брать его со стойки");
+                        return;
+                    }
+
                     _arms.CancelInput();
                     _session.Arms.Cancel();
                     Pickup.Start(point, _session.Player.Body.Hits);

@@ -67,16 +67,18 @@ namespace Landing.Presentation
 
             for (int i = 0; i < view.SlotCount; i++)
             {
-                view.ShowSlot(i, owner.Pack.Count((Item)i), _selection == (Item)i);
+                Item item = (Item)i;
+                view.ShowSlot(i, owner.Pack.Count(item), _parcel.GetAmount(item), _selection == item);
             }
 
             int quantity = owner.Pack.Count(_selection);
             bool isUsable = body.CanUse(_selection) || _selection == Item.Bedroll;
             isUsable |= (_selection == Item.Lamp || _selection == Item.Rattle) && _isMila == false;
             isUsable &= quantity > 0 && (_isMila == false || isNear) && body.IsDown == false;
-            bool isTradeable = isNear && quantity > 0 && _session.Mila.Body.IsDown == false;
+            bool isTradeable = isNear && (quantity > 0 || _parcel.Count > 0) && _session.Mila.Body.IsDown == false;
             view.ShowSelection(_names.GetName(_selection) + "    ×" + quantity, _names.Describe(_selection),
                 isUsable, isTradeable);
+            view.ShowPacket(quantity, _parcel.GetAmount(_selection), _parcel.Count, _isMila);
 
             for (int i = 0; i < _session.Workshop.Recipes.Count; i++)
             {

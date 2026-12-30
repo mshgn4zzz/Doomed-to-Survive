@@ -108,8 +108,15 @@ namespace Landing.World
             Draw(heading, observer, _phase, _isFast, _isLow, true, Pace, isLayered);
         }
 
+        public void Approach(Vector3 velocity, Vector3 observer, bool isLayered)
+        {
+            Vector3 heading = observer - _ink.Pivot.position;
+            Vector4 stride = GetStride(velocity, heading, _isLow);
+            Draw(heading, observer, _phase, _isFast, _isLow, true, Pace, isLayered, stride.w);
+        }
+
         public void Draw(Vector3 heading, Vector3 observer, float phase, bool isFast, bool isLow, bool isRelief,
-            MilaPace pace = default, bool isLayered = false)
+            MilaPace pace = default, bool isLayered = false, float bearing = 0)
         {
             int step = Mathf.FloorToInt(phase + ArmLead) % 4;
             DirectionalFrames views = _ink.Views;
@@ -145,9 +152,14 @@ namespace Landing.World
                 step = 1 + 2 * Mathf.FloorToInt(phase * .5f) % 4;
             }
 
+            if (Mathf.Cos(bearing) < 0)
+            {
+                step = (step + 2) % 4;
+            }
+
             string[] row = motion[step];
             string[] reverse = motion[(step + 2) % 4];
-            var stride = new Vector4(phase, kind, 0, 0);
+            var stride = new Vector4(phase, kind, 0, bearing);
             _ink.ShowDirection(row, heading, observer, height, null, isRelief, stride, opposite: reverse,
                 pace: pace);
         }

@@ -7,6 +7,11 @@ namespace Landing.World
             : this(actor, seconds, isRelief, isSeparated, isWatching)
         {
             IsArmed = poses.IsRaised;
+            if (poses.Parcel.IsExchanging && actor.Current == "Idle")
+            {
+                Exchange = poses.Parcel.Act;
+            }
+
             ShotAge = poses.TimeAfterShot;
             ReloadPhase = poses.ReloadPhase;
         }
@@ -14,6 +19,7 @@ namespace Landing.World
         public InkFrame(PaperActor actor, float seconds, bool isRelief, bool isSeparated = false,
             bool isWatching = false)
         {
+            Exchange = null;
             Seconds = seconds;
             IsRelief = isRelief;
             IsSeparated = isSeparated;
@@ -28,6 +34,7 @@ namespace Landing.World
             ReloadPhase = 0;
         }
 
+        public ParcelAct Exchange { get; }
         public float Seconds { get; }
         public bool IsRelief { get; }
         public bool IsSeparated { get; }

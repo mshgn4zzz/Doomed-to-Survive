@@ -12,6 +12,7 @@ namespace Landing.World
         private readonly Texture2D _cup;
         private readonly Vector4 _lips;
         private readonly Vector4 _lids;
+        private Texture2D _gestures;
         private Vector4 _shape;
         private Vector4 _region;
         private Vector4 _plane;
@@ -44,6 +45,7 @@ namespace Landing.World
 
             _paint.GetPropertyBlock(_properties);
             _properties.SetVector("_MilaFace", Vector4.zero);
+            _properties.SetVector("_MilaReaction", Vector4.zero);
             _paint.SetPropertyBlock(_properties);
             _isApplied = false;
             IsSpeaking = false;
@@ -121,6 +123,21 @@ namespace Landing.World
             _properties.SetTexture("_MilaDetails", _details);
             _paint.SetPropertyBlock(_properties);
             _isApplied = true;
+        }
+
+        public void SetReaction(ParcelAct act)
+        {
+            if (_gestures == null)
+            {
+                _gestures = Resources.Load<Texture2D>("Paper/MilaGestures");
+            }
+
+            _paint.GetPropertyBlock(_properties);
+            _properties.SetTexture("_MilaGestures", _gestures);
+            _properties.SetVector("_MilaReaction", act.Reaction);
+            _properties.SetVector("_MilaGlance", act.Gaze);
+            _properties.SetVector("_MilaEars", _ears + act.Ears);
+            _paint.SetPropertyBlock(_properties);
         }
 
         private Vector4 GetLabel(Sprite pose)

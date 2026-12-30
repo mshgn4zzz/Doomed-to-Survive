@@ -33,6 +33,11 @@ namespace Landing.World
                     size: Vector2.one * .982f, isPrecise: true);
             }
 
+            if (piece.Name == "Tail" && frame.Exchange != null)
+            {
+                return _tail.Attach(properties, "Front1", false, frame.IsRelief);
+            }
+
             if (piece.Name == "Tail" && ink.Views.Column == 0 &&
                 frame.IsMoving && frame.IsArmed == false && frame.IsCrouching == false)
             {

@@ -33,7 +33,7 @@ namespace Landing.World
         {
             if (_supplies.TryGetValue(item, out Transform model) == false)
             {
-                model = _props.Add(GetName(item), _holder, _layer, _isHeld);
+                model = Create(item);
                 _supplies.Add(item, model);
                 AddTop(model, item);
             }
@@ -42,7 +42,8 @@ namespace Landing.World
             {
                 Hide();
                 Current = model;
-                if (model.childCount > 0)
+                if (model.childCount > 0 && (item == Item.Stew || item == Item.Water || item == Item.Milk ||
+                    item == Item.Medkit))
                 {
                     Lid = model.GetChild(0);
                     ResetLid(item);
@@ -66,24 +67,42 @@ namespace Landing.World
             }
         }
 
-        public float GetBottom(Item item)
+        private Transform Create(Item item)
         {
+            float scale = 1;
             switch (item)
             {
-                case Item.Water:
-                    return -.106f;
+                case Item.Scrap:
+                    scale = .393f;
+                    break;
 
-                case Item.Broth:
-                case Item.SweetDrink:
-                    return -.052f;
+                case Item.Cloth:
+                    scale = .61f;
+                    break;
 
-                case Item.Milk:
-                case Item.Stew:
-                    return -.057f;
+                case Item.Tape:
+                    scale = .476f;
+                    break;
+
+                case Item.RawWater:
+                    scale = .793f;
+                    break;
+
+                case Item.Filter:
+                    scale = .643f;
+                    break;
 
                 default:
-                    return -.028f;
+                    return _props.Add(GetName(item), _holder, _layer, _isHeld);
             }
+
+            Mesh mesh = Resources.Load<Mesh>("Structures/" + item);
+            var centre = new GameObject(item.ToString()).transform;
+            centre.SetParent(_holder, false);
+            Transform surface = _props.Add(mesh, centre, _layer, _isHeld);
+            surface.localPosition = -mesh.bounds.center * scale;
+            surface.localScale = Vector3.one * scale;
+            return centre;
         }
 
         private string GetName(Item item)
@@ -92,6 +111,21 @@ namespace Landing.World
             {
                 case Item.Bandage:
                     return "BandageRoll";
+
+                case Item.Medkit:
+                    return "MedicineBox";
+
+                case Item.Bedroll:
+                    return "SleepingRoll";
+
+                case Item.Dressing:
+                    return "DressingRoll";
+
+                case Item.Lamp:
+                    return "PocketTorch";
+
+                case Item.Rattle:
+                    return "Rattle";
 
                 case Item.Tablets:
                     return "Blister";
@@ -134,7 +168,13 @@ namespace Landing.World
                 offset = .1262f;
             }
 
-            Lid.SetLocalPositionAndRotation(Vector3.up * offset, Quaternion.identity);
+            Vector3 hinge = Vector3.up * offset;
+            if (item == Item.Medkit)
+            {
+                hinge = new Vector3(0, .014f, .052f);
+            }
+
+            Lid.SetLocalPositionAndRotation(hinge, Quaternion.identity);
         }
 
         private void AddTop(Transform model, Item item)
@@ -143,6 +183,19 @@ namespace Landing.World
 
             switch (item)
             {
+                case Item.Medkit:
+                    key = "MedicineLid";
+                    break;
+
+                case Item.Bedroll:
+                    key = "RollStraps";
+                    break;
+
+                case Item.Lamp:
+                    Transform button = _props.Add("Switch", model, _layer, _isHeld);
+                    button.localPosition = new Vector3(0, .041f, .018f);
+                    return;
+
                 case Item.Milk:
                     key = "MilkTop";
                     break;

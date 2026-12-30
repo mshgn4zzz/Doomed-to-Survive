@@ -49,7 +49,20 @@ namespace Landing.World
             _restFacing = Vector3.zero;
             IsCrouching = false;
             Actor.SetHeight(1.75f);
+            if (gift.IsInventory && gift.Phase < .224f && Actor.IsMoving)
+            {
+                _gait.Approach(Actor.Velocity, _rig.Camera.transform.position, _layers.IsEnabled);
+                return;
+            }
+
             Poses.Share(gift, mouth, GetApproach());
+        }
+
+        public void FaceRoute(Vector3 heading)
+        {
+            Actor.Stop();
+            _restFacing = Vector3.ProjectOnPlane(heading, Vector3.up).normalized;
+            Show("Idle", Position + _restFacing);
         }
 
         public void Improvise(FieldCraft craft, float opening)

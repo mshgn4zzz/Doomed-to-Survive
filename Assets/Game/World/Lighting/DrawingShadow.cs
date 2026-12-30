@@ -49,6 +49,18 @@ namespace Landing.World
             _caster.SetPropertyBlock(_motion);
         }
 
+        public void SetHandsFree(bool isFree)
+        {
+            float weight = 0;
+            if (isFree)
+            {
+                weight = 1;
+            }
+
+            _motion.SetFloat("_HandsFree", weight);
+            _caster.SetPropertyBlock(_motion);
+        }
+
         public void SetFooting(float halfSpan)
         {
             Vector4 ankles = Vector4.zero;

@@ -9,6 +9,14 @@ namespace Landing.Presentation
     {
         private void UseSelected()
         {
+            if (_parcel.Count > 0)
+            {
+                _parcel.Clear();
+                _book.Write("Стопка разобрана. Все вещи на месте");
+                Refresh();
+                return;
+            }
+
             FinishRequest(_supplies.Start(_selection, _isMila));
         }
 
@@ -23,29 +31,71 @@ namespace Landing.Presentation
             _book.Write(_names.Explain(result));
         }
 
+        private void PackSelected(bool isAdding)
+        {
+            Bag bag = _session.Player.Pack;
+            if (_isMila)
+            {
+                bag = _session.Mila.Pack;
+            }
+
+            int count = _parcel.GetAmount(_selection);
+            int size = _session.Gift.GetBundle(_selection);
+            if (isAdding)
+            {
+                int spare = bag.Count(_selection) - count;
+                if (spare <= 0)
+                {
+                    _book.Write("Больше нет в этом вещмешке");
+                    return;
+                }
+
+                _parcel.Pack(_selection, Mathf.Min(spare, size));
+            }
+            else
+            {
+                int amount = count % size;
+                if (amount == 0)
+                {
+                    amount = size;
+                }
+
+                _parcel.Unpack(_selection, amount);
+            }
+
+            _book.Write("Выбирай вещи и меняй количество кнопками − и +");
+        }
+
         private void Transfer()
         {
-            TransferResult result = _session.Exchange(_selection, _isMila, _orders.IsTogether());
-
-            if (result != TransferResult.Done)
+            if (_parcel.Count == 0)
             {
-                _book.Write(_names.Explain(result));
+                FinishTrade(_supplies.PassItem(_selection, _isMila));
                 return;
             }
 
-            _audio.Play("beltHandle1", .6f);
-            string verb = "Мила получила";
+            FinishTrade(_supplies.PassItems(_parcel, _isMila));
+        }
 
-            if (_isMila)
+        private void FinishTrade(TransferResult result)
+        {
+            if (result == TransferResult.Unsafe)
             {
-                verb = "Мила передала";
+                _book.Write("Враги рядом. Обменяемся, когда станет тише");
+                return;
             }
 
-            _book.Write(verb + "    /    " + _names.GetName(_selection));
+            FinishRequest(result);
         }
 
         private void Craft(int index)
         {
+            if (_parcel.Count > 0)
+            {
+                _book.Write("Сначала передай стопку или разбери её");
+                return;
+            }
+
             TransferResult result = _session.Assemble(index, _isMila, _orders.IsTogether());
 
             if (result == TransferResult.Missing)

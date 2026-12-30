@@ -30,7 +30,7 @@ namespace Landing.World
             _library = library;
             _anchor = new GameObject("Equipment").transform;
             _anchor.SetParent(_view.transform, false);
-            _parcel = new ParcelModel(library, _anchor, true);
+            _present = new ExchangeDisplay(library, _anchor, true);
             _leftArm = new PlayerSleeve(library, _anchor, true);
             _rightArm = new PlayerSleeve(library, _anchor, false);
             _anchor.gameObject.SetActive(false);
@@ -44,9 +44,9 @@ namespace Landing.World
         public void Advance(Expedition session, FieldInteraction use, float dt, PlayerSight sight, float gait)
         {
             _clock += dt;
-            if (session.Gift.IsActive == false && _parcel.Current != null)
+            if (session.Gift.IsActive == false)
             {
-                _parcel.Hide();
+                _present.Hide();
             }
 
             ItemUse action = session.PlayerUse;
@@ -125,6 +125,12 @@ namespace Landing.World
 
             Lowering = Ramp(0, .104f) * (1 - Ramp(.904f, 1));
             _height = Ramp(.077f, .236f) * (1 - Ramp(.792f, .977f));
+            if (session.Gift.IsActive && session.Gift.IsInventory && session.Gift.IsFromMila == false)
+            {
+                float returnTime = Mathf.InverseLerp(.903f, 1, session.Gift.Reaction);
+                Lowering = Ramp(0, .104f) * (1 - Mathf.SmoothStep(0, 1, returnTime));
+            }
+
             Vector2 sway = sight.Sway;
             float drift = Mathf.Sin(2.93f * _clock) * .0031f + gait * .008f;
             _anchor.localPosition = new Vector3(-sway.x * .000051f, drift + sway.y * .00004f, 0);

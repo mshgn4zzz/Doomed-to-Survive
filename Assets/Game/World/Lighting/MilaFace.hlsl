@@ -150,7 +150,10 @@ half3 ReadExpression(Varyings i, half3 original)
     float2 eye = float2(dx - 25.5, p.y + 33);
     float2 zone = 1 - smoothstep(float2(15,9), float2(22,16), abs(eye));
     float lid = min(zone.x, zone.y);
-    float slant = _MilaMood.w > .9 ? .08 : _MilaMood.w;
+    bool wink = _MilaReaction.y > .5 && p.x > 0;
+    float slant = _MilaMood.w > .9 || wink ? .08 : _MilaMood.w;
+    float open = _MilaReaction.x;
+    q.y += open * (browY * 4.1 - eye.y * lid * .196);
     q.y += (eye.y - 7) * slant * lid;
     float2 iris = ToIris(i) / float2(14.8,11.2);
     float focus = 1 - smoothstep(.43, 1.24, dot(iris,iris));
@@ -162,7 +165,7 @@ half3 ReadExpression(Varyings i, half3 original)
 
     float2 direction = float2(1, -1) * (_SpriteRect.zw - _SpriteRect.xy) / _MilaFace.zw;
     half3 ink = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv + (q - p) * direction).rgb * i.tint.rgb;
-    UNITY_BRANCH if (_MilaMood.w > .9 && p.y < -12)
+    UNITY_BRANCH if ((_MilaMood.w > .9 || wink) && p.y < -12)
     {
         float2 loc = float2((p.x + 1) * .626, eye.y * .65 - 1.65);
         loc.y = clamp(loc.y, -5.3, 5.5);
@@ -186,6 +189,28 @@ half3 ReadExpression(Varyings i, half3 original)
         half3 mouth = SAMPLE_TEXTURE2D(_MilaDetails, sampler_MainTex, _MilaLips.xy + loc * _MilaLips.zw).rgb;
         float edge = 1 - smoothstep(13, 17.5, abs(p.x) + max(0, p.y) * .78);
         ink = lerp(ink, mouth * i.tint.rgb, min(cover.x, cover.y) * edge);
+    }
+    UNITY_BRANCH if (_MilaReaction.w > .01 && p.y >= -13 && abs(p.x) < 21)
+    {
+        float2 centre = float2(224,147);
+        float2 samplePx = p;
+        if (_MilaReaction.z > 3.5)
+            centre = float2(160,147);
+        else if (_MilaReaction.z > 2.5)
+        {
+            centre = float2(32,191);
+            samplePx.x -= _MilaGlance.z * smoothstep(0,7,-p.y);
+        }
+        else if (_MilaReaction.z > 1.5)
+            centre = float2(96,191);
+        samplePx.y *= 1 + .39 * (1 - _MilaReaction.w);
+        float2 uv = (centre + samplePx) / 256;
+        half4 accent = SAMPLE_TEXTURE2D(_MilaGestures,sampler_MainTex,float2(uv.x,1-uv.y));
+        float patch = (1 - smoothstep(12,18,abs(p.x))) * (1 - smoothstep(5,9,abs(p.y)));
+        float2 cheek = float2(sign(p.x + .01)*16.8, -6.9);
+        half3 skin = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, i.uv + (cheek-p)*direction, 0).rgb;
+        half3 clean = lerp(ink,skin*i.tint.rgb,patch);
+        ink = lerp(ink, lerp(clean,accent.rgb*i.tint.rgb,accent.a),_MilaReaction.w);
     }
     return ink;
 }

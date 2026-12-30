@@ -106,9 +106,25 @@ namespace Landing.Application
 
         public UseStep AdvanceHandover(float dt, bool isTogether, bool isSafe)
         {
+            bool isForCamp = Gift.IsActive && Gift.IsForCamp;
             UseStep step = Gift.Advance(dt, isTogether, isSafe);
+            if (isForCamp && Gift.IsActive == false && Gift.IsAccepted && step != UseStep.Interrupted)
+            {
+                StartUse(Item.Bedroll, true, isTogether, isSafe);
+            }
+
             if (step != UseStep.Applied)
             {
+                return step;
+            }
+
+            if (Gift.IsInventory)
+            {
+                if (Player.Pack.Count(Item.Lamp) == 0)
+                {
+                    IsLampOn = false;
+                }
+
                 return step;
             }
 
@@ -150,7 +166,8 @@ namespace Landing.Application
             }
 
             if (PlayerUse.IsActive || MilaUse.IsActive || Gift.IsActive || Cooking.IsActive || Craft.IsActive ||
-                Arms.Action != WeaponMotion.Ready || Player.Body.Stun > 0 || Mila.Body.Stun > 0)
+                Arms.Action != WeaponMotion.Ready || PartnerArms.IsReloading ||
+                Player.Body.Stun > 0 || Mila.Body.Stun > 0)
             {
                 return TransferResult.Busy;
             }

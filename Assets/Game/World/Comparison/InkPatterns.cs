@@ -13,6 +13,8 @@ namespace Landing.World
         private readonly Dictionary<Sprite, InkPiece[]> _separate = new Dictionary<Sprite, InkPiece[]>();
         private readonly Dictionary<Sprite, InkPiece[]> _cut = new Dictionary<Sprite, InkPiece[]>();
 
+        private InkPiece[] _exchange;
+
         public InkPatterns()
         {
             TextAsset sheet = Resources.Load<TextAsset>("Paper/MilaPieces");
@@ -98,8 +100,46 @@ namespace Landing.World
             return result;
         }
 
+        public InkPiece[] GetExchange(Sprite idle)
+        {
+            if (_exchange != null)
+            {
+                return _exchange;
+            }
+
+            var parts = new List<InkSection>(_patterns["Idle"])
+            {
+                new InkSection("Sleeve cut", new Vector2(41, 183), new Vector2[]
+                {
+                    new Vector2(27, 183), new Vector2(38, 187), new Vector2(53, 189),
+                    new Vector2(50, 201), new Vector2(46, 218), new Vector2(35, 241),
+                    new Vector2(29, 264), new Vector2(32, 301), new Vector2(3, 301),
+                    new Vector2(6, 259), new Vector2(21, 223)
+                }),
+                new InkSection("Cuff cut", new Vector2(122, 188), new Vector2[]
+                {
+                    new Vector2(112, 190), new Vector2(124, 188), new Vector2(137, 185),
+                    new Vector2(157, 213), new Vector2(157, 302), new Vector2(131, 302),
+                    new Vector2(131, 256), new Vector2(126, 234), new Vector2(116, 209)
+                })
+            };
+
+            _exchange = _scissors.Cut(idle, parts, true);
+            return _exchange;
+        }
+
         public void Dispose()
         {
+            if (_exchange != null)
+            {
+                foreach (InkPiece piece in _exchange)
+                {
+                    UnityEngine.Object.Destroy(piece.Drawing);
+                }
+
+                _exchange = null;
+            }
+
             Release(_cut);
             Release(_separate);
         }

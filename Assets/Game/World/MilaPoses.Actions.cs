@@ -63,16 +63,20 @@ namespace Landing.World
             float release = Ramp(gift.Phase, .642f, .97f);
             float reach = lift * (1 - release);
             Vector4 stance = GetReach(step, reach);
-            Draw("Give", stance);
-            Vector3 palm = _ink.GetPaintPoint(74, 205, .119f);
-            Parcel.Show(gift, palm, reach);
-            Mood mood = Mood.Grateful;
-            if (gift.IsFromMila)
+            stance.x *= .48f;
+            stance.z *= .32f;
+            if (gift.IsBundle && gift.IsFromMila == false)
             {
-                mood = Mood.Relieved;
+                float catchLoad = Ramp(gift.Reaction, 0, .13f) * (1 - Ramp(gift.Reaction, .19f, .334f));
+                float hug = Ramp(gift.Reaction, .291f, .451f) * (1 - Ramp(gift.Reaction, .68f, .869f));
+                stance.y -= .009f * catchLoad;
+                stance.x += .018f * catchLoad - .012f * hug;
+                stance.z += .021f * catchLoad;
             }
 
-            _ink.React(mood, mouth, gift.Phase * .67f);
+            Draw("Idle", stance);
+            Parcel.Exchange(gift, _ink, _observer);
+            _ink.ShowExchange(Parcel.Act, mouth, gift.Progress * 2.86f);
         }
 
         public void PrepareMeal(PlayerAssist player, SharedMeal meal, float mouth, float step)

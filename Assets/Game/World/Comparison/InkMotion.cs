@@ -5,6 +5,7 @@ namespace Landing.World
     public class InkMotion
     {
         private readonly InkHandling _handling = new InkHandling();
+        private ParcelAct _exchange;
         private float _breath;
         private float _step;
         private float _bounce;
@@ -23,6 +24,7 @@ namespace Landing.World
         public void Sample(InkFrame frame, Vector4 stride, bool isFlipped, string name,
             InkPiece[] parts)
         {
+            _exchange = frame.Exchange;
             _breath = Mathf.Sin(frame.Seconds * Mathf.PI * .5f);
             _step = 0;
             _bounce = 0;
@@ -63,6 +65,11 @@ namespace Landing.World
                 return Vector4.zero;
             }
 
+            if (_exchange != null && name == "Head")
+            {
+                return new Vector4(0, .254f, 0, -17f);
+            }
+
             return _handling.GetBend(name);
         }
 
@@ -72,6 +79,21 @@ namespace Landing.World
             if (_isSeparated)
             {
                 return GetOffset(piece);
+            }
+
+            if (_exchange != null)
+            {
+                switch (name)
+                {
+                    case "Head":
+                        return _exchange.Head;
+
+                    case "Tail":
+                        return new Vector3(0, 0, _exchange.Tail);
+
+                    default:
+                        return Vector3.zero;
+                }
             }
 
             switch (name)

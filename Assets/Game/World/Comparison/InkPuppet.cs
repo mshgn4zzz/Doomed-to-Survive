@@ -47,7 +47,16 @@ namespace Landing.World
 
             bool isRunning = _arms.CanReplace(frame.IsRunning, _ink);
             bool isExact = frame.IsSeparated || isRunning;
-            InkPiece[] drawing = _patterns.GetPieces(original.sprite, isExact);
+            InkPiece[] drawing;
+            if (frame.Exchange != null)
+            {
+                drawing = _patterns.GetExchange(original.sprite);
+            }
+            else
+            {
+                drawing = _patterns.GetPieces(original.sprite, isExact);
+            }
+
             if (drawing.Length == 0)
             {
                 Hide();
@@ -98,6 +107,11 @@ namespace Landing.World
             for (int i = 0; i < drawing.Length; i++)
             {
                 InkPiece piece = drawing[i];
+                if (frame.Exchange != null && (piece.Name == "Sleeve cut" || piece.Name == "Cuff cut"))
+                {
+                    continue;
+                }
+
                 if (isLooking && piece.Name == "Head")
                 {
                     head = piece;

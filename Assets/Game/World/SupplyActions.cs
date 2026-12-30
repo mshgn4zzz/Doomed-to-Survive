@@ -45,10 +45,20 @@ namespace Landing.World
             TransferResult result = _session.StandWatch(_orders.IsTogether(), _enemies.IsSafe());
             if (result == TransferResult.Done)
             {
-                _feedback.Say("Разбуди, если что. Только сразу, ладно?", 2.77f, VoiceTone.Quiet);
+                if (_session.Gift.IsForCamp && _session.Gift.IsActive)
+                {
+                    return StartExchange(result);
+                }
+
+                AskToWake();
             }
 
             return Prepare(result, true);
+        }
+
+        private void AskToWake()
+        {
+            _feedback.Say("Разбуди, если что. Только сразу, ладно?", 2.77f, VoiceTone.Quiet);
         }
 
         public TransferResult Aid(bool isMila, bool isHelping)

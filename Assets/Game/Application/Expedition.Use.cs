@@ -19,11 +19,13 @@ namespace Landing.Application
 
             if (Mila.Pack.Count(Item.Bedroll) == 0)
             {
-                result = Exchange(Item.Bedroll, false, isTogether);
-                if (result != TransferResult.Done)
+                if (Player.Pack.Count(Item.Bedroll) == 0)
                 {
-                    return result;
+                    return TransferResult.Missing;
                 }
+
+                Gift.BeginCamp(Player, Mila);
+                return TransferResult.Done;
             }
 
             return StartUse(Item.Bedroll, true, isTogether, isSafe);

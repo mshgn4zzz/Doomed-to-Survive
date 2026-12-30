@@ -297,10 +297,7 @@ namespace Landing.PlayTests
 
         private int CountSole(Camera camera, FootprintRegion region, Transform model, Vector4 ankle)
         {
-            Vector3 sole = Vector3.up * (ankle.y - .03f * Mathf.Cos(ankle.w));
-            sole += model.forward * (ankle.z - .03f * Mathf.Sin(ankle.w));
-            sole -= model.right * ankle.x;
-            return region.CountAttached(camera, model.position + 1.77f * sole);
+            return region.CountSole(camera, model.position, model.forward, ankle);
         }
     }
 }

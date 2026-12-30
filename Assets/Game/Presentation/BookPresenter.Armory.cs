@@ -17,8 +17,20 @@ namespace Landing.Presentation
         };
         private WeaponId _inspected;
 
+        private void PassInspected()
+        {
+            bool isReturning = _session.PartnerArms.IsCarrying(_inspected);
+            FinishTrade(_supplies.PassWeapon(_inspected, isReturning));
+        }
+
         private void EquipInspected()
         {
+            if (_session.PartnerArms.IsCarrying(_inspected))
+            {
+                _book.Write("Оружие у Милы. Подойди к ней и забери его");
+                return;
+            }
+
             if (_session.Arms.Current.Id != _inspected && _session.Arms.TryEquip(_inspected) == false)
             {
                 _book.Write("Заверши удар или выстрел перед сменой оружия");
@@ -43,7 +55,8 @@ namespace Landing.Presentation
             for (int i = 0; i < kit.Size; i++)
             {
                 WeaponId id = (WeaponId)i;
-                view.ShowSlot(i, models, _names.GetName(id), id == _inspected);
+                string name = _names.GetName(id);
+                view.ShowSlot(i, models, name, id == _inspected, _session.PartnerArms.IsCarrying(id));
             }
 
             Weapon weapon = kit.Get(_inspected);
@@ -65,8 +78,19 @@ namespace Landing.Presentation
             }
 
             bool isHeld = weapon == _session.Arms.Current;
-            view.ShowProfile(_names.GetName(_inspected), _names.GetMode(_inspected), stats,
-                _advice[(int)_inspected], isHeld);
+            bool isOnLoan = _session.PartnerArms.IsCarrying(_inspected);
+            string note = _advice[(int)_inspected];
+            if (isOnLoan)
+            {
+                note = "Мила несёт его для тебя. Чтобы забрать, подойди поближе.";
+                if (_inspected == WeaponId.Pistol || _inspected == WeaponId.Carbine)
+                {
+                    note = "Мила может стрелять из него. Патроны в запасе указаны из её вещмешка.";
+                }
+            }
+
+            view.ShowProfile(_names.GetName(_inspected), _names.GetMode(_inspected), stats, note, isHeld,
+                isOnLoan, _orders.IsTogether());
         }
 
         private string GetMeleeReadout(Weapon weapon)
@@ -83,6 +107,11 @@ namespace Landing.Presentation
         private string GetFirearmReadout(Weapon weapon)
         {
             int ammo = _session.Player.Pack.Count(weapon.Ammo);
+            if (_session.PartnerArms.IsCarrying(weapon.Id))
+            {
+                ammo = _session.Mila.Pack.Count(weapon.Ammo);
+            }
+
             float reload = weapon.GetReloadDuration() * _session.Player.Body.GetReloadScale();
             string strength = weapon.Damage.ToString();
             string unit = "Перезарядка";

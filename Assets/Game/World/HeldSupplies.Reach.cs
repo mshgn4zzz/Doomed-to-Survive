@@ -12,7 +12,7 @@ namespace Landing.World
         private readonly Camera _view;
         private readonly HandProjection _projection;
         private readonly MilaParcel _partner;
-        private readonly ParcelModel _parcel;
+        private readonly ExchangeDisplay _present;
         private MeshFilter _pickup;
         private Handover _gift;
         private Vector3 _target;
@@ -135,7 +135,7 @@ namespace Landing.World
             }
             else if (_isOffering)
             {
-                OfferSupply();
+                ShareEquipment();
             }
             else if (_isCollecting)
             {
@@ -164,69 +164,6 @@ namespace Landing.World
             Grasp(right, Vector3.zero, false);
         }
 
-        private void OfferSupply()
-        {
-            bool isHeld = _gift.IsFromMila == _gift.IsAccepted;
-            float stretch = Ramp(.156f, .542f) * (1 - Ramp(.625f, .88f));
-            var position = new Vector3(-.059f, -.102f, .339f);
-            var grip = Quaternion.Euler(5, -12, 4);
-            var target = new Vector3(-.032f, -.079f, .497f);
-            var spin = Quaternion.Euler(-7, 8, -4);
-            float scale = 1;
-
-            if (_partner.IsVisible)
-            {
-                Vector3 point = _projection.GetViewport(_partner.Centre);
-                if (point.z > .23f && point.x > .18f && point.x < .82f && point.y > .067f && point.y < .81f)
-                {
-                    float distance = _projection.GetDepth(point.z);
-                    point.z = Mathf.Clamp(distance, .375f, .554f);
-                    scale = Mathf.Lerp(1, Mathf.Clamp(point.z / distance, .252f, 1.12f), stretch);
-                    target = _anchor.InverseTransformPoint(_view.ViewportToWorldPoint(point));
-                    spin = Quaternion.Inverse(_anchor.rotation) * _partner.Rotation;
-                }
-            }
-
-            position = Vector3.Lerp(position, target, stretch);
-            position.y += .038f * Mathf.Sin(stretch * Mathf.PI);
-            spin = Quaternion.Slerp(grip, spin, stretch);
-
-            if (isHeld == false)
-            {
-                _parcel.Hide();
-                Prop = null;
-                position.y += _parcel.GetBottom(Item) * scale;
-                position += new Vector3(-.101f, -.071f, -.086f);
-                position += new Vector3(-.078f, -.061f, -.025f) * (1 - stretch);
-                Quaternion release = Quaternion.Euler(-18, 38, 55 - 14 * stretch);
-                Transform open = Set("OpenPalm", position, release, Mathf.Max(.704f, scale));
-                Grasp(open, Vector3.zero, true);
-                return;
-            }
-
-            Prop = _parcel.Show(Item, position, spin, scale);
-            scale = Mathf.Max(.779f, scale);
-
-            if (_gift.IsAmmunition)
-            {
-                var socket = new Vector3(-.022f, -.011f, .002f);
-                Transform palm = Set("Cradle", Local(Prop, socket), spin, scale);
-                Grasp(palm, new Vector3(-.097f, -.037f, -.059f), true);
-            }
-            else if (Item == Item.Broth || Item == Item.SweetDrink)
-            {
-                SupportCup(scale);
-            }
-            else
-            {
-                if (Item == Item.Water)
-                {
-                    scale *= .91f;
-                }
-
-                Cradle(Prop, scale);
-            }
-        }
         private void PocketSupply()
         {
             float close = Ramp(.133f, .378f);

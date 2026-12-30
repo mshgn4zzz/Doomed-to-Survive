@@ -83,6 +83,14 @@ namespace Landing.PlayTests
             return count - largest;
         }
 
+        public int CountSole(Camera camera, Vector3 origin, Vector3 heading, Vector4 ankle)
+        {
+            Vector3 sole = Vector3.up * (ankle.y - .03f * Mathf.Cos(ankle.w));
+            sole += heading * (ankle.z - .03f * Mathf.Sin(ankle.w));
+            sole -= Vector3.Cross(Vector3.up, heading) * ankle.x;
+            return CountAttached(camera, origin + 1.77f * sole);
+        }
+
         public int CountAttached(Camera camera, Vector3 position)
         {
             Vector3 viewport = camera.WorldToViewportPoint(position);

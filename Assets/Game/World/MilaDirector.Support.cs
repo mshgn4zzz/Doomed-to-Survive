@@ -225,6 +225,56 @@ namespace Landing.World
             }
         }
 
+        private bool TryResumeRoute(float dt)
+        {
+            const float DegreesPerSecond = 452;
+            Vector3 destination;
+
+            switch (_session.Activity)
+            {
+                case Plan.Guard:
+                case Plan.MoveTo:
+                    destination = _orders.Post;
+                    break;
+
+                case Plan.Explore when _linger <= 0:
+                    destination = _waypoint;
+                    break;
+
+                case Plan.Collect when _target != null:
+                    destination = _target.Position;
+                    break;
+
+                default:
+                    _parting = 0;
+                    return false;
+            }
+
+            if (IsNear(destination, .72f) || _enemy != null || _enemies.IsSafe() == false)
+            {
+                _parting = 0;
+                return false;
+            }
+
+            Vector3 facing = Vector3.ProjectOnPlane(_motor.Position - _mila.Position, Vector3.up);
+            if (_parting < TurnTime)
+            {
+                facing = _mila.Actor.Ink.Heading;
+            }
+
+            float turn = Mathf.Clamp(TurnTime - _parting, 0, dt) * DegreesPerSecond;
+            Vector3 goal = Vector3.ProjectOnPlane(destination - _mila.Position, Vector3.up);
+            float angle = Vector3.SignedAngle(facing, goal, Vector3.up);
+            if (Mathf.Abs(angle) <= turn)
+            {
+                _parting = 0;
+                return false;
+            }
+
+            _mila.FaceRoute(Quaternion.AngleAxis(Mathf.Clamp(angle, -turn, turn), Vector3.up) * facing);
+            return true;
+        }
+
         private void Follow()
         {
             float distance = Vector3.Distance(_motor.Position, _mila.Position);
