@@ -8,7 +8,7 @@ namespace Landing.World
         private readonly HandProjection _projection;
         private readonly Camera _lens;
         private readonly Transform _hand;
-        private readonly Transform _arm;
+        private readonly PlayerSleeve _arm;
         private Vector3 _grip;
         private Quaternion _turn;
         private float _size;
@@ -18,9 +18,9 @@ namespace Landing.World
             _projection = projection;
             _lens = projection.Lens;
             _hand = props.Add("OpenPalm", _lens.transform, FieldRig.ModelLayer, true);
-            _arm = props.Add("Sleeve", _lens.transform, FieldRig.ModelLayer, true);
+            _arm = new PlayerSleeve(props, _lens.transform, false);
             _hand.gameObject.SetActive(false);
-            _arm.gameObject.SetActive(false);
+            _arm.Show(false);
         }
 
         public float Scale { get; private set; } = 1;
@@ -94,7 +94,7 @@ namespace Landing.World
         {
             Transform source = spot.Mount;
             Vector3 view = _projection.GetViewport(source.position);
-            float distance = .681f;
+            float distance = .575f;
             float depth = _projection.GetDepth(Mathf.Max(.21f, view.z));
             _size = Mathf.Clamp(source.lossyScale.x * distance / depth, .31f, .94f);
             view.z = distance;
@@ -115,11 +115,7 @@ namespace Landing.World
             _hand.localScale = new Vector3(-1, 1, 1) * size;
             _hand.localPosition = wrist;
             _hand.localRotation = Quaternion.Euler(-34 + 21 * reach, -37 + 17 * reach, -24 - 31 * reach);
-            Vector3 elbow = new Vector3(.322f, -.47f, -.166f);
-            Vector3 axis = wrist - elbow;
-            _arm.localPosition = elbow + axis * .939f;
-            _arm.localRotation = Quaternion.LookRotation(axis);
-            _arm.localScale = new Vector3(.826f, .826f, axis.magnitude * .939f / .48f);
+            _arm.Hold(_hand.position, size * .871f);
         }
 
         private void ShowHand(bool isVisible)
@@ -127,7 +123,7 @@ namespace Landing.World
             if (_hand.gameObject.activeSelf != isVisible)
             {
                 _hand.gameObject.SetActive(isVisible);
-                _arm.gameObject.SetActive(isVisible);
+                _arm.Show(isVisible);
             }
         }
 

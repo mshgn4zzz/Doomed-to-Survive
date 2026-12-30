@@ -170,7 +170,7 @@ namespace Landing.World
             float stretch = Ramp(.156f, .542f) * (1 - Ramp(.625f, .88f));
             var position = new Vector3(-.059f, -.102f, .339f);
             var grip = Quaternion.Euler(5, -12, 4);
-            var target = new Vector3(-.032f, -.079f, .613f);
+            var target = new Vector3(-.032f, -.079f, .497f);
             var spin = Quaternion.Euler(-7, 8, -4);
             float scale = 1;
 
@@ -180,8 +180,8 @@ namespace Landing.World
                 if (point.z > .23f && point.x > .18f && point.x < .82f && point.y > .067f && point.y < .81f)
                 {
                     float distance = _projection.GetDepth(point.z);
-                    point.z = Mathf.Clamp(distance, .389f, 1.19f);
-                    scale = Mathf.Lerp(1, Mathf.Clamp(point.z / distance, .55f, 1.12f), stretch);
+                    point.z = Mathf.Clamp(distance, .375f, .554f);
+                    scale = Mathf.Lerp(1, Mathf.Clamp(point.z / distance, .252f, 1.12f), stretch);
                     target = _anchor.InverseTransformPoint(_view.ViewportToWorldPoint(point));
                     spin = Quaternion.Inverse(_anchor.rotation) * _partner.Rotation;
                 }
@@ -195,14 +195,17 @@ namespace Landing.World
             {
                 _parcel.Hide();
                 Prop = null;
-                position += new Vector3(-.121f, _parcel.GetBottom(Item) - .045f, -.092f) * scale;
+                position.y += _parcel.GetBottom(Item) * scale;
+                position += new Vector3(-.101f, -.071f, -.086f);
                 position += new Vector3(-.078f, -.061f, -.025f) * (1 - stretch);
-                Transform open = Set("OpenPalm", position, Quaternion.Euler(-18, 38, 55 - 14 * stretch), scale);
+                Quaternion release = Quaternion.Euler(-18, 38, 55 - 14 * stretch);
+                Transform open = Set("OpenPalm", position, release, Mathf.Max(.704f, scale));
                 Grasp(open, Vector3.zero, true);
                 return;
             }
 
             Prop = _parcel.Show(Item, position, spin, scale);
+            scale = Mathf.Max(.779f, scale);
 
             if (_gift.IsAmmunition)
             {

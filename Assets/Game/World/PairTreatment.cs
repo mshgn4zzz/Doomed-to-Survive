@@ -10,8 +10,8 @@ namespace Landing.World
         private readonly Transform _eye;
         private readonly Transform _glove;
         private readonly Transform _toolGrip;
-        private readonly Transform _support;
-        private readonly Transform _working;
+        private readonly PlayerSleeve _support;
+        private readonly PlayerSleeve _working;
         private readonly Transform _wrap;
         private readonly Transform _lock;
         private readonly Transform _ribbon;
@@ -32,8 +32,8 @@ namespace Landing.World
             _eye = eye;
             _glove = props.Add("OpenPalm", _frame, FieldRig.PartnerLayer);
             _toolGrip = props.Add("Pinch", _frame, FieldRig.PartnerLayer);
-            _support = props.Add("Sleeve", _frame, FieldRig.PartnerLayer);
-            _working = props.Add("Sleeve", _frame, FieldRig.PartnerLayer);
+            _support = new PlayerSleeve(props, _frame, eye, true);
+            _working = new PlayerSleeve(props, _frame, eye, false);
             _wrap = props.Add("Wrap", _frame, FieldRig.PartnerLayer);
             _lock = props.Add("Fastener", _frame, FieldRig.PartnerLayer);
             _ribbon = props.Add("LooseBandage", _frame, FieldRig.PartnerLayer);
@@ -73,8 +73,8 @@ namespace Landing.World
             bool isClose = (_frame.position - _eye.position).sqrMagnitude < 5.84f;
             bool isExtended = isClose && _phase > .076f && _phase < .939f;
             _glove.gameObject.SetActive(isExtended);
-            _support.gameObject.SetActive(isExtended);
-            _working.gameObject.SetActive(isPatient && isExtended);
+            _support.Show(isExtended);
+            _working.Show(isPatient && isExtended);
             _toolGrip.gameObject.SetActive(isPatient && isExtended);
 
             if (isPatient)
@@ -95,41 +95,21 @@ namespace Landing.World
 
         private void SupportWrist(float lift)
         {
-            Vector3 help = _wrist + _frame.TransformDirection(.079f, -.062f - .096f * (1 - lift), .064f);
+            Vector3 help = _wrist + _frame.TransformDirection(.111f, -.095f - .096f * (1 - lift), .064f);
             Quaternion spin = _frame.rotation * Quaternion.Euler(-4, 213, 139);
             _glove.SetPositionAndRotation(help, spin);
-            _glove.localScale = Vector3.one * .86f;
-            BindSleeve(_support, help, GetElbow(true));
+            _support.Reach(_glove, Vector3.zero, .86f);
         }
 
         private void PresentArm(float lift)
         {
-            _elbow = GetElbow(true);
+            _elbow = _eye.position + _frame.TransformDirection(.243f, -.417f, -.06f);
             _wrist = Vector3.Lerp(_elbow - _frame.forward * .247f, _wrist, lift);
             Quaternion forearm = Quaternion.LookRotation(_wrist - _elbow);
             _glove.SetPositionAndRotation(_wrist, forearm * Quaternion.Euler(7, -13, -31));
-            _glove.localScale = Vector3.one * .89f;
-            BindSleeve(_support, _wrist, _elbow);
-        }
-
-        private Vector3 GetElbow(bool isLeft)
-        {
-            float side = -.243f;
-
-            if (isLeft)
-            {
-                side = .243f;
-            }
-
-            var offset = new Vector3(side, -.417f, -.06f);
-            return _eye.position + _frame.TransformDirection(offset);
-        }
-
-        private void BindSleeve(Transform sleeve, Vector3 hand, Vector3 elbow)
-        {
-            Vector3 reach = hand - elbow;
-            sleeve.SetPositionAndRotation(hand, Quaternion.LookRotation(reach));
-            sleeve.localScale = new Vector3(.84f, .84f, reach.magnitude / .48f);
+            _support.Reach(_glove, Vector3.zero, .89f);
+            _wrist = _glove.position;
+            _elbow = _support.Elbow;
         }
 
         private float Ramp(float from, float to)

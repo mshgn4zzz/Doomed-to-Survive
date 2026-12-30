@@ -33,11 +33,13 @@ namespace Landing.World
             float reach = Ramp(.156f, .333f);
             float tie = Ramp(.622f, .76f);
             float release = Ramp(.731f, .845f);
-            var elbow = new Vector3(-.361f, -.195f, .225f);
+            var guide = new Vector3(-.361f, -.195f, .225f);
             var point = new Vector3(.018f + .024f * reach, -.082f + .024f * tie, .406f + .027f * reach);
+            Transform hand = Set("OpenPalm", point, Quaternion.identity, .89f);
+            Grasp(hand, Vector3.zero, true, guide - point);
+            Vector3 elbow = _anchor.InverseTransformPoint(_leftArm.Elbow);
             Quaternion direction = Quaternion.LookRotation(point - elbow);
-            Transform hand = Set("OpenPalm", point, direction * Quaternion.Euler(14, 0, -26 + 18 * tie), .89f);
-            Grasp(hand, Vector3.zero, true, elbow);
+            hand.localRotation = direction * Quaternion.Euler(14, 0, -26 + 18 * tie);
 
             if (_phase > .292f)
             {

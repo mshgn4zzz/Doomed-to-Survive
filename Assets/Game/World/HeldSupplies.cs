@@ -11,8 +11,8 @@ namespace Landing.World
         private const float ReturnSeconds = .12f;
         private readonly PropLibrary _library;
         private readonly Transform _anchor;
-        private readonly Transform _leftArm;
-        private readonly Transform _rightArm;
+        private readonly PlayerSleeve _leftArm;
+        private readonly PlayerSleeve _rightArm;
         private readonly Dictionary<string, Transform> _props = new Dictionary<string, Transform>();
         private readonly List<Transform> _visible = new List<Transform>(10);
         private readonly List<Transform> _outgoing = new List<Transform>(10);
@@ -31,8 +31,8 @@ namespace Landing.World
             _anchor = new GameObject("Equipment").transform;
             _anchor.SetParent(_view.transform, false);
             _parcel = new ParcelModel(library, _anchor, true);
-            _leftArm = library.Add("Sleeve", _anchor, FieldRig.ModelLayer, true);
-            _rightArm = library.Add("Sleeve", _anchor, FieldRig.ModelLayer, true);
+            _leftArm = new PlayerSleeve(library, _anchor, true);
+            _rightArm = new PlayerSleeve(library, _anchor, false);
             _anchor.gameObject.SetActive(false);
         }
 
@@ -144,8 +144,8 @@ namespace Landing.World
                 Show(session.IsLampOn);
             }
 
-            _rightArm.gameObject.SetActive(_isRightUsed);
-            _leftArm.gameObject.SetActive(_isLeftUsed);
+            _rightArm.Show(_isRightUsed);
+            _leftArm.Show(_isLeftUsed);
 
             foreach (Transform outgoing in _outgoing)
             {
@@ -258,22 +258,9 @@ namespace Landing.World
             return part;
         }
 
-        private void Grasp(Transform hand, Vector3 socket, bool isLeft)
+        private void Grasp(Transform hand, Vector3 socket, bool isLeft, Vector3 guide = default)
         {
-            var elbow = new Vector3(.35f, -.316f, -.052f);
-
-            if (isLeft)
-            {
-                elbow.x = -.35f;
-            }
-
-            Grasp(hand, socket, isLeft, elbow);
-        }
-
-        private void Grasp(Transform hand, Vector3 socket, bool isLeft, Vector3 elbow)
-        {
-            Transform arm = _rightArm;
-
+            PlayerSleeve arm = _rightArm;
             if (isLeft)
             {
                 arm = _leftArm;
@@ -281,10 +268,8 @@ namespace Landing.World
 
             _isLeftUsed |= isLeft;
             _isRightUsed |= isLeft == false;
-            Vector3 wrist = Local(hand, socket);
-            Vector3 reach = wrist - elbow;
-            arm.SetLocalPositionAndRotation(wrist, Quaternion.LookRotation(reach));
-            arm.localScale = new Vector3(.87f, .87f, reach.magnitude / .48f);
+            float size = Mathf.Clamp(Mathf.Abs(hand.localScale.x), .717f, 1);
+            arm.Hold(hand.TransformPoint(socket), .887f * size, _anchor.TransformDirection(guide));
         }
 
         private void Cradle(Transform container, float size = 1)

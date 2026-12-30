@@ -60,15 +60,18 @@ namespace Landing.World
         {
             float turn = Ramp(.307f, .676f);
             float finish = Ramp(.647f, .733f);
-            float radius = .122f;
-            float scale = .838f;
+            float radius = .093f;
+            float scale = .641f;
+            float size = .82f;
 
             if (_isPatient)
             {
                 radius = .104f;
                 scale = .489f;
+                size = 1;
             }
 
+            Tool.localScale = Vector3.one * size;
             float angle = -Mathf.PI * 2 * turn + .83f;
             var spiral = new Vector3(Mathf.Sin(angle), Mathf.Cos(angle), 0);
             Vector3 axisPoint = _wrist - axis * Vector3.forward * (.012f + .063f * turn);
@@ -86,7 +89,7 @@ namespace Landing.World
             Vector3 span = Tool.position - root;
             var aim = Quaternion.LookRotation(span, axis * Vector3.forward);
             _ribbon.SetPositionAndRotation(root, aim * Quaternion.Euler(0, 0, 90));
-            _ribbon.localScale = new Vector3(.87f, 1, span.magnitude);
+            _ribbon.localScale = new Vector3(.87f * size, 1, span.magnitude);
         }
 
         private void OfferDose(Quaternion axis, float reach, Vector3 start)
@@ -116,14 +119,12 @@ namespace Landing.World
             Vector3 grip = Tool.position;
             if (isWrapping)
             {
-                grip -= _frame.right * .029f;
+                grip -= _frame.right * .057f;
             }
 
             Quaternion spin = _frame.rotation * Quaternion.Euler(3, 188, -17);
             _toolGrip.SetPositionAndRotation(grip, spin);
-            _toolGrip.localScale = Vector3.one * .866f;
-            Vector3 pivot = _toolGrip.TransformPoint(.119f, -.046f, -.067f);
-            BindSleeve(_working, pivot, GetElbow(false));
+            _working.Reach(_toolGrip, new Vector3(.119f, -.046f, -.067f), .866f);
         }
     }
 }

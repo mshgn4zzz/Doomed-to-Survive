@@ -10,8 +10,8 @@ namespace Landing.World
         private readonly Transform _eye;
         private readonly Transform _glove;
         private readonly Transform _pinch;
-        private readonly Transform _left;
-        private readonly Transform _right;
+        private readonly PlayerSleeve _left;
+        private readonly PlayerSleeve _right;
         private readonly Transform _bottle;
         private readonly Transform _raw;
         private readonly Transform _spoon;
@@ -30,8 +30,8 @@ namespace Landing.World
             Second = new Serving(props, _frame, -1);
             _glove = props.Add("Cradle", _frame, FieldRig.PartnerLayer);
             _pinch = props.Add("ThreadGrip", _frame, FieldRig.PartnerLayer);
-            _left = props.Add("Sleeve", _frame, FieldRig.PartnerLayer);
-            _right = props.Add("Sleeve", _frame, FieldRig.PartnerLayer);
+            _left = new PlayerSleeve(props, _frame, eye, true);
+            _right = new PlayerSleeve(props, _frame, eye, false);
             _bottle = props.Add("WaterBottle", _frame, FieldRig.PartnerLayer);
             _raw = props.Add("PipeWater", _frame, FieldRig.PartnerLayer);
             _spoon = props.Add("DiningSpoon", _frame, FieldRig.PartnerLayer);
@@ -75,8 +75,8 @@ namespace Landing.World
             bool isShowing = isClose && _phase > .074f && _phase < .917f;
             _glove.gameObject.SetActive(isShowing);
             _pinch.gameObject.SetActive(isShowing);
-            _left.gameObject.SetActive(isShowing);
-            _right.gameObject.SetActive(isShowing);
+            _left.Show(isShowing);
+            _right.Show(isShowing);
             _spoon.gameObject.SetActive(isShowing && _isFiltering == false);
             _filter.gameObject.SetActive(isShowing && _isFiltering);
             _bottle.gameObject.SetActive(isShowing && _isFiltering == false);
@@ -129,9 +129,9 @@ namespace Landing.World
 
         private void Pour(Vector3 spot, float active, float cross, float stream)
         {
-            Vector3 placement = spot + new Vector3(.012f, .091f + .029f * cross, .007f);
-            float tilt = 95 * active + 15 * stream - cross * 28;
-            var axis = new Vector3(.389f, 0, -.921f);
+            Vector3 placement = spot + new Vector3(.042f, .053f + .014f * cross, .024f);
+            float tilt = 91 * active + 12 * stream - cross * 12;
+            var axis = new Vector3(.241f, 0, -.971f);
             Quaternion spin = Quaternion.AngleAxis(-tilt, axis) * Quaternion.Euler(0, 167, 0);
             Vector3 top = new Vector3(0, .13f, -.003f);
             Vector3 rest = LocalElbow(1) + new Vector3(-.053f, -.083f, -.243f);
@@ -146,9 +146,8 @@ namespace Landing.World
             Lip = supply.TransformPoint(top);
             Flow(_pour, _frame.InverseTransformPoint(Lip), spot, stream);
             Quaternion hold = Quaternion.AngleAxis(-tilt * .419f, axis) * Quaternion.Euler(0, 171, -8);
-            _glove.localScale = Vector3.one * .871f;
             _glove.SetLocalPositionAndRotation(at + new Vector3(.006f, -.008f, .011f), hold);
-            Bind(_left, _glove.TransformPoint(-.097f, -.037f, -.059f), 1);
+            _left.Reach(_glove, new Vector3(-.097f, -.037f, -.059f), .871f);
         }
 
         private void Stir(Vector3 centre, float active, float cross)
@@ -167,8 +166,7 @@ namespace Landing.World
         private void Pinch(Vector3 hand, Quaternion spin)
         {
             _pinch.SetPositionAndRotation(hand, _frame.rotation * spin);
-            _pinch.localScale = Vector3.one * .915f;
-            Bind(_right, _pinch.TransformPoint(.096f, -.031f, -.075f), -1);
+            _right.Reach(_pinch, new Vector3(.096f, -.031f, -.075f), .915f);
         }
 
         private void Flow(Transform liquid, Vector3 start, Vector3 end, float amount)
@@ -182,13 +180,6 @@ namespace Landing.World
             Vector3 run = end - start;
             liquid.SetLocalPositionAndRotation(start, Quaternion.FromToRotation(Vector3.up, run));
             liquid.localScale = new Vector3(amount, run.magnitude, amount);
-        }
-
-        private void Bind(Transform sleeve, Vector3 hand, int side)
-        {
-            Vector3 reach = hand - _frame.TransformPoint(LocalElbow(side));
-            sleeve.SetPositionAndRotation(hand, Quaternion.LookRotation(reach));
-            sleeve.localScale = new Vector3(.84f, .84f, reach.magnitude / .48f);
         }
 
         private Vector3 LocalElbow(int side)

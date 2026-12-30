@@ -31,6 +31,7 @@ namespace Landing.World
         private float _rescueRoll;
         private bool _isLookingAway;
         private float _watch;
+        private Vector3 _reach;
 
         public PlayerSight(FieldRig rig, PlayerMotor motor, Expedition expedition, FieldOptions options)
         {
@@ -72,6 +73,7 @@ namespace Landing.World
             _rescueRoll = 0;
             _isWatchingRescue = false;
             _watch = 0;
+            _reach = Vector3.zero;
             _isLookingAway = false;
             _kick = Vector2.zero;
             _trauma = 0;
@@ -90,6 +92,13 @@ namespace Landing.World
             WeaponCycle arms = _expedition.Arms;
             bool isDown = _expedition.Player.Body.IsDown;
             _clock += dt;
+            if (isDown || _isLookingAway || _expedition.IsOccupiedTogether() == false &&
+                _expedition.IsBeingTreated() == false &&
+                (_expedition.PlayerUse.IsActive == false || _expedition.PlayerUse.IsHelping == false))
+            {
+                _reach = Vector3.MoveTowards(_reach, Vector3.zero, 1.94f * dt);
+            }
+
             float focus = 0;
 
             if (input.IsAiming && arms.Current.IsMelee == false && isDown == false &&
@@ -197,7 +206,7 @@ namespace Landing.World
                 return;
             }
 
-            Vector3 point = partner + Vector3.up * 1.212f;
+            Vector3 point = partner + Vector3.up * 1.228f;
             Vector3 toward = point - Eye.position;
             float alignment = Vector3.Dot(Eye.forward, toward.normalized);
             if (_expedition.Cooking.IsActive)
@@ -227,25 +236,31 @@ namespace Landing.World
             else if (_expedition.IsBeingTreated())
             {
                 phase = _expedition.MilaUse.Phase;
+                toward.y -= .234f;
             }
             else if (isHelping)
             {
                 phase = _expedition.PlayerUse.Phase;
             }
 
-            Vector3 forward = Vector3.ProjectOnPlane(-toward, Vector3.up).normalized;
-            toward += forward * .332f;
+            Vector3 flat = Vector3.ProjectOnPlane(partner - _motor.Position, Vector3.up);
+            Vector3 forward = -flat.normalized;
+            toward += forward * .136f;
             float acquire = .297f;
             if (_expedition.Cooking.IsActive)
             {
-                toward += forward * .096f;
+                toward.y += .075f;
                 float height = Mathf.Max(0, partner.y + 1.511f - Eye.position.y);
-                toward.y -= Mathf.Min(.217f, height * .456f);
+                toward.y -= Mathf.Min(.112f, height * .27f);
                 acquire = .185f;
             }
 
             _watch = Mathf.SmoothStep(0, 1, phase / acquire) *
                 (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.745f, .998f, phase)));
+            float lean = Mathf.Clamp(flat.magnitude - .911f, 0, .401f);
+            float dip = Mathf.Clamp((_motor.EyeHeight - 1.26f) * .418f, 0, .156f);
+            Vector3 bend = (-forward + Vector3.down * dip * 2.25f) * (lean * _watch);
+            _reach = Vector3.MoveTowards(_reach, bend, dt * 1.69f);
             float engage = _watch * (1 - Mathf.Exp(-8.9f * dt));
             Vector3 angle = Quaternion.LookRotation(toward, Vector3.up).eulerAngles;
             _yaw = Mathf.LerpAngle(_yaw, angle.y, engage);
@@ -452,6 +467,7 @@ namespace Landing.World
             rise -= _motor.Impact * .074f * shake;
             Vector3 offset = Quaternion.Euler(0, _yaw, 0) * Vector3.right *
                 (.414f * _motor.Lean + .016f * Mathf.Cos(time) * bob);
+            offset += _reach;
             Vector3 eye = _motor.Position + Vector3.up * (_motor.EyeHeight + rise);
 
             if (offset.sqrMagnitude > .0001f && Physics.SphereCast(eye, .076f, offset.normalized,

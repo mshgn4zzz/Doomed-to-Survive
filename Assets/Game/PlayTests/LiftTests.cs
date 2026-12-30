@@ -141,6 +141,9 @@ namespace Landing.PlayTests
                     }
 
                     peak = Mathf.Max(peak, Vector3.Distance(hands.Wrist, hands.Palm));
+                    Vector3 origin = Sight.Eye.position;
+                    Assert.Less(Vector3.Distance(hands.Cuff, origin), .761f);
+                    Assert.Less(Vector3.Angle(hands.Cuff - origin, hands.Wrist - origin), .07f);
                     latest = hands.Wrist;
                     gripped++;
                 }

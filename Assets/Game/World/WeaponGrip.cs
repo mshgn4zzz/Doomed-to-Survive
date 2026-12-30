@@ -4,8 +4,9 @@ namespace Landing.World
 {
     public class WeaponGrip
     {
-        private readonly Transform _leftArm;
-        private readonly Transform _rightArm;
+        private readonly Transform _camera;
+        private readonly PlayerSleeve _leftArm;
+        private readonly PlayerSleeve _rightArm;
         private readonly Transform _trigger;
         private readonly Transform _fist;
         private readonly Transform[] _shapes;
@@ -13,8 +14,9 @@ namespace Landing.World
 
         public WeaponGrip(PropLibrary props, Transform camera, Transform grip)
         {
-            _leftArm = props.Add("Sleeve", camera, FieldRig.ModelLayer, true);
-            _rightArm = props.Add("Sleeve", camera, FieldRig.ModelLayer, true);
+            _camera = camera;
+            _leftArm = new PlayerSleeve(props, camera, true);
+            _rightArm = new PlayerSleeve(props, camera, false);
             _trigger = props.Add("TriggerPalm", grip, FieldRig.ModelLayer, true);
             _fist = props.Add("Fist", grip, FieldRig.ModelLayer, true);
             _shapes = new Transform[(int)GripShape.Brace + 1];
@@ -30,8 +32,8 @@ namespace Landing.World
         {
             _trigger.gameObject.SetActive(isMelee == false);
             _fist.gameObject.SetActive(isMelee);
-            _rightArm.gameObject.SetActive(isVisible);
-            _leftArm.gameObject.SetActive(pose.Left != GripShape.Free && isVisible);
+            _rightArm.Show(isVisible);
+            _leftArm.Show(pose.Left != GripShape.Free && isVisible);
 
             if (isVisible == false)
             {
@@ -107,14 +109,12 @@ namespace Landing.World
             _shapes[(int)shape] = hand;
         }
 
-        private void PlaceSleeve(Transform arm, Transform hand, Vector3 socket, Vector3 elbow)
+        private void PlaceSleeve(PlayerSleeve arm, Transform hand, Vector3 socket, Vector3 elbow)
         {
-            arm.position = hand.TransformPoint(socket);
-            Vector3 axis = arm.localPosition - elbow;
-            arm.localPosition = elbow + .933f * axis;
-            arm.localRotation = Quaternion.LookRotation(axis);
+            Vector3 grip = hand.TransformPoint(socket);
+            Vector3 point = Vector3.Lerp(_camera.TransformPoint(elbow), grip, .965f);
             float width = .851f * Mathf.Lerp(.541f, 1, Mathf.InverseLerp(.235f, 1, hand.parent.localScale.x));
-            arm.localScale = new Vector3(width, width, axis.magnitude * .933f / .48f);
+            arm.Hold(point, width);
         }
     }
 }
