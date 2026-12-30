@@ -312,6 +312,12 @@ namespace Landing.Survival
             _protection = 0;
         }
 
+        public void Respawn()
+        {
+            Restore();
+            _protection = 3;
+        }
+
         public void Restore()
         {
             TryRevive();

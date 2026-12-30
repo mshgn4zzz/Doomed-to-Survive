@@ -92,6 +92,7 @@ namespace Landing.Application
             }
             else
             {
+                Arms.UpdatePosture();
                 History.Remember(SharedMoment.SavedPlayer);
             }
 

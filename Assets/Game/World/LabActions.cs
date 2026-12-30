@@ -105,7 +105,6 @@ namespace Landing.World
                     _session.Player.Body.EndProtection();
                     _session.Player.Body.Hurt(150);
                     _feedback.ShowDamage();
-                    _feedback.Tell("Мила попытается поднять вас");
                     break;
 
                 case 11:
@@ -152,11 +151,6 @@ namespace Landing.World
 
             if (_session.Player.Body.IsDown)
             {
-                if (input.IsReturn || _session.Player.Body.DownSeconds > 16)
-                {
-                    Respawn();
-                }
-
                 return;
             }
 

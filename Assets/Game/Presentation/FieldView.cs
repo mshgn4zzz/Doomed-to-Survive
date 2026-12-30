@@ -15,7 +15,7 @@ namespace Landing.Presentation
         private readonly RectTransform _prompt;
         private readonly RectTransform _request;
         private readonly RectTransform _down;
-        private readonly CanvasGroup _warning;
+        private readonly Text _warning;
         private readonly Text _speechText;
         private readonly Text _noticeText;
         private readonly Text _promptText;
@@ -62,14 +62,12 @@ namespace Landing.Presentation
             print.Label(_request, "G", -111, 3, 37, 37, 19, print.Art.Title, print.Ink("231E1C"));
             print.Label(_request, "Попросить Милу", 23, 1, 213, 55, 22, print.Art.Text, cream);
 
-            _down = print.Place(_root, "Blackout", 0, 25, 906, 223);
-            RectTransform sign = print.Place(_down, "Fainting", 0, 40, 709, 137);
-            _warning = sign.gameObject.AddComponent<CanvasGroup>();
-            print.Picture(sign, "Red", 0, 0, 709, 137);
-            print.Label(sign, "ТЫ ТЕРЯЕШЬ СОЗНАНИЕ", 0, 5, 621, 80, 38, print.Art.Title, cream);
-            print.Picture(_down, "Brush", 0, -55, 820, 132);
-            _rescue = print.Label(_down, "", 0, -51, 710, 84, 23, print.Art.Text, cream);
-            _help = print.Picture(_down, "Tape", 0, -99, 465, 15);
+            _down = print.Place(_root, "Blackout", 0, 87, 690, 130, .5f, 0);
+            print.Picture(_down, "Brush", 0, -14, 679, 95);
+            print.Picture(_down, "Red", 0, 30, 387, 68);
+            _warning = print.Label(_down, "", 0, 33, 353, 47, 23, print.Art.Title, cream);
+            _rescue = print.Label(_down, "", 0, -16, 628, 52, 22, print.Art.Text, cream);
+            _help = print.Picture(_down, "Tape", 0, -44, 437, 13);
             _help.type = Image.Type.Filled;
             _help.fillMethod = Image.FillMethod.Horizontal;
             _speech.gameObject.SetActive(false);
@@ -121,7 +119,7 @@ namespace Landing.Presentation
             ShowLine(_prompt, _promptText, prompt);
         }
 
-        public void Expose(float shock, float exhaustion, bool isDown, string label, float help)
+        public void Expose(float shock, float exhaustion, bool isDown, string heading, string label, float help)
         {
             Color color = _hurt;
             color.a = Mathf.Min(.39f, shock * .65f);
@@ -135,14 +133,16 @@ namespace Landing.Presentation
             if (isDown)
             {
                 color = _night;
-                float lift = Mathf.SmoothStep(0, 1, help / .205f);
-                float rise = Mathf.SmoothStep(0, 1, help);
-                _warning.alpha = 1 - lift;
-                _down.anchorMin = new Vector2(.5f, .5f * (1 - lift));
-                _down.anchorMax = _down.anchorMin;
-                _down.anchoredPosition = new Vector2(0, Mathf.Lerp(25, 137, lift));
-                color.a = .69f - .271f * lift - .31f * rise;
-                _active.alpha = .19f - .19f * lift;
+                float position = 87;
+                if (_speech.gameObject.activeSelf)
+                {
+                    position = 211;
+                }
+
+                _down.anchoredPosition = new Vector2(0, position);
+                color.a = Mathf.Lerp(.21f, .046f, Mathf.Clamp01(help)) + .15f * Mathf.Clamp01(shock);
+                _active.alpha = 1;
+                _warning.text = heading;
                 _rescue.text = label;
                 _help.fillAmount = Mathf.Clamp01(help);
             }

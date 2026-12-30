@@ -531,6 +531,7 @@ namespace Landing.World
 
         private void Equip(SupplyPoint point)
         {
+            _session.Arms.Kit.SetOwned(point.Weapon, true);
             Weapon weapon = _session.Arms.Kit.Get(point.Weapon);
             bool isCurrent = _session.Arms.Current == weapon;
             _arms.Equip(point.Weapon);

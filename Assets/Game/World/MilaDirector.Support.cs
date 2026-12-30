@@ -173,14 +173,14 @@ namespace Landing.World
 
             _mila.Actor.Stop();
             _aid += dt;
-            _mila.Lift(true, Mathf.Clamp01(_aid / 2.5f), _audio.Speech.GetOpening());
+            _mila.Lift(true, GetRescueProgress(), _audio.Speech.GetOpening());
 
             if (_aid >= .642f && _aid - dt < .642f)
             {
                 _audio.At("cloth2", _mila.GetChest(), .56f);
             }
 
-            if (_aid >= 2.5f && _session.TryRescue(_session.Player))
+            if (_aid >= RescueDuration && _session.TryRescue(_session.Player))
             {
                 _mila.Show("Care", _motor.Position);
                 _feedback.Say("Вот так. Дыши… Не пугай меня больше.", 3.2f, VoiceTone.Quiet);

@@ -13,6 +13,7 @@ namespace Landing.Combat
         public const float ShoveCost = 16;
         private const float ResetPatternAfter = .39f;
         private readonly Survivor _owner;
+        private Weapon _stowed;
         private float _elapsed;
         private float _length;
         private float _sinceFire;
@@ -25,7 +26,7 @@ namespace Landing.Combat
         {
             _owner = owner;
             Kit = kit;
-            Current = kit.Get(WeaponId.Pistol);
+            Current = GetAvailableWeapon(kit.Get(WeaponId.Pistol));
         }
 
         public Loadout Kit { get; }
@@ -52,9 +53,43 @@ namespace Landing.Combat
             return Math.Min(_elapsed / _length, 1);
         }
 
+        public bool CanDefend()
+        {
+            return _owner.Body.IsDown && _stowed != null && Current.Id == WeaponId.Pistol &&
+                Kit.IsOwned(WeaponId.Pistol);
+        }
+
+        public void UpdatePosture()
+        {
+            if (_owner.Body.IsDown == (_stowed != null))
+            {
+                return;
+            }
+
+            _step = 0;
+            _carry = 0;
+            Cancel();
+            if (_owner.Body.IsDown)
+            {
+                _stowed = Current;
+                if (Kit.IsOwned(WeaponId.Pistol))
+                {
+                    Current = Kit.Get(WeaponId.Pistol);
+                    StartMotion(WeaponMotion.Draw, .347f);
+                }
+
+                return;
+            }
+
+            Current = GetAvailableWeapon(_stowed);
+            _stowed = null;
+            StartMotion(WeaponMotion.Draw, .285f);
+        }
+
         public bool TryEquip(WeaponId id)
         {
-            if (_owner.Body.IsDown || id == Current.Id || IsAttacking())
+            if (_owner.Body.IsDown || _stowed != null || id == Current.Id || Kit.IsOwned(id) == false ||
+                IsAttacking())
             {
                 return false;
             }
@@ -72,7 +107,7 @@ namespace Landing.Combat
                 Cancel();
             }
 
-            if (_owner.Body.IsDown || Action != WeaponMotion.Ready || Current.TryFire() == false)
+            if (CanUseGun() == false || Action != WeaponMotion.Ready || Current.TryFire() == false)
             {
                 return false;
             }
@@ -92,7 +127,7 @@ namespace Landing.Combat
 
         public bool TryReload(float roll)
         {
-            if (_owner.Body.IsDown || Current.IsMelee || Action != WeaponMotion.Ready ||
+            if (CanUseGun() == false || Current.IsMelee || Action != WeaponMotion.Ready ||
                 Current.GetLoadAmount(_owner.Pack) == 0)
             {
                 return false;
@@ -108,6 +143,11 @@ namespace Landing.Combat
 
         public bool TryStrike(WeaponMotion move)
         {
+            if (_owner.Body.IsDown || _stowed != null || Kit.IsOwned(Current.Id) == false)
+            {
+                return false;
+            }
+
             if (move != WeaponMotion.Heavy && move != WeaponMotion.Quick && move != WeaponMotion.Shove)
             {
                 return false;
@@ -152,6 +192,7 @@ namespace Landing.Combat
 
         public CycleEvent Advance(float seconds)
         {
+            UpdatePosture();
             _sinceFire += seconds;
             _carry = 0;
 
@@ -160,9 +201,14 @@ namespace Landing.Combat
                 _step = 0;
             }
 
-            if (_owner.Body.IsDown)
+            if (Kit.IsOwned(Current.Id) == false || _owner.Body.IsDown && CanDefend() == false)
             {
                 Cancel();
+                if (_owner.Body.IsDown == false)
+                {
+                    Current = GetAvailableWeapon(Current);
+                }
+
                 return CycleEvent.None;
             }
 
@@ -390,6 +436,31 @@ namespace Landing.Combat
             }
 
             return strength;
+        }
+
+        private Weapon GetAvailableWeapon(Weapon weapon)
+        {
+            if (Kit.IsOwned(weapon.Id))
+            {
+                return weapon;
+            }
+
+            if (Kit.IsOwned(WeaponId.Knife))
+            {
+                return Kit.Get(WeaponId.Knife);
+            }
+
+            return Kit.Get(Kit.GetNextOwned(weapon.Id, 1));
+        }
+
+        private bool CanUseGun()
+        {
+            if (_owner.Body.IsDown)
+            {
+                return CanDefend();
+            }
+
+            return _stowed == null && Kit.IsOwned(Current.Id);
         }
 
         private CycleEvent AdvanceReload(float before, float phase)

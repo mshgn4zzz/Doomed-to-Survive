@@ -8,6 +8,7 @@ namespace Landing.World
 {
     public partial class MilaDirector
     {
+        private const float RescueDuration = 2.5f;
         private const float SwitchTime = .594f;
         private const float CraftDelay = 2.71f;
         private readonly FieldRig _rig;
@@ -346,6 +347,21 @@ namespace Landing.World
                 default:
                     Explore();
                     break;
+            }
+        }
+
+        public float GetRescueProgress()
+        {
+            return Mathf.Clamp01(_aid / RescueDuration);
+        }
+
+        public void StopRescue()
+        {
+            _aid = 0;
+            _update = 0;
+            if (_mila.Poses.Motion == MilaMotion.Rescue)
+            {
+                _mila.Poses.Reset();
             }
         }
 

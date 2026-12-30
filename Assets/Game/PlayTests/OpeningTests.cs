@@ -259,6 +259,36 @@ namespace Landing.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator ReturnAloneWhenIAmKnockedDownAfterMilaOnTheFirstLanding()
+        {
+            yield return Tap(Key.F10);
+            yield return VerifyTransfer();
+            var scope = Object.FindAnyObjectByType<RangeScope>().Container;
+            var session = scope.Resolve<Expedition>();
+            var rig = scope.Resolve<FieldRig>();
+            var motor = scope.Resolve<PlayerMotor>();
+            var partner = scope.Resolve<MilaPawn>();
+            Assert.IsFalse(session.Player.Body.IsDown);
+            yield return Tap(Key.F4);
+            Assert.IsTrue(session.Mila.Body.IsDown);
+            Vector3 spot = partner.Position;
+            _devices.Keys(Key.W);
+            yield return new WaitForSeconds(.46f);
+            _devices.Keys();
+            yield return null;
+            Assert.Greater(Vector3.Distance(motor.Position, rig.Spawn), 1);
+            float downTime = session.Mila.Body.DownSeconds;
+            yield return Tap(Key.F10);
+            Assert.IsFalse(session.Player.Body.IsDown);
+            Assert.IsTrue(session.Mila.Body.IsDown);
+            Assert.Less(Vector3.Distance(motor.Position, rig.Spawn), .21f);
+            Assert.Less(Vector3.Distance(spot, partner.Position), .026f);
+            Assert.Greater(session.Mila.Body.DownSeconds, downTime);
+            Assert.AreEqual(0, session.Rescues);
+            Assert.AreEqual(SharedMoment.Return, session.History.Latest);
+        }
+
+        [UnityTest]
         public IEnumerator ChooseSecondReplyAndSkip()
         {
             _devices.Keys(Key.Space);

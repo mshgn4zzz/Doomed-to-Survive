@@ -26,6 +26,7 @@ namespace Landing.World
         private int _queuedSlot;
         private bool _isReloadPending;
         private bool _isWaitingForRelease;
+        private bool _isDown;
 
         public PlayerArms(Expedition session, PlayerMotor motor, PlayerSight sight, PaperHands pose, Soundstage audio,
             ImpactPool effects, ShootingGallery gallery, Encounter encounter, LootYard stock, FieldFeedback feedback)
@@ -47,6 +48,13 @@ namespace Landing.World
 
         public void Advance(FieldInput input, float dt)
         {
+            if (_isDown != _session.Player.Body.IsDown)
+            {
+                _isDown = _session.Player.Body.IsDown;
+                _balance = 0;
+                WaitForRelease();
+            }
+
             if (_isWaitingForRelease)
             {
                 _isWaitingForRelease = input.IsHeld || input.IsHeavy;
@@ -61,10 +69,18 @@ namespace Landing.World
             _balance = Mathf.MoveTowards(_balance, 0, dt * 13.2f);
             ResolveEvents(_cycle.Advance(dt));
 
-            if (_session.Player.Body.IsDown)
+            if (_isDown)
             {
-                CancelInput();
-                return;
+                if (_cycle.CanDefend() == false)
+                {
+                    CancelInput();
+                    return;
+                }
+
+                input.Selected = 0;
+                input.Wheel = 0;
+                input.IsBash = false;
+                input.IsHeavy = false;
             }
 
             if (input.Selected != 0)
@@ -73,15 +89,14 @@ namespace Landing.World
             }
             else if (input.Wheel != 0)
             {
-                int size = _cycle.Kit.Size;
-                int from = (int)_cycle.Current.Id;
+                WeaponId from = _cycle.Current.Id;
 
                 if (_queuedSlot > 0)
                 {
-                    from = _queuedSlot - 1;
+                    from = (WeaponId)(_queuedSlot - 1);
                 }
 
-                Equip((WeaponId)((from + input.Wheel + size) % size));
+                Equip(_cycle.Kit.GetNextOwned(from, input.Wheel));
             }
             else if (_queuedSlot > 0 && _cycle.IsAttacking() == false)
             {
@@ -146,6 +161,11 @@ namespace Landing.World
 
         public void Equip(WeaponId slot)
         {
+            if (_session.Player.Body.IsDown || _cycle.Kit.IsOwned(slot) == false)
+            {
+                return;
+            }
+
             CancelInput();
 
             if (slot != _cycle.Current.Id && _cycle.IsAttacking())

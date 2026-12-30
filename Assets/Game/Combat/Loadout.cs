@@ -4,6 +4,7 @@ namespace Landing.Combat
 {
     public class Loadout
     {
+        private readonly bool[] _owned;
         private readonly Weapon[] _slots =
         {
             new Weapon(WeaponId.Pistol, Item.PistolRounds, 8, 41, .222f, 1.23f, .52f, 2.25f,
@@ -18,7 +19,39 @@ namespace Landing.Combat
             new Weapon(WeaponId.Pipe, 44, .498f, 2.22f, 18)
         };
 
+        public Loadout()
+        {
+            _owned = new bool[_slots.Length];
+            System.Array.Fill(_owned, true);
+        }
+
         public int Size => _slots.Length;
+
+        public bool IsOwned(WeaponId id)
+        {
+            return (uint)id < _owned.Length && _owned[(int)id];
+        }
+
+        public void SetOwned(WeaponId id, bool isOwned)
+        {
+            _owned[(int)id] = isOwned;
+        }
+
+        public WeaponId GetNextOwned(WeaponId current, int direction)
+        {
+            int index = (int)current;
+            int increment = System.Math.Sign(direction);
+            for (int step = 0; step < _slots.Length; step++)
+            {
+                index = (index + _slots.Length + increment) % _slots.Length;
+                if (_owned[index])
+                {
+                    return (WeaponId)index;
+                }
+            }
+
+            return current;
+        }
 
         public Weapon Get(WeaponId id)
         {

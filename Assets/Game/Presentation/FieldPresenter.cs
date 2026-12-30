@@ -93,7 +93,9 @@ namespace Landing.Presentation
             bool isBusy = _sight.Aim > .16f || _session.Arms.IsAttacking() || _session.PlayerUse.IsActive ||
                 _session.IsOccupiedTogether();
             _options.AdvanceBriefing(dt, isBusy);
-            _view.Hints.Refresh(_options.IsShowingHints, current.IsMelee, _options.IsBriefing, dt);
+            bool isStanding = _session.Player.Body.IsDown == false;
+            _view.Hints.Refresh(_options.IsShowingHints && isStanding, current.IsMelee,
+                _options.IsBriefing && isStanding, dt);
             _nextStatus -= dt;
 
             int health = Mathf.CeilToInt(_session.Player.Body.Health);
@@ -285,6 +287,16 @@ namespace Landing.Presentation
                 isEmpty = false;
             }
 
+            if (body.IsDown && _session.Arms.CanDefend() == false)
+            {
+                title = "БЕЗ ОРУЖИЯ";
+                mode = "";
+                count = "";
+                reserve = "";
+                hint = "НЕТ ПИСТОЛЕТА";
+                isEmpty = true;
+            }
+
             _view.Gear.Show(title, mode, count, reserve, hint, isEmpty);
             _view.Gear.SetTally(GetTally());
         }
@@ -409,6 +421,11 @@ namespace Landing.Presentation
                 fade = 0;
             }
 
+            if (_session.Player.Body.IsDown && arms.CanDefend() == false)
+            {
+                fade = 0;
+            }
+
             _view.Reticle.Show(width * fade, fade, _use.Fraction, _use.IsMila);
             _view.Reticle.Mark(_feedback.Damage, _hitTime / .45f, _feedback.IsWeak, _feedback.IsKill);
             _view.Gear.SetProgress(cycle);
@@ -457,24 +474,29 @@ namespace Landing.Presentation
         private void ShowState()
         {
             Vitals body = _session.Player.Body;
+            string heading = "";
             string label = "";
-
             if (body.IsDown)
             {
-                int remaining = Mathf.CeilToInt(16 - body.DownSeconds);
-                label = "Ждите Милу. Возврат через " + remaining + " с   ·   Enter — сразу";
-
+                int remaining = Mathf.Max(0, Mathf.CeilToInt(Expedition.BleedOutSeconds - body.DownSeconds));
+                heading = $"ИСТЕКАЕШЬ КРОВЬЮ   ·   {remaining} с";
                 if (_brain.ReviveTime > 0)
                 {
-                    label = "Мила рядом. Не отпускай её руку.";
+                    heading = $"МИЛА РЯДОМ   ·   {remaining} с";
                 }
-                else if (_session.Mila.Body.IsDown)
+
+                label = "Жди помощи     ·     Enter   Сдаться";
+                if (_session.Arms.CanDefend())
                 {
-                    label = "Вы оба без сознания. Enter — вернуться к лифту";
+                    label = "ЛКМ   Огонь    ·    R   Перезарядка    ·    Enter   Сдаться";
+                    if (_session.Arms.Current.Loaded == 0 && _session.Player.Pack.Count(Item.PistolRounds) == 0)
+                    {
+                        label = "Патроны закончились     ·     Enter   Сдаться";
+                    }
                 }
             }
 
-            _view.Expose(_feedback.Shock, _feedback.Resting, body.IsDown, label, _brain.ReviveTime * .4f);
+            _view.Expose(_feedback.Shock, _feedback.Resting, body.IsDown, heading, label, _brain.GetRescueProgress());
         }
 
         private string GetSymptoms(Vitals body)

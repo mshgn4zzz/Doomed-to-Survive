@@ -55,7 +55,16 @@ namespace Landing.World
             _voice.Advance(dt);
             _session.Advance(dt);
 
-            if (_feedback.Resting > .18f)
+            bool isResting = _feedback.Resting > .18f;
+            bool isSurrendering = isResting == false && _session.Player.Body.IsDown && input.IsReturn;
+            if (isResting == false)
+            {
+                _lab.Handle(input);
+            }
+
+            bool isReturning = TryReturnToLift(isSurrendering);
+            bool isHoldingTrigger = input.IsHeld || input.IsHeavy;
+            if (isReturning || isResting)
             {
                 input = default;
             }
@@ -66,7 +75,15 @@ namespace Landing.World
                 _use.Clear();
             }
 
-            _supplies.ReadCommands(input);
+            if (_session.Player.Body.IsDown)
+            {
+                _use.Clear();
+            }
+            else
+            {
+                _supplies.ReadCommands(input);
+            }
+
             bool isBusy = _session.PlayerUse.IsActive || _session.IsOccupiedTogether() || _use.Pickup.IsActive;
 
             if (isBusy)
@@ -100,7 +117,6 @@ namespace Landing.World
 
             _sight.Advance(input, dt);
             _sight.WatchHands(_mila.Position, input, dt);
-            _lab.Handle(input);
 
             if (isHelping)
             {
@@ -116,14 +132,33 @@ namespace Landing.World
                 _arms.Advance(input, dt);
             }
 
+            if ((isReturning || isResting) && isHoldingTrigger)
+            {
+                _arms.WaitForRelease();
+            }
+
             _gallery.Advance(dt);
             _stock.Advance(dt);
             _trial.Advance(dt);
             _rattles.Advance(dt);
             _enemies.Advance(dt);
+            if (TryReturnToLift(false))
+            {
+                input = default;
+            }
+            else if (_session.Player.Body.IsDown)
+            {
+                _session.Arms.UpdatePosture();
+            }
+
             _supplies.Advance(false, dt);
+            _sight.FollowRescue(_mila.Position, input, _brain.ReviveTime, dt);
             _brain.Advance(dt);
-            _sight.FollowRescue(_mila.Position, input.Look, _brain.ReviveTime, dt);
+            if (_brain.ReviveTime > 0 && _sight.CanReachRescuer(_mila.Position) == false)
+            {
+                _mila.Assist.Rescue.Hide();
+            }
+
             _use.Advance(input, dt);
 
             _hands.Advance(dt, _use);
@@ -135,6 +170,31 @@ namespace Landing.World
         {
             _arms.CancelInput();
             _use.Clear();
+        }
+
+        private bool TryReturnToLift(bool isSurrendering)
+        {
+            if (_session.TryReturnToLift(isSurrendering) == false)
+            {
+                return false;
+            }
+
+            _brain.StopRescue();
+            _arms.WaitForRelease();
+            _use.Clear();
+            _sight.ReturnToLift();
+            _feedback.ClearSpeech();
+            _feedback.ShowRest();
+            if (_session.Mila.Body.IsDown)
+            {
+                _feedback.Tell("Мила осталась там, где упала. Вернись за ней.", 3.2f);
+            }
+            else
+            {
+                _feedback.Tell("Площадка № 9   ·   вещи сохранены");
+            }
+
+            return true;
         }
     }
 }

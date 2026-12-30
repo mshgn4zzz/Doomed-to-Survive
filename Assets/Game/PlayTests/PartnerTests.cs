@@ -282,12 +282,14 @@ namespace Landing.PlayTests
             Session.Player.Pack.Add(Item.Cloth, 12);
             Motor.Warp(new Vector3(-1, .05f, 6));
             yield return Tap(Key.F4);
+            Vector3 fallen = Mila.Position;
             yield return Tap(Key.F10);
-            Assert.IsTrue(Session.Mila.Body.IsDown && Session.Player.Body.IsDown);
-            yield return Tap(Key.Enter);
+            yield return new WaitForSeconds(.4f);
             Assert.AreEqual(16, Session.Player.Pack.Count(Item.Cloth));
             Assert.IsFalse(Session.Player.Body.IsDown);
-            Assert.IsFalse(Session.Mila.Body.IsDown);
+            Assert.IsTrue(Session.Mila.Body.IsDown);
+            Assert.AreEqual("Down", Mila.Actor.Ink.Current);
+            Assert.Less(Vector3.Distance(fallen, Mila.Position), .017f);
             Assert.Less(Vector3.Distance(rig.Spawn, Motor.Position), .21f);
             Assert.AreEqual(Order.Explore, Session.Order);
         }

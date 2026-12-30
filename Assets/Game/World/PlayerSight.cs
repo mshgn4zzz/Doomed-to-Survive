@@ -12,6 +12,7 @@ namespace Landing.World
         private readonly PlayerMotor _motor;
         private readonly Camera _camera;
         private readonly Light _torch;
+        private readonly Vector3 _spawn;
         private Vector2 _kick;
         private Vector2 _glide;
         private Vector2 _stepSpring;
@@ -39,6 +40,7 @@ namespace Landing.World
             _options = options;
             _motor = motor;
             _camera = rig.Camera;
+            _spawn = rig.Spawn;
             var bulb = new GameObject("Pocket torch");
             bulb.transform.SetParent(_camera.transform, false);
             bulb.transform.localPosition = new Vector3(.087f, -.072f, .09f);
@@ -64,6 +66,12 @@ namespace Landing.World
         public Vector2 Sway => _glide;
         public float Retreat { get; private set; }
         public float Bank => _bank;
+
+        public void ReturnToLift()
+        {
+            _motor.Warp(_spawn);
+            ResetView();
+        }
 
         public void ResetView()
         {
@@ -101,7 +109,7 @@ namespace Landing.World
 
             float focus = 0;
 
-            if (input.IsAiming && arms.Current.IsMelee == false && isDown == false &&
+            if (input.IsAiming && arms.Current.IsMelee == false && (isDown == false || arms.CanDefend()) &&
                 (arms.Action == WeaponMotion.Ready || arms.Action == WeaponMotion.Fire))
             {
                 focus = 1;
@@ -268,7 +276,13 @@ namespace Landing.World
             Present(Mathf.SmoothStep(0, 1, Aim));
         }
 
-        public void FollowRescue(Vector3 partner, Vector2 look, float seconds, float dt)
+        public bool CanReachRescuer(Vector3 partner)
+        {
+            Vector3 direction = partner + Vector3.up * .781f - Eye.position;
+            return IsDefending() == false && Vector3.Dot(direction.normalized, Eye.forward) > .63f;
+        }
+
+        public void FollowRescue(Vector3 partner, FieldInput input, float seconds, float dt)
         {
             if (_expedition.Player.Body.IsDown == false || seconds <= 0)
             {
@@ -290,14 +304,14 @@ namespace Landing.World
                 _isWatchingRescue = true;
             }
 
-            if (look.sqrMagnitude > .92f)
+            if (input.Look.sqrMagnitude > .92f || input.IsPressed || input.IsAiming || IsDefending())
             {
                 _isWatchingRescue = false;
             }
 
             float grab = Mathf.SmoothStep(0, 1, seconds / .663f);
             float lift = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.98f, 2.429f, seconds));
-            _rescueRoll = 14 * grab + 14 * lift;
+            _rescueRoll = 7 * grab + 5 * lift;
 
             if (_isWatchingRescue)
             {
@@ -313,7 +327,7 @@ namespace Landing.World
                 }
             }
 
-            Present(0);
+            Present(Mathf.SmoothStep(0, 1, Aim));
         }
 
         public void Face(Vector3 point, float dt)
@@ -354,6 +368,13 @@ namespace Landing.World
         public void Shake(float strength)
         {
             _trauma = Mathf.Min(1.7f, _trauma + strength);
+        }
+
+        private bool IsDefending()
+        {
+            WeaponCycle arms = _expedition.Arms;
+            return arms.CanDefend() && (Aim > .02f || arms.Action == WeaponMotion.Reload ||
+                arms.Action == WeaponMotion.Fire);
         }
 
         private Vector3 GetStrikeSway(WeaponCycle arms)
@@ -485,7 +506,8 @@ namespace Landing.World
             yaw += _strike.y * shake;
             pitch += sway * (-_stepSpring.y * shake + tremor * Mathf.Sin(_clock * 102.2f) * .81f);
             yaw += sway * (_stepSpring.x * shake + tremor * Mathf.Sin(_clock * 68.3f) * .47f);
-            float roll = -10.8f * _motor.Lean + _down * (31 - _rescueRoll) + shake * (_bank - 1.36f * _motor.Tilt);
+            float fall = _down * (15 - _rescueRoll) * (1 - .84f * Aim);
+            float roll = -10.8f * _motor.Lean + fall + shake * (_bank - 1.36f * _motor.Tilt);
             roll += tremor * Mathf.Sin(_clock * 83.3f) * .86f + bob * Mathf.Sin(time) * .41f;
             Eye.rotation = Quaternion.Euler(Mathf.Clamp(pitch, -88, 88), yaw, roll);
             Retreat = 0;

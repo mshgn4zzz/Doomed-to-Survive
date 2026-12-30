@@ -137,6 +137,11 @@ namespace Landing.World
                 pose.Action.z = -.049f;
             }
 
+            if (arms.CanDefend() && arms.Action != WeaponMotion.Reload)
+            {
+                pose.Left = GripShape.Free;
+            }
+
             pose = Rack.Place(pickup, arms, pose);
             _pivot.localScale = Vector3.one * Rack.Scale;
             _barrel = pose.Muzzle;
@@ -155,7 +160,8 @@ namespace Landing.World
                 _magazine.gameObject.SetActive(pose.IsMagazineVisible);
             }
 
-            bool isArmed = Equipment.Lowering < .92f && Rack.IsReaching == false;
+            bool isArmed = Equipment.Lowering < .92f && Rack.IsReaching == false && arms.Kit.IsOwned(slot) &&
+                (_session.Player.Body.IsDown == false || arms.CanDefend());
             _pivot.gameObject.SetActive(isArmed);
             _hands.Place(pose, arms.Current.IsMelee, isArmed);
             UpdateFlash(pose, dt);
@@ -240,7 +246,10 @@ namespace Landing.World
             pose.Position += new Vector3(.019f, .016f, -.051f) * _block;
             pose.Position = Vector3.Lerp(pose.Position, pose.Sight, aim);
             pose.Euler = Vector3.Lerp(pose.Euler, Vector3.zero, aim);
-            pose.Position.y -= _down * .57f + Equipment.Lowering * .44f;
+            float brace = _down * (1 - aim);
+            pose.Position += new Vector3(.026f, -.012f, -.028f) * brace;
+            pose.Euler += new Vector3(1.7f, -2.3f, -7.5f) * brace;
+            pose.Position.y -= Equipment.Lowering * .44f;
             pose.Euler.x += Equipment.Lowering * 32;
             return pose;
         }
