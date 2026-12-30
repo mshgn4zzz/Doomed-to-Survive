@@ -45,7 +45,7 @@ namespace Landing.World
             var actor = _mila.Actor.Ink;
             bool isDown = actor.Current == "Down";
             bool isCall = track.Tone >= VoiceTone.Call && track.Tail > 0;
-            bool isShooting = _session.Activity == Plan.Engage && _mila.Arms.TimeAfterShot < .258f;
+            bool isShooting = _session.Activity == Plan.Engage && _mila.Poses.TimeAfterShot < .258f;
             if (_nextBlink <= 0 && isCall == false && isShooting == false)
             {
                 _blinks++;
@@ -81,7 +81,7 @@ namespace Landing.World
 
         private Vector4 GetFlinch(bool isDown, string frame, bool isCall)
         {
-            if (_mila.Arms.Rescue.IsVisible)
+            if (_mila.Assist.Rescue.IsVisible)
             {
                 return Vector4.zero;
             }
@@ -115,7 +115,7 @@ namespace Landing.World
             }
 
             float strength = .032f;
-            if (_mila.Arms.IsRaised || _mila.Actor.IsMoving)
+            if (_mila.Poses.IsRaised || _mila.Actor.IsMoving)
             {
                 strength = .009f;
             }

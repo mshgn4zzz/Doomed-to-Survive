@@ -13,7 +13,7 @@ namespace Landing.PlayTests
     public class MealTests : LiveRun
     {
         [UnityTest]
-        public IEnumerator LetTheCameraCircleHerWithoutMovingTheSpoonOrTheDrink()
+        public IEnumerator KeepTheSpoonOrTheBottleInTheDrawingWhenCirclingMila()
         {
             bool isSeries = System.Environment.GetEnvironmentVariable("MILA_CONTACTS") == "1";
             Orders.Direct(Order.Hold);
@@ -21,26 +21,32 @@ namespace Landing.PlayTests
             Motor.Warp(new Vector3(2.134f, .051f, -4.216f));
             yield return null;
             var items = new[] { Item.Water, Item.Stew, Item.Broth, Item.SweetDrink, Item.Milk };
-            var hands = Mila.Arms.Parcel;
+            var hands = Mila.Poses.Parcel;
             foreach (Item item in items)
             {
                 ItemUse action = TakeBite(item);
-                Vector3 point = Vector3.zero;
+                string pose = "StewEat";
+                if (item == Item.Water)
+                {
+                    pose = "Swallow";
+                }
+                else if (item == Item.Milk || item == Item.SweetDrink)
+                {
+                    pose = "MilkTaste";
+                }
+
+                Vector3 point = Mila.Actor.Ink.Pivot.position;
                 for (int step = 0; step < 12; step++)
                 {
                     Orbit(step);
                     Mila.ShowUse(action);
-                    Assert.IsTrue(hands.IsEating);
-                    Assert.AreEqual(step, Mila.Actor.Ink.Views.Index);
-                    Assert.IsTrue(hands.Prop.gameObject.activeInHierarchy);
-                    Assert.Less(Vector3.Distance(hands.Lips, hands.Contact), .012f);
-                    if (step == 0)
-                    {
-                        point = hands.Prop.position;
-                        Assert.AreEqual("Idle", Mila.Actor.Ink.Current);
-                    }
-
-                    Assert.Less(Vector3.Distance(point, hands.Prop.position), .0005f);
+                    Assert.AreEqual(MilaMotion.Meal, Mila.Poses.Motion);
+                    Assert.IsFalse(hands.IsVisible);
+                    Assert.IsNull(hands.Prop);
+                    Drawing.CheckPose(pose);
+                    Drawing.CheckEnamel(item == Item.Broth || item == Item.SweetDrink);
+                    Drawing.CheckBody();
+                    Assert.Less(Vector3.Distance(point, Mila.Actor.Ink.Pivot.position), .0005f);
                     if (isSeries || step == 3)
                     {
                         Frame.Capture($"sip-{item}-{step:D2}");
@@ -64,26 +70,25 @@ namespace Landing.PlayTests
             int before = Session.Mila.Pack.Count(Item.Water);
             Assert.AreEqual(TransferResult.Done, supplies.Start(Item.Water, true));
             yield return new WaitForSeconds(.788f);
-            var hands = Mila.Arms.Parcel;
-            Assert.IsTrue(hands.IsEating);
-            Transform cap = hands.Lid;
-            Transform bottle = hands.Prop;
-            Assert.Greater(Vector3.Distance(cap.position, bottle.position), .19f);
+            Assert.AreEqual(MilaMotion.Meal, Mila.Poses.Motion);
+            Drawing.CheckPose("Raise");
+            yield return new WaitForSeconds(.067f);
+            Drawing.CheckPose("Swallow");
             Assert.IsTrue(Mila.TryDamage(1, .242f, 0, 0));
             yield return new WaitForSeconds(.138f);
             Assert.IsFalse(Session.MilaUse.IsActive);
-            Assert.IsFalse(hands.IsEating);
+            Assert.AreNotEqual(MilaMotion.Meal, Mila.Poses.Motion);
             Assert.AreEqual(before, Session.Mila.Pack.Count(Item.Water));
-            yield return AwaitCondition(() => hands.IsEating, 1.2f, "Did not resume a drink");
+            yield return AwaitCondition(() => Mila.Poses.Motion == MilaMotion.Meal, 1.2f, "Did not resume a drink");
             Assert.IsTrue(Session.MilaUse.IsAutomatic);
             yield return new WaitForSeconds(.083f);
-            Assert.IsTrue(hands.IsEating);
-            Assert.AreSame(bottle, hands.Prop);
-            Assert.AreSame(cap, hands.Lid);
-            Assert.Less(Vector3.Distance(cap.localPosition, Vector3.up * .1262f), .003f);
+            Drawing.CheckPose("Uncap");
+            Assert.AreEqual(Item.Water, Session.MilaUse.Item);
+            Assert.AreEqual(MilaMotion.Meal, Mila.Poses.Motion);
+            Assert.IsFalse(Mila.Poses.Parcel.IsVisible);
             yield return new WaitForSeconds(1.812f);
             Assert.AreEqual(before - 1, Session.Mila.Pack.Count(Item.Water));
-            Assert.IsFalse(hands.IsEating);
+            Assert.AreNotEqual(MilaMotion.Meal, Mila.Poses.Motion);
         }
 
         private ItemUse TakeBite(Item item)

@@ -26,6 +26,7 @@ namespace Landing.PlayTests
         private StudyFloor _floor;
         private StudyPlayback _playback;
         private MilaIllustration _sprite;
+        private MilaInkCheck _drawing;
         private PlayerSight _sight;
         private float _previousStep;
         private float _previousTimeScale;
@@ -367,7 +368,7 @@ namespace Landing.PlayTests
             int initial = session.Mila.Pack.Revision;
             yield return Press(Key.Tab);
             Assert.AreEqual(StudyMotion.Talk, _playback.Motion);
-            Assert.IsTrue(_sprite.Arms.Gestures.IsVisible);
+            Assert.IsTrue(_sprite.Poses.Motion == MilaMotion.Listen);
             yield return new WaitForSeconds(.76f);
             _frame.Capture("Mila-Field-Talk");
             CheckCaption();
@@ -396,29 +397,28 @@ namespace Landing.PlayTests
                 }
 
                 yield return new WaitForSeconds(delay);
-                Assert.IsFalse(_sprite.Arms.Gestures.IsVisible);
-                Assert.AreEqual(motion == StudyMotion.Defend, _sprite.Arms.IsRaised);
+                Assert.IsFalse(_sprite.Poses.Motion == MilaMotion.Listen);
+                Assert.AreEqual(motion == StudyMotion.Defend, _sprite.Poses.IsRaised);
                 Assert.AreEqual(motion == StudyMotion.Lunch || motion == StudyMotion.Drink,
-                    _sprite.Arms.Parcel.IsEating);
+                    _sprite.Poses.Motion == MilaMotion.Meal);
                 Assert.AreEqual(motion >= StudyMotion.Bandage && motion <= StudyMotion.Tablets,
-                    _sprite.Arms.Care.IsSelfCare);
+                    _sprite.Poses.Motion == MilaMotion.Treat);
                 Assert.AreEqual(motion >= StudyMotion.Roll && motion <= StudyMotion.Decant,
-                    _sprite.Arms.Craft.IsVisible);
-                Assert.Less(_sprite.Arms.Left.Reach, 1.05f);
-                Assert.Less(_sprite.Arms.Right.Reach, 1.05f);
+                    _sprite.Poses.Craft.IsVisible);
+                _drawing.CheckBody();
                 if (motion == StudyMotion.Decant)
                 {
-                    Assert.IsTrue(_sprite.Arms.Craft.IsPouring);
+                    Assert.IsTrue(_sprite.Poses.Craft.IsPouring);
                 }
 
                 _devices.Aim(true, false);
                 yield return null;
-                Vector3 elbow = _sprite.Arms.Right.Elbow;
+                Sprite pose = _sprite.Surface.sprite;
                 float second = _playback.Seconds;
                 _frame.Capture("Mila-Field-" + motion);
                 yield return Press(Key.C);
                 Assert.AreEqual(second, _playback.Seconds);
-                Assert.Less(Vector3.Distance(elbow, _sprite.Arms.Right.Elbow), .00001f);
+                Assert.AreSame(pose, _sprite.Surface.sprite);
                 Assert.IsFalse(_playback.Relief);
                 yield return Press(Key.C);
                 _devices.Aim(false, false);
@@ -431,8 +431,8 @@ namespace Landing.PlayTests
             yield return Press(Key.Tab);
             Assert.IsFalse(_playback.IsFieldPage);
             Assert.AreEqual(StudyMotion.Pose, _playback.Motion);
-            Assert.IsFalse(_sprite.Arms.IsRaised);
-            Assert.IsFalse(_sprite.Arms.Craft.IsVisible);
+            Assert.IsFalse(_sprite.Poses.IsRaised);
+            Assert.IsFalse(_sprite.Poses.Craft.IsVisible);
             CheckCaption();
         }
 
@@ -447,23 +447,23 @@ namespace Landing.PlayTests
             for (int frame = 0; frame < 442; frame++)
             {
                 yield return null;
-                if (_sprite.Arms.Craft.IsPouring && isWet == false)
+                if (_sprite.Poses.Craft.IsPouring && isWet == false)
                 {
                     flows++;
                 }
 
-                isWet = _sprite.Arms.Craft.IsPouring;
+                isWet = _sprite.Poses.Craft.IsPouring;
                 if (isWet)
                 {
-                    Assert.Less(Vector3.Distance(_sprite.Arms.Craft.Outlet, _sprite.Arms.Craft.Mouth), .001f);
-                    Assert.Less(Vector3.Distance(_sprite.Arms.Craft.End, _sprite.Arms.Craft.Funnel), .001f);
+                    Assert.Less(Vector3.Distance(_sprite.Poses.Craft.Outlet, _sprite.Poses.Craft.Mouth), .001f);
+                    Assert.Less(Vector3.Distance(_sprite.Poses.Craft.End, _sprite.Poses.Craft.Funnel), .001f);
                 }
             }
 
             Assert.GreaterOrEqual(flows, 3);
             yield return Press(Key.F9);
             Assert.AreEqual(StudyMotion.Pose, _playback.Motion);
-            Assert.IsFalse(_sprite.Arms.Craft.IsVisible);
+            Assert.IsFalse(_sprite.Poses.Craft.IsVisible);
             Assert.IsFalse(_playback.IsFieldPage);
         }
 
@@ -530,25 +530,25 @@ namespace Landing.PlayTests
         }
 
         [UnityTest]
-        public IEnumerator RehearseBothWeaponsInTheStudyAndFreezeMagazineMotionInTheMiddleOfAnExchange()
+        public IEnumerator RehearseBothWeaponsAndFreezeTheIllustratedMagazineExchange()
         {
             yield return OpenMap();
             yield return Press(Key.Digit7);
             Assert.AreEqual(StudyMotion.Pistol, _playback.Motion);
-            Assert.IsTrue(_sprite.Arms.IsRaised);
-            Assert.IsFalse(_sprite.Arms.Weapon.IsCarbine);
-            Assert.Greater(Properties().GetVector("_MilaJoints").z, 0);
+            Assert.IsTrue(_sprite.Poses.IsRaised);
+            Assert.IsFalse(_sprite.Poses.Weapon.IsCarbine);
+            _drawing.CheckBody();
             yield return new WaitForSeconds(.65f);
             _frame.Capture("Mila-Pistol");
             yield return Press(Key.V);
             yield return Press(Key.Digit8);
-            Assert.IsTrue(_sprite.Arms.Weapon.IsCarbine);
+            Assert.IsTrue(_sprite.Poses.Weapon.IsCarbine);
             Assert.AreEqual(StudyMotion.Carbine, _playback.Motion);
             yield return new WaitForSeconds(.884f);
             _frame.Capture("Mila-Burst");
             yield return new WaitForSeconds(1.48f);
-            Transform mag = _sprite.Arms.Weapon.Magazine;
-            Assert.Less(mag.localPosition.y, -.2f);
+            _drawing.CheckPose("ReloadRifle");
+            Transform mag = _sprite.Poses.Weapon.Frame;
             _devices.Aim(true, false);
             yield return null;
             Vector3 position = mag.position;
@@ -560,32 +560,31 @@ namespace Landing.PlayTests
             yield return Press(Key.C);
             Assert.IsFalse(_playback.Relief);
             Assert.Less(Vector3.Distance(position, mag.position), .00001f);
-            Assert.IsTrue(_sprite.Arms.IsRaised);
+            Assert.IsTrue(_sprite.Poses.IsRaised);
             Assert.AreEqual(Vector4.zero, Properties().GetVector("_MilaBody"));
             _devices.Aim(false, false);
             yield return new WaitForSeconds(.98f);
-            Assert.Less(mag.localPosition.sqrMagnitude, .00001f);
+            Assert.AreNotEqual("ReloadRifle", _sprite.Surface.sprite.name);
             yield return Press(Key.F9);
             Assert.IsTrue(_playback.Relief);
-            Assert.IsFalse(_sprite.Arms.IsRaised);
+            Assert.IsFalse(_sprite.Poses.IsRaised);
             Assert.AreEqual(StudyMotion.Pose, _playback.Motion);
-            Assert.AreEqual(Vector4.zero, Properties().GetVector("_MilaJoints"));
+            _drawing.CheckBody();
         }
 
         [UnityTest]
-        public IEnumerator MoveTheRifleOnItsSlingAndDrawThePistolFromTheHolster()
+        public IEnumerator SwitchBetweenDrawnWeaponsOncePerChangeFromSixAngles()
         {
             yield return OpenMap();
             yield return Press(Key.Digit0);
             Assert.AreEqual(StudyMotion.Switch, _playback.Motion);
-            MilaArms hands = _sprite.Arms;
+            MilaPoses hands = _sprite.Poses;
             Assert.IsTrue(hands.IsRaised);
             Assert.IsTrue(hands.Weapon.IsCarbine);
-            Assert.IsTrue(hands.Harness.IsVisible);
+            _drawing.CheckBody();
             _devices.Aim(true, false);
             yield return null;
             bool isSeries = System.Environment.GetEnvironmentVariable("MILA_CONTACTS") == "1";
-            float peak = 0;
             Vector3 position = _floor.Illustration.position;
             for (int i = 0; i < 6; i++)
             {
@@ -596,28 +595,21 @@ namespace Landing.PlayTests
                 _sight.Eye.position = position + look * 2.084f + Vector3.up * 1.347f;
                 _sight.Eye.LookAt(position + Vector3.up * 1.131f);
                 view.Advance(default, .605f);
+                int switches = 0;
+                bool isRifle = true;
                 for (int step = 0; step <= 36; step++)
                 {
                     _sprite.Show(view, _sight.Eye.position);
-                    MilaFirearm rifle = hands.Carbine;
-                    MilaFirearm pistol = hands.Pistol;
-                    Assert.IsTrue(rifle.Frame.gameObject.activeInHierarchy);
-                    Assert.IsTrue(pistol.Frame.gameObject.activeInHierarchy);
-                    Assert.IsTrue(hands.Harness.IsVisible);
-                    peak = Mathf.Max(peak, Mathf.Max(hands.Right.Reach, hands.Left.Reach));
-                    Assert.Less(hands.Right.Reach, 1.062f, $"right {step}");
-                    Assert.Less(hands.Left.Reach, 1.062f, $"left {step}");
-
-                    if (step <= 13)
+                    Assert.AreEqual(MilaMotion.Switch, hands.Motion);
+                    if (isRifle != hands.Weapon.IsCarbine)
                     {
-                        Vector3 belt = hands.Harness.Pocket.position;
-                        Assert.Less(Vector3.Distance(belt, pistol.Frame.position), .001f);
-                    }
-                    else if (step >= 24)
-                    {
-                        Assert.Less(Vector3.Distance(hands.Harness.SlingPoint, rifle.Frame.localPosition), .001f);
+                        switches++;
+                        isRifle = hands.Weapon.IsCarbine;
                     }
 
+                    Assert.AreEqual(step < 16, isRifle);
+                    Assert.AreEqual(isRifle, _sprite.Surface.sprite.name.Contains("Rifle"));
+                    _drawing.CheckBody();
                     if (isSeries && step % 3 == 0 || i == 1 && (step == 6 || step == 21 || step == 33))
                     {
                         _frame.Capture($"Mila-Swap-{i}-{step:D2}");
@@ -625,13 +617,14 @@ namespace Landing.PlayTests
 
                     view.Advance(default, .594f / 36);
                 }
+
+                Assert.AreEqual(1, switches);
             }
 
-            Assert.Less(peak, 1.062f);
             Assert.IsFalse(hands.Weapon.IsCarbine);
             yield return Press(Key.Digit7);
-            Assert.IsFalse(hands.Harness.IsVisible);
-            Assert.IsFalse(hands.Carbine.Frame.gameObject.activeInHierarchy);
+            Assert.IsFalse(hands.Weapon.IsCarbine);
+            _drawing.CheckBody();
         }
 
         [UnityTest]
@@ -640,8 +633,8 @@ namespace Landing.PlayTests
             yield return OpenMap();
             yield return Press(Key.Digit9);
             Assert.AreEqual(StudyMotion.Escort, _playback.Motion);
-            Assert.IsTrue(_sprite.Arms.IsRaised);
-            Assert.IsTrue(_sprite.Arms.Weapon.IsCarbine);
+            Assert.IsTrue(_sprite.Poses.IsRaised);
+            Assert.IsTrue(_sprite.Poses.Weapon.IsCarbine);
             var view = new StudyPlayback();
             view.Advance(new FieldInput { Selected = 9 }, 0);
             bool isSeries = System.Environment.GetEnvironmentVariable("MILA_CONTACTS") == "1";
@@ -654,11 +647,11 @@ namespace Landing.PlayTests
                     _floor.Illustration.rotation = Quaternion.Euler(0, 180f + 45f * bearing, 0);
                     _sprite.Show(view, _sight.Eye.position);
                     int column = Mathf.Min(bearing, 8 - bearing);
-                    string expected = _rows.Walking[step][column];
+                    string expected = _rows.Rifle[column];
                     Assert.AreEqual(expected, _sprite.Surface.sprite.name);
-                    Assert.Greater(Properties().GetVector("_MilaJoints").z, 0);
+                    _drawing.CheckBody();
                     Assert.AreEqual(1, Properties().GetVector("_MilaStride").y);
-                    Vector3 grip = _sprite.Arms.Weapon.Frame.forward;
+                    Vector3 grip = _sprite.Poses.Weapon.Frame.forward;
                     Vector3 local = _floor.Illustration.InverseTransformDirection(grip);
 
                     if (bearing == 0)
@@ -670,8 +663,8 @@ namespace Landing.PlayTests
                         Assert.Less(Vector3.Distance(aim, local), .005f);
                     }
 
-                    Assert.Less(_sprite.Arms.Left.Reach, 1.09f);
-                    Assert.Less(_sprite.Arms.Right.Reach, 1.09f);
+                    Assert.AreEqual(step, Mathf.FloorToInt(Properties().GetVector("_MilaStride").x));
+                    Assert.AreEqual(column, Properties().GetVector("_MilaStride").z);
 
                     if (isSeries || bearing == 2 && step == 0)
                     {
@@ -683,8 +676,8 @@ namespace Landing.PlayTests
             }
 
             yield return Press(Key.Digit2);
-            Assert.IsFalse(_sprite.Arms.IsRaised);
-            Assert.AreEqual(Vector4.zero, Properties().GetVector("_MilaJoints"));
+            Assert.IsFalse(_sprite.Poses.IsRaised);
+            _drawing.CheckBody();
         }
 
         [UnityTest]
@@ -1009,6 +1002,10 @@ namespace Landing.PlayTests
             _floor = _scope.Resolve<StudyFloor>();
             _playback = _scope.Resolve<StudyPlayback>();
             _sprite = _scope.Resolve<MilaIllustration>();
+            _drawing = new MilaInkCheck(_scope.Resolve<ArtLibrary>(), _sprite.Surface);
+            _drawing.CheckBody();
+            Assert.IsFalse(_scope.TryResolve<PlayerAssist>(out _));
+            Assert.IsNull(_scope.Resolve<FieldRig>().Camera.transform.Find("Player • assist"));
             _sight = _scope.Resolve<PlayerSight>();
             yield return null;
         }

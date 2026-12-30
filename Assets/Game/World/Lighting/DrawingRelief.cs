@@ -21,8 +21,6 @@ namespace Landing.World
         private string[] _lastRow;
         private int _lastView = -1;
         private bool _isEnabled;
-        private GameObject _arms;
-        private bool _isArmed;
         private Vector4 _pulse;
 
         public DrawingRelief(ArtLibrary art, SpriteRenderer paint, SpriteRenderer contact, MaterialPropertyBlock mark,
@@ -59,12 +57,6 @@ namespace Landing.World
             _paint.SetPropertyBlock(_properties);
         }
 
-        public void AttachArms(GameObject arms)
-        {
-            _arms = arms;
-            _arms.SetActive(false);
-        }
-
         public void Apply(string[] row, Vector3 forward, bool isEnabled, Vector4 stride = default,
             Vector4 stance = default)
         {
@@ -82,11 +74,10 @@ namespace Landing.World
             }
 
             stride.w = _legAxis;
-            bool isArmed = stance.w > 0;
             Shadow.Show(_frameName, row, forward, isEnabled, stride, stance);
 
             if (sprite == _lastSprite && _lastForward == forward && _lastRow == row && isEnabled == _isEnabled &&
-                _lastView == Views.Index && isArmed == _isArmed && (isEnabled == false || _surface.IsCreated()))
+                _lastView == Views.Index && (isEnabled == false || _surface.IsCreated()))
             {
                 if (_lastStride != stride || _lastStance != stance)
                 {
@@ -102,23 +93,11 @@ namespace Landing.World
             _paint.GetPropertyBlock(_properties);
             ApplyMotion(stride, forward, stance);
             Vector4 profile = Vector4.zero;
-            Vector4 seams = Vector4.zero;
-
-            if (_isArmed != isArmed)
+            if (_isMila)
             {
-                _arms.SetActive(isArmed);
-                _isArmed = isArmed;
-            }
-
-            if (isArmed)
-            {
-                seams = _art.Seams.GetRect(_frameName);
-                _properties.SetTexture("_MilaSeams", _art.Seams.Grid);
                 _properties.SetVector("_MilaIntent", _art.Landmarks.GetFocus(_frameName));
-                BindTail(sprite);
+                _properties.SetVector("_Parcel", GetParcel(sprite));
             }
-
-            _properties.SetVector("_MilaJoints", seams);
 
             if (isEnabled)
             {
@@ -142,7 +121,7 @@ namespace Landing.World
             }
             else
             {
-                _properties.SetVector("_MilaTurn", Vector4.zero);
+                _properties.SetVector("_MilaTurn", new Vector4(0, 0, forward.x, forward.z));
                 BindGrid(Vector4.zero, Vector3.zero);
             }
 
@@ -153,6 +132,21 @@ namespace Landing.World
             _lastForward = forward;
             _lastRow = row;
             _isEnabled = isEnabled;
+        }
+
+        private Vector4 GetParcel(Sprite sprite)
+        {
+            switch (_frameName)
+            {
+                case "Give":
+                    return new Vector4(sprite.rect.width, sprite.rect.height, 1, 0);
+
+                case "Scavenge":
+                    return new Vector4(sprite.rect.width, sprite.rect.height, 2, 0);
+
+                default:
+                    return Vector4.zero;
+            }
         }
 
         private float GetLegAxis(string frame)
@@ -229,47 +223,6 @@ namespace Landing.World
 
             float iris = frame.rect.height * .0093f;
             return new Vector4(frame.rect.width, frame.rect.height, iris, kind);
-        }
-
-        private void BindTail(Sprite frame)
-        {
-            string key;
-            float offset = 0;
-
-            switch (_frameName)
-            {
-                case "Near1":
-                case "Near3":
-                    key = "Near2";
-                    break;
-
-                case "Walk1":
-                case "Walk3":
-                    key = "Walk2";
-                    offset = -5;
-                    break;
-
-                case "Far1":
-                case "Far3":
-                    key = "Far2";
-                    offset = 1;
-                    break;
-
-                default:
-                    _properties.SetVector("_MilaTuft", Vector4.zero);
-                    return;
-            }
-
-            Sprite source = _art.Get(key);
-            Texture texture = source.texture;
-            float width = texture.width;
-            float height = texture.height;
-            float scale = source.rect.height / frame.rect.height;
-            float shift = source.pivot.x - scale * frame.pivot.x;
-            float shiftY = offset * source.rect.height / 500;
-            _properties.SetTexture("_MilaTail", texture);
-            _properties.SetVector("_MilaTuft", new Vector4(frame.rect.width * scale / width,
-                source.rect.height / height, (source.rect.x + shift) / width, (source.rect.y - shiftY) / height));
         }
     }
 }

@@ -26,21 +26,24 @@ namespace Landing.PlayTests
             LookAt(Mila.GetChest());
             yield return null;
             Assert.IsTrue(Scope.Resolve<FieldInteraction>().IsMila);
-            Assert.IsTrue(Mila.Arms.IsRaised);
-            Assert.IsFalse(Mila.Carry.IsVisible);
+            Assert.IsTrue(Mila.Poses.IsRaised);
+            Assert.IsTrue(Mila.Carry.IsVisible);
+            Assert.IsFalse(Mila.Carry.Carbine.gameObject.activeInHierarchy);
+            Drawing.CheckBody();
             yield return Tap(Key.F);
             yield return AwaitCondition(() => lines.IsActive, 1, "No choices");
             yield return new WaitForSeconds(.746f);
             Assert.IsTrue(Mila.Carry.IsVisible);
-            Assert.IsTrue(Mila.Arms.Gestures.IsVisible);
-            Assert.IsFalse(Mila.Arms.Carbine.Frame.gameObject.activeInHierarchy);
-            Assert.IsFalse(Mila.Arms.Pistol.Frame.gameObject.activeInHierarchy);
+            Assert.AreEqual(MilaMotion.Listen, Mila.Poses.Motion);
+            Assert.IsTrue(Mila.Carry.Carbine.gameObject.activeInHierarchy);
+            Assert.IsTrue(Mila.Carry.Pistol.gameObject.activeInHierarchy);
             Frame.Capture("sling-talk");
             Enemies.Spawn(Breed.Announcer).Actor.Warp(Mila.Position + Vector3.forward * 6.2f);
-            yield return AwaitCondition(() => lines.IsActive == false && Mila.Arms.IsRaised, 1, "No weapon");
-            Assert.IsFalse(Mila.Carry.IsVisible);
-            Assert.IsTrue(Mila.Arms.Carbine.Frame.gameObject.activeInHierarchy);
-            Assert.IsTrue(Mila.Arms.Pistol.Frame.gameObject.activeInHierarchy);
+            yield return AwaitCondition(() => lines.IsActive == false && Mila.Poses.IsRaised, 1, "No weapon");
+            Assert.IsTrue(Mila.Carry.IsVisible);
+            Assert.AreEqual(Mila.Poses.Weapon.IsCarbine, Mila.Carry.Pistol.gameObject.activeInHierarchy);
+            Assert.AreNotEqual(Mila.Poses.Weapon.IsCarbine, Mila.Carry.Carbine.gameObject.activeInHierarchy);
+            Drawing.CheckBody();
         }
 
         [UnityTest]
@@ -79,7 +82,7 @@ namespace Landing.PlayTests
                     var kit = Mila.Carry;
                     kit.Align();
                     Assert.IsTrue(kit.IsVisible);
-                    Assert.IsFalse(Mila.Arms.IsRaised);
+                    Assert.IsFalse(Mila.Poses.IsRaised);
                     Assert.Less(Vector3.Distance(kit.Pistol.position, kit.Holster.position), .0004f);
                     Assert.Less(Quaternion.Angle(kit.Pistol.rotation, kit.Holster.rotation), .081f);
                     if (step == 0)

@@ -15,7 +15,7 @@ namespace Landing.World
             _restFacing = Vector3.zero;
             IsCrouching = true;
             Actor.SetHeight(1.197f);
-            Arms.Lift(isLiftingPlayer, phase, mouth);
+            Poses.Lift(Assist, isLiftingPlayer, phase, mouth);
         }
 
         public void ReachFor(SupplyPoint point, float phase)
@@ -33,7 +33,7 @@ namespace Landing.World
             }
 
             Actor.SetHeight(height);
-            Arms.TakeSupply(point, phase, IsCrouching);
+            Poses.TakeSupply(point, phase, IsCrouching);
         }
 
         public void PrepareMeal(SharedMeal meal, float mouth)
@@ -41,7 +41,7 @@ namespace Landing.World
             _restFacing = Vector3.zero;
             IsCrouching = false;
             Actor.SetHeight(1.75f);
-            Arms.PrepareMeal(meal, mouth, GetApproach());
+            Poses.PrepareMeal(Assist, meal, mouth, GetApproach());
         }
 
         public void Share(Handover gift, float mouth)
@@ -49,12 +49,12 @@ namespace Landing.World
             _restFacing = Vector3.zero;
             IsCrouching = false;
             Actor.SetHeight(1.75f);
-            Arms.Share(gift, mouth, GetApproach());
+            Poses.Share(gift, mouth, GetApproach());
         }
 
         public void Improvise(FieldCraft craft, float opening)
         {
-            if (Arms.Craft.IsVisible == false || _restFacing == Vector3.zero)
+            if (Poses.Craft.IsVisible == false || _restFacing == Vector3.zero)
             {
                 Vector3 look = _rig.Camera.transform.position - Position;
                 _restFacing = Vector3.ProjectOnPlane(look, Vector3.up).normalized;
@@ -62,7 +62,7 @@ namespace Landing.World
 
             IsCrouching = false;
             Actor.SetHeight(1.75f);
-            Arms.Improvise(craft, _restFacing, opening);
+            Poses.Improvise(craft, _restFacing, opening);
         }
 
         public void ShowUse(ItemUse use, bool isPatient = false, float mouth = 0)
@@ -72,13 +72,13 @@ namespace Landing.World
                 _restFacing = Vector3.zero;
                 IsCrouching = false;
                 Actor.SetHeight(1.75f);
-                Arms.Treat(use, isPatient, GetApproach(), mouth);
+                Poses.Treat(Assist, use, isPatient, GetApproach(), mouth);
                 return;
             }
 
             if (use.Item != Item.Bedroll)
             {
-                if (Arms.Parcel.IsEating == false && Arms.Care.IsSelfCare == false || _restFacing == Vector3.zero)
+                if (Poses.Motion != MilaMotion.Meal && Poses.Motion != MilaMotion.Treat || _restFacing == Vector3.zero)
                 {
                     Vector3 direction = _rig.Camera.transform.position - Position;
                     _restFacing = Vector3.ProjectOnPlane(direction, Vector3.up).normalized;
@@ -89,11 +89,11 @@ namespace Landing.World
                 if (use.Item == Item.Tablets || use.Item == Item.Medkit || use.Item == Item.Bandage ||
                     use.Item == Item.Dressing)
                 {
-                    Arms.TreatSelf(use, _restFacing, mouth);
+                    Poses.TreatSelf(use, _restFacing, mouth);
                 }
                 else
                 {
-                    Arms.TakeMeal(use, _restFacing);
+                    Poses.TakeMeal(use, _restFacing);
                 }
 
                 return;
@@ -120,7 +120,7 @@ namespace Landing.World
                 Vector3 centre = _campAxis * (.184f + .12f * _room);
                 Actor.Ink.SetFootOffset(centre);
                 Actor.Body.center = centre + Vector3.up * .3655f;
-                Actor.Ink.Show("Camp", isFacingLeft, .453f);
+                Poses.Sleep(_campAxis, isFacingLeft);
                 return;
             }
 
@@ -132,7 +132,7 @@ namespace Landing.World
 
             Actor.SetHeight(1.181f - .121f * action);
             Actor.Ink.SetFootOffset(-_campAxis * (.186f * Mathf.SmoothStep(0, 1, action * 2.71f)));
-            Arms.MakeBed(_campAxis, action, _room);
+            Poses.MakeBed(_campAxis, action);
         }
 
         private void FaceClearGround()

@@ -20,9 +20,9 @@ namespace Landing.PlayTests
             Orders.Direct(Order.Hold);
             Assert.IsTrue(Session.PartnerArms.TryTakeCarbine());
             yield return new WaitForSeconds(.278f);
-            Assert.IsTrue(Mila.Arms.IsRaised);
-            Assert.IsTrue(Mila.Arms.Weapon.IsCarbine);
-            Assert.IsTrue(Mila.Arms.Harness.IsVisible);
+            Assert.IsTrue(Mila.Poses.IsRaised);
+            Assert.IsTrue(Mila.Poses.Weapon.IsCarbine);
+            Assert.IsTrue(Mila.Carry.IsVisible);
             Threat attacker = Enemies.Spawn(Breed.Announcer);
             attacker.Actor.Warp(Mila.Position + Vector3.forward * 3.873f);
             var director = Scope.Resolve<MilaDirector>();
@@ -32,11 +32,11 @@ namespace Landing.PlayTests
             bool isMidpoint = false;
             while (director.IsChangingWeapon && Time.unscaledTime < deadline)
             {
-                Assert.IsTrue(Mila.Arms.Pistol.Frame.gameObject.activeInHierarchy);
-                Assert.IsTrue(Mila.Arms.Carbine.Frame.gameObject.activeInHierarchy);
+                Assert.AreEqual(MilaMotion.Switch, Mila.Poses.Motion);
+                Assert.AreEqual(Mila.Poses.Weapon.IsCarbine, Mila.Carry.Pistol.gameObject.activeInHierarchy);
+                Assert.AreNotEqual(Mila.Poses.Weapon.IsCarbine, Mila.Carry.Carbine.gameObject.activeInHierarchy);
                 Assert.AreEqual(8, Session.Ammunition);
-                Assert.Less(Mila.Arms.Left.Reach, 1.062f);
-                Assert.Less(Mila.Arms.Right.Reach, 1.062f);
+                Drawing.CheckBody();
                 if (director.ChangeProgress > .459f && isMidpoint == false)
                 {
                     isMidpoint = true;
@@ -48,16 +48,16 @@ namespace Landing.PlayTests
 
             Assert.IsTrue(isMidpoint);
             Assert.IsFalse(director.IsChangingWeapon);
-            Assert.IsFalse(Mila.Arms.Weapon.IsCarbine);
+            Assert.IsFalse(Mila.Poses.Weapon.IsCarbine);
             Assert.IsFalse(Session.PartnerArms.IsCarbineEquipped());
             Assert.AreEqual(8, Session.Ammunition);
             yield return AwaitCondition(() => Session.Ammunition < 8, 2, "Sidearm never fired");
-            Assert.IsTrue(Mila.Arms.Harness.IsVisible);
+            Assert.IsTrue(Mila.Carry.IsVisible);
             Assert.Less(attacker.Mind.Health, attacker.Mind.Maximum);
         }
 
         [UnityTest]
-        public IEnumerator MoveTheSupportHandToTheRealLatchAndChamberBeforeReturningToFire()
+        public IEnumerator FinishTheDrawnReloadAndChamberBeforeReturningToFire()
         {
             Orders.Direct(Order.Hold);
             yield return null;
@@ -135,16 +135,28 @@ namespace Landing.PlayTests
             bool isSeries = System.Environment.GetEnvironmentVariable("MILA_CONTACTS") == "1";
             bool isObserved = false;
             bool isSeated = false;
-            float peak = 0;
+            string reload = "Reload";
+            if (arms.IsCarbineEquipped())
+            {
+                reload = "ReloadRifle";
+            }
+
+            bool isChanged = false;
             while (arms.IsReloading && Time.unscaledTime < deadline)
             {
                 float phase = arms.ReloadPhase;
                 Assert.AreEqual(Plan.Reload, Session.Activity);
-                Assert.IsTrue(Mila.Arms.IsRaised);
+                Assert.IsTrue(Mila.Poses.IsRaised);
                 Assert.IsFalse(Session.TryCompanionShot());
                 Assert.AreEqual(isDry, arms.IsDryReload);
                 Assert.AreEqual(initial + reserve, Session.Mila.Pack.Count(current.Ammo) + Session.Ammunition);
-                peak = Mathf.Max(peak, Mathf.Max(Mila.Arms.Left.Reach, Mila.Arms.Right.Reach));
+                Assert.AreEqual(MilaMotion.Reload, Mila.Poses.Motion);
+                if (phase > .22f && phase < .725f)
+                {
+                    Drawing.CheckPose(reload);
+                    isChanged = true;
+                }
+
                 bool isLoaded = phase >= WeaponCycle.InsertPoint;
                 if (isDry)
                 {
@@ -164,18 +176,9 @@ namespace Landing.PlayTests
                 if (phase > .77f && phase < .804f)
                 {
                     isObserved = true;
-                    if (isDry)
-                    {
-                        Vector3 latch = Mila.Arms.Weapon.GetLatch();
-                        Assert.Less(Vector3.Distance(Mila.Arms.LatchGrip.position, latch), .003f);
-                        Assert.IsTrue(Mila.Arms.LatchGrip.gameObject.activeInHierarchy);
-                        Assert.Greater(Mila.Arms.Weapon.BoltTravel, .024f);
-                    }
-                    else
-                    {
-                        Assert.IsFalse(Mila.Arms.LatchGrip.gameObject.activeInHierarchy);
-                        Assert.AreEqual(0, Mila.Arms.Weapon.BoltTravel);
-                    }
+                    Drawing.CheckBody();
+                    Assert.AreNotEqual(reload, Mila.Actor.Ink.Current);
+                    Assert.AreEqual(isDry == false, isLoaded);
                 }
 
                 int index = Mathf.FloorToInt(phase * 32);
@@ -191,8 +194,9 @@ namespace Landing.PlayTests
             Assert.IsTrue(isObserved && isSeated);
             Assert.IsFalse(arms.IsReloading);
             Assert.AreEqual(current.Capacity, Session.Ammunition);
-            Assert.Less(peak, 1.074f);
-            Assert.IsFalse(Mila.Arms.LatchGrip.gameObject.activeInHierarchy);
+            Assert.IsTrue(isChanged);
+            Assert.AreNotEqual(reload, Mila.Actor.Ink.Current);
+            Drawing.CheckBody();
         }
     }
 }

@@ -16,7 +16,6 @@ namespace Landing.PlayTests
         private bool _isSeries;
         private SupplyActions _supplies;
         private PaperHands _hands;
-        private float _reach;
 
         [UnityTest]
         public IEnumerator LetMilaWrapMyWristPassTheDoseAndUseTheOrangeKit()
@@ -48,13 +47,13 @@ namespace Landing.PlayTests
             int stock = Session.Mila.Pack.Count(Item.Bandage);
             Assert.AreEqual(TransferResult.Done, _supplies.Start(Item.Bandage, true, UseIntent.Assist));
             yield return new WaitForSeconds(.72f);
-            Assert.IsTrue(Mila.Arms.Care.IsVisible);
+            Assert.IsTrue(Mila.Assist.Care.IsVisible);
             Assert.IsTrue(_hands.Equipment.IsActive);
             Assert.Greater(_hands.Equipment.Lowering, .94f);
-            Assert.IsFalse(Mila.Arms.IsRaised);
+            Assert.IsFalse(Mila.Poses.IsRaised);
             _supplies.ReadCommands(new FieldInput { IsAiming = true });
             yield return new WaitForSeconds(.163f);
-            Assert.IsFalse(Mila.Arms.Care.IsVisible);
+            Assert.IsFalse(Mila.Assist.Care.IsVisible);
             Assert.IsFalse(Session.MilaUse.IsActive);
             Assert.IsFalse(_hands.Equipment.IsActive);
             Assert.AreEqual(0, _hands.Equipment.Lowering);
@@ -76,7 +75,7 @@ namespace Landing.PlayTests
             yield return AwaitCondition(() => Session.MilaUse.Phase > .53f, 2.2f, "Did not reach the wrist");
             Assert.Less(Vector3.Distance(Mila.Position, Motor.Position), 1.41f);
             Assert.Greater(Mila.Footfalls, steps);
-            Vector3 contact = Camera.main.WorldToViewportPoint(Mila.Arms.Care.Wrist);
+            Vector3 contact = Camera.main.WorldToViewportPoint(Mila.Assist.Care.Wrist);
             Assert.That(contact.x, Is.InRange(.37f, .63f));
             Assert.That(contact.y, Is.InRange(.242f, .681f));
             Frame.Capture("treat-contact");
@@ -128,8 +127,7 @@ namespace Landing.PlayTests
             int last = -1;
             float closest = float.MaxValue;
             float travel = 0;
-            _reach = 0;
-            PairTreatment care = Mila.Arms.Care;
+            PairTreatment care = Mila.Assist.Care;
             Assert.IsTrue(care.IsVisible);
             Assert.IsNotNull(care.Tool);
             Vector3 previous = care.Tool.position;
@@ -141,9 +139,13 @@ namespace Landing.PlayTests
                 {
                     Assert.IsTrue(care.Tool.gameObject.activeInHierarchy);
                 }
-                Assert.IsFalse(Mila.Arms.Parcel.IsVisible);
-                Assert.IsNull(Mila.Arms.Weapon);
-                _reach = Mathf.Max(_reach, Mathf.Max(Mila.Arms.Left.Reach, Mila.Arms.Right.Reach));
+                Assert.IsFalse(Mila.Poses.Parcel.IsVisible);
+                Assert.IsNull(Mila.Poses.Weapon);
+                Assert.AreEqual(MilaMotion.Bandage, Mila.Poses.Motion);
+                if (isFromMila == false)
+                {
+                    Drawing.CheckPose("Wrap1");
+                }
                 travel += Vector3.Distance(previous, care.Tool.position);
                 previous = care.Tool.position;
                 closest = Mathf.Min(closest, Vector3.Distance(care.Contact, previous));
@@ -151,6 +153,7 @@ namespace Landing.PlayTests
 
                 if (step != last && (step == 10 || _isSeries && step % 2 == 0))
                 {
+                    Drawing.CheckBody();
                     Frame.Capture($"pair-{label}-{item}-{step:D2}");
                 }
 
@@ -171,7 +174,6 @@ namespace Landing.PlayTests
             Assert.AreEqual(stock - 1, medic.Pack.Count(item));
             Assert.Less(closest, .004f);
             Assert.Greater(travel, .35f);
-            Assert.Less(_reach, 1.076f, item.ToString());
             Assert.IsFalse(care.IsVisible);
             Assert.IsFalse(_hands.Equipment.IsActive);
         }

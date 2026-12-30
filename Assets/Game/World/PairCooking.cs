@@ -21,13 +21,13 @@ namespace Landing.World
         private float _phase;
         private bool _isFiltering;
 
-        public PairCooking(PropLibrary props, Transform rig, Transform eye, MilaArm right, MilaArm left)
+        public PairCooking(PropLibrary props, Transform rig, Transform eye)
         {
-            _frame = new GameObject("Mila • supper").transform;
+            _frame = new GameObject("Player • supper").transform;
             _frame.SetParent(rig, false);
             _eye = eye;
-            First = new Serving(props, _frame, right, 1);
-            Second = new Serving(props, _frame, left, -1);
+            First = new Serving(props, _frame, 1);
+            Second = new Serving(props, _frame, -1);
             _glove = props.Add("Cradle", _frame, FieldRig.PartnerLayer);
             _pinch = props.Add("ThreadGrip", _frame, FieldRig.PartnerLayer);
             _left = props.Add("Sleeve", _frame, FieldRig.PartnerLayer);
@@ -51,19 +51,13 @@ namespace Landing.World
         public Vector3 Lip { get; private set; }
         public Vector3 Bowl { get; private set; }
 
-        public void Show(SharedMeal meal, Vector3 chest)
+        public void Show(SharedMeal meal, Vector3 leftPalm, Vector3 rightPalm)
         {
             _phase = meal.Phase;
             _frame.gameObject.SetActive(true);
             _isFiltering = meal.Plan.Result == Item.Water;
             float lift = Ramp(.045f, .243f) * (1 - Ramp(.832f, .995f));
             float swap = Ramp(.394f, .528f);
-            float height = Mathf.Clamp(_eye.position.y - _frame.position.y - 1.59f, -.65f, .145f);
-            float drop = Mathf.Max(0, -height * .233f);
-            if (_isFiltering)
-            {
-                drop += .049f;
-            }
             var result = meal.Plan.Result;
             float baseFill = .264f;
             if (_isFiltering)
@@ -73,8 +67,8 @@ namespace Landing.World
 
             float first = Mathf.Lerp(baseFill, 1, Ramp(.256f, .422f));
             float second = Mathf.Lerp(baseFill, 1, Ramp(.53f, .719f));
-            First.Hold(chest, result, lift, first, 1 - swap, drop);
-            Second.Hold(chest, result, lift, second, swap, drop);
+            First.Hold(leftPalm, result, lift, first, 1 - swap);
+            Second.Hold(rightPalm, result, lift, second, swap);
 
             float active = Ramp(.141f, .25f) * (1 - Ramp(.737f, .847f));
             bool isClose = (_frame.position - _eye.position).sqrMagnitude < 5.84f;

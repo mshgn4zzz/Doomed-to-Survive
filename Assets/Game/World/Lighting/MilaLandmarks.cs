@@ -44,6 +44,39 @@ namespace Landing.World
                 case "Walk4":
                     return new Vector4(147, 164.5f, 9, 1);
 
+                case "Ready":
+                    return new Vector4(192, 191.5f, 12.2f, 0);
+
+                case "PistolNear":
+                    return new Vector4(83.4f, 95.7f, 6.18f, 0);
+
+                case "RifleNear":
+                    return new Vector4(83.4f, 97.7f, 6.18f, 0);
+
+                case "PistolSide":
+                    return new Vector4(87.9f, 95.5f, 5.84f, 1);
+
+                case "RifleSide":
+                    return new Vector4(87.3f, 94.7f, 5.84f, 1);
+
+                case "WatchRifle":
+                    return new Vector4(95.6f, 110.6f, 6.31f, 0);
+
+                case "Push":
+                    return new Vector4(244.2f, 131.8f, 9.02f, 0);
+
+                case "Give":
+                    return new Vector4(85.1f, 111.8f, 7.14f, 0);
+
+                case "PrepareAid":
+                    return new Vector4(107.3f, 131.8f, 8.32f, 0);
+
+                case "OfferAid":
+                    return new Vector4(143.8f, 152.9f, 8.62f, 0);
+
+                case "Bind":
+                    return new Vector4(148.2f, 169.6f, 9.16f, 0);
+
                 case "Idle":
                     return new Vector4(149.5f, 182.3f, 12.5f, 0);
 
@@ -127,6 +160,33 @@ namespace Landing.World
 
                 case "WatchRifle":
                     return new Vector4(84, 93, 108, 93);
+
+                case "PistolNear":
+                    return new Vector4(72.5f, 80.4f, 93.6f, 80.1f);
+
+                case "RifleNear":
+                    return new Vector4(72.5f, 82.4f, 93.6f, 82.3f);
+
+                case "PistolSide":
+                    return new Vector4(84.4f, 79.4f, 84.4f, 79.4f);
+
+                case "RifleSide":
+                    return new Vector4(83.6f, 78.9f, 83.6f, 78.9f);
+
+                case "Push":
+                    return new Vector4(236.1f, 107.6f, 258.8f, 107.6f);
+
+                case "Give":
+                    return new Vector4(68.9f, 95.7f, 96.6f, 94.5f);
+
+                case "PrepareAid":
+                    return new Vector4(91.4f, 111.8f, 123.1f, 109.9f);
+
+                case "OfferAid":
+                    return new Vector4(124, 127.9f, 161.2f, 124.8f);
+
+                case "Bind":
+                    return new Vector4(130.2f, 147.1f, 169f, 145.7f);
 
                 case "Perch":
                     return new Vector4(119, 112.5f, 152, 107.5f);

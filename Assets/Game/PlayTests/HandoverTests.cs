@@ -34,7 +34,7 @@ namespace Landing.PlayTests
                 Session.CancelUses();
                 yield return null;
                 yield return null;
-                Assert.IsFalse(Mila.Arms.Parcel.IsVisible);
+                Assert.IsFalse(Mila.Poses.Parcel.IsVisible);
             }
         }
 
@@ -63,8 +63,8 @@ namespace Landing.PlayTests
             }
 
             Mila.Aim(Motor.Position + Vector3.up, false, 1);
-            Assert.IsTrue(Mila.Arms.Weapon.Frame.gameObject.activeInHierarchy);
-            Assert.IsFalse(Mila.Arms.Parcel.IsVisible);
+            Assert.IsTrue(Mila.Poses.Weapon.Frame.gameObject.activeInHierarchy);
+            Assert.IsFalse(Mila.Poses.Parcel.IsVisible);
         }
 
         [UnityTest]
@@ -74,12 +74,12 @@ namespace Landing.PlayTests
             int before = Session.Player.Pack.Count(Item.Water);
             Assert.AreEqual(TransferResult.Done, _supply.Offer(Item.Water, "Пить."));
             yield return new WaitForSeconds(.242f);
-            Assert.IsTrue(Mila.Arms.Parcel.IsVisible);
+            Assert.IsTrue(Mila.Poses.Parcel.IsVisible);
             Motor.Warp(new Vector3(3.21f, 0, -6.73f));
             yield return null;
             yield return null;
             Assert.IsFalse(Session.Gift.IsActive);
-            Assert.IsFalse(Mila.Arms.Parcel.IsVisible);
+            Assert.IsFalse(Mila.Poses.Parcel.IsVisible);
             Assert.AreEqual(before, Session.Player.Pack.Count(Item.Water));
             yield return StandFacing(1.56f);
             Assert.AreEqual(TransferResult.Done, _supply.Offer(Item.Water, "Пить."));
@@ -97,8 +97,8 @@ namespace Landing.PlayTests
             Assert.IsFalse(Session.Gift.IsActive);
             Assert.IsFalse(_hands.IsActive);
             yield return AwaitCondition(() => Session.Ammunition < 8, 6, "Mila failed to recover her weapon");
-            Assert.IsNotNull(Mila.Arms.Weapon);
-            Assert.IsFalse(Mila.Arms.Parcel.IsVisible);
+            Assert.IsNotNull(Mila.Poses.Weapon);
+            Assert.IsFalse(Mila.Poses.Parcel.IsVisible);
         }
 
         private IEnumerator StandFacing(float distance)
@@ -127,10 +127,10 @@ namespace Landing.PlayTests
 
             while (gift.IsActive && samples < 95)
             {
-                MilaParcel parcel = Mila.Arms.Parcel;
+                MilaParcel parcel = Mila.Poses.Parcel;
                 Assert.IsTrue(parcel.IsVisible, item + " " + gift.Phase);
-                Assert.Less(Mila.Arms.Left.Reach, 1.055f);
-                Assert.Less(Mila.Arms.Right.Reach, 1.055f);
+                Drawing.CheckPose("Give");
+                Assert.AreEqual(MilaMotion.Handover, Mila.Poses.Motion);
                 Assert.IsTrue(_hands.IsActive);
                 bool isHeld = isFromMila == gift.IsAccepted;
                 Assert.AreEqual(isHeld, _hands.Prop != null);
@@ -171,11 +171,14 @@ namespace Landing.PlayTests
             Assert.IsTrue(isSeenBefore);
             Assert.IsTrue(isSeenAfter);
             Assert.IsFalse(gift.IsActive);
-            Assert.AreEqual(isFromMila == false, Mila.Arms.Parcel.IsVisible);
+            Assert.IsFalse(Mila.Poses.Parcel.IsVisible);
             if (isFromMila == false)
             {
-                Assert.IsTrue(Mila.Arms.Parcel.IsEating);
-                Assert.AreSame(received, Mila.Arms.Parcel.Prop);
+                Assert.AreEqual(MilaMotion.Meal, Mila.Poses.Motion);
+                Assert.IsFalse(received.gameObject.activeInHierarchy);
+                Assert.IsNull(Mila.Poses.Parcel.Prop);
+                Assert.AreEqual(item, Session.MilaUse.Item);
+                Drawing.CheckBody();
                 Assert.IsFalse(_hands.IsActive);
             }
         }

@@ -47,7 +47,7 @@ namespace Landing.World
 
             if (_weapon != null)
             {
-                _source.transform.position = _weapon.GetBarrel();
+                _source.transform.position = _weapon.Flash.position;
             }
 
             _source.intensity = Intensity * (1 - _elapsed / Duration);

@@ -27,10 +27,9 @@ Shader "Evening/Paper Light"
         [PerRendererData] _MilaLids("Eyelid drawing", Vector) = (0,0,0,0)
         [PerRendererData] _MilaDetails("Expression atlas", 2D) = "white" {}
         [PerRendererData] _MilaTurn("Drawing and body axes", Vector) = (0,0,0,0)
-        [PerRendererData] _MilaSeams("Shoulder seams", 2D) = "black" {}
-        [PerRendererData] _MilaTail("Tuft drawing", 2D) = "black" {}
-        [PerRendererData] _MilaTuft("Tuft axis", Vector) = (0,0,0,0)
-        [PerRendererData] _MilaJoints("Sleeve controls", Vector) = (0,0,0,0)
+        [PerRendererData] _MilaEnamel("Mess cup", 2D) = "white" {}
+        [PerRendererData] _MilaCup("Enamel label", Vector) = (0,0,0,0)
+        [PerRendererData] _Parcel("Exchange drawing", Vector) = (0,0,0,0)
         [PerRendererData] _MilaStance("Brace", Vector) = (0,0,0,0)
         [PerRendererData] _MilaPulse("Hit response", Vector) = (0,0,0,0)
         [PerRendererData] _MilaIntent("Focus landmarks", Vector) = (0,0,0,0)
@@ -58,8 +57,7 @@ Shader "Evening/Paper Light"
         TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
         TEXTURE2D(_Relief); SAMPLER(sampler_Relief);
         TEXTURE2D(_MilaDetails);
-        TEXTURE2D(_MilaTail);
-        TEXTURE2D(_MilaSeams); SAMPLER(sampler_MilaSeams);
+        TEXTURE2D(_MilaEnamel);
         TEXTURE2D(_View45);
         TEXTURE2D(_View90);
         TEXTURE2D(_View135);
@@ -73,11 +71,11 @@ Shader "Evening/Paper Light"
             float4 _SpriteRect;
             half4 _Highlight;
             float4 _Wound;
-            float4 _MilaBody, _MilaTurn, _MilaStance, _MilaTuft, _MilaPulse;
+            float4 _MilaBody, _MilaTurn, _MilaStance, _MilaCup, _MilaPulse, _Parcel;
             float4 _MilaFace, _MilaMood, _MilaLips, _MilaLids, _MilaEars;
             float4 _MilaPupils, _MilaGlance, _MilaSpeechPlane, _MilaIntent;
             float _MilaSectors, _MilaRadius;
-            float4 _MilaAspects, _MilaGrid, _MilaStride, _MilaJoints;
+            float4 _MilaAspects, _MilaGrid, _MilaStride;
             half4 _Fill;
         CBUFFER_END
 
@@ -211,8 +209,8 @@ Shader "Evening/Paper Light"
             UNITY_BRANCH if (_MilaStance.w > 0)
             {
                 float2 heading = _MilaTurn.zw;
-                if (_MilaBody.w < .5) heading = forward;
-                o.world += size.y * StanceOffset(frameUV.y, _MilaStance, heading);
+                if (dot(heading, heading) < .5) heading = forward;
+                o.world += size.y * StanceOffset(v.position.xy, _MilaStance, heading);
             }
             UNITY_BRANCH if (!caster && _MilaBody.w > .5)
             {
@@ -260,48 +258,42 @@ Shader "Evening/Paper Light"
             return ink;
         }
 
-        half4 GetSeam(float2 frameUV)
+        half4 ExchangeRoll(Varyings i, half4 paint)
         {
-            float2 localUV = saturate(float2(frameUV.x,(frameUV.y - .299) * (1.0 / .463)));
-            float2 uv = _MilaJoints.xy + localUV * _MilaJoints.zw;
-            return SAMPLE_TEXTURE2D_LOD(_MilaSeams,sampler_MilaSeams,uv,0);
-        }
-
-        half4 LiftArms(float2 frameUV, half4 paint)
-        {
-            half4 control = GetSeam(frameUV);
-            half3 shirt = lerp(half3(.021,.017,.024),half3(.048,.040,.048),saturate(control.b*3));
-            half3 fur = half3(.239,.081,.057) * lerp(.55,1.08,saturate((frameUV.y-.441)*17));
-            UNITY_BRANCH if (_MilaTuft.y > 0 && control.b > .41 && control.b < .695)
+            float2 at = float2(i.frameUV.x, 1-i.frameUV.y) * _Parcel.xy;
+            if (_Parcel.z < 1.5)
             {
-                float2 uv = frameUV * _MilaTuft.xy + _MilaTuft.zw;
-                half4 tuft = SAMPLE_TEXTURE2D_LOD(_MilaTail,sampler_MainTex,uv,0);
-                if (tuft.r > .023 && tuft.r < .467 && tuft.r > tuft.g * 1.49)
-                    fur = lerp(fur,tuft.rgb,tuft.a);
+                if (at.x < 55.5 || at.x > 97.5 || at.y < 177 || at.y > 205.5)
+                    return paint;
+                float bottom = 201.3 + 4.1 * smoothstep(70, 81, at.x);
+                float inside = 1 - smoothstep(bottom - .7, bottom + .1, at.y);
+                half cloth = 1 - smoothstep(.102h, .198h, paint.r - paint.g);
+                half gauze = inside * cloth * smoothstep(.023h, .133h, paint.b);
+                float2 uv = _SpriteRect.xy + float2(.606, 1 - at.y / _Parcel.y) * (_SpriteRect.zw - _SpriteRect.xy);
+                half3 shirt = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, uv, 0).rgb;
+                paint.rgb = lerp(paint.rgb, shirt * .87, gauze);
+                return paint;
             }
-            half3 tint = lerp(shirt,fur,smoothstep(.39,.57,control.b));
-            tint = lerp(tint,half3(.976,.509,.347),smoothstep(.685,.876,control.b));
-            tint = lerp(tint,half3(.005,.003,.006),control.a);
-            paint.rgb = lerp(paint.rgb,tint,control.g);
-            paint.a = max(paint.a,smoothstep(.71,.91,control.g))*step(.495,control.r);
+
+            if (at.x < 241 || at.y < 367)
+                return paint;
+            float2 dx = at.x - float2(263.2, 291.7);
+            float2 edge = float2(378, 383.1) - dx * dx * float2(.437, .24);
+            float fold = max(max(edge.x, edge.y), 367.5 + smoothstep(258, 284, at.x) * 5.2);
+            paint.a *= 1 - smoothstep(fold - .47, fold + .47, at.y);
             return paint;
         }
 
         half4 SamplePaint(Varyings i)
         {
             UNITY_BRANCH if (_MilaStride.w > .5)
-            {
-                half4 step = SampleStride(i);
-                UNITY_BRANCH if (_MilaJoints.z > 0)
-                    return LiftArms(i.frameUV,step);
-                return step;
-            }
+                return SampleStride(i);
             float sector = i.rightAndFrame.w;
             UNITY_BRANCH if (sector == 0)
             {
                 half4 paint = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv);
-                UNITY_BRANCH if (_MilaJoints.z > 0)
-                    return LiftArms(i.frameUV,paint);
+                UNITY_BRANCH if (_Parcel.z > 0 && _MilaStance.w > 0)
+                    return ExchangeRoll(i, paint);
                 return paint;
             }
             if (sector == 1) return SAMPLE_TEXTURE2D(_View45, sampler_MainTex, i.uv);
@@ -341,6 +333,23 @@ Shader "Evening/Paper Light"
 
             #include "MilaFace.hlsl"
 
+            half3 ReadCup(Varyings i, half3 original)
+            {
+                float2 p = (i.frameUV - _MilaCup.xy) / abs(_MilaCup.zw);
+                p.y -= .17 * p.x * p.x;
+                float2 uv = (float2(141,74) + p * float2(61,36)) / float2(1024,256);
+                half3 enamel = SAMPLE_TEXTURE2D(_MilaEnamel, sampler_MainTex, uv).rgb;
+                float2 inside = 1 - smoothstep(float2(.90,.77), float2(1.05,1.01), abs(p));
+                float mask = min(inside.x, inside.y);
+                if (_MilaCup.w < 0)
+                {
+                    float blue = smoothstep(.015,.065, original.b - original.r);
+                    float paper = smoothstep(.3,.55,original.b) * (1 - smoothstep(.08,.2,original.r - original.g));
+                    mask *= max(blue, paper);
+                }
+                return lerp(original, enamel * i.tint.rgb, mask);
+            }
+
             half4 SampleRelief(Varyings i)
             {
                 if (_CasterOptions.x == 0)
@@ -352,18 +361,7 @@ Shader "Evening/Paper Light"
                         float2 baseUV = i.uv / (_SpriteRect.zw - _SpriteRect.xy);
                         return SAMPLE_TEXTURE2D_GRAD(_Relief, sampler_Relief, i.frameUV, ddx(baseUV), ddy(baseUV));
                     }
-                    half4 map = SAMPLE_TEXTURE2D(_Relief, sampler_Relief, i.frameUV);
-                    UNITY_BRANCH if (_MilaJoints.z > 0)
-                    {
-                        half4 seam = GetSeam(i.frameUV);
-                        half patch = seam.g * smoothstep(.47,.59,seam.r);
-                        half slope = (i.frameUV.x - .5) * 1.24;
-                        half bend = smoothstep(.015,.66,seam.g) * .36;
-                        half4 dome = half4(.5 + slope * .5,.542,.407,.93);
-                        half soften = smoothstep(.325,.419,i.frameUV.y);
-                        map = lerp(map,dome,saturate(patch + bend)*soften);
-                    }
-                    return map;
+                    return SAMPLE_TEXTURE2D(_Relief, sampler_Relief, i.frameUV);
                 }
                 if (_MilaAspects.x > 0)
                     return half4(.5, .5, 1, 0);
@@ -396,8 +394,6 @@ Shader "Evening/Paper Light"
                     float2 uv = i.frameUV + ray * t;
                     half2 layer = SAMPLE_TEXTURE2D_LOD(_Relief, sampler_Relief, uv, 1).ba;
                     half gap = (layer.x - depth) * .2 - t * max(.08, front);
-                    UNITY_BRANCH if (_MilaJoints.z > 0)
-                        gap *= 1 - GetSeam(uv).g;
                     half inside = all(abs(uv - .5) < .5) ? layer.y : 0;
                     occlusion = max(occlusion, inside * smoothstep(.003, .009 + t * .24, gap));
                 }
@@ -512,6 +508,8 @@ Shader "Evening/Paper Light"
                     i.frameUV.y > .74 && _MilaBody.w > .5 &&
                     (_MilaFace.z <= 0 || (_MilaMood.z <= 0 && _MilaMood.w <= .9)))
                     albedo = ReadFocus(i, albedo);
+                UNITY_BRANCH if (_MilaCup.z > 0)
+                    albedo = ReadCup(i, albedo);
                 half4 map = SampleRelief(i);
                 half2 tilt = (map.xy * 2 - 1) * i.normalSign;
                 float3 right = i.rightAndFrame.xyz;

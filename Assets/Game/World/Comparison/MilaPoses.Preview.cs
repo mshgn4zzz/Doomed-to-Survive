@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Landing.World
 {
-    public partial class MilaArms
+    public partial class MilaPoses
     {
         public void RehearseSpeech(Vector3 target, float seconds)
         {
@@ -45,11 +45,9 @@ namespace Landing.World
             }
 
             IsRelief = playback.Relief;
-            _isEquipped = playback.Motion == StudyMotion.Switch;
-            if (_isEquipped)
+            if (playback.Motion == StudyMotion.Switch)
             {
                 _fired = 1;
-                _isEmpty = false;
                 _breath = time * Mathf.PI;
                 float action = Mathf.Clamp01((time - .605f) / .594f);
                 if (time > 2.49f)
@@ -64,14 +62,12 @@ namespace Landing.World
             if (playback.Motion == StudyMotion.Escort)
             {
                 _fired = 1;
-                _isEmpty = false;
                 _breath = time * Mathf.PI;
                 Aim(target, false, true, .39f, playback.Phase);
                 return;
             }
 
             _breath = time * Mathf.PI;
-            _isEmpty = time > Start;
             _fired = after;
 
             if (after < 0 || _fired > 1)
@@ -82,11 +78,6 @@ namespace Landing.World
             float phase = (time - 1.488f) / duration;
             if (phase < 0 || phase >= 1)
             {
-                if (phase >= 1)
-                {
-                    _isEmpty = false;
-                }
-
                 Aim(target, false, isCarbine, time / .389f);
                 return;
             }

@@ -43,14 +43,14 @@ namespace Landing.PlayTests
             Devices.Keys(Key.F);
             yield return new WaitForSeconds(1.46f);
             Assert.IsTrue(field.IsHoldingMila());
-            Assert.IsTrue(Mila.Arms.Rescue.IsHolding);
+            Assert.IsTrue(Mila.Assist.Rescue.IsHolding);
             Frame.Capture("rescue-catch");
             Devices.Keys();
             yield return null;
             yield return null;
             yield return null;
             Assert.IsFalse(field.IsHoldingMila());
-            Assert.IsFalse(Mila.Arms.Rescue.IsVisible);
+            Assert.IsFalse(Mila.Assist.Rescue.IsVisible);
             Assert.AreEqual(0, Session.Rescues);
             Assert.AreEqual("Down", Mila.Actor.Ink.Current);
             Devices.Keys(Key.F);
@@ -74,7 +74,7 @@ namespace Landing.PlayTests
             var field = Scope.Resolve<FieldInteraction>();
             Assert.AreEqual(0, field.Fraction);
             Assert.IsFalse(field.IsMila);
-            Assert.IsFalse(Mila.Arms.Rescue.IsVisible);
+            Assert.IsFalse(Mila.Assist.Rescue.IsVisible);
             Assert.IsTrue(Session.Mila.Body.IsDown);
             Devices.Keys();
         }
@@ -89,12 +89,12 @@ namespace Landing.PlayTests
             LookAt(Mila.GetChest());
             Devices.Keys(Key.F);
             yield return new WaitForSeconds(1.39f);
-            Assert.IsTrue(Mila.Arms.Rescue.IsHolding);
+            Assert.IsTrue(Mila.Assist.Rescue.IsHolding);
             Assert.IsTrue(Orders.IsWithinReach());
             Devices.Keys(Key.F, Key.S);
             yield return new WaitForSeconds(.72f);
             Assert.IsFalse(Orders.IsWithinReach());
-            Assert.IsFalse(Mila.Arms.Rescue.IsVisible);
+            Assert.IsFalse(Mila.Assist.Rescue.IsVisible);
             Assert.IsTrue(Session.Mila.Body.IsDown);
             Assert.Less(Vector3.Distance(ground, Mila.Position), .017f);
             Devices.Keys();
@@ -105,7 +105,7 @@ namespace Landing.PlayTests
             bool isSeries = System.Environment.GetEnvironmentVariable("MILA_CONTACTS") == "1";
             var director = Scope.Resolve<MilaDirector>();
             var field = Scope.Resolve<FieldInteraction>();
-            var hands = Mila.Arms.Rescue;
+            var hands = Mila.Assist.Rescue;
             int samples = 0;
             int last = -1;
             float peak = 0;
@@ -127,10 +127,11 @@ namespace Landing.PlayTests
                     phase = director.ReviveTime / 2.5f;
                 }
 
-                Assert.IsFalse(Mila.Arms.IsRaised);
-                Assert.IsFalse(Mila.Arms.Care.IsVisible);
-                Assert.IsFalse(Mila.Arms.Parcel.IsVisible);
-                peak = Mathf.Max(peak, Mathf.Max(Mila.Arms.Right.Reach, Mila.Arms.Left.Reach));
+                Assert.IsFalse(Mila.Poses.IsRaised);
+                Assert.IsFalse(Mila.Assist.Care.IsVisible);
+                Assert.IsFalse(Mila.Poses.Parcel.IsVisible);
+                Assert.AreEqual(MilaMotion.Rescue, Mila.Poses.Motion);
+                Drawing.CheckPose("Care");
                 int step = Mathf.FloorToInt(phase * 20);
                 if (hands.IsHolding)
                 {
@@ -139,6 +140,7 @@ namespace Landing.PlayTests
                         first = hands.Wrist;
                     }
 
+                    peak = Mathf.Max(peak, Vector3.Distance(hands.Wrist, hands.Palm));
                     latest = hands.Wrist;
                     gripped++;
                 }
@@ -156,7 +158,7 @@ namespace Landing.PlayTests
             Assert.Greater(samples, 92);
             Assert.Greater(gripped, 57);
             Assert.Greater(latest.y - first.y, .16f);
-            Assert.Less(peak, 1.08f);
+            Assert.Less(peak, .141f);
             Assert.IsFalse(hands.IsVisible);
         }
     }

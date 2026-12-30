@@ -53,7 +53,7 @@ namespace Landing.World
 
         public bool IsHoldingMila()
         {
-            return IsMila && _clock.Fraction > 0 && _mila.Arms.Rescue.IsVisible;
+            return IsMila && _clock.Fraction > 0 && _mila.Assist.Rescue.IsVisible;
         }
 
         public bool CanRequestSupply()

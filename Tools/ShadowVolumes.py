@@ -111,7 +111,7 @@ def stride(x, y, z, phase):
     return legs
 
 
-def fit_body(group, shapes, samples, is_mounted=False):
+def fit_body(group, shapes, samples):
     pose = group[0]
     is_walk = pose.startswith('Front')
     is_still = group == STILL
@@ -156,18 +156,6 @@ def fit_body(group, shapes, samples, is_mounted=False):
     for i, (start, end) in enumerate(zip(curl, curl[1:])):
         hair = tube(x, y[:, crown], z, start, end, .009*scale, (.004 if i == 4 else .009)*scale)
         body[:, crown] = np.maximum(body[:, crown], hair)
-    if is_mounted:
-        if is_low:
-            radius = np.interp(y,[.297,.338,.40,.48,.54,.63],[.278,.234,.144,.123,.119,.205])
-            boundary = np.maximum(radius-np.abs(x),np.maximum(.306-y,y-.612))
-        else:
-            radius = np.interp(y,[.394,.468,.535,.606,.701,.753,.782],
-                               [.123,.108,.086,.061,.084,.085,.108])
-            boundary = np.maximum(radius-np.abs(x),np.maximum(.398-y,y-.758))
-        body = np.minimum(body,boundary)
-        if is_walk:
-            depth = np.interp(y,[.38,.49,.59,.65,.72,.76],[.121,.105,.067,.083,.086,.129])
-            body = np.minimum(body,np.maximum(depth-np.abs(z),np.maximum(.393-y,y-.758)))
     if is_walk:
         lower = stride(x, y, z, int(pose[-1]))
         body = np.maximum(np.minimum(body, y - .455), lower)
@@ -248,9 +236,6 @@ def all_meshes():
     for group in ROWS_OF_ART:
         samples = 134
         yield group[0], surface(fit_body(group, shapes, samples), samples, .43)
-        if group[0] in ('Idle','LowFront') or group[0].startswith('Front'):
-            mounted = fit_body(group, shapes, samples, True)
-            yield group[0]+'Armed', surface(mounted, samples, .43)
     for name in sorted(shapes):
         if name in angular:
             continue

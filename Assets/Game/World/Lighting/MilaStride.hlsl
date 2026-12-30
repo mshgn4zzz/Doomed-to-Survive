@@ -14,10 +14,17 @@ float2 FlinchOffset(float y, float4 pulse)
     return shift;
 }
 
-float3 StanceOffset(float y, float4 stance, float2 heading)
+float3 StanceOffset(float2 p, float4 stance, float2 heading)
 {
-    float low = stance.w < .86 || stance.w > 2.5 ? 1 : 0;
+    float y = p.y;
+    float low = stance.w < .86 || (stance.w > 2.5 && stance.w < 3.5) ? 1 : 0;
     float shoulder = smoothstep(.474 - .18 * low, .704 - .13 * low, y);
+    if (stance.w > 3.5)
+    {
+        float reach = saturate((p.x - .151) / .139) * smoothstep(.489, .639, y);
+        float2 sway = heading * (stance.x * shoulder);
+        return float3(sway.x, stance.y * shoulder + stance.z * reach, sway.y);
+    }
     float face = smoothstep(.725 - .137 * low, .89 - .076 * low, y);
     float2 offset = heading * (stance.x * shoulder + stance.z * face);
     return float3(offset.x, stance.y * shoulder - stance.z * face * .52, offset.y);

@@ -45,7 +45,7 @@ namespace Landing.World
             _camera = CreateCamera();
             _projection = new HandProjection(rig.Camera, _camera);
             Rack = new PlayerRack(props, _projection);
-            Equipment = new HeldSupplies(props, _projection, mila.Arms.Parcel);
+            Equipment = new HeldSupplies(props, _projection, mila.Poses.Parcel);
             _sheet = new RenderTexture(1600, 900, 24, RenderTextureFormat.ARGB32);
             _sheet.name = "Hand cel";
             _sheet.antiAliasing = 4;

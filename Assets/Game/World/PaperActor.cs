@@ -16,7 +16,7 @@ namespace Landing.World
         private readonly DrawingRelief _relief;
         private readonly MilaFace _face;
         private string _current;
-        private Transform _arms;
+        private IHandAction _equipment;
         private float _flash;
         private InkBend _bend;
         private Transform _observer;
@@ -53,20 +53,15 @@ namespace Landing.World
         public bool IsExpressive => _face != null && _face.IsApplied;
         public DirectionalFrames Views => _relief.Views;
 
-        public void AttachArms(GameObject arms)
+        public void AttachEquipment(IHandAction equipment)
         {
-            _arms = arms.transform;
-            _relief.AttachArms(arms);
+            _equipment = equipment;
         }
 
         public void SetFootOffset(Vector3 shift)
         {
             Pivot.localPosition = shift;
             _contact.transform.localPosition = shift;
-            if (_arms != null)
-            {
-                _arms.localPosition = shift;
-            }
         }
 
         public void ObserveFrom(Transform eye)
@@ -77,22 +72,24 @@ namespace Landing.World
 
         public void Show(string frame, bool isFlipped = false, float factor = 1)
         {
+            ShowPose(frame, isFlipped, factor, Vector3.zero, Vector4.zero);
+        }
+
+        public void ShowPose(string frame, bool isFlipped, float factor, Vector3 forward, Vector4 stance,
+            bool isRelief = true, bool isCup = false, Vector4 stride = default)
+        {
             _face?.Clear();
-            SetFrame(frame, isFlipped, factor);
-            Heading = Vector3.zero;
-            Stride = Vector4.zero;
-            Stance = Vector4.zero;
-            _relief.Apply(null, Vector3.zero, true);
+            SetFrame(frame, isFlipped, factor, stance.w > 0, isCup);
+            Heading = forward;
+            Stride = stride;
+            Stance = stance;
+            _relief.Apply(null, forward, isRelief, stride, stance);
         }
 
         public void ShowExpression(string frame, Mood mood, float mouth, bool isBlinking, float seconds,
             bool isListening)
         {
-            SetFrame(frame, false, 1);
-            Heading = Vector3.zero;
-            Stride = Vector4.zero;
-            Stance = Vector4.zero;
-            _relief.Apply(null, Vector3.zero, true);
+            Show(frame);
             _face.Pose(mood, mouth, isBlinking, seconds, isListening);
         }
 
@@ -121,12 +118,13 @@ namespace Landing.World
             Views.Select(row, forward, observer - Pivot.position);
             string frame = row[Views.Column];
 
-            if (Views.Index == 0 && expression != null)
+            if (Views.Index == 0 && expression != null && frame != expression)
             {
                 frame = expression;
+                row = null;
             }
 
-            SetFrame(frame, Views.IsMirrored, factor);
+            SetFrame(frame, Views.IsMirrored, factor, stance.w > 0, false);
             if (stride.y > 0)
             {
                 stride.z = Views.Column;
@@ -138,7 +136,7 @@ namespace Landing.World
             _relief.Apply(row, forward, isRelief, stride, stance);
         }
 
-        private void SetFrame(string frame, bool isFlipped, float factor)
+        private void SetFrame(string frame, bool isFlipped, float factor, bool isHandling, bool isCup)
         {
             if (_current != frame)
             {
@@ -156,10 +154,58 @@ namespace Landing.World
                 _current = frame;
             }
 
+            if (isHandling == false)
+            {
+                _equipment?.Hide();
+            }
+
+            _face?.SetCup(isCup);
             _paint.flipX = isFlipped;
             _contact.flipX = isFlipped;
             _contact.transform.localScale = Vector3.one * (_height * factor);
             Pivot.localScale = Vector3.one * (_height * factor);
+        }
+
+        public Vector3 GetPaintPoint(float x, float y, float depth = 0)
+        {
+            Sprite sprite = _paint.sprite;
+            float altitude = 1 - y / sprite.rect.height;
+            float side = (x - sprite.pivot.x) / sprite.pixelsPerUnit;
+            float reach = side;
+            if (_paint.flipX)
+            {
+                side = -side;
+            }
+
+            Vector3 view = Vector3.ProjectOnPlane(_observer.position - Pivot.position, Vector3.up).normalized;
+            Vector3 right = Vector3.Cross(view, Vector3.up);
+            Vector2 bend = _bend.GetOffset(altitude);
+            Vector3 point = right * (side + bend.x) + Vector3.up * (altitude + bend.y);
+            float low = 0;
+            if (Stance.w < .86f || Stance.w > 2.5f && Stance.w < 3.5f)
+            {
+                low = 1;
+            }
+
+            float shoulder = Mathf.InverseLerp(.474f - .18f * low, .704f - .13f * low, altitude);
+            float head = Mathf.InverseLerp(.725f - .137f * low, .89f - .076f * low, altitude);
+            shoulder = Mathf.SmoothStep(0, 1, shoulder);
+            head = Mathf.SmoothStep(0, 1, head);
+            point += Heading * (Stance.x * shoulder);
+            point.y += Stance.y * shoulder;
+            if (Stance.w > 3.5f)
+            {
+                float extension = Mathf.InverseLerp(.151f, .29f, reach);
+                float above = Mathf.InverseLerp(.489f, .639f, altitude);
+                point.y += Stance.z * extension * Mathf.SmoothStep(0, 1, above);
+            }
+            else
+            {
+                point += Heading * (Stance.z * head);
+                point.y -= .52f * Stance.z * head;
+            }
+
+            return Pivot.position + point * Pivot.lossyScale.y + view * depth;
         }
 
         public Vector3 GetSightPoint()

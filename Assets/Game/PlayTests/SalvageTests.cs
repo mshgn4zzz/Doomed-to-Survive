@@ -51,7 +51,7 @@ namespace Landing.PlayTests
             Assert.GreaterOrEqual(visited, 32);
             Assert.Less(_farthest, 1.352f);
             Assert.Less(_jump, .122f);
-            Assert.Less(_reach, 1.054f);
+            Assert.Less(_reach, .155f);
         }
 
         [UnityTest]
@@ -60,7 +60,7 @@ namespace Landing.PlayTests
             Orders.Direct(Order.Hold);
             SupplyPoint point = FindWater(false);
             int before = Session.Mila.Pack.Count(Item.Water);
-            var grip = Mila.Arms.Pickup;
+            var grip = Mila.Poses.Pickup;
             Orders.AssignSupply(point);
             yield return AwaitCondition(() => grip.IsVisible && grip.Phase > .275f, 5, "No reach");
             Assert.IsFalse(grip.IsCarrying);
@@ -69,10 +69,10 @@ namespace Landing.PlayTests
             yield return AwaitCondition(() => grip.IsCarrying, 1, "Did not lift the bottle");
             Assert.IsFalse(point.IsShowing);
             Assert.AreSame(point.Visual.sharedMesh, grip.Model.GetComponent<MeshFilter>().sharedMesh);
-            Assert.Less(Vector3.Distance(grip.Contact, grip.Target), .108f);
+            Assert.Less(Vector3.Distance(grip.Contact, grip.Target), .108f, $"{grip.Contact} and {grip.Target}");
             Assert.IsNull(Orders.Request);
             Assert.AreEqual(before + point.Amount, Session.Mila.Pack.Count(Item.Water));
-            Assert.Less(Mathf.Max(Mila.Arms.Left.Reach, Mila.Arms.Right.Reach), 1.109f);
+            Drawing.CheckBody();
             Assert.IsFalse(point.TryTake(Session.Player));
             yield return new WaitForSeconds(.321f);
             Assert.IsTrue(grip.IsCarrying);
@@ -89,7 +89,7 @@ namespace Landing.PlayTests
         {
             Orders.Direct(Order.Hold);
             SupplyPoint point = FindWater(true);
-            var grip = Mila.Arms.Pickup;
+            var grip = Mila.Poses.Pickup;
             int before = Session.Mila.Pack.Count(Item.Water);
             Orders.AssignSupply(point);
             yield return AwaitCondition(() => grip.IsVisible && grip.Phase > .241f, 6, "No crouched reach");
@@ -112,7 +112,7 @@ namespace Landing.PlayTests
 
         private void CheckPickUp(SupplyPoint point, int index)
         {
-            var grip = Mila.Arms.Pickup;
+            var grip = Mila.Poses.Pickup;
             float peak = 0;
             float jump = 0;
             Vector3 current = Vector3.zero;
@@ -133,12 +133,15 @@ namespace Landing.PlayTests
                 Mila.ReachFor(point, step / 40f);
                 Assert.IsTrue(grip.IsVisible);
                 Assert.AreEqual(step > 20, grip.IsCarrying);
+                Assert.AreEqual(MilaMotion.Collect, Mila.Poses.Motion);
                 if (step == 20)
                 {
-                    Assert.Less(Vector3.Distance(grip.Contact, grip.Target), .155f);
+                    string anchor = $"{index} {point.Item}, {grip.Contact} and {grip.Target}, at {Mila.Position}";
+                    Assert.Less(Vector3.Distance(grip.Contact, grip.Target), .155f, anchor);
+                    Drawing.CheckBody();
+                    peak = Vector3.Distance(grip.Contact, grip.Target);
                 }
 
-                peak = Mathf.Max(peak, Mathf.Max(Mila.Arms.Right.Reach, Mila.Arms.Left.Reach));
                 if (step > 0)
                 {
                     jump = Mathf.Max(jump, Vector3.Distance(grip.Contact, current));

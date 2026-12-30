@@ -13,26 +13,13 @@ namespace Landing.World
             _dressing.gameObject.SetActive(isDressing);
             _vial.gameObject.SetActive(item == Item.Medkit);
             _case.gameObject.SetActive(item == Item.Tablets);
-            float swallow = .781f;
-            if (_isSelfCare)
-            {
-                swallow = .651f;
-            }
-
-            _tablet.gameObject.SetActive(item == Item.Tablets && _phase >= .454f && _phase <= swallow);
+            _tablet.gameObject.SetActive(item == Item.Tablets && _phase >= .454f && _phase <= .781f);
             _ribbon.gameObject.SetActive(isWrapping && _phase >= .328f && _phase < .724f);
             _wrap.gameObject.SetActive(isWrapping && _phase >= .356f);
             _lock.gameObject.SetActive(isDressing && _phase >= .648f);
-            _pinch.gameObject.SetActive(_isPatient == false && isWrapping == false);
-            _clasp.gameObject.SetActive(_isPatient == false && isWrapping);
             Tool = _roll;
             float press = Ramp(.198f, .367f) * (1 - Ramp(.716f, .958f));
             var axis = Quaternion.LookRotation(_wrist - _elbow);
-            if (_isSelfCare && item == Item.Tablets)
-            {
-                axis = _offhand.rotation;
-                press = Ramp(.152f, .336f) * (1 - Ramp(.455f, .561f));
-            }
             Vector3 from = GetStart();
 
             if (isWrapping)
@@ -57,10 +44,6 @@ namespace Landing.World
             {
                 GuideGlove(isWrapping);
             }
-            else
-            {
-                GuideFingers(isWrapping);
-            }
         }
 
         private Vector3 GetStart()
@@ -70,12 +53,7 @@ namespace Landing.World
                 return _eye.position + _frame.TransformDirection(-.134f, -.421f, -.359f);
             }
 
-            if (_isSelfCare)
-            {
-                return _frame.TransformPoint(_chest + new Vector3(.133f, -.302f, .224f));
-            }
-
-            return _frame.TransformPoint(_chest + new Vector3(.187f, -.224f, .221f));
+            return _wrist + _frame.TransformDirection(.088f, -.045f, .03f);
         }
 
         private void WrapArm(Quaternion axis, float reach, Vector3 start)
@@ -85,12 +63,7 @@ namespace Landing.World
             float radius = .122f;
             float scale = .838f;
 
-            if (_isSelfCare)
-            {
-                radius = .091f;
-                scale = .489f;
-            }
-            else if (_isPatient)
+            if (_isPatient)
             {
                 radius = .104f;
                 scale = .489f;
@@ -126,12 +99,6 @@ namespace Landing.World
             Vector3 palm = _wrist + axis * new Vector3(.003f, .037f, .055f);
             float fall = Ramp(.45f, .572f);
 
-            if (_isSelfCare)
-            {
-                fall = Ramp(.436f, .498f);
-                palm = _wrist + axis * new Vector3(.002f, .017f, .086f);
-            }
-
             _tablet.SetPositionAndRotation(Vector3.Lerp(Contact, palm, fall), axis);
         }
 
@@ -157,25 +124,6 @@ namespace Landing.World
             _toolGrip.localScale = Vector3.one * .866f;
             Vector3 pivot = _toolGrip.TransformPoint(.119f, -.046f, -.067f);
             BindSleeve(_working, pivot, GetElbow(false));
-        }
-
-        private void GuideFingers(bool isWrapping)
-        {
-            Transform hand = _pinch;
-            var socket = new Vector3(.092f, -.032f, -.066f);
-            float size = 1;
-
-            if (isWrapping)
-            {
-                hand = _clasp;
-                socket = new Vector3(.055f, -.024f, -.067f);
-                size = .829f;
-            }
-
-            Quaternion spin = _frame.rotation * Quaternion.Euler(12, -9, 14);
-            hand.SetPositionAndRotation(Tool.position, spin);
-            hand.localScale = Vector3.one * size;
-            _right.ReachFor(_chest + Vector3.right * .127f, hand.TransformPoint(socket), -.18f);
         }
     }
 }

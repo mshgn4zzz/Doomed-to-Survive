@@ -11,7 +11,6 @@ namespace Landing.World
         private readonly DirectionalFrames _views;
         private readonly MeshFilter _shape;
         private readonly MeshRenderer _caster;
-        private readonly string[] _steps = { "Front1Armed", "Front2Armed", "Front3Armed", "Front4Armed" };
         private readonly MaterialPropertyBlock _motion = new MaterialPropertyBlock();
         private string _key;
         private Vector4 _lastStride;
@@ -73,20 +72,6 @@ namespace Landing.World
             if (row != null)
             {
                 name = row[0];
-
-                if (stance.w > 0)
-                {
-                    name = "IdleArmed";
-
-                    if (row == _views.Crouch)
-                    {
-                        name = "LowFrontArmed";
-                    }
-                    else if (stride.y > 0)
-                    {
-                        name = _steps[Mathf.FloorToInt(stride.x)];
-                    }
-                }
             }
             else
             {

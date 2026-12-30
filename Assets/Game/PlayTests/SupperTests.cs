@@ -81,19 +81,19 @@ namespace Landing.PlayTests
             yield return new WaitForSeconds(.537f);
             Assert.IsTrue(Motor.IsDucked);
             Assert.AreEqual(TransferResult.Done, _supplies.StartMeal(plan));
-            yield return AwaitCondition(() => Mila.Arms.Cooking.IsPouring, 2, "Did not make room for the cups");
+            yield return AwaitCondition(() => Mila.Assist.Cooking.IsPouring, 2, "Did not make room for the cups");
             Assert.Greater(GetDistance(), 1.029f);
             yield return new WaitForSeconds(.221f);
             Frame.Capture("supper-close");
             Assert.IsTrue(Orders.CanWorkTogether());
             Camera view = Scope.Resolve<FieldRig>().Camera;
-            Vector3 water = view.WorldToViewportPoint(Mila.Arms.Cooking.Stream);
+            Vector3 water = view.WorldToViewportPoint(Mila.Assist.Cooking.Stream);
             Assert.That(water.y, Is.InRange(.17f, .864f));
-            Assert.Less(Mila.Arms.Right.Reach, 1.07f);
-            Assert.Less(Mila.Arms.Left.Reach, 1.07f);
+            Drawing.CheckPose("OfferAid");
+            Assert.AreEqual(MilaMotion.Cook, Mila.Poses.Motion);
             yield return AwaitCondition(() => Session.Cooking.IsActive == false, 5, "Did not finish filtering");
             Assert.IsTrue(Session.Cooking.IsMade);
-            Assert.IsFalse(Mila.Arms.Cooking.IsVisible);
+            Assert.IsFalse(Mila.Assist.Cooking.IsVisible);
             Devices.Keys();
         }
 
@@ -106,7 +106,7 @@ namespace Landing.PlayTests
             {
                 Assert.AreEqual(TransferResult.Done, _supplies.StartMeal(plan));
                 yield return new WaitForSeconds(1.35f);
-                Assert.IsTrue(Mila.Arms.Cooking.IsVisible);
+                Assert.IsTrue(Mila.Assist.Cooking.IsVisible);
                 if (reason == 0)
                 {
                     Devices.Aim(true, false);
@@ -127,7 +127,7 @@ namespace Landing.PlayTests
                 yield return new WaitForSeconds(.26f);
                 Devices.Aim(false, false);
                 yield return null;
-                Assert.IsFalse(Mila.Arms.Cooking.IsVisible);
+                Assert.IsFalse(Mila.Assist.Cooking.IsVisible);
                 Assert.IsFalse(Session.Cooking.IsActive);
                 Assert.IsFalse(_hands.IsActive);
                 Assert.AreEqual(0, Feedback.ShotCount);
@@ -157,7 +157,7 @@ namespace Landing.PlayTests
             int myMeals = Session.Player.Pack.Count(result);
             var shot = Scope.Resolve<FieldRig>().Camera;
             SharedMeal meal = Session.Cooking;
-            PairCooking rig = Mila.Arms.Cooking;
+            PairCooking rig = Mila.Assist.Cooking;
             int samples = 0;
             int frames = 0;
             int last = -1;
@@ -169,8 +169,8 @@ namespace Landing.PlayTests
                 Assert.IsTrue(_hands.IsActive);
                 Assert.IsNull(_hands.Prop);
                 Assert.IsTrue(rig.IsVisible);
-                Assert.Less(Mila.Arms.Right.Reach, 1.066f);
-                Assert.Less(Mila.Arms.Left.Reach, 1.066f);
+                Drawing.CheckPose("OfferAid");
+                Assert.AreEqual(MilaMotion.Cook, Mila.Poses.Motion);
                 int step = Mathf.FloorToInt(meal.Phase * 30);
                 if (step != last && (_isSeries || step == 10 || step == 18 || step == 24))
                 {

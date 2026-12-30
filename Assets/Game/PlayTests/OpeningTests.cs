@@ -132,7 +132,9 @@ namespace Landing.PlayTests
             image.Fade(0);
             image.ShowBalcony();
             stage.Enter(6.7f);
+            var drawing = new MilaInkCheck(scope.Container.Resolve<ArtLibrary>(), stage.Speaker.Surface);
             stage.Converse(0, .6f, 6);
+            drawing.CheckBody();
             sound.Speech.Say("Я Мила, из сорок второй. Ты давно тут живёшь?", VoiceTone.Warm);
 
             for (int tick = 0; tick < 272; tick++)
@@ -149,6 +151,7 @@ namespace Landing.PlayTests
 
                 if (tick == 19)
                 {
+                    drawing.CheckPose("Smile");
                     _render.Capture("home-introduction");
                 }
                 else if (tick == 163)
@@ -156,11 +159,13 @@ namespace Landing.PlayTests
                     Assert.IsTrue(stage.IsLighting);
                     Assert.IsFalse(stage.Speaker.IsSpeaking);
                     Assert.AreEqual("Light", stage.Speaker.Current);
+                    drawing.CheckBody();
                     _render.Capture("home-lighter");
                 }
             }
 
             Assert.AreEqual("Inhale", stage.Speaker.Current);
+            drawing.CheckBody();
             Assert.IsFalse(stage.IsLighting);
 
             foreach (float time in new[] { .12f, .84f, 1.85f })

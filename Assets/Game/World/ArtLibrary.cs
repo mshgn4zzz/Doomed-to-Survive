@@ -96,7 +96,6 @@ namespace Landing.World
         public MilaLandmarks Landmarks { get; } = new MilaLandmarks();
         public ReliefSheet Relief { get; } = new ReliefSheet();
         public DrawingGrid Guides { get; } = new DrawingGrid("TurnGuides", "ARC1", TextureFormat.RGBA32);
-        public DrawingGrid Seams { get; } = new DrawingGrid("Armholes", "SEW1", TextureFormat.RGBA32);
         public ShadowBank Shadows { get; } = new ShadowBank();
         public Material Signal { get; }
         public Material Contact { get; }
@@ -158,7 +157,6 @@ namespace Landing.World
             _hostileRelief?.Dispose();
             Shadows.Dispose();
             Guides.Dispose();
-            Seams.Dispose();
             Relief.Dispose();
             foreach (Sprite frame in _frames.Values)
             {

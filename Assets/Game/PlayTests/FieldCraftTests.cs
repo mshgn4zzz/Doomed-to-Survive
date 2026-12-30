@@ -28,8 +28,8 @@ namespace Landing.PlayTests
             Assert.AreEqual(Item.Bandage, Session.MilaUse.Item);
             yield return new WaitForSeconds(.91f);
             Frame.Capture("improvised-aid");
-            Assert.IsTrue(Mila.Arms.Care.IsSelfCare);
-            Assert.IsFalse(Mila.Arms.Craft.IsVisible);
+            Assert.AreEqual(MilaMotion.Treat, Mila.Poses.Motion);
+            Assert.IsFalse(Mila.Poses.Craft.IsVisible);
             yield return AwaitCondition(() => Session.MilaUse.IsActive == false, 3, "Did not finish dressing");
             Assert.AreEqual(0, _mila.Body.Bleeding);
             Assert.AreEqual(0, _mila.Pack.Count(Item.Bandage));
@@ -74,7 +74,7 @@ namespace Landing.PlayTests
             yield return null;
             Assert.IsFalse(Session.Craft.IsActive);
             yield return new WaitForSeconds(.69f);
-            Assert.IsFalse(Mila.Arms.Craft.IsVisible);
+            Assert.IsFalse(Mila.Poses.Craft.IsVisible);
             Assert.IsFalse(Session.Craft.IsActive);
             Assert.AreEqual(2, _mila.Pack.Count(Item.RawWater));
             Assert.AreEqual(1, _mila.Pack.Count(Item.Filter));
@@ -93,14 +93,14 @@ namespace Landing.PlayTests
             _mila.Body.SpendNeeds(0, 25, 0);
             yield return AwaitCondition(() => Session.Craft.IsActive, 1, "No filtration");
             yield return new WaitForSeconds(1.37f);
-            Assert.IsTrue(Mila.Arms.Craft.IsPouring);
+            Assert.IsTrue(Mila.Poses.Craft.IsPouring);
             Enemies.Spawn(Breed.Porter).Actor.Warp(new Vector3(3.21f, .061f, -5.35f));
             yield return AwaitCondition(() => Session.Craft.IsActive == false, .49f, "Did not stop");
             Assert.AreEqual(1, _mila.Pack.Count(Item.Filter));
             Assert.AreEqual(2, _mila.Pack.Count(Item.RawWater));
             Assert.AreEqual(0, _mila.Pack.Count(Item.Water));
-            yield return AwaitCondition(() => Mila.Arms.IsRaised, 1, "No weapon");
-            Assert.IsFalse(Mila.Arms.Craft.IsVisible);
+            yield return AwaitCondition(() => Mila.Poses.IsRaised, 1, "No weapon");
+            Assert.IsFalse(Mila.Poses.Craft.IsVisible);
         }
 
         private IEnumerator Meet()
@@ -120,15 +120,16 @@ namespace Landing.PlayTests
             FieldCraft craft = Session.Craft;
             yield return AwaitCondition(() => craft.IsActive && craft.Plan.Result == item, 1.04f, "Missing " + item);
             int steps = 0;
-            float peak = 0;
+            bool isBinding = false;
             bool isMaking = false;
             while (craft.IsActive && craft.Plan.Result == item && steps < 217)
             {
-                MilaCraft model = Mila.Arms.Craft;
+                MilaCraft model = Mila.Poses.Craft;
                 Assert.IsTrue(model.IsVisible);
-                Assert.IsFalse(Mila.Arms.IsRaised);
-                peak = Mathf.Max(peak, Mathf.Max(Mila.Arms.Left.Reach, Mila.Arms.Right.Reach));
-                isMaking |= model.IsRolling || model.IsPouring;
+                Assert.IsFalse(Mila.Poses.IsRaised);
+                Assert.AreEqual(MilaMotion.Craft, Mila.Poses.Motion);
+                isMaking |= Mila.Actor.Ink.Current == "OfferAid" || model.IsPouring;
+                isBinding |= Mila.Actor.Ink.Current == "Bind";
                 if (model.IsPouring)
                 {
                     Assert.Less(Vector3.Distance(model.Mouth, model.Outlet), .003f);
@@ -138,6 +139,7 @@ namespace Landing.PlayTests
 
                 if (steps == 49 || _isSeries && steps % 8 == 0)
                 {
+                    Drawing.CheckBody();
                     Frame.Capture($"improvise-{item}-{steps:D3}");
                 }
 
@@ -147,7 +149,7 @@ namespace Landing.PlayTests
 
             Assert.Greater(steps, 43);
             Assert.IsTrue(isMaking);
-            Assert.Less(peak, 1.018f, item + "  " + peak);
+            Assert.AreEqual(item != Item.Water, isBinding);
         }
 
         private void Empty(Item item)

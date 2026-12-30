@@ -238,7 +238,7 @@ namespace Landing.World
 
         private void Fire(Vector3 sight, Vector3 target)
         {
-            MilaFirearm gun = _mila.Arms.Weapon;
+            MilaFirearm gun = _mila.Poses.Weapon;
             Vector3 muzzle = gun.GetBarrel();
             Vector3 axis = (target - muzzle).normalized;
             bool isBlocked = _floor.HasView(sight, muzzle) == false || _floor.HasView(muzzle, target) == false;
@@ -259,7 +259,7 @@ namespace Landing.World
             }
 
             _shots++;
-            _mila.Arms.Fire(_session.Ammunition == 0);
+            _mila.Poses.Fire();
             _effects.Fire(gun);
             _feedback.Hear(muzzle, 28);
 
@@ -350,7 +350,7 @@ namespace Landing.World
             }
 
             _mila.Reload(target, arms.ReloadPhase, arms.IsDryReload);
-            Vector3 grip = _mila.Arms.Weapon.Frame.position;
+            Vector3 grip = _mila.Poses.Weapon.Frame.position;
             if ((signal & CycleEvent.Withdraw) != 0)
             {
                 _audio.At("MagazineOut", grip, .42f, 1.11f, Bus.Guns);

@@ -20,20 +20,22 @@ namespace Landing.World
         private bool _isFacingLeft;
 
         public MilaPawn(WalkSurface floor, FieldRig rig, ArtLibrary art, Expedition session, SoundTimer voice,
-            PropLibrary props)
+            PropLibrary props, PlayerAssist assist)
         {
             _session = session;
+            Assist = assist;
             _rig = rig;
             _voice = voice;
             Actor = new Walker("Mila", FieldRig.PartnerLayer, rig.PartnerSpawn, 1.77f, .314f, floor, art, "Idle");
-            Arms = new MilaArms(props, Actor.Ink, rig.Camera.transform);
+            Poses = new MilaPoses(props, Actor.Ink, rig.Camera.transform);
             _gait = new MilaGait(Actor.Ink);
-            Carry = new MilaStowage(props, Actor.Ink, Arms, session.PartnerArms);
+            Carry = new MilaStowage(props, Actor.Ink, Poses, session.PartnerArms);
             Actor.Ink.ObserveFrom(rig.Camera.transform);
         }
 
         public Walker Actor { get; }
-        public MilaArms Arms { get; }
+        public PlayerAssist Assist { get; }
+        public MilaPoses Poses { get; }
         public MilaStowage Carry { get; }
         public Vector3 Position => Actor.Position;
         public float HurtTime => _hurt;
@@ -118,7 +120,7 @@ namespace Landing.World
             _restFacing = Vector3.zero;
             Actor.Ink.Views.Reset();
             _gait.Reset();
-            Arms.Reset();
+            Poses.Reset();
             _distance = Actor.Phase;
             _hurt = 0;
             IsCrouching = false;
@@ -129,8 +131,7 @@ namespace Landing.World
         public void Advance(float dt)
         {
             Actor.Advance(dt);
-            Arms.SetLoadout(_session.PartnerArms);
-            Arms.Advance(dt);
+            Poses.Advance(dt);
             if (_session.MilaUse.IsCamping == false)
             {
                 _isUnrolling = false;
@@ -189,8 +190,7 @@ namespace Landing.World
                 }
             }
 
-            Arms.SetLoadout(_session.PartnerArms);
-            Arms.Aim(target, isLow, _session.PartnerArms.IsCarbineEquipped(), readiness, phase);
+            Poses.Aim(target, isLow, _session.PartnerArms.IsCarbineEquipped(), readiness, phase);
         }
 
         public void ChangeWeapon(Vector3 target, float phase)
@@ -198,8 +198,7 @@ namespace Landing.World
             IsCrouching = false;
             _restFacing = Vector3.zero;
             Actor.SetHeight(1.75f);
-            Arms.SetLoadout(_session.PartnerArms);
-            Arms.Transition(target, _session.PartnerArms.IsCarbineEquipped(), phase);
+            Poses.Transition(target, _session.PartnerArms.IsCarbineEquipped(), phase);
         }
 
         public void Defend(Vector3 direction, float phase)
@@ -207,7 +206,7 @@ namespace Landing.World
             IsCrouching = false;
             _restFacing = Vector3.zero;
             Actor.SetHeight(1.75f);
-            Arms.Defend(Position + direction * 2, _session.PartnerArms.IsCarbineEquipped(), phase);
+            Poses.Defend(Position + direction * 2, _session.PartnerArms.IsCarbineEquipped(), phase);
         }
 
         public void Reload(Vector3 target, float phase, bool isDry = true)
@@ -221,7 +220,7 @@ namespace Landing.World
             }
 
             Actor.SetHeight(height);
-            Arms.Reload(target, IsCrouching, _session.PartnerArms.IsCarbineEquipped(), phase, isDry);
+            Poses.Reload(target, IsCrouching, _session.PartnerArms.IsCarbineEquipped(), phase, isDry);
         }
 
         public void Show(string frame, Vector3 lookAt, bool isCrouching = false)
@@ -326,7 +325,7 @@ namespace Landing.World
                     movement = _restFacing;
                 }
 
-                Arms.Guard(Position + movement, isCarbine, isCrouching, isHolding);
+                Poses.Guard(Position + movement, isCarbine, isCrouching, isHolding);
                 return;
             }
 

@@ -168,20 +168,6 @@ Shader "Landing/Etching"
                 ink = base*half3(.221,.254,.293)+Reflection(sun,n,v,base,shine)*.61;
                 ink += LocalLights(i, n, v, base, shine, .75);
                 ink += half3(.038,.041,.045) * shine * rim;
-                UNITY_BRANCH if (_Gesture.z > .5)
-                {
-                    half form = saturate(dot(n,v));
-                    half skin = smoothstep(.075,.27,base.r-base.b);
-                    half under = 1 - smoothstep(-.49,-.14,n.y + .36 * form);
-                    half crease = (1-smoothstep(.22,.38,form)) * .34 + .46 * under;
-                    half3 red = half3(.905,.775,.881);
-                    half3 low = half3(.62,.44,.67);
-                    half3 velvet = half3(1.05,1,1.091);
-                    half3 tone = lerp(velvet,red,skin);
-                    ink *= lerp(tone*1.1,tone*low,crease);
-                    half edge = smoothstep(.02,.42,n.y) * (1-smoothstep(.52,.8,form));
-                    ink += sqrt(base) * edge * half3(.035,.026,.037);
-                }
                 half peak = max(ink.r, max(ink.g, ink.b));
                 half bright = max(0, peak - .55);
                 half compressed = min(peak, .55) + bright / (1 + 2.4 * bright);

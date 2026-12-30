@@ -34,7 +34,7 @@ namespace Landing.PlayTests
             yield return Tap(Key.F);
             yield return new WaitForSeconds(.51f);
             Assert.IsFalse(Session.MilaUse.IsActive);
-            Assert.IsFalse(Mila.Arms.Bedding.IsVisible);
+            Assert.AreNotEqual(MilaMotion.Rest, Mila.Poses.Motion);
             Assert.AreNotEqual("Camp", Mila.Actor.Ink.Current);
             Assert.IsFalse(Scope.Resolve<Conversation>().IsActive);
             Assert.AreEqual(Order.Hold, Session.Order);
@@ -61,14 +61,17 @@ namespace Landing.PlayTests
             Frame.Capture("camp-offer");
             yield return Tap(Key.Digit1);
             yield return AwaitCondition(() => Session.MilaUse.IsActive, 2, "Did not accept our sleeping bag");
-            yield return AwaitCondition(() => Mila.Arms.Bedding.IsVisible, 1, "Did not unroll");
+            yield return AwaitCondition(() => Mila.Poses.Motion == MilaMotion.Rest, 1, "Did not unroll");
             float rest = Session.Player.Body.Rest;
             Assert.IsFalse(Scope.Resolve<PaperHands>().Equipment.IsActive);
             LookAt(Mila.Position + Vector3.up * .584f + Vector3.right * .178f);
             yield return new WaitForSeconds(1.738f);
             Frame.Capture("camp-spread");
             yield return AwaitCondition(() => Mila.Actor.Ink.Current == "Camp", 2, "Still on her feet");
-            Assert.IsFalse(Mila.Arms.Bedding.IsVisible);
+            Assert.AreEqual(MilaMotion.Rest, Mila.Poses.Motion);
+            Drawing.CheckPose("Camp");
+            Drawing.CheckBody();
+            Assert.IsFalse(Mila.Poses.IsRaised);
             Assert.IsFalse(Session.MilaUse.IsApplied);
             Assert.Less(Session.Mila.Body.Rest, 26);
             yield return AwaitCondition(() => Session.MilaUse.IsActive == false, 4, "Did not wake up");
@@ -92,7 +95,7 @@ namespace Landing.PlayTests
             yield return Tap(Key.F6);
             yield return new WaitForSeconds(.19f);
             Assert.IsFalse(Session.MilaUse.IsActive);
-            Assert.IsFalse(Mila.Arms.Bedding.IsVisible);
+            Assert.AreNotEqual(MilaMotion.Rest, Mila.Poses.Motion);
             Assert.AreNotEqual("Camp", Mila.Actor.Ink.Current);
             Assert.Less(Session.Mila.Body.Rest, 23);
             Assert.AreEqual(1, Session.Mila.Pack.Count(Item.Bedroll));
@@ -110,12 +113,12 @@ namespace Landing.PlayTests
             Session.Mila.Body.SpendNeeds(0, 0, 57);
             Assert.AreEqual(TransferResult.Done, Scope.Resolve<SupplyActions>().Start(Item.Bedroll, true));
             yield return new WaitForSeconds(1.257f);
-            Assert.IsTrue(Mila.Arms.Bedding.IsVisible);
+            Assert.AreEqual(MilaMotion.Rest, Mila.Poses.Motion);
             Assert.IsTrue(Mila.TryDamage(3, .46f, 0, 0));
             yield return new WaitForSeconds(.128f);
             Assert.IsFalse(Session.MilaUse.IsActive);
-            Assert.IsFalse(Mila.Arms.Bedding.IsVisible);
-            Assert.IsFalse(Mila.Arms.IsRaised);
+            Assert.AreNotEqual(MilaMotion.Rest, Mila.Poses.Motion);
+            Assert.IsFalse(Mila.Poses.IsRaised);
             Assert.Less(Session.Mila.Body.Rest, 23);
             Assert.AreEqual(1, Session.Mila.Pack.Count(Item.Bedroll));
         }

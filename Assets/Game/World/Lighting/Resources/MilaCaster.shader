@@ -36,7 +36,7 @@ Shader "Hidden/Landing/Mila Caster"
                 UNITY_BRANCH if (_MilaStride.y > .5)
                     vertex += StrideOffset(vertex, _MilaStride, float2(0,-1), float2(1,0), true);
                 UNITY_BRANCH if (_MilaStance.w > 0)
-                    vertex += StanceOffset(vertex.y, _MilaStance, float2(0,-1));
+                    vertex += StanceOffset(vertex.xy, _MilaStance, float2(0,-1));
                 vertex.xy += FlinchOffset(vertex.y, _MilaPulse);
                 float3 p = TransformObjectToWorld(vertex);
                 #if _CASTING_PUNCTUAL_LIGHT_SHADOW

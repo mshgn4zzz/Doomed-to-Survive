@@ -40,8 +40,6 @@ namespace Landing.World
 
         public Transform Pocket { get; }
         public bool IsVisible => _gear.gameObject.activeInHierarchy;
-        public Vector3 SlingPoint { get; private set; }
-        public Quaternion SlingAngle { get; private set; }
 
         public void Hide()
         {
@@ -51,7 +49,7 @@ namespace Landing.World
             }
         }
 
-        public void Align(Vector3 chest, bool isLow, float sway)
+        public void Align(Vector3 chest, bool isLow)
         {
             if (_gear.gameObject.activeSelf == false)
             {
@@ -59,35 +57,27 @@ namespace Landing.World
             }
 
             var belt = new Vector3(.199f, -.401f, -.024f);
-            var position = new Vector3(.047f, -.249f, .163f);
-            var across = new Vector3(57 + sway * 3, -73, 24 + sway * 2);
             float pitch = 76;
             if (isLow)
             {
                 belt = new Vector3(.207f, -.36f, -.159f);
                 pitch = 13;
-                position = new Vector3(.008f, -.18f, .172f);
-                across = new Vector3(16, -71, 23);
             }
 
             Pocket.SetLocalPositionAndRotation(chest + belt, Quaternion.Euler(pitch, -8, -9));
-            SlingAngle = Quaternion.Euler(across);
-            SlingPoint = chest + position + new Vector3(-.004f * sway, 0, .009f * sway);
         }
 
-        public void Strap(Vector3 chest, Transform carbine)
+        public void SetSling(bool isVisible)
         {
-            SetFront(false);
-            Vector3 collar = chest + new Vector3(-.116f, .029f, .063f);
-            Vector3 swivel = carbine.TransformPoint(-.028f, .021f, -.224f);
-            Vector3 guard = carbine.TransformPoint(-.041f, .084f, .308f);
-            Fit(_short, _loop, _frame.TransformPoint(chest + new Vector3(.114f, .034f, .031f)), swivel);
-            Fit(_long, _buckle, _frame.TransformPoint(collar), guard);
+            _short.gameObject.SetActive(isVisible);
+            _loop.gameObject.SetActive(isVisible);
+            _long.gameObject.SetActive(isVisible);
+            _buckle.gameObject.SetActive(isVisible);
+            SetFront(isVisible);
         }
 
         public void WearAcrossBack(Vector3 chest, Vector3 hip, Transform carbine, bool isLow)
         {
-            SetFront(true);
             Vector3 shoulder = chest + new Vector3(-.115f, .045f, .016f);
             Vector3 near = chest + new Vector3(-.074f, -.072f, .163f);
             Vector3 far = hip + new Vector3(.135f, .109f, .143f);

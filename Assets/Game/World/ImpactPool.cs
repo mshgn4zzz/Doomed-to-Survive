@@ -68,9 +68,9 @@ namespace Landing.World
 
         public void Fire(MilaFirearm weapon)
         {
-            Vector3 point = weapon.GetBarrel();
+            Vector3 point = weapon.Flash.position;
             PartnerLight.Show(point, weapon);
-            _echoes[_echo].Show(_art.Get("Flash"), point, .34f, .071f, Vector3.zero, default, weapon.Frame);
+            _echoes[_echo].Show(_art.Get("Flash"), point, .34f, .071f, Vector3.zero, default, weapon.Flash);
             _echo = (_echo + 1) % _echoes.Length;
             Emit("Smoke", point, .18f, .42f, Vector3.up * .74f);
             _brass[_case].Scatter(weapon.Frame, weapon.GetPort(), false);

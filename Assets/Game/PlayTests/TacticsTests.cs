@@ -19,21 +19,22 @@ namespace Landing.PlayTests
             yield return AwaitCondition(() => Session.Activity == Plan.Guard, 2, "Guard order was not applied");
             Vector3 post = Mila.Position;
             Vector3 front = Vector3.ProjectOnPlane(Motor.Position - post, Vector3.up).normalized;
-            Assert.AreEqual("Idle", Mila.Actor.Ink.Current);
-            Assert.IsTrue(Mila.Arms.IsRaised);
-            Vector3 postDirection = Mila.Arms.Weapon.Frame.forward;
+            Drawing.CheckPose("Ready");
+            Assert.IsTrue(Mila.Poses.IsRaised);
+            Vector3 postDirection = Mila.Poses.Weapon.Frame.forward;
             Devices.Keys(Key.LeftAlt);
-            for (int i = 1; i <= 12; i++)
+            for (int i = 1; i <= 8; i++)
             {
-                Motor.Warp(post + Quaternion.AngleAxis(i * 30f, Vector3.up) * front * 1.94f);
+                Motor.Warp(post + Quaternion.AngleAxis(i * 45f, Vector3.up) * front * 1.94f);
                 yield return null;
                 yield return null;
                 LookAt(Mila.GetChest());
                 yield return null;
-                Assert.AreEqual(Mila.Actor.Ink.Views.Standing[Mathf.Min(i, 12 - i)], Mila.Actor.Ink.Current);
-                Assert.AreEqual(i > 6 && i < 12, Mila.Actor.Ink.Surface.flipX);
-                Assert.IsTrue(Mila.Arms.IsRaised);
-                Assert.Less(Vector3.Angle(postDirection, Mila.Arms.Weapon.Frame.forward), 6.31f);
+                Drawing.CheckPose(Mila.Actor.Ink.Views.Pistol[Mathf.Min(i, 8 - i)]);
+                Drawing.CheckBody();
+                Assert.AreEqual(i > 4 && i < 8, Mila.Actor.Ink.Surface.flipX);
+                Assert.IsTrue(Mila.Poses.IsRaised);
+                Assert.Less(Vector3.Angle(postDirection, Mila.Poses.Weapon.Frame.forward), 6.31f);
                 Assert.Less(Vector3.Distance(post, Mila.Position), .04f);
                 if (i <= 6)
                 {

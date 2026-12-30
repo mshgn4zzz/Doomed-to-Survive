@@ -9,13 +9,13 @@ namespace Landing.World
         private readonly Workshop _workshop = new Workshop();
         private readonly FieldCraft _craft = new FieldCraft();
         private readonly ItemUse _use = new ItemUse();
-        private readonly MilaArms _arms;
+        private readonly MilaPoses _poses;
         private readonly Survivor _model = new Survivor();
         private float _previous = -1;
 
-        public StudyRoutines(MilaArms arms)
+        public StudyRoutines(MilaPoses poses)
         {
-            _arms = arms;
+            _poses = poses;
         }
 
         public void Reset()
@@ -28,18 +28,18 @@ namespace Landing.World
         public void Play(StudyPlayback playback, Vector3 position, Vector3 heading)
         {
             float now = playback.Seconds;
-            _arms.IsRelief = playback.Relief;
+            _poses.IsRelief = playback.Relief;
             Vector3 target = position + heading * 2.5f + Vector3.up * 1.32f;
             if (playback.Motion == StudyMotion.Talk)
             {
-                _arms.RehearseSpeech(target, now);
+                _poses.RehearseSpeech(target, now);
                 return;
             }
 
             if (playback.Motion == StudyMotion.Defend)
             {
                 float phase = Mathf.Clamp01((now - .392f) / .414f);
-                _arms.Defend(target, true, phase);
+                _poses.Defend(target, true, phase);
                 return;
             }
 
@@ -55,7 +55,7 @@ namespace Landing.World
             if (isCrafting)
             {
                 _craft.Advance(dt, true);
-                _arms.Improvise(_craft, heading, 0);
+                _poses.Improvise(_craft, heading, 0);
                 return;
             }
 
@@ -67,11 +67,11 @@ namespace Landing.World
 
             if (_use.Item == Item.Water || _use.Item == Item.Broth)
             {
-                _arms.TakeMeal(_use, heading);
+                _poses.TakeMeal(_use, heading);
             }
             else
             {
-                _arms.TreatSelf(_use, heading, 0);
+                _poses.TreatSelf(_use, heading, 0);
             }
         }
 

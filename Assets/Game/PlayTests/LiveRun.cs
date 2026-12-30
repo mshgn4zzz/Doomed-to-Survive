@@ -23,6 +23,7 @@ namespace Landing.PlayTests
         protected PlayerMotor Motor { get; private set; }
         protected PlayerSight Sight { get; private set; }
         protected MilaPawn Mila { get; private set; }
+        protected MilaInkCheck Drawing { get; private set; }
         protected MilaOrders Orders { get; private set; }
         protected Encounter Enemies { get; private set; }
         protected FieldFeedback Feedback { get; private set; }
@@ -43,6 +44,9 @@ namespace Landing.PlayTests
             Motor = Scope.Resolve<PlayerMotor>();
             Sight = Scope.Resolve<PlayerSight>();
             Mila = Scope.Resolve<MilaPawn>();
+            Drawing = new MilaInkCheck(Scope.Resolve<ArtLibrary>(), Mila.Actor.Ink.Surface);
+            Drawing.CheckBody();
+            Assert.AreSame(Scope.Resolve<PlayerAssist>(), Mila.Assist);
             Orders = Scope.Resolve<MilaOrders>();
             Enemies = Scope.Resolve<Encounter>();
             Feedback = Scope.Resolve<FieldFeedback>();

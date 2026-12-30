@@ -13,7 +13,7 @@ namespace Landing.PlayTests
         private bool _isSeries;
 
         [UnityTest]
-        public IEnumerator KeepTheBarrelFixedOnTheTargetWhileBothArmsAreVisibleFromEveryBearing()
+        public IEnumerator KeepTheBarrelFixedOnTheTargetWithDrawnArmsFromEveryBearing()
         {
             _isSeries = System.Environment.GetEnvironmentVariable("MILA_CONTACTS") == "1";
             Mila.Actor.Warp(new Vector3(0, .05f, -5));
@@ -26,15 +26,17 @@ namespace Landing.PlayTests
             Assert.IsTrue(Session.PartnerArms.TryTakeCarbine());
             CheckAngles("carbine", target, false);
             CheckAngles("duck", target, true);
-            Assert.IsTrue(Mila.Arms.IsRaised);
+            Assert.IsTrue(Mila.Poses.IsRaised);
+            Transform anchor = Mila.Poses.Weapon.Frame;
             Mila.Show("Idle", target);
-            Assert.IsFalse(Mila.Arms.IsRaised);
-            Assert.IsFalse(Mila.Arms.Weapon.Frame.gameObject.activeInHierarchy);
+            Assert.IsFalse(Mila.Poses.IsRaised);
+            Assert.IsFalse(anchor.gameObject.activeInHierarchy);
+            Assert.IsNull(Mila.Poses.Weapon);
             yield return null;
         }
 
         [UnityTest]
-        public IEnumerator FitBothMagazinesFireAndRecoverWithoutHyperextendingAnElbow()
+        public IEnumerator FireAndReloadBothGunsWithoutSpawningAnArmOrAnExtraWeapon()
         {
             _isSeries = System.Environment.GetEnvironmentVariable("MILA_CONTACTS") == "1";
             Mila.Actor.Warp(new Vector3(0, .05f, -5));
@@ -60,7 +62,7 @@ namespace Landing.PlayTests
             yield return AwaitCondition(() => director.IsPushing, 2, "No defence on the post");
             Assert.AreEqual(target.Mind.Maximum, target.Mind.Health);
             Assert.AreEqual(76, Session.Mila.Body.Stamina, .04f);
-            Assert.IsTrue(Mila.Arms.IsRaised);
+            Assert.IsTrue(Mila.Poses.IsRaised);
             target.Actor.Warp(Mila.Position + Vector3.forward * 6.05f);
             yield return new WaitForSeconds(.19f);
             Assert.IsTrue(director.IsPushing);
@@ -81,7 +83,7 @@ namespace Landing.PlayTests
         }
 
         [UnityTest]
-        public IEnumerator CatchTheRushWithBothHandsAndKeepTheWristsBoundUntilRecovery()
+        public IEnumerator CatchTheRushWithTheDrawnPushAndRecoverWithoutDroppingTheWeapon()
         {
             var director = Scope.Resolve<MilaDirector>();
             Mila.Actor.Warp(new Vector3(0, .05f, -5));
@@ -92,14 +94,15 @@ namespace Landing.PlayTests
             Threat target = Enemies.Spawn(Breed.Porter);
             target.Actor.Warp(Mila.Position + Vector3.forward * 1.427f);
             yield return AwaitCondition(() => director.IsPushing, 1, "Did not brace against the incoming porter");
-            yield return new WaitForSeconds(.073f);
-            float withdrawn = Mila.Arms.Right.Elbow.z;
+            Assert.Less(director.PushPhase, .187f);
+            Assert.AreNotEqual("Push", Mila.Actor.Ink.Current);
             Assert.AreEqual(target.Mind.Maximum, target.Mind.Health);
             Assert.AreEqual(8, Session.Ammunition);
             Frame.Capture("mila-brace");
             yield return AwaitCondition(() => target.Mind.State == Tactic.Stagger, .4f, "No contact");
             Assert.That(director.PushPhase, Is.InRange(.38f, .451f));
-            Assert.Greater(Mila.Arms.Right.Elbow.z, withdrawn + .117f);
+            Drawing.CheckPose("Push");
+            Drawing.CheckBody();
             Frame.Capture("mila-defend");
             float health = target.Mind.Health;
             Assert.Less(health, target.Mind.Maximum);
@@ -112,10 +115,11 @@ namespace Landing.PlayTests
             {
                 for (int i = 0; i <= 30; i++)
                 {
-                    Mila.Arms.Defend(Mila.Position + Vector3.forward, weapon == 1, i / 30f);
-                    Assert.Less(Mila.Arms.Left.Reach, 1.062f, "Off hand " + i + " / " + weapon);
-                    Assert.Less(Mila.Arms.Right.Reach, 1.062f, "Trigger " + i + " / " + weapon);
-
+                    Mila.Poses.Defend(Mila.Position + Vector3.forward, weapon == 1, i / 30f);
+                    Assert.AreEqual(MilaMotion.Push, Mila.Poses.Motion);
+                    Assert.AreEqual(i >= 6 && i <= 21, Mila.Actor.Ink.Current == "Push");
+                    Assert.AreEqual(weapon == 1, Mila.Poses.Weapon.IsCarbine);
+                    Drawing.CheckBody();
                     if (i % 3 == 0 && System.Environment.GetEnvironmentVariable("MILA_CONTACTS") == "1")
                     {
                         Frame.Capture("push-" + weapon + "-" + i.ToString("00"));
@@ -140,7 +144,7 @@ namespace Landing.PlayTests
                 target.Actor.Warp(Mila.Position + Vector3.forward * 10.221f);
                 Physics.SyncTransforms();
                 yield return new WaitForSeconds(.767f);
-                Assert.IsTrue(Mila.Arms.IsRaised);
+                Assert.IsTrue(Mila.Poses.IsRaised);
                 Assert.AreEqual(8, Session.Ammunition);
                 Assert.AreEqual(target.Mind.Maximum, target.Mind.Health);
                 Motor.Warp(new Vector3(2.15f, .05f, -5.97f));
@@ -148,7 +152,7 @@ namespace Landing.PlayTests
                 LookAt(Mila.GetChest());
                 yield return AwaitCondition(() => Session.Ammunition < 8, 2, "Did not rise from cover");
                 Assert.IsFalse(Mila.IsCrouching);
-                Assert.Greater(Mila.Arms.Weapon.GetBarrel().y - Mila.Position.y, 1.04f);
+                Assert.Greater(Mila.Poses.Weapon.GetBarrel().y - Mila.Position.y, 1.04f);
                 collider.enabled = false;
                 yield return null;
                 Assert.IsTrue(Mila.IsCrouching);
@@ -170,12 +174,13 @@ namespace Landing.PlayTests
             porter.Actor.Warp(new Vector3(0, .05f, 5.84f));
             yield return null;
             LookAt(Mila.Position + new Vector3(0, 1.247f, .19f));
-            yield return AwaitCondition(() => Mila.Arms.TimeAfterShot < .015f, 4, "No live shot");
-            Assert.IsTrue(Mila.Arms.IsRaised);
-            Assert.IsTrue(Mila.Arms.Weapon.IsCarbine);
+            yield return AwaitCondition(() => Mila.Poses.TimeAfterShot < .015f, 4, "No live shot");
+            Assert.IsTrue(Mila.Poses.IsRaised);
+            Assert.IsTrue(Mila.Poses.Weapon.IsCarbine);
             Assert.Less(porter.Mind.Health, porter.Mind.Maximum);
             ImpactPool effects = Scope.Resolve<ImpactPool>();
-            Vector3 start = Mila.Arms.Weapon.GetBarrel();
+            Vector3 start = Mila.Poses.Weapon.Flash.position;
+            Vector3 bore = Mila.Poses.Weapon.GetBarrel();
             Assert.IsTrue(effects.PartnerLight.IsLit);
             Assert.AreEqual(start, effects.PartnerLight.Position);
             effects.PlayerLight.Show(Sight.Eye.position);
@@ -184,34 +189,30 @@ namespace Landing.PlayTests
             Frame.Capture("mila-live-flash");
             yield return null;
             yield return null;
-            Vector3 kick = Mila.Arms.Weapon.GetBarrel();
-            Assert.AreEqual(kick, effects.PartnerLight.Position);
-            Assert.Greater(kick.y - start.y, .015f);
-            Assert.Less(kick.z, start.z);
+            Vector3 kick = Mila.Poses.Weapon.GetBarrel();
+            Assert.AreEqual(Mila.Poses.Weapon.Flash.position, effects.PartnerLight.Position);
+            Assert.Greater(kick.y - bore.y, .015f);
+            Assert.Less(kick.z, bore.z);
+            Assert.Greater(Vector3.Distance(start, effects.PartnerLight.Position), .005f);
             Frame.Capture("mila-live-recoil");
             yield return new WaitForSeconds(.073f);
-            Assert.Less(Vector3.Distance(start, Mila.Arms.Weapon.GetBarrel()), .09f);
+            Assert.Less(Vector3.Distance(bore, Mila.Poses.Weapon.GetBarrel()), .09f);
             Mila.TryDamage(200, 0, 0, 0);
             yield return null;
             yield return null;
-            Assert.IsFalse(Mila.Arms.IsRaised);
+            Assert.IsFalse(Mila.Poses.IsRaised);
         }
 
         private void CheckAngles(string series, Vector3 target, bool isLow)
         {
             Vector3 barrel = default;
-            int count = 12;
+            const int Count = 8;
 
-            if (isLow)
+            for (int i = 0; i < Count; i++)
             {
-                count = 8;
-            }
-
-            for (int i = 0; i < count; i++)
-            {
-                PlaceEye(i * (360f / count), isLow);
+                PlaceEye(i * (360f / Count), isLow);
                 Mila.Aim(target, isLow, 1);
-                MilaFirearm current = Mila.Arms.Weapon;
+                MilaFirearm current = Mila.Poses.Weapon;
                 Vector3 muzzle = current.GetBarrel();
 
                 if (i == 0)
@@ -222,10 +223,12 @@ namespace Landing.PlayTests
                 Assert.That(Vector3.Distance(barrel, muzzle), Is.LessThan(.0001f));
                 Assert.That(Vector3.Angle(current.Frame.forward, target - muzzle), Is.LessThan(.07f));
                 Assert.AreEqual(i, Mila.Actor.Ink.Views.Index);
-                Assert.That(Mila.Arms.Left.Reach, Is.InRange(.24f, 1.06f));
-                Assert.That(Mila.Arms.Right.Reach, Is.InRange(.24f, 1.06f));
-
-                if (_isSeries || i == 2 || i == count - 2)
+                Assert.AreEqual(MilaMotion.Aim, Mila.Poses.Motion);
+                Assert.AreEqual(isLow, Mila.Actor.Ink.Current.StartsWith("Kneel"));
+                Assert.AreEqual(current.IsCarbine, Mila.Actor.Ink.Current.Contains("Rifle"));
+                Assert.AreEqual(0, current.Frame.GetComponentsInChildren<MeshRenderer>(true).Length);
+                Drawing.CheckBody();
+                if (_isSeries || i == 2 || i == Count - 2)
                 {
                     Frame.Capture($"carry-{series}-{i:D2}");
                 }
@@ -236,41 +239,47 @@ namespace Landing.PlayTests
         {
             PlaceEye(-59, false);
             Mila.Aim(target, false, 1);
-            MilaArms grip = Mila.Arms;
-            Transform magazine = grip.Weapon.Magazine;
-            grip.Fire(true);
-            float reach = 0;
+            MilaPoses grip = Mila.Poses;
+            string reload = "Reload";
+            if (grip.Weapon.IsCarbine)
+            {
+                reload = "ReloadRifle";
+            }
+
+            Vector3 before = grip.Weapon.GetBarrel();
+            grip.Fire();
+            float kick = 0;
 
             for (int i = 0; i < 21; i++)
             {
                 grip.Advance(.015f);
                 Mila.Aim(target, false, 1);
-                reach = Mathf.Max(reach, grip.Left.Reach, grip.Right.Reach);
+                kick = Mathf.Max(kick, grip.Weapon.GetBarrel().y - before.y);
+                Assert.AreEqual(MilaMotion.Aim, grip.Motion);
+                Drawing.CheckBody();
             }
+
+            Assert.Greater(kick, .015f);
+            Assert.Less(Vector3.Distance(before, grip.Weapon.GetBarrel()), .02f);
 
             for (int i = 0; i <= 50; i++)
             {
                 float phase = i * .02f;
                 Mila.Reload(target, phase);
-                reach = Mathf.Max(reach, grip.Left.Reach, grip.Right.Reach);
+                Assert.AreEqual(MilaMotion.Reload, grip.Motion);
+                Drawing.CheckBody();
+                Assert.AreEqual(i >= 9 && i <= 38, Mila.Actor.Ink.Current == reload);
 
                 if (i == 19 || _isSeries && i % 3 == 0)
                 {
                     Frame.Capture($"exchange-{series}-{i:D2}");
                 }
 
-                if (i == 19)
-                {
-                    Assert.Less(magazine.localPosition.y, -.24f);
-                }
-
-                if (i >= 35)
-                {
-                    Assert.Less(magazine.localPosition.sqrMagnitude, .00001f);
-                }
             }
 
-            Assert.Less(reach, 1.08f, series);
+            Mila.Aim(target, false, 1);
+            Assert.AreEqual(MilaMotion.Aim, grip.Motion);
+            Assert.AreNotEqual(reload, Mila.Actor.Ink.Current);
         }
 
         private void PlaceEye(float angle, bool isLow)

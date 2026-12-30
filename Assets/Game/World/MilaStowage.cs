@@ -6,37 +6,37 @@ namespace Landing.World
     public class MilaStowage
     {
         private readonly PaperActor _ink;
-        private readonly MilaArms _arms;
+        private readonly MilaPoses _poses;
         private readonly CompanionArms _kit;
         private readonly Transform _frame;
         private readonly MilaHarness _harness;
-        private readonly MilaFirearm _pistol;
-        private readonly MilaFirearm _rifle;
+        private readonly Transform _slide;
 
-        public MilaStowage(PropLibrary props, PaperActor ink, MilaArms arms, CompanionArms kit)
+        public MilaStowage(PropLibrary props, PaperActor ink, MilaPoses poses, CompanionArms kit)
         {
             _ink = ink;
-            _arms = arms;
+            _poses = poses;
             _kit = kit;
             _frame = new GameObject("Mila • travel sling").transform;
             _frame.SetParent(ink.Pivot.parent, false);
             _harness = new MilaHarness(props, _frame);
-            _pistol = new MilaFirearm(props, _frame, false);
-            _rifle = new MilaFirearm(props, _frame, true);
-            _pistol.Frame.gameObject.SetActive(true);
-            _rifle.Frame.gameObject.SetActive(true);
+            Pistol = props.Build(WeaponId.Pistol, _frame, FieldRig.PartnerLayer, false);
+            Carbine = props.Build(WeaponId.Carbine, _frame, FieldRig.PartnerLayer, false);
+            _slide = Pistol.Find("Pistol.Slide");
+            Pistol.localScale = Vector3.one * .82f;
+            Carbine.localScale = Vector3.one * .839f;
             _frame.gameObject.SetActive(false);
         }
 
         public bool IsVisible => _frame.gameObject.activeInHierarchy;
-        public Transform Carbine => _rifle.Frame;
-        public Transform Pistol => _pistol.Frame;
+        public Transform Carbine { get; }
+        public Transform Pistol { get; }
         public Transform Holster => _harness.Pocket;
 
         public void Align()
         {
-            bool isShowing = _kit.IsCarbineAvailable && _arms.IsRaised == false &&
-                _arms.Pickup.IsHoldingRifle == false && _ink.Heading.sqrMagnitude > .91f;
+            bool isShowing = _kit.IsCarbineAvailable && _poses.Pickup.IsHoldingRifle == false &&
+                _ink.Heading.sqrMagnitude > .91f && _poses.Motion != MilaMotion.Rest;
             if (isShowing != _frame.gameObject.activeSelf)
             {
                 _frame.gameObject.SetActive(isShowing);
@@ -81,7 +81,7 @@ namespace Landing.World
             float height = _ink.Pivot.localScale.x;
             chest += new Vector3(0, stance.y, stance.x) * height;
             hip += new Vector3(0, stance.y * .317f, stance.x * .268f) * height;
-            _harness.Align(chest, isLow, sway);
+            _harness.Align(chest, isLow);
             Vector3 pocket = hip + new Vector3(.17f, .027f, -.022f + .043f * sway);
             if (isLow)
             {
@@ -90,10 +90,21 @@ namespace Landing.World
 
             Holster.localPosition = pocket;
             Pistol.SetLocalPositionAndRotation(pocket, Holster.localRotation);
-            _pistol.SetSlide(0);
+            bool isPistolStowed = _poses.IsRaised == false || _poses.Weapon.IsCarbine;
+            bool isRifleStowed = _poses.IsRaised == false || _poses.Weapon.IsCarbine == false;
+            Pistol.gameObject.SetActive(isPistolStowed);
+            Holster.gameObject.SetActive(isPistolStowed);
+            Carbine.gameObject.SetActive(isRifleStowed);
+            _slide.localPosition = Vector3.zero;
             if (_kit.IsPistolEmpty())
             {
-                _pistol.SetSlide(1);
+                _slide.localPosition = Vector3.back * .067f;
+            }
+
+            _harness.SetSling(isRifleStowed);
+            if (isRifleStowed == false)
+            {
+                return;
             }
 
             float lean = Mathf.Clamp(slope + stance.x * 92, 0, 23);

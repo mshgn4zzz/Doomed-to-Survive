@@ -277,34 +277,9 @@ def check_body_forms(file="MilaForms", catalog=character_drawings):
     print(f"{file}: {count} pose surfaces, {count*w*h} height samples checked")
 
 
-def check_armholes():
-    root = ASSETS / "Content/Resources/Paper"
-    data = (root / "Armholes.bytes").read_bytes()
-    signature, w, h, across, count = struct.unpack_from("<4s4H",data)
-    if signature != b"SEW1" or (w, h) != (153, 241) or across < 1 or count % across:
-        raise ValueError("Invalid shoulder grid")
-    expected = set("Idle Turn30 Turn60 Side Turn120 Turn150 Back LowFront LowNear LowSide LowFar LowBack".split())
-    expected.update(f"{side}{n}" for side in ("Front","Near","Walk","Far","Away") for n in range(1,5))
-    offset = 12
-    for _ in range(count):
-        size = data[offset]
-        key = data[offset+1:offset+1+size].decode("ascii")
-        expected.remove(key)
-        offset += size + 1
-    if expected or offset + w*h*4*count != len(data):
-        raise ValueError("Incomplete shoulder grid")
-    for i in range(count):
-        at = offset + 4*w*(i//across*h*across+i%across)
-        inside = [data[at+4*w*across*y+1:at+4*w*(across*y+1):4] for y in range(h)]
-        if max(inside[0]) or max(inside[-1]) or sum(row.count(255) for row in inside) < 280:
-            raise ValueError(f"{i}: missing elbow clearance or mask touching a grid boundary")
-    print(f"{count} shoulder seams checked")
-
-
 def check_shadow_volumes(is_threat=False):
     root = ASSETS / "Content/Resources"
     atlas = set(threat_drawings(root) if is_threat else character_drawings(root))
-    mounted = set() if is_threat else {"IdleArmed", "LowFrontArmed", *(f"Front{n}Armed" for n in range(1,5))}
     bank = "ThreatShadows" if is_threat else "MilaShadows"
     data = memoryview((root / f"Paper/{bank}.bytes").read_bytes())
     signature, count = struct.unpack_from("<4sH", data)
@@ -315,7 +290,7 @@ def check_shadow_volumes(is_threat=False):
     for _ in range(count):
         size = data[offset]
         key = bytes(data[offset+1:offset+1+size]).decode("ascii")
-        if key in names or key not in atlas | mounted:
+        if key in names or key not in atlas:
             raise ValueError(f"{key}: unknown or repeated shadow")
         names.add(key)
         offset += size + 1
@@ -351,7 +326,7 @@ def check_shadow_volumes(is_threat=False):
         offset += n+1
     # A single sprint or sneak drawing still has a separate pose for Show().
     profiles = {prefix + str(n) for prefix in ("Sprint", "Sneak") for n in range(1,5)}
-    expected = atlas | groups | profiles | mounted
+    expected = atlas | groups | profiles
     if names != expected:
         raise ValueError(f"Unmatched shadows {names ^ expected}")
     print(f"{count} volumes checked for {rows + len(atlas)} drawings of Mila")
@@ -375,6 +350,8 @@ def check_hand_models():
             offset += n + 1
             if key in parts or not key or offset + 8 > len(data):
                 raise ValueError(f"Unknown, duplicate or incomplete prop {key}")
+            if key.startswith("Mila"):
+                raise ValueError(f"{key}: Mila uses illustrated poses, remove 3D body parts from {name}")
             parts.add(key)
             vertices, indices = struct.unpack_from("<II", data, offset)
             offset += 8
@@ -396,11 +373,11 @@ def check_hand_models():
                 "DiningSpoon", "SleepingRoll", "Cradle", "ThreadGrip", "Pinch", "OpenPalm", "Touch",
                 "Pistol.Mag", "Carbine.Bolt", "Pump.Guard", "Pump.Shell", "Sleeve",
                 "Fist", "TriggerPalm", "MagazineGrip", "FeedShell", "Support", "PaperPalm", "PaperThumb",
-                "MilaUpper", "MilaForearm", "MilaSupport", "MilaBrace", "MilaTrigger", "MilaMagazine",
-                "MilaOpen", "MilaClasp", "MilaPinch", "MilaSoft", "MilaTense", "MilaPoint",
                 "PistolBox", "RifleBox", "PumpBox", "SlingHook", "SlingStrip", "SidePocket",
                 "MessMug", "WaterFill", "SoupFill", "MilkFill", "DrinkingFilter", "PourStream", "PipeWater",
                 "HomeGrip", "HomeSleeve", "HomePack", "HomeLid", "Ember", "SmokeGrip", "HaltPalm"}
+    if (ASSETS / "Content/Resources/Paper/Armholes.bytes").exists():
+        raise ValueError("A shoulder mask would remove the original arms from the drawings")
     if required - parts:
         raise ValueError(f"Missing hand models: {sorted(required - parts)}")
     print(f"{len(parts)} hand and equipment meshes with {totals} triangles")
@@ -414,7 +391,6 @@ def main():
     check_turn_guides()
     check_body_forms()
     check_body_forms("ThreatForms", threat_drawings)
-    check_armholes()
     check_shadow_volumes()
     check_shadow_volumes(True)
     check_hand_models()

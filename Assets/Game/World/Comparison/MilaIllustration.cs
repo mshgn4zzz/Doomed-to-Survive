@@ -15,19 +15,19 @@ namespace Landing.World
             Transform = new GameObject("Mila • ink").transform;
             _ink = new PaperActor(art, Transform, 1.77f, "Idle", true);
             _gait = new MilaGait(_ink);
-            Arms = new MilaArms(props, _ink, rig.Camera.transform);
-            _routines = new StudyRoutines(Arms);
+            Poses = new MilaPoses(props, _ink, rig.Camera.transform);
+            _routines = new StudyRoutines(Poses);
             _ink.ObserveFrom(rig.Camera.transform);
         }
 
         public Transform Transform { get; }
-        public MilaArms Arms { get; }
+        public MilaPoses Poses { get; }
         public int ViewIndex => _ink.Views.Index;
         public SpriteRenderer Surface => _ink.Surface;
 
         public void Reset()
         {
-            Arms.Reset();
+            Poses.Reset();
             _ink.Views.Reset();
             _routines.Reset();
         }
@@ -37,7 +37,7 @@ namespace Landing.World
             if (_previous != playback.Motion)
             {
                 _previous = playback.Motion;
-                Arms.Reset();
+                Poses.Reset();
                 _routines.Reset();
             }
 
@@ -69,7 +69,7 @@ namespace Landing.World
                 case StudyMotion.Carbine:
                 case StudyMotion.Escort:
                 case StudyMotion.Switch:
-                    Arms.Preview(playback, Transform.position + forward * 12 + Vector3.up * 1.33f);
+                    Poses.Preview(playback, Transform.position + forward * 12 + Vector3.up * 1.33f);
                     return;
 
                 case StudyMotion.Crouch:

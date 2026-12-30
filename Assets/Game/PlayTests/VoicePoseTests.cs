@@ -31,12 +31,13 @@ namespace Landing.PlayTests
             int open = 0;
             int closed = 0;
             string initial = Mila.Actor.Ink.Current;
-            CollectionAssert.Contains(Mila.Actor.Ink.Views.Standing, initial);
+            CollectionAssert.Contains(Mila.Actor.Ink.Views.Pistol, initial);
+            Drawing.CheckBody();
             for (int i = 0; i < 204; i++)
             {
                 yield return null;
                 GetFace();
-                Assert.IsTrue(Mila.Arms.IsRaised);
+                Assert.IsTrue(Mila.Poses.IsRaised);
                 Assert.AreEqual(initial, Mila.Actor.Ink.Current);
                 Assert.AreEqual(voice.GetOpening(), _properties.GetVector("_MilaMood").z);
                 Assert.AreEqual(voice.GetOpening() > 0, Mila.Actor.Ink.IsSpeaking);

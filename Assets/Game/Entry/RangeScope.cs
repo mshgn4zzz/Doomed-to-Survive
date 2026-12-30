@@ -83,6 +83,7 @@ namespace Landing.Entry
             builder.Register<PlayerSight>(Lifetime.Scoped);
             builder.Register<PlayerArms>(Lifetime.Scoped);
             builder.Register<PaperHands>(Lifetime.Scoped);
+            builder.Register<PlayerAssist>(Lifetime.Scoped);
             builder.Register<MilaPawn>(Lifetime.Scoped);
             builder.Register<MilaOrders>(Lifetime.Scoped);
             builder.Register<MilaVoice>(Lifetime.Scoped);
