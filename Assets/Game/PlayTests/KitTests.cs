@@ -103,5 +103,55 @@ namespace Landing.PlayTests
             Mila.Carry.Align();
             Assert.IsFalse(Mila.Carry.IsVisible);
         }
+
+        [UnityTest]
+        public IEnumerator FastenTheSparePistolToTheDrawnHipWhenRaisingTheCarbine()
+        {
+            Orders.Direct(Order.Hold);
+            Mila.Actor.Warp(new Vector3(0, .051f, -5));
+            Assert.IsTrue(Session.PartnerArms.TryTakeCarbine());
+            yield return null;
+            bool isSeries = System.Environment.GetEnvironmentVariable("MILA_CONTACTS") == "1";
+            float widest = 0;
+            Vector3 target = Mila.Position + new Vector3(0, 1.14f, 9.5f);
+            for (int bearing = 0; bearing < 12; bearing++)
+            {
+                Vector3 side = Quaternion.AngleAxis(30 * bearing, Vector3.up) * Vector3.forward;
+                Sight.Eye.position = Mila.Position + side * 2.19f + Vector3.up * 1.41f;
+                Sight.Eye.LookAt(Mila.Position + Vector3.up * .885f);
+                Mila.Poses.Aim(target, false, true, 1);
+                if (Mila.Actor.Ink.Current == "AimRifle")
+                {
+                    widest = Mathf.Max(widest, MeasureBelt(83, 267, bearing, isSeries));
+                }
+
+                Mila.Poses.Reload(target, false, true, .41f);
+                widest = Mathf.Max(widest, MeasureBelt(85, 263, bearing, isSeries));
+                Mila.Poses.Aim(target, true, true, 1);
+                widest = Mathf.Max(widest, MeasureBelt(97, 250, bearing, isSeries));
+            }
+
+            Assert.Greater(widest, .136f);
+            Assert.Less(widest, .228f, "The spare pistol detached from the shorts");
+        }
+
+        private float MeasureBelt(float x, float y, int bearing, bool isSeries)
+        {
+            Mila.Carry.Align();
+            Drawing.CheckBody();
+            Assert.IsTrue(Mila.Carry.Holster.gameObject.activeInHierarchy);
+            Vector3 belt = Mila.Actor.Ink.GetPaintPoint(x, y);
+            Transform eye = Sight.Eye;
+            Vector3 centre = eye.InverseTransformPoint(belt);
+            Vector3 pistol = eye.InverseTransformPoint(Mila.Carry.Pistol.position);
+            Assert.Greater(pistol.z, 1.36f);
+
+            if (isSeries || bearing == 5 && Mila.Actor.Ink.Current == "AimRifle")
+            {
+                Frame.Capture("belt-" + Mila.Actor.Ink.Current + "-" + bearing, 1280, 720);
+            }
+
+            return Mathf.Abs(pistol.x * centre.z / pistol.z - centre.x);
+        }
     }
 }

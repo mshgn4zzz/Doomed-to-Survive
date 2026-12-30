@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using System.Collections;
 using NUnit.Framework;
 using UnityEngine;
@@ -17,6 +18,7 @@ namespace Landing.PlayTests
             var camera = new GameObject("Mila • silhouette check").AddComponent<Camera>();
             camera.enabled = false;
             camera.orthographic = true;
+            camera.aspect = 1;
             camera.orthographicSize = 1.062f;
             camera.cullingMask = 1 << InkLayer;
             camera.clearFlags = CameraClearFlags.SolidColor;
@@ -102,7 +104,11 @@ namespace Landing.PlayTests
             _sprite.Poses.Aim(target, false, isCarbine, readiness, sample + .5f);
             _drawing.CheckBody();
             Color32[] pixels = ReadScene(camera);
-            Color32 background = pixels[0];
+            if (readiness >= 1)
+            {
+                CheckArms(camera, pixels, isCarbine);
+            }
+
             const int Size = 384;
             int left = Size;
             int right = 0;
@@ -112,8 +118,7 @@ namespace Landing.PlayTests
             {
                 for (int x = 0; x < Size; x++)
                 {
-                    Color32 colour = pixels[row * Size + x];
-                    if (Mathf.Abs(colour.b - background.b) > 31 || Mathf.Abs(colour.r - background.r) > 31)
+                    if (IsInk(pixels[row * Size + x], pixels[0]))
                     {
                         left = Mathf.Min(left, x);
                         right = Mathf.Max(right, x);
@@ -125,5 +130,85 @@ namespace Landing.PlayTests
             Assert.Greater(count, 670, $"{angle}° frame {sample} of {_sprite.Surface.sprite.name}");
             return right - left;
         }
+
+        private void CheckArms(Camera camera, Color32[] pixels, bool isCarbine)
+        {
+            Sprite drawing = _sprite.Surface.sprite;
+            var arms = new RectInt(169, 205, 184, 107);
+            var muzzle = new Vector2(403, 190);
+            if (isCarbine)
+            {
+                arms = new RectInt(74, 128, 150, 69);
+                muzzle = new Vector2(282, 123);
+            }
+
+            const int Size = 384;
+            Vector3 flash = camera.WorldToViewportPoint(_sprite.Poses.Weapon.Flash.position) * Size;
+            float height = Size * _sprite.Surface.transform.lossyScale.y / (2 * camera.orthographicSize);
+            float scale = height / drawing.pixelsPerUnit;
+            float across = scale;
+            if (_sprite.Surface.flipX)
+            {
+                across = -scale;
+            }
+
+            Color32[] source = ReadSleeves(drawing, arms);
+            int expected = 0;
+            int painted = 0;
+            for (int y = arms.yMin; y < arms.yMax; y += 3)
+            {
+                for (int x = arms.xMin; x < arms.xMax; x += 3)
+                {
+                    int u = x - arms.xMin;
+                    int v = arms.yMax - 1 - y;
+                    if (source[v * arms.width + u].a < 230)
+                    {
+                        continue;
+                    }
+
+                    int column = Mathf.FloorToInt(flash.x + (x - muzzle.x) * across);
+                    int row = Mathf.FloorToInt(flash.y - (y - muzzle.y) * scale);
+                    expected++;
+                    if (IsInk(pixels[row * Size + column], pixels[0]))
+                    {
+                        painted++;
+                    }
+                }
+            }
+
+            Assert.Greater(expected, 520, drawing.name);
+            Assert.Greater(painted, .83f * expected, $"{drawing.name} · painted arms {painted}/{expected}");
+        }
+
+        private Color32[] ReadSleeves(Sprite drawing, RectInt arms)
+        {
+            Texture2D texture = drawing.texture;
+            var target = RenderTexture.GetTemporary(arms.width, arms.height, 0, RenderTextureFormat.ARGB32);
+            RenderTexture previous = RenderTexture.active;
+            var patch = new Texture2D(arms.width, arms.height, TextureFormat.RGBA32, false);
+
+            try
+            {
+                var size = new Vector2((float)arms.width / texture.width, (float)arms.height / texture.height);
+                var origin = new Vector2((drawing.rect.xMin + arms.xMin) / texture.width,
+                    (drawing.rect.yMax - arms.yMax) / texture.height);
+                Graphics.Blit(texture, target, size, origin);
+                RenderTexture.active = target;
+                patch.ReadPixels(new Rect(0, 0, arms.width, arms.height), 0, 0);
+                return patch.GetPixels32();
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+                RenderTexture.ReleaseTemporary(target);
+                Object.Destroy(patch);
+            }
+        }
+
+        private bool IsInk(Color32 colour, Color32 background)
+        {
+            return Mathf.Abs(colour.b - background.b) > 31 || Mathf.Abs(colour.r - background.r) > 31;
+        }
     }
 }
+#endif

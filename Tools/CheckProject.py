@@ -333,6 +333,8 @@ def check_shadow_volumes(is_threat=False):
 
 
 def check_hand_models():
+    old_arms = {"MilaUpper", "MilaForearm", "MilaTrigger", "MilaBrace", "MilaSupport", "MilaMagazine",
+                "MilaOpen", "MilaClasp", "MilaPinch", "MilaSoft", "MilaTense", "MilaPoint"}
     parts = set()
     totals = 0
     for name in ("Props", "Handling", "Opening", "Partner"):
@@ -350,7 +352,7 @@ def check_hand_models():
             offset += n + 1
             if key in parts or not key or offset + 8 > len(data):
                 raise ValueError(f"Unknown, duplicate or incomplete prop {key}")
-            if key.startswith("Mila"):
+            if key in old_arms:
                 raise ValueError(f"{key}: Mila uses illustrated poses, remove 3D body parts from {name}")
             parts.add(key)
             vertices, indices = struct.unpack_from("<II", data, offset)

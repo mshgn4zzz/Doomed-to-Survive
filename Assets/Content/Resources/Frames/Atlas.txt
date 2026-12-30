@@ -32,7 +32,7 @@ Talk Light 492 13 265 915 1 138
 Talk Draw 886 13 272 914 1 133
 Talk Exhale 1231 13 327 914 1 183
 Armed Ready 42 4 350 872 1
-Armed Aim 429 3 416 866 1
+Armed Aim 429 3 416 866 1 165
 Armed Care 895 4 332 665 1
 Armed Down 1303 0 462 556 1
 Step Walk1 92 7 402 707 1 192
@@ -56,8 +56,8 @@ DashInk Sneak2 539 9 244 399 1
 DashInk Sneak3 919 9 335 397 1
 DashInk Sneak4 1431 8 238 397 1
 Cover Crouch 114 540 252 413 1
-Cover Kneel 600 540 325 427 1
-Cover Reload 1147 517 204 505 1
+Cover Kneel 600 540 325 427 1 102
+Cover Reload 1147 517 204 505 1 94
 Cover Push 58 0 387 502 1
 Cover Scavenge 584 8 305 403 1
 Cover Drink 1158 0 202 510 1
@@ -104,9 +104,9 @@ Fx Chip 585 88 254 328 0
 Yard Cap 1092 583 370 367 0
 Yard Runner 19 3 457 528 0
 Partner WatchRifle 201 526 200 493 1
-Partner AimRifle 626 526 285 493 1
-Partner KneelRifle 1069 531 342 397 1
-Partner ReloadRifle 199 3 224 505 1
+Partner AimRifle 626 526 285 493 1 83
+Partner KneelRifle 1069 531 342 397 1 99
+Partner ReloadRifle 199 3 224 505 1 85
 Partner Give 669 3 174 507 1
 Partner Sleep 1123 7 252 331 1
 Reflex Blink 202 517 163 503 1 85

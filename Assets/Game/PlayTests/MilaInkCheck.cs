@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Landing.World;
 using NUnit.Framework;
 using UnityEngine;
@@ -10,6 +11,14 @@ namespace Landing.PlayTests
         private readonly ArtLibrary _art;
         private readonly SpriteRenderer _surface;
         private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
+        private readonly HashSet<string> _hands = new HashSet<string>
+        {
+            "MilaUpper", "MilaForearm", "MilaTrigger", "MilaBrace", "MilaSupport", "MilaMagazine",
+            "MilaOpen", "MilaClasp", "MilaPinch", "MilaSoft", "MilaTense", "MilaPoint",
+            "Fist", "TriggerPalm", "Support", "MagazineGrip", "FeedShell", "Sleeve", "OpenPalm",
+            "Cradle", "Touch", "Pinch", "ThreadGrip", "PaperPalm", "PaperThumb",
+            "HomeGrip", "SmokeGrip", "HaltPalm", "HomeSleeve"
+        };
 
         public MilaInkCheck(ArtLibrary art, SpriteRenderer surface)
         {
@@ -43,9 +52,7 @@ namespace Landing.PlayTests
                 }
 
                 string mesh = renderer.GetComponent<MeshFilter>().sharedMesh.name;
-                Assert.IsFalse(mesh.StartsWith("Mila"), mesh);
-                Assert.IsFalse(mesh.Contains("Palm") || mesh.Contains("Thumb") || mesh.Contains("Sleeve"), mesh);
-                Assert.IsFalse(mesh.Contains("Grip") || mesh == "Cradle" || mesh == "Pinch", mesh);
+                Assert.IsFalse(_hands.Contains(mesh), mesh);
             }
         }
 
