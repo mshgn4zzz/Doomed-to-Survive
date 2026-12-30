@@ -7,6 +7,30 @@ namespace Landing.PlayTests
 {
     public class GameFrame
     {
+        public Color32[] ReadScene(Camera camera, int size = 384)
+        {
+            var pixels = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var target = RenderTexture.GetTemporary(size, size, 24, RenderTextureFormat.ARGB32);
+            RenderTexture previous = RenderTexture.active;
+            RenderTexture oldTarget = camera.targetTexture;
+
+            try
+            {
+                camera.targetTexture = target;
+                camera.Render();
+                RenderTexture.active = target;
+                pixels.ReadPixels(new Rect(0, 0, size, size), 0, 0);
+                return pixels.GetPixels32();
+            }
+            finally
+            {
+                camera.targetTexture = oldTarget;
+                RenderTexture.active = previous;
+                RenderTexture.ReleaseTemporary(target);
+                UnityEngine.Object.Destroy(pixels);
+            }
+        }
+
         public void Capture(string name, int width = 1600, int height = 900)
         {
             string directory = Environment.GetEnvironmentVariable("LANDING_FRAMES");

@@ -7,6 +7,7 @@ namespace Landing.World
     {
         public void TakeSupply(SupplyPoint point, float phase, bool isLow)
         {
+            const float MaximumStep = 1.067f;
             Pickup.Prepare(point);
             _ink.SetFootOffset(Vector3.zero);
             Begin(MilaMotion.Collect, Pickup.Target, Pickup);
@@ -22,31 +23,40 @@ namespace Landing.World
             {
                 fingers = new Vector2(273, 369);
                 Draw("Scavenge", new Vector4(.047f * lean, .01f * lean, .016f * lean, 3), .69f, IsFacingLeft());
-                depth *= .339f;
+                depth *= .137f;
             }
             else if (Mathf.Abs(depth) < .879f)
             {
                 fingers = new Vector2(349, 151);
                 DrawReach(shelf, lean, withdraw);
-                depth *= .482f - .169f * withdraw;
+                depth *= .349f - .147f * withdraw;
             }
             else
             {
                 fingers = DrawFront(shelf, lean);
-                depth *= .513f - .233f * withdraw;
+                depth *= .351f - .163f * withdraw;
             }
 
+            float touch = Ramp(phase, .113f, .384f) * (1 - Ramp(phase, .783f, .966f));
+            depth *= touch;
             Vector3 palm = _ink.GetPaintPoint(fingers.x, fingers.y, depth);
             for (int i = 0; i < 3; i++)
             {
                 Vector3 reach = palm - _ink.Pivot.position;
                 Vector3 advance = Vector3.ProjectOnPlane(Pickup.Target - basePoint - reach, Vector3.up);
-                _ink.SetFootOffset(Vector3.ClampMagnitude(advance, .963f) * step);
+                _ink.SetFootOffset(Vector3.ClampMagnitude(advance, MaximumStep) * step);
                 palm = _ink.GetPaintPoint(fingers.x, fingers.y, depth);
             }
 
             _frame.position = _ink.Pivot.position;
-            Pickup.PickUp(palm, phase, isLow);
+            float lift = 0;
+            if (isLow)
+            {
+                lift = Mathf.Clamp(Pickup.Target.y - palm.y, -.094f, .094f) * touch;
+            }
+
+            _ink.ShowReach(depth, lift);
+            Pickup.PickUp(palm + Vector3.up * lift, phase, isLow);
         }
 
         private void DrawReach(float shelf, float lean, float withdraw)

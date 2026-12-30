@@ -798,13 +798,13 @@ namespace Landing.PlayTests
                 _sprite.Show(_playback, camera.transform.position);
                 _frame.Capture("Mila-Ceiling", 960, 960);
                 _sprite.Surface.enabled = false;
-                Color32[] first = ReadScene(camera);
+                Color32[] first = _frame.ReadScene(camera);
                 _frame.Capture("Mila-Cast", 800, 800);
                 _sprite.Show(_playback, centre + Vector3.forward * 2.5f);
                 Assert.AreEqual(6, _sprite.ViewIndex);
-                Color32[] after = ReadScene(camera);
+                Color32[] after = _frame.ReadScene(camera);
                 volume.enabled = false;
-                Color32[] bare = ReadScene(camera);
+                Color32[] bare = _frame.ReadScene(camera);
                 int covered = 0;
                 int changed = 0;
 
@@ -874,10 +874,10 @@ namespace Landing.PlayTests
             actor.ShowExpression("Idle", Mood.Listening, 0, true, .6f, true);
             _frame.Capture("Mila-Eyes-Shut", 720, 720);
             actor.Surface.GetPropertyBlock(props);
-            Color32[] before = ReadScene(camera);
+            Color32[] before = _frame.ReadScene(camera);
             props.SetVector("_MilaPupils", Vector4.zero);
             actor.Surface.SetPropertyBlock(props);
-            Color32[] after = ReadScene(camera);
+            Color32[] after = _frame.ReadScene(camera);
             int variation = 0;
             for (int i = 0; i < before.Length; i++)
             {
@@ -897,10 +897,10 @@ namespace Landing.PlayTests
             var props = Properties();
             props.SetVector("_MilaPupils", irises);
             _sprite.Surface.SetPropertyBlock(props);
-            Color32[] lit = ReadScene(camera);
+            Color32[] lit = _frame.ReadScene(camera);
             props.SetVector("_MilaPupils", Vector4.zero);
             _sprite.Surface.SetPropertyBlock(props);
-            Color32[] matte = ReadScene(camera);
+            Color32[] matte = _frame.ReadScene(camera);
             props.SetVector("_MilaPupils", irises);
             _sprite.Surface.SetPropertyBlock(props);
             int highlights = 0;
@@ -961,31 +961,6 @@ namespace Landing.PlayTests
                 }
 
                 playback.Advance(default, interval);
-            }
-        }
-
-        private Color32[] ReadScene(Camera camera)
-        {
-            const int Size = 384;
-            var pixels = new Texture2D(Size, Size, TextureFormat.RGBA32, false);
-            var target = RenderTexture.GetTemporary(Size, Size, 24, RenderTextureFormat.ARGB32);
-            RenderTexture previous = RenderTexture.active;
-            RenderTexture oldTarget = camera.targetTexture;
-
-            try
-            {
-                camera.targetTexture = target;
-                camera.Render();
-                RenderTexture.active = target;
-                pixels.ReadPixels(new Rect(0, 0, Size, Size), 0, 0);
-                return pixels.GetPixels32();
-            }
-            finally
-            {
-                camera.targetTexture = oldTarget;
-                RenderTexture.active = previous;
-                RenderTexture.ReleaseTemporary(target);
-                Object.Destroy(pixels);
             }
         }
 

@@ -30,6 +30,7 @@ Shader "Evening/Paper Light"
         [PerRendererData] _MilaEnamel("Mess cup", 2D) = "white" {}
         [PerRendererData] _MilaCup("Enamel label", Vector) = (0,0,0,0)
         [PerRendererData] _Parcel("Exchange drawing", Vector) = (0,0,0,0)
+        [PerRendererData] _MilaReach("Pickup depth and height", Vector) = (0,0,0,0)
         [PerRendererData] _MilaStance("Brace", Vector) = (0,0,0,0)
         [PerRendererData] _MilaPulse("Hit response", Vector) = (0,0,0,0)
         [PerRendererData] _MilaIntent("Focus landmarks", Vector) = (0,0,0,0)
@@ -83,7 +84,7 @@ Shader "Evening/Paper Light"
             float4 _MilaFace, _MilaMood, _MilaLips, _MilaLids, _MilaEars;
             float4 _MilaPupils, _MilaGlance, _MilaSpeechPlane, _MilaIntent;
             float _MilaSectors, _MilaRadius;
-            float4 _MilaAspects, _MilaGrid, _MilaStride;
+            float4 _MilaAspects, _MilaGrid, _MilaStride, _MilaReach;
             float4 _StepRect, _StepFit, _StepCut, _FootSpan;
             half4 _Fill;
         CBUFFER_END
@@ -157,6 +158,21 @@ Shader "Evening/Paper Light"
                 i.normalSign.x *= -1;
             }
             return i;
+        }
+
+        float ReachWeight(float2 uv)
+        {
+            if (_MilaStance.w > 3.5)
+                return smoothstep(.468,.785,uv.x) * smoothstep(.44,.636,uv.y);
+            if (_Parcel.z > 1.5)
+                return smoothstep(.562,.826,uv.x) * (1 - smoothstep(.154,.424,uv.y));
+            if (_Parcel.z > .5)
+            {
+                float2 delta = (uv - float2(.39,.622)) * float2(_MilaAspects.x,1);
+                float forearm = (1 - smoothstep(.045,.157,length(delta))) * (1 - smoothstep(.65,.711,uv.y));
+                return forearm * (1 - smoothstep(.49,.665,uv.x));
+            }
+            return (1 - smoothstep(.174,.394,uv.x)) * smoothstep(.534,.724,uv.y);
         }
 
         Varyings Face(Vertex v, float3 origin, float3 ray, bool caster)
@@ -261,6 +277,12 @@ Shader "Evening/Paper Light"
                     compensate.xz = -across * dot(o.world.xz-origin.xz,across);
                     o.world += compensate * (.861*close*head*delta / max(distance-plane,.193));
                 }
+            }
+            UNITY_BRANCH if (_MilaReach.z > .5 && !caster)
+            {
+                float2 move = ReachWeight(frameUV) * _MilaReach.xy;
+                o.world.xz += direction * move.x;
+                o.world.y += move.y;
             }
             o.clipPos = TransformWorldToHClip(o.world);
             o.rightAndFrame = float4(right, sector);

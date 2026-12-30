@@ -61,10 +61,10 @@ namespace Landing.PlayTests
                 _sprite.Poses.Aim(target, false, true, .27f, step + .5f);
                 _sprite.Surface.enabled = false;
                 caster.enabled = true;
-                Color32[] shadow = ReadScene(camera);
+                Color32[] shadow = _frame.ReadScene(camera);
                 _frame.Capture("Mila-Carry-Cast-" + step, 620, 620);
                 caster.enabled = false;
-                Color32[] light = ReadScene(camera);
+                Color32[] light = _frame.ReadScene(camera);
                 for (int pixel = 0; pixel < shadow.Length; pixel++)
                 {
                     if (light[pixel].g - shadow[pixel].g > 12)
@@ -103,7 +103,7 @@ namespace Landing.PlayTests
             Vector3 target = _floor.Centre + turn * Vector3.forward * 9 + Vector3.up;
             _sprite.Poses.Aim(target, false, isCarbine, readiness, sample + .5f);
             _drawing.CheckBody();
-            Color32[] pixels = ReadScene(camera);
+            Color32[] pixels = _frame.ReadScene(camera);
             if (readiness >= 1)
             {
                 CheckArms(camera, pixels, isCarbine);

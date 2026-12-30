@@ -19,6 +19,7 @@ namespace Landing.World
         private IHandAction _equipment;
         private float _flash;
         private InkBend _bend;
+        private bool _isReaching;
         private Transform _observer;
 
         public PaperActor(ArtLibrary art, Transform parent, float height, string frame, bool isMila = false)
@@ -62,6 +63,14 @@ namespace Landing.World
         {
             Pivot.localPosition = shift;
             _contact.transform.localPosition = shift;
+        }
+
+        public void ShowReach(float depth, float lift)
+        {
+            _paint.GetPropertyBlock(_ink);
+            _ink.SetVector("_MilaReach", new Vector4(depth, lift, 1, 0));
+            _paint.SetPropertyBlock(_ink);
+            _isReaching = true;
         }
 
         public void ObserveFrom(Transform eye)
@@ -138,6 +147,14 @@ namespace Landing.World
 
         private void SetFrame(string frame, bool isFlipped, float factor, bool isHandling, bool isCup)
         {
+            if (_isReaching)
+            {
+                _paint.GetPropertyBlock(_ink);
+                _ink.SetVector("_MilaReach", Vector4.zero);
+                _paint.SetPropertyBlock(_ink);
+                _isReaching = false;
+            }
+
             if (_current != frame)
             {
                 Sprite sprite = _art.Get(frame);

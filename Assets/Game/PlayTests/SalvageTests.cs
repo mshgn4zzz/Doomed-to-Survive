@@ -55,6 +55,64 @@ namespace Landing.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator SeeTheDrawnFingersReachSuppliesFromEitherSideAndAbove()
+        {
+            const int InkLayer = 30;
+            Orders.Direct(Order.Hold);
+            var floor = Scope.Resolve<WalkSurface>();
+            var stock = Scope.Resolve<LootYard>();
+            yield return null;
+            var camera = new GameObject("Mila • pickup check").AddComponent<Camera>();
+            camera.enabled = false;
+            camera.aspect = 1;
+            camera.fieldOfView = 53.13f;
+            camera.nearClipPlane = .05f;
+            camera.cullingMask = 1 << InkLayer;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = Color.magenta;
+            PaperActor ink = Mila.Actor.Ink;
+            GameObject drawing = ink.Surface.gameObject;
+            int layer = drawing.layer;
+            drawing.layer = InkLayer;
+            Vector3 start = Mila.Position;
+            int checks = 0;
+            var bearings = new[] { -159, -43, 0, 43, 159 };
+
+            try
+            {
+                foreach (SupplyPoint cache in stock.Points)
+                {
+                    if (Orders.CanRequest(cache) == false)
+                    {
+                        continue;
+                    }
+
+                    Assert.IsTrue(floor.TryApproach(start, Motor.Position, cache.Position, out Vector3 step));
+                    Mila.Actor.Warp(step);
+                    Vector3 flat = Vector3.ProjectOnPlane(cache.Position - step, Vector3.up);
+                    foreach (int angle in bearings)
+                    {
+                        Vector3 side = Quaternion.AngleAxis(angle, Vector3.up) * flat.normalized;
+                        Sight.Eye.position = step + side * 1.964f + Vector3.up * 1.555f;
+                        CheckPaintedGrip(camera, cache, angle);
+                        checks++;
+                    }
+                }
+
+                Assert.GreaterOrEqual(checks, 32 * bearings.Length);
+                ink.Show("Hi");
+                var block = new MaterialPropertyBlock();
+                ink.Surface.GetPropertyBlock(block);
+                Assert.AreEqual(Vector4.zero, block.GetVector("_MilaReach"));
+            }
+            finally
+            {
+                drawing.layer = layer;
+                Object.Destroy(camera.gameObject);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator TakeTheBottleOnlyOnceAndPullItFromTheShelf()
         {
             Orders.Direct(Order.Hold);
@@ -108,6 +166,42 @@ namespace Landing.PlayTests
             Assert.IsFalse(grip.IsVisible);
             Assert.IsTrue(point.IsShowing);
             Assert.AreEqual(before, Session.Mila.Pack.Count(Item.Water));
+        }
+
+        private void CheckPaintedGrip(Camera camera, SupplyPoint cache, int bearing)
+        {
+            const int Size = 160;
+            const int Centre = Size / 2;
+            Mila.ReachFor(cache, .5f);
+            Drawing.CheckBody();
+            var grip = Mila.Poses.Pickup;
+            camera.transform.position = Sight.Eye.position;
+            camera.transform.LookAt(grip.Target);
+            Color32[] pixels = Frame.ReadScene(camera, Size);
+            float distance = Vector3.Distance(grip.Target, Sight.Eye.position);
+            int radius = Mathf.CeilToInt(.046f * Size / distance);
+            int coloured = 0;
+            for (int y = -radius; y <= radius; y++)
+            {
+                for (int x = -radius; x <= radius; x++)
+                {
+                    if (x * x + y * y > radius * radius)
+                    {
+                        continue;
+                    }
+
+                    Color32 paint = pixels[(Centre + y) * Size + Centre + x];
+                    if (paint.b < 177 || paint.r < 177 || paint.g > 90)
+                    {
+                        coloured++;
+                    }
+                }
+            }
+
+            string pose = Mila.Actor.Ink.Current;
+            string detail = $"{cache.Item} at {cache.Position} from {bearing}°, pose {pose}";
+            Assert.Less(Vector3.Distance(grip.Contact, grip.Target), .052f, detail);
+            Assert.GreaterOrEqual(coloured, 2, detail);
         }
 
         private void CheckPickUp(SupplyPoint point, int index)
