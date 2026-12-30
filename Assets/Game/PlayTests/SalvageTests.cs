@@ -142,6 +142,11 @@ namespace Landing.PlayTests
                     peak = Vector3.Distance(grip.Contact, grip.Target);
                 }
 
+                if (step >= 26)
+                {
+                    Assert.Less(Vector3.Distance(grip.Centre, grip.Contact), .149f, point.Item.ToString());
+                }
+
                 if (step > 0)
                 {
                     jump = Mathf.Max(jump, Vector3.Distance(grip.Contact, current));

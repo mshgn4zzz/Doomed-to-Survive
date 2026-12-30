@@ -16,6 +16,7 @@ namespace Landing.World
             float shelf = Pickup.Target.y - basePoint.y;
             float lean = Ramp(phase, 0, .426f) * (1 - Ramp(phase, .569f, .941f));
             float step = Ramp(phase, 0, .407f) * (1 - Ramp(phase, .582f, .991f));
+            float withdraw = Ramp(phase, .596f, .948f);
             Vector2 fingers;
             if (isLow)
             {
@@ -26,13 +27,13 @@ namespace Landing.World
             else if (Mathf.Abs(depth) < .879f)
             {
                 fingers = new Vector2(349, 151);
-                DrawReach(shelf, lean);
-                depth *= .482f;
+                DrawReach(shelf, lean, withdraw);
+                depth *= .482f - .169f * withdraw;
             }
             else
             {
                 fingers = DrawFront(shelf, lean);
-                depth *= .513f;
+                depth *= .513f - .233f * withdraw;
             }
 
             Vector3 palm = _ink.GetPaintPoint(fingers.x, fingers.y, depth);
@@ -48,13 +49,14 @@ namespace Landing.World
             Pickup.PickUp(palm, phase, isLow);
         }
 
-        private void DrawReach(float shelf, float lean)
+        private void DrawReach(float shelf, float lean, float withdraw)
         {
             float size = Mathf.Clamp((shelf + .037f) / 1.238f, .917f, 1.015f);
             float lift = shelf / (1.77f * size) - .699f;
             float rise = Mathf.Clamp(lift * .47f, -.062f, .058f);
             float stretch = Mathf.Clamp(lift - rise, -.144f, .194f);
-            var stance = new Vector4(.064f * lean, rise * lean, stretch * lean, 4);
+            float lower = Mathf.Lerp(.039f, .132f, Mathf.InverseLerp(.83f, 1.302f, shelf));
+            var stance = new Vector4(.064f * lean, rise * lean, stretch * lean - lower * withdraw, 4);
             Draw("Push", stance, size, IsFacingLeft());
             _ink.React(Mood.Listening, 0, lean);
         }

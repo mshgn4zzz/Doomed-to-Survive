@@ -18,9 +18,15 @@ namespace Landing.World
 
             float dip = -.009f - .023f * exchange + .012f * seat - .008f * chamber;
             var stance = new Vector4(.022f - .012f * tuck + .017f * exchange, dip, .01f + .02f * tuck, 1);
-            if (phase < .165f || phase > .769f)
+            if (isLow)
             {
-                DrawWeapon(isLow, phase > .947f, stance);
+                stance.y -= .044f * tuck;
+                stance.z += .041f * tuck;
+                DrawWeapon(true, false, stance);
+            }
+            else if (phase < .165f || phase > .769f)
+            {
+                DrawWeapon(false, phase > .947f, stance);
             }
             else
             {
@@ -30,14 +36,7 @@ namespace Landing.World
                     pose = "ReloadRifle";
                 }
 
-                float height = 1;
-                if (isLow)
-                {
-                    height = .704f;
-                    stance.w = height;
-                }
-
-                Draw(pose, stance, height, IsFacingLeft());
+                Draw(pose, stance, 1, IsFacingLeft());
             }
 
             AlignShot(target, isLow, -1, 1 - tuck, 0);

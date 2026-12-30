@@ -203,6 +203,50 @@ namespace Landing.PlayTests
             Assert.IsFalse(Mila.Poses.IsRaised);
         }
 
+        [UnityTest]
+        public IEnumerator ReloadInCoverWithoutSwitchingToAScaledStandingPose()
+        {
+            Mila.Actor.Warp(new Vector3(0, .05f, -5));
+            Orders.Direct(Order.Hold);
+            yield return null;
+            Vector3 target = Mila.Position + new Vector3(0, 1.17f, 4.93f);
+            PlaceEye(-90, true);
+
+            for (int weapon = 0; weapon < 2; weapon++)
+            {
+                if (weapon == 1)
+                {
+                    Assert.IsTrue(Session.PartnerArms.TryTakeCarbine());
+                }
+
+                Mila.Aim(target, true, 1);
+                PaperActor pose = Mila.Actor.Ink;
+                string kneeling = pose.Current;
+                float size = pose.Pivot.lossyScale.y;
+                float highest = pose.Stance.y;
+                float lowest = highest;
+                Assert.IsTrue(kneeling.StartsWith("Kneel"));
+
+                for (int frame = 0; frame <= 45; frame++)
+                {
+                    Mila.Reload(target, frame / 45f);
+                    Assert.AreEqual(MilaMotion.Reload, Mila.Poses.Motion);
+                    Assert.IsTrue(Mila.IsCrouching);
+                    Assert.AreEqual(size, pose.Pivot.lossyScale.y, .001f);
+                    lowest = Mathf.Min(lowest, pose.Stance.y);
+                    Drawing.CheckPose(kneeling);
+
+                    if (frame == 18)
+                    {
+                        Drawing.CheckBody();
+                        Frame.Capture("kneeling-reload-" + weapon);
+                    }
+                }
+
+                Assert.Greater(highest - lowest, .05f);
+            }
+        }
+
         private void CheckAngles(string series, Vector3 target, bool isLow)
         {
             Vector3 barrel = default;

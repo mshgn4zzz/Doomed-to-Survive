@@ -130,6 +130,12 @@ namespace Landing.PlayTests
                 Assert.AreEqual(MilaMotion.Craft, Mila.Poses.Motion);
                 isMaking |= Mila.Actor.Ink.Current == "OfferAid" || model.IsPouring;
                 isBinding |= Mila.Actor.Ink.Current == "Bind";
+                if (item == Item.Water)
+                {
+                    Vector3 grip = Mila.Actor.Ink.GetPaintPoint(174, 193, .109f);
+                    Assert.Less(Vector3.Distance(model.Grip, grip), .05f);
+                }
+
                 if (model.IsPouring)
                 {
                     Assert.Less(Vector3.Distance(model.Mouth, model.Outlet), .003f);

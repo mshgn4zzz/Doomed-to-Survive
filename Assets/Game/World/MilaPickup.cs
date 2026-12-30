@@ -107,9 +107,8 @@ namespace Landing.World
             }
 
             Contact = palm;
-            Vector3 waypoint = Vector3.Lerp(at, _frame.TransformPoint(.161f, .839f, .182f), stash);
-            Centre = Vector3.Lerp(Target, waypoint, rise);
-            Centre += Vector3.up * (.058f * Mathf.Sin(rise * Mathf.PI));
+            Centre = Vector3.Lerp(Target, at, Ramp(.507f, .621f));
+            Centre += Vector3.up * (.013f * Mathf.Sin(rise * Mathf.PI));
             Quaternion spin = Quaternion.Slerp(_rotation, twist, rise);
             float size = Mathf.Lerp(1, ratio, rise);
             _model.SetPositionAndRotation(Centre - spin * _offset * size, spin);

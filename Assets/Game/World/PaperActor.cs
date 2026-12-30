@@ -178,6 +178,11 @@ namespace Landing.World
             }
 
             Vector3 view = Vector3.ProjectOnPlane(_observer.position - Pivot.position, Vector3.up).normalized;
+            if (view.sqrMagnitude < .0001f)
+            {
+                view = Vector3.back;
+            }
+
             Vector3 right = Vector3.Cross(view, Vector3.up);
             Vector2 bend = _bend.GetOffset(altitude);
             Vector3 point = right * (side + bend.x) + Vector3.up * (altitude + bend.y);
