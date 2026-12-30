@@ -46,7 +46,13 @@ namespace Landing.Entry
 
         public void Tick()
         {
-            FieldInput input = _dialogue.Read(_input.Read());
+            FieldInput input = _input.Read();
+            if (input.IsLayerSwitch && _book.Current == BookPage.Closed && _chart.IsVisible == false)
+            {
+                _mila.ToggleLayers();
+            }
+
+            input = _dialogue.Read(input);
 
             if (_book.Current == BookPage.Closed)
             {
@@ -68,7 +74,7 @@ namespace Landing.Entry
             }
 
             _dialogue.Advance(dt);
-            _mila.Carry.Align();
+            _mila.AlignDrawing(dt);
             _field.Refresh(Time.deltaTime, input.IsObserving || _chart.IsVisible || _dialogue.IsVisible);
         }
 

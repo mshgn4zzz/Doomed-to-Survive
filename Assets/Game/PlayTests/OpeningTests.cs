@@ -49,6 +49,44 @@ namespace Landing.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator SwitchTheBalconyDrawingWithoutInterruptingTheWalkOrTheConversation()
+        {
+            var scope = Object.FindAnyObjectByType<PrologueScope>();
+            PaperActor mila = scope.Container.Resolve<BalconyStage>().Speaker;
+            yield return Tap(Key.Space);
+            float deadline = Time.realtimeSinceStartup + 24;
+            while (mila.Stride.y <= 0 && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+
+            Assert.Greater(mila.Stride.y, 0, $"Opening beat {_opening.Beat}, pose {mila.Current}");
+            float phase = mila.Stride.x;
+            yield return Tap(Key.L);
+            Assert.IsTrue(mila.Surface.forceRenderingOff);
+            Assert.AreNotEqual(phase, mila.Stride.x);
+            Transform leg = mila.Pivot.Find("Mila • layers/LeftLeg");
+            Assert.IsNotNull(leg);
+            Assert.IsTrue(leg.gameObject.activeInHierarchy);
+            _render.Capture("balcony-layers");
+            while (_opening.Beat < 3 && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+
+            Assert.AreEqual(3, _opening.Beat);
+            Assert.IsTrue(mila.Surface.forceRenderingOff);
+            Assert.IsFalse(leg.GetComponent<SpriteRenderer>().enabled);
+            yield return Tap(Key.L);
+            Assert.IsFalse(mila.Surface.forceRenderingOff);
+            Assert.IsFalse(leg.gameObject.activeInHierarchy);
+            Assert.AreEqual(3, _opening.Beat);
+            yield return Tap(Key.Digit2);
+            yield return new WaitForSecondsRealtime(.18f);
+            Assert.AreEqual(4, _opening.Beat);
+        }
+
+        [UnityTest]
         public IEnumerator LiftOpenAndLowerThePackBeforeTurningTowardTheLanding()
         {
             var scope = Object.FindAnyObjectByType<PrologueScope>();

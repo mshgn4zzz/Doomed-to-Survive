@@ -22,7 +22,7 @@ namespace Landing.World
                 DrawWeapon(false, false, stance);
             }
 
-            AlignShot(target, false, -1, .32f + .68f * reach, 0);
+            AlignShot(target, false, .32f + .68f * reach, 0);
         }
     }
 }

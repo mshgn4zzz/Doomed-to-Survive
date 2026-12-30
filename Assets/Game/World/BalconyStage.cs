@@ -1,10 +1,11 @@
+using System;
 using Landing.Application;
 using Landing.Audio;
 using UnityEngine;
 
 namespace Landing.World
 {
-    public class BalconyStage
+    public class BalconyStage : IDisposable
     {
         public const float IgnitionTime = 2.67f;
         private readonly Camera _camera;
@@ -18,6 +19,7 @@ namespace Landing.World
         private readonly Light _spill;
         private readonly BalconyRig _rig;
         private readonly MilaGait _gait;
+        private readonly MilaLayers _layers;
         private readonly Vector3 _start = new Vector3(3.418f, .008f, -1.78f);
         private readonly Vector3 _end = new Vector3(-.25f, .008f, 1.796f);
         private readonly Vector3 _balcony = new Vector3(-2.36f, 1.46f, -1.58f);
@@ -49,6 +51,7 @@ namespace Landing.World
             _mila = new PaperActor(art, _hero, 1.77f, "Idle", true);
             _mila.ObserveFrom(_camera.transform);
             _gait = new MilaGait(_mila);
+            _layers = new MilaLayers(_mila, art);
             _hero.gameObject.SetActive(false);
             _smoke = new GameObject("Drift").AddComponent<SpriteRenderer>();
             _smoke.sprite = art.Get("Smoke");
@@ -63,6 +66,25 @@ namespace Landing.World
         public Vector3 FlamePosition => _flame.transform.position;
         public bool IsLighting => _flame.enabled;
         public PaperActor Speaker => _mila;
+
+        public void AlignDrawing(bool isSwitching)
+        {
+            if (isSwitching)
+            {
+                _layers.SetEnabled(_layers.IsEnabled == false);
+            }
+
+            if (_hero.gameObject.activeSelf && _layers.IsEnabled)
+            {
+                var frame = new InkFrame(_mila, _elapsed, true);
+                _layers.Draw(frame, _camera.transform.position);
+            }
+        }
+
+        public void Dispose()
+        {
+            _layers.Dispose();
+        }
 
         public void AdvanceSpeech(float dt)
         {
@@ -87,7 +109,8 @@ namespace Landing.World
         {
             const float StartWalk = 2.31f;
             const float TravelTime = 4.1f;
-            float phase = Mathf.Clamp01((time - StartWalk) / TravelTime);
+            const float Settle = .32f;
+            float phase = Mathf.Clamp01((time - StartWalk) / (TravelTime - Settle));
             float curve = Smooth(phase);
             Vector3 previous = _hero.position;
             _hero.gameObject.SetActive(time > 2.16f);
@@ -100,17 +123,17 @@ namespace Landing.World
             PanToDoor(time);
             _hands.Smoke(time);
 
-            if (phase >= 1)
+            if (time >= StartWalk + TravelTime)
             {
                 _mila.Show("Hi");
             }
-            else if (phase > .921f)
+            else if (phase >= 1)
             {
                 _mila.Show("Smile");
             }
             else if (phase > 0)
             {
-                FollowSteps(previous, _end - _start);
+                FollowSteps(previous, _end - _start, phase);
             }
             else
             {
@@ -274,7 +297,7 @@ namespace Landing.World
 
             _smoke.enabled = false;
             _flame.enabled = false;
-            float walk = Smooth(time / 2.72f);
+            float walk = Smooth(time / 2.37f);
             float approach = Smooth((time - .64f) / 2.54f);
             float reveal = Smooth((time - 2.18f) / 1.06f);
             float lean = Smooth((time - 3.16f) / 1.92f);
@@ -295,7 +318,7 @@ namespace Landing.World
             _door.localRotation = Quaternion.Euler(0, -95 * reveal, 0);
             _hands.Reach(time);
 
-            if (walk > .954f)
+            if (walk >= 1)
             {
                 Vector3 heading = Vector3.back;
 
@@ -317,7 +340,7 @@ namespace Landing.World
             }
             else
             {
-                FollowSteps(previous, threshold - _end);
+                FollowSteps(previous, threshold - _end, walk);
             }
 
             float light = .81f + .19f * Mathf.Sin(time * 11);
@@ -349,12 +372,12 @@ namespace Landing.World
             return Mathf.SmoothStep(0, 1, Mathf.Clamp01(value));
         }
 
-        private void FollowSteps(Vector3 previous, Vector3 destination)
+        private void FollowSteps(Vector3 previous, Vector3 destination, float progress)
         {
             Vector3 movement = _hero.position - previous;
             float distance = movement.magnitude;
 
-            if (_gait.Advance(distance, 0, false))
+            if (_gait.AdvanceEntrance(distance, progress))
             {
                 int sound = _gait.Contacts % 4;
                 _audio.At("Step" + sound, _hero.position, .4f, 1.08f);
@@ -366,7 +389,7 @@ namespace Landing.World
             }
 
             _mila.Pivot.localPosition = Vector3.zero;
-            _gait.Show(movement.normalized, _camera.transform.position);
+            _gait.Show(movement.normalized, _camera.transform.position, _layers.IsEnabled);
         }
     }
 }

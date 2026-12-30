@@ -4,6 +4,7 @@ namespace Landing.World
 {
     public partial class DrawingRelief
     {
+        private const float LensCorrection = .924f;
         private readonly ArtLibrary _art;
         private readonly bool _isMila;
         private readonly ReliefSheet _sheet;
@@ -13,7 +14,6 @@ namespace Landing.World
         private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
         private Sprite _lastSprite;
         private string _frameName;
-        private float _legAxis;
         private RenderTexture _surface;
         private Vector3 _lastForward;
         private Vector4 _lastStride;
@@ -37,6 +37,7 @@ namespace Landing.World
 
         public DirectionalFrames Views { get; } = new DirectionalFrames();
         public DrawingShadow Shadow { get; }
+        public MilaFootwork Walk => _walk;
 
         public void Prepare(Sprite frame)
         {
@@ -58,28 +59,26 @@ namespace Landing.World
         }
 
         public void Apply(string[] row, Vector3 forward, bool isEnabled, Vector4 stride = default,
-            Vector4 stance = default)
+            Vector4 stance = default, MilaPace pace = default)
         {
-            if (isEnabled == false && stance.w <= 0)
-            {
-                stride = Vector4.zero;
-            }
-
             Sprite sprite = _paint.sprite;
 
             if (sprite != _lastSprite)
             {
                 _frameName = sprite.name;
-                _legAxis = GetLegAxis(_frameName);
             }
 
-            stride.w = _legAxis;
-            Shadow.Show(_frameName, row, forward, isEnabled, stride, stance);
+            if (stride.y > 0)
+            {
+                _walk.Sample(stride, _paint.transform.localScale.y, pace, stance.w > 0);
+            }
+
+            Shadow.Show(_frameName, row, forward, isEnabled, stride, stance, _walk);
 
             if (sprite == _lastSprite && _lastForward == forward && _lastRow == row && isEnabled == _isEnabled &&
                 _lastView == Views.Index && (isEnabled == false || _surface.IsCreated()))
             {
-                if (_lastStride != stride || _lastStance != stance)
+                if (_lastStride != stride || _lastStance != stance || stride.y > 0 && _walk.IsPaceChanged)
                 {
                     _paint.GetPropertyBlock(_properties);
                     bool isNewStep = _lastStride.y != stride.y ||
@@ -101,8 +100,10 @@ namespace Landing.World
             ApplyMotion(stride, forward, stance, isEnabled);
             BindFooting(row, forward, stride, isEnabled);
             Vector4 profile = Vector4.zero;
+            var aspect = new Vector4(sprite.rect.width / sprite.rect.height, 0, 0, 0);
             if (_isMila)
             {
+                aspect.y = LensCorrection;
                 _properties.SetVector("_MilaIntent", _art.Landmarks.GetFocus(_frameName));
                 _properties.SetVector("_Parcel", GetParcel(sprite));
             }
@@ -118,7 +119,6 @@ namespace Landing.World
 
             _properties.SetVector("_MilaBody", profile);
             _properties.SetFloat("_MilaRadius", Shadow.Radius);
-            var aspect = new Vector4(sprite.rect.width / sprite.rect.height, 0, 0, 0);
 
             if (isEnabled && row != null)
             {
@@ -142,6 +142,21 @@ namespace Landing.World
             _isEnabled = isEnabled;
         }
 
+        public Vector3 CorrectProjection(Vector3 offset, Vector3 right, Vector3 forward)
+        {
+            if (_isMila == false)
+            {
+                return offset;
+            }
+
+            float side = Vector3.Dot(right, forward);
+            float angle = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.136f, .6f, Mathf.Abs(side)));
+            float rise = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.088f, .88f, offset.y));
+            Vector3 tangent = right - forward * side;
+            tangent /= Mathf.Sqrt(Mathf.Max(.042f, tangent.sqrMagnitude));
+            return offset + (tangent - right) * (Vector3.Dot(offset, right) * angle * rise * LensCorrection);
+        }
+
         private Vector4 GetParcel(Sprite sprite)
         {
             switch (_frameName)
@@ -154,21 +169,6 @@ namespace Landing.World
 
                 default:
                     return Vector4.zero;
-            }
-        }
-
-        private float GetLegAxis(string frame)
-        {
-            switch (frame)
-            {
-                case "Front4":
-                    return 1.028f;
-
-                case "Away4":
-                    return .919f;
-
-                default:
-                    return 0;
             }
         }
 

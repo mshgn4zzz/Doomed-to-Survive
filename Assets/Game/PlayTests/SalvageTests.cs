@@ -4,6 +4,7 @@ using Landing.Survival;
 using Landing.World;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
 using VContainer;
 
@@ -57,59 +58,13 @@ namespace Landing.PlayTests
         [UnityTest]
         public IEnumerator SeeTheDrawnFingersReachSuppliesFromEitherSideAndAbove()
         {
-            const int InkLayer = 30;
-            Orders.Direct(Order.Hold);
-            var floor = Scope.Resolve<WalkSurface>();
-            var stock = Scope.Resolve<LootYard>();
-            yield return null;
-            var camera = new GameObject("Mila • pickup check").AddComponent<Camera>();
-            camera.enabled = false;
-            camera.aspect = 1;
-            camera.fieldOfView = 53.13f;
-            camera.nearClipPlane = .05f;
-            camera.cullingMask = 1 << InkLayer;
-            camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = Color.magenta;
-            PaperActor ink = Mila.Actor.Ink;
-            GameObject drawing = ink.Surface.gameObject;
-            int layer = drawing.layer;
-            drawing.layer = InkLayer;
-            Vector3 start = Mila.Position;
-            int checks = 0;
-            var bearings = new[] { -159, -43, 0, 43, 159 };
+            yield return CheckContacts(false);
+        }
 
-            try
-            {
-                foreach (SupplyPoint cache in stock.Points)
-                {
-                    if (Orders.CanRequest(cache) == false)
-                    {
-                        continue;
-                    }
-
-                    Assert.IsTrue(floor.TryApproach(start, Motor.Position, cache.Position, out Vector3 step));
-                    Mila.Actor.Warp(step);
-                    Vector3 flat = Vector3.ProjectOnPlane(cache.Position - step, Vector3.up);
-                    foreach (int angle in bearings)
-                    {
-                        Vector3 side = Quaternion.AngleAxis(angle, Vector3.up) * flat.normalized;
-                        Sight.Eye.position = step + side * 1.964f + Vector3.up * 1.555f;
-                        CheckPaintedGrip(camera, cache, angle);
-                        checks++;
-                    }
-                }
-
-                Assert.GreaterOrEqual(checks, 32 * bearings.Length);
-                ink.Show("Hi");
-                var block = new MaterialPropertyBlock();
-                ink.Surface.GetPropertyBlock(block);
-                Assert.AreEqual(Vector4.zero, block.GetVector("_MilaReach"));
-            }
-            finally
-            {
-                drawing.layer = layer;
-                Object.Destroy(camera.gameObject);
-            }
+        [UnityTest]
+        public IEnumerator KeepTheHandsEmptyUntilTheRealSupplyReachesThem()
+        {
+            yield return CheckContacts(true);
         }
 
         [UnityTest]
@@ -168,11 +123,92 @@ namespace Landing.PlayTests
             Assert.AreEqual(before, Session.Mila.Pack.Count(Item.Water));
         }
 
+        private IEnumerator CheckContacts(bool isLayered)
+        {
+            const int InkLayer = 30;
+            Orders.Direct(Order.Hold);
+            var floor = Scope.Resolve<WalkSurface>();
+            var stock = Scope.Resolve<LootYard>();
+            yield return null;
+            var camera = new GameObject("Mila • pickup check").AddComponent<Camera>();
+            camera.enabled = false;
+            camera.aspect = 1;
+            camera.fieldOfView = 53.13f;
+            camera.nearClipPlane = .05f;
+            camera.cullingMask = 1 << InkLayer;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = Color.magenta;
+            PaperActor ink = Mila.Actor.Ink;
+            GameObject drawing = ink.Surface.gameObject;
+            int layer = drawing.layer;
+            drawing.layer = InkLayer;
+            if (isLayered)
+            {
+                yield return Tap(Key.L);
+                Assert.IsTrue(Mila.IsLayered);
+            }
+
+            Vector3 start = Mila.Position;
+            int checks = 0;
+            var bearings = new[] { -159, -43, 0, 43, 159 };
+
+            try
+            {
+                foreach (SupplyPoint cache in stock.Points)
+                {
+                    if (Orders.CanRequest(cache) == false)
+                    {
+                        continue;
+                    }
+
+                    Assert.IsTrue(floor.TryApproach(start, Motor.Position, cache.Position, out Vector3 step));
+                    Mila.Actor.Warp(step);
+                    Vector3 flat = Vector3.ProjectOnPlane(cache.Position - step, Vector3.up);
+                    foreach (int angle in bearings)
+                    {
+                        Vector3 side = Quaternion.AngleAxis(angle, Vector3.up) * flat.normalized;
+                        Sight.Eye.position = step + side * 1.964f + Vector3.up * 1.555f;
+                        CheckPaintedGrip(camera, cache, angle);
+                        checks++;
+                    }
+                }
+
+                Assert.GreaterOrEqual(checks, 32 * bearings.Length);
+                ink.Show("Hi");
+                var block = new MaterialPropertyBlock();
+                ink.Surface.GetPropertyBlock(block);
+                Assert.AreEqual(Vector4.zero, block.GetVector("_MilaReach"));
+            }
+            finally
+            {
+                drawing.layer = layer;
+                if (isLayered)
+                {
+                    Mila.ToggleLayers();
+                }
+
+                Object.Destroy(camera.gameObject);
+            }
+        }
+
         private void CheckPaintedGrip(Camera camera, SupplyPoint cache, int bearing)
         {
             const int Size = 160;
             const int Centre = Size / 2;
             Mila.ReachFor(cache, .5f);
+            if (Mila.IsLayered)
+            {
+                Mila.AlignDrawing(0);
+                Assert.IsTrue(Mila.Actor.Ink.Surface.forceRenderingOff);
+                string name = Mila.Actor.Ink.Current;
+                if (name == "Give" || name == "Scavenge")
+                {
+                    Transform slot = Mila.Actor.Ink.Pivot.Find("Mila • layers/Item");
+                    var item = slot.GetComponent<SpriteRenderer>();
+                    Assert.AreSame(Mila.Actor.Ink.Surface.sprite.texture, item.sprite.texture);
+                }
+            }
+
             Drawing.CheckBody();
             var grip = Mila.Poses.Pickup;
             camera.transform.position = Sight.Eye.position;

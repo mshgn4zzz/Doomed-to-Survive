@@ -12,20 +12,13 @@ namespace Landing.PlayTests
         public IEnumerator KeepTheDrawnGunAndBothBootsWhenReversingTheViewOfAMovingPartner()
         {
             yield return OpenMap();
-            const int InkLayer = 30;
             Transform ink = _sprite.Surface.transform;
             int layer = ink.gameObject.layer;
-            var camera = new GameObject("Mila • silhouette check").AddComponent<Camera>();
-            camera.enabled = false;
+            Camera camera = CreateSilhouetteCamera(ink);
             camera.orthographic = true;
-            camera.aspect = 1;
             camera.orthographicSize = 1.062f;
-            camera.cullingMask = 1 << InkLayer;
-            camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = Color.magenta;
             camera.transform.position = _floor.Centre + new Vector3(0, .885f, -3.2f);
             _sight.Eye.position = camera.transform.position;
-            ink.gameObject.layer = InkLayer;
 
             try
             {
@@ -82,10 +75,11 @@ namespace Landing.PlayTests
         {
             int widest = 0;
             int narrowest = int.MaxValue;
-            for (int sample = 0; sample < 4; sample++)
+            for (int sample = 0; sample < 16; sample++)
             {
                 int first = MeasureStep(camera, isCarbine, readiness, 45 * bearing, sample);
-                int second = MeasureStep(camera, isCarbine, readiness, -45 * bearing, sample);
+                int opposite = (sample + 8) % 16;
+                int second = MeasureStep(camera, isCarbine, readiness, -45 * bearing, opposite);
                 string pose = $"{_sprite.Surface.sprite.name} step {sample} at {bearing} · {first}/{second}";
                 Assert.Greater(Mathf.Min(first, second), 32, pose);
                 Assert.Less(Mathf.Abs(first - second), 14, pose);
@@ -101,7 +95,7 @@ namespace Landing.PlayTests
             Quaternion turn = Quaternion.Euler(0, 180f + angle, 0);
             _floor.Illustration.rotation = turn;
             Vector3 target = _floor.Centre + turn * Vector3.forward * 9 + Vector3.up;
-            _sprite.Poses.Aim(target, false, isCarbine, readiness, sample + .5f);
+            _sprite.Poses.Aim(target, false, isCarbine, readiness, sample * .25f);
             _drawing.CheckBody();
             Color32[] pixels = _frame.ReadScene(camera);
             if (readiness >= 1)

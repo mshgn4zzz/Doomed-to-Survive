@@ -6,12 +6,9 @@ namespace Landing.World
 {
     public class ReliefSheet : IDisposable
     {
-        private const int Rows = 96;
-        private const int Columns = 48;
+        private readonly InkGrid _geometry = new InkGrid(48, 96);
         private readonly HashSet<Sprite> _prepared = new HashSet<Sprite>();
         private readonly Dictionary<Sprite, RenderTexture> _maps = new Dictionary<Sprite, RenderTexture>();
-        private readonly Vector2[] _points = new Vector2[(Rows + 1) * (Columns + 1)];
-        private readonly ushort[] _triangles = new ushort[Rows * Columns * 6];
         private readonly DrawingGrid _forms;
         private readonly string _label;
         private readonly Material _bake;
@@ -29,20 +26,6 @@ namespace Landing.World
 
             _bake = new Material(bake);
             _bake.SetTexture("_Control", _forms.Grid);
-            int at = 0;
-            for (int row = 0; row < Rows; row++)
-            {
-                for (int col = 0; col < Columns; col++)
-                {
-                    int i = row * (Columns + 1) + col;
-                    _triangles[at++] = (ushort)i;
-                    _triangles[at++] = (ushort)(i + Columns + 1);
-                    _triangles[at++] = (ushort)(i + 1);
-                    _triangles[at++] = (ushort)(i + 1);
-                    _triangles[at++] = (ushort)(i + Columns + 1);
-                    _triangles[at++] = (ushort)(i + Columns + 2);
-                }
-            }
         }
 
         public int FormCount => _forms.Count;
@@ -54,16 +37,7 @@ namespace Landing.World
                 return;
             }
 
-            Vector2 size = frame.rect.size;
-            for (int row = 0; row <= Rows; row++)
-            {
-                for (int col = 0; col <= Columns; col++)
-                {
-                    _points[row * (Columns + 1) + col] = new Vector2(size.x * col / Columns, size.y * row / Rows);
-                }
-            }
-
-            frame.OverrideGeometry(_points, _triangles);
+            _geometry.Apply(frame);
         }
 
         public RenderTexture GetSurface(Sprite frame, Vector4 profile, Vector4 pupils)

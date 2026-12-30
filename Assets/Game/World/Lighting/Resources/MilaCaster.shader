@@ -3,6 +3,12 @@ Shader "Hidden/Landing/Mila Caster"
     Properties
     {
         [PerRendererData] _MilaStride("Step", Vector) = (0,0,0,0)
+        [PerRendererData] _GaitPace("Step intensity and run", Vector) = (1,0,0,0)
+        [PerRendererData] _GaitRoot("Stride centre", Vector) = (0,0,0,1)
+        [PerRendererData] _LeftAnkle("Left ankle", Vector) = (0,0,0,0)
+        [PerRendererData] _RightAnkle("Right ankle", Vector) = (0,0,0,0)
+        [PerRendererData] _LeftKnee("Left knee", Vector) = (0,0,0,0)
+        [PerRendererData] _RightKnee("Right knee", Vector) = (0,0,0,0)
         [PerRendererData] _MilaStance("Brace", Vector) = (0,0,0,0)
         [PerRendererData] _Footing("Planted stance", Vector) = (0,0,0,0)
         [PerRendererData] _MilaPulse("Hit response", Vector) = (0,0,0,0)
@@ -27,41 +33,93 @@ Shader "Hidden/Landing/Mila Caster"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
             #include "../MilaStride.hlsl"
             CBUFFER_START(UnityPerMaterial)
+                float4 _GaitRoot, _GaitPace, _LeftAnkle, _RightAnkle, _LeftKnee, _RightKnee;
                 float4 _MilaStride, _MilaStance, _MilaPulse, _Footing;
             CBUFFER_END
             float3 _LightDirection;
             float3 _LightPosition;
 
-            float3 StepUnderWeapon(float3 position, float4 stride)
+            float3 GaitShadow(float3 local, float2 joint)
             {
-                float leg = 1 - smoothstep(.081, .454, position.y);
-                float support = (2 * smoothstep(-.042, .042, position.x) - 1) * (stride.x < 2 ? 1 : -1);
-                bool reach = fmod(floor(stride.x), 2) < .5;
-                float lift = reach ? 0 : .041 * saturate(-support);
-                if (stride.w < 0)
-                    return leg * float3(position.x * (reach ? .12 : -.57), lift, 0);
-                float slide = reach ? -.193 * support : -.049 * support;
-                return leg * float3(-.57 * position.x, lift, slide);
+                float3 source;
+                float3 end;
+                float4 foot = joint.x > 0 ? _LeftAnkle : _RightAnkle;
+                float3 knee = joint.x > 0 ? _LeftKnee.xyz : _RightKnee.xyz;
+                if (abs(joint.x) < 1.5)
+                {
+                    source = _GaitRoot.xyz + float3(sign(joint.x) * .054, 0, 0);
+                    end = knee;
+                }
+                else if (abs(joint.x) < 2.5)
+                {
+                    source = knee;
+                    end = foot.xyz;
+                }
+                else
+                {
+                    float sine, cosine;
+                    sincos(foot.w, sine, cosine);
+                    source = foot.xyz - float3(0, .036 * cosine, .036 * sine);
+                    end = foot.xyz + float3(0, -.048 * cosine - .079 * sine,
+                        -.048 * sine + .079 * cosine);
+                }
+                source.z *= -1;
+                end.z *= -1;
+                float3 along = SafeNormalize(end - source);
+                float3 normal = SafeNormalize(cross(float3(1,0,0), along));
+                float3 side = cross(along, normal);
+                float3 vertex = lerp(source, end, joint.y) + side * local.x + along * local.y + normal * local.z;
+                return vertex * _GaitRoot.w;
             }
 
-            float4 Cast(float3 vertex : POSITION) : SV_POSITION
+            float3 MoveBody(float3 p)
             {
-                UNITY_BRANCH if (_Footing.z > 0)
+                bool low = _MilaStride.y > 2.5;
+                float sprint = _GaitPace.y * _GaitPace.x;
+                float belt = low && _MilaStance.w == 0 ? .362 : .439;
+                float scale = low && _MilaStance.w == 0 ? .735 : .983;
+                float3 q = float3(p.x, max(0, p.y - belt), p.z) * scale;
+                if (p.y < belt)
+                    q.xz *= smoothstep(belt - .033, belt, p.y);
+                q.y -= .044;
+                float transfer = smoothstep(.015, .35, q.y);
+                if (sprint > 0 && !low)
                 {
-                    float axis = .5 * (_Footing.x + _Footing.y);
-                    float leg = 1 - smoothstep(.124, .433, vertex.y);
-                    float side = smoothstep(axis - .021, axis + .021, vertex.x);
-                    float source = lerp(_Footing.x, _Footing.y, side);
-                    vertex.xz += leg * float2((side * 2 - 1) * _Footing.z - source, _Footing.w);
+                    q.y -= .042 * transfer * sprint;
+                    if (_MilaStance.w == 0) q.z -= .145 * transfer * sprint;
                 }
-                UNITY_BRANCH if (_MilaStride.y > .5)
+                if (low)
                 {
-                    if (_MilaStance.w > 0) vertex += StepUnderWeapon(vertex, _MilaStride);
-                    vertex += StrideOffset(vertex, _MilaStride, float2(0,-1), float2(1,0), true);
+                    if (_MilaStance.w == 0) q.z -= .068 * transfer;
+                    else q.y -= .023 * transfer;
                 }
-                UNITY_BRANCH if (_MilaStance.w > 0)
-                    vertex += StanceOffset(vertex.xy, _MilaStance, float2(0,-1));
-                vertex.xy += FlinchOffset(vertex.y, _MilaPulse);
+                return (q + _GaitRoot.xyz * float3(1,1,-1)) * _GaitRoot.w;
+            }
+
+            float4 Cast(float3 vertex : POSITION, float2 joint : TEXCOORD0) : SV_POSITION
+            {
+                UNITY_BRANCH if (joint.x != 0)
+                {
+                    if (_MilaStride.y < .5)
+                        return float4(0, 0, 0, 1);
+                    vertex = GaitShadow(vertex, joint);
+                }
+                else
+                {
+                    UNITY_BRANCH if (_Footing.z > 0)
+                    {
+                        float axis = .5 * (_Footing.x + _Footing.y);
+                        float leg = 1 - smoothstep(.124, .433, vertex.y);
+                        float side = smoothstep(axis - .021, axis + .021, vertex.x);
+                        float source = lerp(_Footing.x, _Footing.y, side);
+                        vertex.xz += leg * float2((side * 2 - 1) * _Footing.z - source, _Footing.w);
+                    }
+                    UNITY_BRANCH if (_MilaStride.y > .5)
+                        vertex = MoveBody(vertex);
+                    UNITY_BRANCH if (_MilaStance.w > 0)
+                        vertex += StanceOffset(vertex.xy, _MilaStance, float2(0,-1));
+                    vertex.xy += FlinchOffset(vertex.y, _MilaPulse);
+                }
                 float3 p = TransformObjectToWorld(vertex);
                 #if _CASTING_PUNCTUAL_LIGHT_SHADOW
                     float3 light = SafeNormalize(_LightPosition - p);

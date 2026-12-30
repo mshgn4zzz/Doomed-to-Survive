@@ -11,6 +11,7 @@ namespace Landing.World
         private readonly Dictionary<string, long> _positions = new Dictionary<string, long>();
         private readonly Dictionary<string, Mesh> _loaded = new Dictionary<string, Mesh>();
         private readonly BinaryReader _reader;
+        private readonly ShadowLegs _limbs = new ShadowLegs();
 
         public ShadowBank(string label = "Mila")
         {
@@ -90,10 +91,19 @@ namespace Landing.World
 
             mesh = new Mesh
             {
-                name = Label + " • shadow • " + key,
-                vertices = points,
-                triangles = indices
+                name = Label + " • shadow • " + key
             };
+
+            if (Label == "Mila" && _limbs.IsMobile(key))
+            {
+                _limbs.AddTo(mesh, points, indices);
+            }
+            else
+            {
+                mesh.vertices = points;
+                mesh.triangles = indices;
+            }
+
             mesh.UploadMeshData(true);
             _loaded.Add(key, mesh);
             return mesh;

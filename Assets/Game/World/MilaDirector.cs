@@ -545,6 +545,12 @@ namespace Landing.World
                 return;
             }
 
+            if (_mila.Actor.IsMoving == false && _mila.Poses.IsRaised == false && _enemy == null)
+            {
+                _mila.Show("Idle", position, isDucking);
+                return;
+            }
+
             _mila.Show("Ready", position, isDucking);
         }
 

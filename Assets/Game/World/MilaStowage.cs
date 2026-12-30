@@ -54,27 +54,31 @@ namespace Landing.World
             Vector3 hip = new Vector3(.015f, .863f, -.028f);
             float slope = 0;
             float sway = 0;
-            float lateral = 0;
-            bool isLow = _ink.Pivot.localScale.x < 1.36f;
+            bool isLow = _ink.Pivot.localScale.x < 1.36f || motion.y > 2.5f;
             if (motion.y > .5f)
             {
-                sway = Mathf.Sin((motion.x - .5f) * Mathf.PI * .5f);
-                lateral = .012f * sway;
-                chest = new Vector3(lateral, 1.203f + .022f * sway * sway, .023f);
-                hip.x += lateral * .74f;
-                hip.y -= .028f * (1 - sway * sway);
-                if (motion.y > 1.5f)
+                Vector4 hips = _ink.GetHips();
+                float lateral = -1.77f * hips.x;
+                sway = Mathf.Sin(motion.x * Mathf.PI * .5f);
+                hip = new Vector3(lateral + .015f, hips.y * 1.77f, -.028f + hips.z * 1.77f);
+                chest = new Vector3(lateral, hip.y + .40f, .023f);
+                if (isLow)
                 {
-                    chest.y -= .044f;
-                    chest.z += .097f;
+                    chest.y -= .09f;
+                    chest.z = .108f + hips.z * 1.77f;
+                    slope = 12.35f;
+                }
+                else if (motion.y > 1.5f)
+                {
+                    chest.y -= .042f;
+                    chest.z = .108f;
                     slope = 8.53f;
                 }
             }
-
-            if (isLow)
+            else if (isLow)
             {
-                chest = new Vector3(lateral, .729f + .017f * sway * sway, .128f);
-                hip = new Vector3(.018f + lateral, .397f, -.05f);
+                chest = new Vector3(0, .729f, .128f);
+                hip = new Vector3(.018f, .397f, -.05f);
                 slope = 12.35f;
             }
 

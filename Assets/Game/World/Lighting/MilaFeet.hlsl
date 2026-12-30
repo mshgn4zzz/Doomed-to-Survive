@@ -3,7 +3,32 @@
 
 bool IsBootProfile()
 {
-    return _Footing.x > 0 && _Footing.y == 0;
+    return _Footing.x > 0 && abs(_Footing.y) < .6;
+}
+
+bool IsObliqueSquat()
+{
+    return _LegFit.x < .25 && _Footing.y != 0;
+}
+
+float ProfileBlend()
+{
+    return _LegFit.x < .25 ? .143 : .272;
+}
+
+float BootCoverage(float2 uv)
+{
+    float2 pixel = uv * float2(_Ankles.y, 1) * 500;
+    float x = pixel.x;
+    float y = pixel.y;
+    if (_Footing.y > 0)
+    {
+        float toe = 160 - 28.5 * smoothstep(16, 51, y);
+        float ridge = toe + 13.5 * smoothstep(55, 85, y);
+        return 1 - smoothstep(ridge - .7, ridge + .7, x);
+    }
+    float back = 89 + .248 * max(0,y-18) + 10 * smoothstep(65,84,y);
+    return smoothstep(back-.76,back+.76,x);
 }
 
 float ProfileSide(float row)
@@ -22,7 +47,20 @@ float ProfileX(float2 uv)
 {
     float local = uv.x * _Ankles.y - _Ankles.x;
     float fit = smoothstep(.169, .321, ProfileHeight(uv.y));
-    if (_LegFit.y < 1)
+    if (IsObliqueSquat())
+    {
+        if (ProfileSide(uv.y) > 0)
+            local -= sign(_Footing.y) * .114;
+    }
+    else if (_Footing.y != 0)
+    {
+        float rear = _Footing.y < 0 ? 1 : 0;
+        float level = ProfileHeight(uv.y);
+        float lane = .023 + .006 * rear + .007 * smoothstep(.282,.364,level);
+        float centre = .005 - .016 * rear;
+        local -= (lane * ProfileSide(uv.y) * sign(_Footing.y) + centre) * smoothstep(.123,.236,level);
+    }
+    else if (_LegFit.y < 1)
     {
         float level = ProfileHeight(uv.y);
         float lane = smoothstep(.07, .228, level) * (1 - smoothstep(.291, .43, level));
@@ -59,27 +97,16 @@ float3 ProfileLeg(float2 uv, float2 eye, float2 heading, float3 body)
     boot.xz = heel + right * (ProfileX(uv) + _LegFit.z) * _Footing.z;
     boot.y = ProfileHeight(uv.y);
     join.y = boot.y;
-    return lerp(boot, join, smoothstep(.118, _LegFit.x, boot.y));
+    float2 blend = IsObliqueSquat() ? float2(.075,.176) : float2(.118,_LegFit.x);
+    return lerp(boot, join, smoothstep(blend.x, blend.y, boot.y));
 }
 
-float3 StepForward(float2 uv, float2 eye, float2 heading)
+bool IsRearGuard()
 {
-    float2 lateral = float2(-heading.y, heading.x);
-    float2 right = float2(-eye.y, eye.x);
-    float x = uv.x * _Footing.y - _Footing.w;
-    float support = smoothstep(-.037,.044,x);
-    if (_MilaStride.z == 0) support = 1;
-    if (_MilaStride.z == 4) support = 0;
-    float2 anchor = lerp(_Ankles.xz, _Ankles.yw, support);
-    float spread = StepWidthAtBearing(heading, eye, _MilaStride.x);
-    float2 travel = -heading * _Footing.x + lateral * spread;
-    float3 foot;
-    foot.xz = (support * 2 - 1) * travel + right * ((x - anchor.x) * _Footing.z);
-    foot.y = uv.y + (.006 - anchor.y) * (1 - smoothstep(.016,.262,uv.y));
-    return foot;
+    return _Footing.x > .087 && _Footing.y < -.9 && _Ankles.y < .05;
 }
 
-float3 PlantFeet(float2 local, float2 eye, float2 heading, float relief)
+float3 PlantFeet(float2 local, float2 eye, float2 heading, float relief, out float laneSide)
 {
     float2 lateral = float2(-heading.y, heading.x);
     float2 right = float2(-eye.y, eye.x);
@@ -90,11 +117,6 @@ float3 PlantFeet(float2 local, float2 eye, float2 heading, float relief)
     float centre = middle;
     float band = clamp((_Ankles.y - _Ankles.x) * .085, .004, .021);
     float support = 1 - smoothstep(.032, .188, local.y);
-    if (facing < -.99 && _Ankles.y < .05)
-    {
-        centre += .02 * (1 - smoothstep(.051,.12,local.y));
-        band = .003;
-    }
     if (abs(facing) < 1)
     {
         band = lerp(band, .056, support);
@@ -102,7 +124,26 @@ float3 PlantFeet(float2 local, float2 eye, float2 heading, float relief)
     float join = smoothstep(.142, .282, local.y);
     band = lerp(band, .064, join);
     centre = lerp(centre, middle * .58, join);
+    if (halfSpan > .087)
+    {
+        float notch = smoothstep(.162,.314,local.y);
+        float lane = middle;
+        if (IsRearGuard())
+        {
+            lane += .0215 * (1-smoothstep(.06,.099,local.y));
+            lane += .029 * notch;
+        }
+        else
+        {
+            lane = lerp(middle,middle*.516,notch);
+        }
+        centre = lane;
+        band = lerp(.003,.058,smoothstep(.161,.38,local.y));
+    }
+    laneSide = local.x < centre ? -1 : 1;
     float rightLeg = smoothstep(centre - band, centre + band, local.x);
+    if (IsRearGuard())
+        rightLeg = lerp(laneSide * .5 + .5, rightLeg, smoothstep(.123,.217,local.y));
     float2 anchor = lerp(_Ankles.xz, _Ankles.yw, rightLeg);
     float side = (2 * rightLeg - 1) * sign(facing) * mirror;
     float2 heel = lateral * (halfSpan * side) + heading * _Footing.w;
@@ -111,8 +152,7 @@ float3 PlantFeet(float2 local, float2 eye, float2 heading, float relief)
     if (abs(facing) < 1)
     {
         float angle = abs(dot(heading,eye));
-        float together = abs(facing) < .6 ? .82 : .48;
-        float hold = together * (1 - smoothstep(.087,.223,local.y));
+        float hold = .48 * (1 - smoothstep(.087,.223,local.y));
         float2 hinge = heading * _Footing.w - lateral * halfSpan * mirror * (.88 - angle);
         float2 shift = right * (anchor.x - middle) * mirror;
         heel = lerp(heel, hinge + shift, hold);

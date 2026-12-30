@@ -17,11 +17,6 @@ namespace Landing.World
                 feet = GetFooting(row);
             }
 
-            if (isEnabled && stride.y > .5f && stride.y < 2.5f && Mathf.FloorToInt(stride.x) % 2 == 0)
-            {
-                feet = GetStride(stride);
-            }
-
             _properties.SetVector("_Footing", feet);
             _mark.SetVector("_Footing", feet);
             Shadow.SetFooting(feet.x);
@@ -29,7 +24,7 @@ namespace Landing.World
             {
                 bool isLow = row == Views.Crouch;
                 _properties.SetVector("_LegFit", GetLegFit(isLow));
-                if (feet.y == 0)
+                if (Mathf.Abs(feet.y) < .6f)
                 {
                     BindProfile(isLow);
                 }
@@ -46,82 +41,22 @@ namespace Landing.World
             }
         }
 
-        private Vector4 GetStride(Vector4 stride)
-        {
-            Sprite source = _paint.sprite;
-            if (_steps != null)
-            {
-                source = _steps;
-            }
-
-            float mirror = 1;
-            if (_paint.flipX)
-            {
-                mirror = -1;
-            }
-
-            float reach = .173f;
-            if (stride.y > 1.5f)
-            {
-                reach = .264f;
-            }
-
-            Rect area = source.rect;
-            _properties.SetVector("_Ankles", GetStepAnchors(source.name));
-            return new Vector4(-reach, area.width / area.height, mirror, source.pivot.x / area.height);
-        }
-
-        private Vector4 GetStepAnchors(string name)
-        {
-            switch (name)
-            {
-                case "Front1":
-                    return new Vector4(.022f, .022f, .006f, .006f);
-
-                case "Front3":
-                    return new Vector4(-.025f, -.025f, .006f, .006f);
-
-                case "Away1":
-                    return new Vector4(.032f, .032f, .006f, .006f);
-
-                case "Away3":
-                    return new Vector4(.026f, .026f, .006f, .006f);
-
-                case "Near1":
-                    return new Vector4(-.191f, .14f, .058f, .006f);
-
-                case "Near3":
-                    return new Vector4(-.221f, .153f, .037f, .006f);
-
-                case "Far1":
-                    return new Vector4(-.201f, .162f, .006f, .034f);
-
-                case "Far3":
-                    return new Vector4(-.219f, .182f, .006f, .028f);
-
-                case "Walk1":
-                    return new Vector4(-.196f, .153f, .004f, .01f);
-
-                case "Walk3":
-                    return new Vector4(-.208f, .157f, .004f, .006f);
-
-                case "Sprint1":
-                    return new Vector4(-.358f, .301f, .009f, .06f);
-
-                case "Sprint3":
-                    return new Vector4(-.366f, .312f, .007f, .028f);
-
-                default:
-                    throw new System.ArgumentException(name);
-            }
-        }
-
         private Vector4 GetLegFit(bool isLow)
         {
             const float Rows = 96;
             if (isLow)
             {
-                return new Vector4(20 / Rows, 1, .036f, .22f);
+                float ankle = .036f;
+                if (_frameName == "LowNear")
+                {
+                    ankle = .069f;
+                }
+                else if (_frameName == "LowFar")
+                {
+                    ankle = -.024f;
+                }
+
+                return new Vector4(20 / Rows, 1, ankle, .22f);
             }
 
             if (IsRaisedWeapon())
@@ -157,20 +92,19 @@ namespace Landing.World
 
         private Vector4 GetFooting(string[] row)
         {
-            const float AtRest = .051f;
-            const float OnGuard = .108f;
             float span;
             if (row == Views.Standing || Views.Index == 0 && (_frameName == "Smile" || _frameName == "Hi"))
             {
-                span = AtRest;
+                span = MilaFootwork.StandingSpan;
             }
             else if (row == Views.Crouch)
             {
-                span = .077f;
+                span = MilaFootwork.KneelingSpan;
             }
-            else if (row == Views.Pistol || row == Views.Rifle || IsRaisedWeapon())
+            else if (row == Views.Pistol || row == Views.Rifle ||
+                IsRaisedWeapon() && (_steps != null || Views.Angle == 90 || Views.Angle == 270))
             {
-                span = OnGuard;
+                span = MilaFootwork.GuardSpan;
             }
             else
             {
@@ -203,7 +137,7 @@ namespace Landing.World
 
             if (row == Views.Crouch && (Views.Column == 1 || Views.Column == 3))
             {
-                axis *= .75f;
+                axis *= .5f;
             }
 
             if (Views.Angle == 90 || Views.Angle == 270)
@@ -211,7 +145,7 @@ namespace Landing.World
                 axis = 0;
             }
 
-            return new Vector4(span, axis, mirror, -.019f);
+            return new Vector4(span, axis, mirror, MilaFootwork.RestDepth);
         }
 
         private Vector4 GetAnkles(string name)
@@ -228,12 +162,6 @@ namespace Landing.World
                 case "Turn30":
                     return new Vector4(-.068f, .034f, .004f, .013f);
 
-                case "Turn60":
-                    return new Vector4(-.044f, .013f, .004f, .019f);
-
-                case "Turn120":
-                    return new Vector4(-.064f, .008f, .012f, .004f);
-
                 case "Turn150":
                     return new Vector4(-.069f, .023f, .013f, .004f);
 
@@ -242,12 +170,6 @@ namespace Landing.World
 
                 case "LowFront":
                     return new Vector4(-.079f, .073f, .005f, .005f);
-
-                case "LowNear":
-                    return new Vector4(-.084f, .035f, .006f, .015f);
-
-                case "LowFar":
-                    return new Vector4(-.092f, .021f, .014f, .006f);
 
                 case "LowBack":
                     return new Vector4(-.082f, .08f, .005f, .005f);

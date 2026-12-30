@@ -39,13 +39,13 @@ namespace Landing.World
 
             float touch = Ramp(phase, .113f, .384f) * (1 - Ramp(phase, .783f, .966f));
             depth *= touch;
-            Vector3 palm = _ink.GetPaintPoint(fingers.x, fingers.y, depth);
+            Vector3 palm = _ink.GetPaintPoint(fingers.x, fingers.y, depth, isAnchored: true);
             for (int i = 0; i < 3; i++)
             {
                 Vector3 reach = palm - _ink.Pivot.position;
                 Vector3 advance = Vector3.ProjectOnPlane(Pickup.Target - basePoint - reach, Vector3.up);
                 _ink.SetFootOffset(Vector3.ClampMagnitude(advance, MaximumStep) * step);
-                palm = _ink.GetPaintPoint(fingers.x, fingers.y, depth);
+                palm = _ink.GetPaintPoint(fingers.x, fingers.y, depth, isAnchored: true);
             }
 
             _frame.position = _ink.Pivot.position;

@@ -14,18 +14,26 @@ namespace Landing.World
 
         public string[][] Walking { get; } = new[]
         {
-            new[] { "Front1", "Near1", "Walk1", "Far1", "Away1" },
-            new[] { "Front2", "Near2", "Walk2", "Far2", "Away2" },
-            new[] { "Front3", "Near3", "Walk3", "Far3", "Away3" },
-            new[] { "Front4", "Near4", "Walk4", "Far4", "Away4" }
+            new[] { "Front1", "Near3", "Walk3", "Far3", "Away1" },
+            new[] { "Front4", "Near4", "Walk4", "Far4", "Away2" },
+            new[] { "Front3", "Near1", "Walk1", "Far1", "Away3" },
+            new[] { "Front4", "Near2", "Walk2", "Far2", "Away4" }
         };
 
         public string[][] Running { get; } = new[]
         {
+            new[] { "Front1", "Near3", "Sprint2", "Far3", "Away1" },
+            new[] { "Front4", "Near4", "Sprint1", "Far4", "Away2" },
+            new[] { "Front2", "Near1", "Sprint3", "Far1", "Away3" },
+            new[] { "Front4", "Near2", "Sprint4", "Far2", "Away4" }
+        };
+
+        public string[][] LayeredRun { get; } = new[]
+        {
             new[] { "Front1", "Near1", "Sprint1", "Far1", "Away1" },
-            new[] { "Front2", "Near2", "Sprint2", "Far2", "Away2" },
-            new[] { "Front3", "Near3", "Sprint3", "Far3", "Away3" },
-            new[] { "Front4", "Near4", "Sprint4", "Far4", "Away4" }
+            new[] { "Front4", "Near1", "Sprint1", "Far1", "Away2" },
+            new[] { "Front2", "Near1", "Sprint1", "Far1", "Away3" },
+            new[] { "Front4", "Near1", "Sprint1", "Far1", "Away4" }
         };
 
         public string[][] Creeping { get; } = new[]

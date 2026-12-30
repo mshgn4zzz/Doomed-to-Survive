@@ -25,25 +25,8 @@ namespace Landing.World
 
         public void Preview(StudyPlayback playback, Vector3 target)
         {
-            const float Start = .612f;
             float time = playback.Seconds;
             bool isCarbine = playback.Motion == StudyMotion.Carbine;
-            float duration = 1.62f;
-            float after = time - Start;
-
-            if (isCarbine)
-            {
-                duration = 2.13f;
-                if (after > .238f)
-                {
-                    after -= .238f;
-                }
-                else if (after > .119f)
-                {
-                    after -= .119f;
-                }
-            }
-
             IsRelief = playback.Relief;
             if (playback.Motion == StudyMotion.Switch)
             {
@@ -68,14 +51,14 @@ namespace Landing.World
             }
 
             _breath = time * Mathf.PI;
-            _fired = after;
+            _fired = playback.GetShotAge();
 
-            if (after < 0 || _fired > 1)
+            if (_fired < 0 || _fired > 1)
             {
                 _fired = 1;
             }
 
-            float phase = (time - 1.488f) / duration;
+            float phase = playback.GetReloadPhase();
             if (phase < 0 || phase >= 1)
             {
                 Aim(target, false, isCarbine, time / .389f);

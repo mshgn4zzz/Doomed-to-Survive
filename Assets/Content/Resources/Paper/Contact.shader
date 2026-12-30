@@ -7,6 +7,9 @@ Shader "Landing/Contact"
         [PerRendererData] _MilaBend("Turn guides", 2D) = "gray" {}
         [PerRendererData] _MilaGrid("Control grid", Vector) = (0,0,0,0)
         [PerRendererData] _FootView("Bearing", Vector) = (0,0,0,0)
+        [PerRendererData] _GaitRoot("Pelvis", Vector) = (0,0,0,0)
+        [PerRendererData] _LeftAnkle("Left foot", Vector) = (0,0,0,0)
+        [PerRendererData] _RightAnkle("Right foot", Vector) = (0,0,0,0)
         [PerRendererData] _MilaStride("Step", Vector) = (0,0,0,0)
         [PerRendererData] _Travel("Heading", Vector) = (0,0,0,0)
         [PerRendererData] _Steps("Walking legs", 2D) = "white" {}
@@ -39,6 +42,7 @@ Shader "Landing/Contact"
                 float4 _Rect, _MilaGrid, _FootView, _MilaStride, _Travel;
                 float _SoleWeight;
                 float4 _StepRect, _FootSpan, _Footing;
+                float4 _GaitRoot, _LeftAnkle, _RightAnkle;
             CBUFFER_END
             #include "Assets/Game/World/Lighting/MilaTurn.hlsl"
             #include "Assets/Game/World/Lighting/MilaStride.hlsl"
@@ -70,21 +74,15 @@ Shader "Landing/Contact"
                     o.lift = 0;
                     return o;
                 }
-                UNITY_BRANCH if (_Footing.x < 0)
+                UNITY_BRANCH if (_MilaStride.y > .5)
                 {
-                    float2 local = o.uv * 2 - 1;
                     float2 heading = _Travel.xy;
                     float2 lateral = float2(-heading.y, heading.x);
-                    float spread = StepWidthAtBearing(heading, facing, _MilaStride.x);
-                    float track = clamp(local.y * (1 - .128 / _Footing.x), -1, 1);
-                    float2 offset = lateral * (local.x * .146 + track * spread);
-                    float side = sign(dot(heading, right));
-                    float3 step = StrideOffset(float3(track * side * .17, .031, 0), _MilaStride, heading, right, false);
-                    offset += heading * (local.y * (.128 - _Footing.x) + .015);
-                    foot.xz += scale * (offset + step.xz);
+                    float2 p = (o.uv * 2 - 1) * float2(.51, .63);
+                    foot.xz += scale * _GaitRoot.w * (lateral * p.x + heading * p.y);
                     foot.y += .008;
                     o.clip = TransformWorldToHClip(foot);
-                    o.lift = saturate(step.y * 19);
+                    o.lift = 0;
                     return o;
                 }
                 float x = position.x * unity_SpriteProps.x;
@@ -98,16 +96,23 @@ Shader "Landing/Contact"
                 float2 across = right * x;
                 float2 depth = facing * (.5 - o.uv.y) * .331;
                 o.lift = 0;
-                UNITY_BRANCH if (_MilaStride.y > .5)
-                {
-                    float3 step = StrideOffset(float3(x, .031, 0), _MilaStride, _Travel.xy, right, false);
-                    across += step.xz;
-                    o.lift = saturate(step.y * 14);
-                }
                 foot.xz += scale * (across + depth);
                 foot.y += .008;
                 o.clip = TransformWorldToHClip(foot);
                 return o;
+            }
+
+            float Grounding(float2 p, float4 shoe)
+            {
+                float2 heel = shoe.xz;
+                heel.y += .028 - .045 * sin(shoe.w);
+                float above = max(0, shoe.y - .086 - max(0, .084 * sin(shoe.w)));
+                float2 offset = (p - heel) / (1 + above * 3);
+                float2 penumbra = offset * float2(12, 7.8);
+                float2 sole = offset * float2(22, 12);
+                float spread = .31 * exp2(-dot(penumbra, penumbra));
+                float core = .48 * exp2(-dot(sole, sole)) * (1 - smoothstep(.001, .042, above));
+                return (spread + core) * exp2(-14 * above);
             }
 
             half4 Ink(Varyings i) : SV_Target
@@ -115,18 +120,23 @@ Shader "Landing/Contact"
                 float2 p = (i.uv - .5) * 2;
                 float density = saturate(1 - dot(p,p));
                 half3 tint = half3(.018,.012,.014);
-                UNITY_BRANCH if (_Footing.x != 0)
+                UNITY_BRANCH if (_MilaStride.y > .5)
+                {
+                    float2 local = p * float2(.51,.63);
+                    float left = Grounding(local, _LeftAnkle);
+                    float right = Grounding(local, _RightAnkle);
+                    return half4(tint, 1 - (1-left) * (1-right));
+                }
+                UNITY_BRANCH if (_Footing.x > 0)
                 {
                     float2 shoe = float2(abs(p.x) * (_Footing.x + .114) - _Footing.x, p.y * .17);
-                    if (_Footing.x < 0)
-                        shoe = float2(p.x * .146, abs(p.y) * (.128 - _Footing.x) + _Footing.x);
                     float2 blur = shoe * float2(12, 7);
                     float2 sole = shoe * float2(21, 12);
                     float shadow = .28 * exp2(-dot(blur,blur)) + .51 * exp2(-dot(sole,sole));
                     shadow *= 1 - i.lift * .81;
                     return half4(tint, shadow * (1 - smoothstep(.75, 1, max(abs(p.x),abs(p.y)))));
                 }
-                float u = _MilaStride.w > .5 ? 1 - i.uv.x : i.uv.x;
+                float u = i.uv.x;
                 float2 strip = _Rect.xy + float2(u, .028 + abs(p.y)*.055) * _Rect.zw;
                 float bias = _SoleWeight * (1.5 + 4 * saturate(abs(p.y)));
                 half contact = SAMPLE_TEXTURE2D_BIAS(_MainTex, sampler_MainTex, strip, bias).a;

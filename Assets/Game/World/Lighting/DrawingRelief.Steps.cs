@@ -4,17 +4,30 @@ namespace Landing.World
 {
     public partial class DrawingRelief
     {
+        private readonly MilaFootwork _walk = new MilaFootwork();
         private Sprite _stepPose;
         private Sprite _steps;
         private RenderTexture _stepSurface;
-        private bool _isStepMirrored;
+        private bool _isWalking;
         private bool _isPoseMirrored;
 
         private void BindSteps(Vector4 stride, Vector4 stance, bool isEnabled)
         {
-            bool isAiming = isEnabled && IsRaisedWeapon() && stride.y == 0 &&
+            if (_isMila == false)
+            {
+                return;
+            }
+
+            bool isWalking = stride.y > 0;
+            if (isWalking)
+            {
+                _walk.Apply(_properties);
+                _walk.Apply(_mark);
+            }
+
+            bool isAiming = isEnabled && IsRaisedWeapon() && stance.w > 0 &&
                 (Views.Column == 1 || Views.Column == 3);
-            if (_isMila == false || stride.y < .5f && isAiming == false || stance.w <= 0)
+            if (isWalking == false && isAiming == false)
             {
                 if (_steps != null)
                 {
@@ -26,22 +39,14 @@ namespace Landing.World
                 return;
             }
 
-            int phase = Mathf.FloorToInt(stride.x);
-            int bearing = (int)stride.z;
-            bool isMirror = phase == 3 && (bearing == 0 || bearing == 4);
-            string key = Views.Walking[phase][bearing];
-            if (isAiming)
+            Sprite step = _art.Get(Views.Pistol[Views.Column]);
+            if (isWalking)
             {
-                key = Views.Pistol[Views.Column];
-            }
-            else if (isMirror)
-            {
-                key = Views.Walking[1][bearing];
+                step = _art.Hems.GetLeg(Views.Column).Shoe;
             }
 
-            Sprite step = _art.Get(key);
             Sprite pose = _paint.sprite;
-            if (pose == _stepPose && step == _steps && isMirror == _isStepMirrored &&
+            if (pose == _stepPose && step == _steps && _isWalking == isWalking &&
                 _paint.flipX == _isPoseMirrored && _stepSurface.IsCreated())
             {
                 return;
@@ -49,12 +54,18 @@ namespace Landing.World
 
             _stepPose = pose;
             _steps = step;
-            _isStepMirrored = isMirror;
+            _isWalking = isWalking;
             _isPoseMirrored = _paint.flipX;
             _stepSurface = _sheet.GetSurface(step, GetProfile(step), _art.Landmarks.GetPupils(step.name));
             _properties.SetTexture("_StepSurface", _stepSurface);
             _properties.SetTexture("_Steps", step.texture);
             _mark.SetTexture("_Steps", step.texture);
+            if (isWalking)
+            {
+                BindWalk(pose, step, stance.w > 0);
+                return;
+            }
+
             BindFeet(GetWaist(pose.name), GetStepBand(step.name));
         }
 
@@ -74,12 +85,6 @@ namespace Landing.World
             float seam = (belt.z + belt.y) * .5f / torso.height;
             float span = Mathf.Clamp(width, .92f * legs.width / legs.height, 1.08f * legs.width / legs.height);
             float axis = 1;
-            if (_isStepMirrored)
-            {
-                centre = 1 - centre;
-                axis = -1;
-            }
-
             var rect = new Vector4(legs.x / texture.width, legs.y / texture.height,
                 legs.width / texture.width, legs.height / texture.height);
             var step = new Vector4(seam - centre * width, width - body, 1 / width, band.x / belt.x);
@@ -146,60 +151,6 @@ namespace Landing.World
 
                 case "PistolFar":
                     return new Vector4(.431f, 23, 111, -.85f);
-
-                case "Front1":
-                    return new Vector4(.467f, 22, 137, 0);
-
-                case "Front2":
-                    return new Vector4(.478f, 37, 155, .185f);
-
-                case "Front3":
-                    return new Vector4(.467f, 37, 153, 0);
-
-                case "Away1":
-                    return new Vector4(.455f, 35, 151, 0);
-
-                case "Away2":
-                    return new Vector4(.459f, 19, 137, 0);
-
-                case "Away3":
-                    return new Vector4(.453f, 20, 136, 0);
-
-                case "Near1":
-                    return new Vector4(.454f, 67, 163, .23f);
-
-                case "Near3":
-                    return new Vector4(.458f, 178, 359, .237f);
-
-                case "Walk1":
-                    return new Vector4(.434f, 120, 252, .299f);
-
-                case "Walk3":
-                    return new Vector4(.427f, 130, 266, .293f);
-
-                case "Far1":
-                    return new Vector4(.444f, 87, 179, .261f);
-
-                case "Far2":
-                    return new Vector4(.428f, 35, 131, -.817f);
-
-                case "Near2":
-                    return new Vector4(.379f, 53, 132, 0);
-
-                case "Walk2":
-                    return new Vector4(.361f, 86, 191, 0);
-
-                case "Near4":
-                    return new Vector4(.374f, 35, 162, 0);
-
-                case "Walk4":
-                    return new Vector4(.368f, 46, 212, 0);
-
-                case "Far4":
-                    return new Vector4(.374f, 28, 155, 0);
-
-                case "Far3":
-                    return new Vector4(.449f, 197, 368, .236f);
 
                 default:
                     throw new System.ArgumentException(pose);

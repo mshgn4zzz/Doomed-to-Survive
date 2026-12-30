@@ -89,10 +89,106 @@ ANGLED = {name:i for i, name in enumerate(STILL)}
 ANGLED.update({'Smile':0, 'Hi':0, 'Light':0, 'Draw':0, 'Exhale':0})
 
 
+# Hair centre, hair radius, cheek centre, eye line and chin, in 500-high drawings.
+# The fringe and the jaw occupy different depths even on the same scanline.
+# A missing cheek denotes a view from behind.
+PORTRAITS = {
+    'LowFront': (110, 102, 122, 141, 188),
+    'LowNear': (170, 99, 202, 141, 188),
+    'LowSide': (170, 97, 219, 141, 188),
+    'LowFar': (147, 95, None, 137, 186),
+    'LowBack': (114, 103, None, 137, 186),
+    'Near1': (125, 65, 144, 91, 126),
+    'Near2': (81, 64, 99, 91, 126),
+    'Near3': (148, 63, 166, 90, 124),
+    'Near4': (70, 65, 88, 91, 126),
+    'Far1': (140, 67, None, 95, 137),
+    'Far2': (79, 65, None, 96, 135),
+    'Far3': (145, 63, None, 94, 131),
+    'Far4': (71, 66, None, 97, 136),
+    'PistolNear': (74, 61, 92, 92, 126),
+    'PistolSide': (64, 59, 92, 92, 126),
+    'PistolFar': (65, 58, 103, 93, 125),
+    'PistolBack': (69, 63, None, 95, 130),
+    'RifleNear': (75, 61, 91, 92, 126),
+    'RifleSide': (64, 58, 92, 91, 126),
+    'RifleFar': (65, 58, 103, 92, 125),
+    'RifleBack': (71, 64, None, 94, 130),
+    'Ready': (108, 66, 110, 88, 122),
+    'Aim': (96, 67, 117, 91, 122),
+    'Care': (128, 90, 135, 120, 162),
+    'Walk1': (133, 64, 165, 104, 139),
+    'Walk2': (80, 62, 111, 102, 136),
+    'Walk3': (143, 64, 174, 103, 140),
+    'Walk4': (66, 63, 97, 102, 137),
+    'Front1': (78, 68, 79, 88, 122),
+    'Front2': (100, 68, 100, 88, 122),
+    'Front3': (95, 67, 96, 88, 122),
+    'Front4': (83, 68, 85, 88, 122),
+    'Away1': (85, 68, None, 89, 127),
+    'Away2': (75, 66, None, 89, 126),
+    'Away3': (73, 67, None, 89, 129),
+    'Away4': (80, 67, None, 89, 129),
+    'Sprint1': (300, 85, 342, 117, 157),
+    'Sprint2': (198, 83, 238, 117, 159),
+    'Sprint3': (312, 84, 351, 117, 157),
+    'Sprint4': (206, 84, 244, 117, 159),
+    'Sneak1': (280, 92, 326, 130, 173),
+    'Sneak2': (207, 90, 251, 129, 175),
+    'Sneak3': (289, 93, 334, 132, 178),
+    'Sneak4': (200, 92, 244, 129, 174),
+    'Crouch': (189, 108, 220, 151, 201),
+    'Kneel': (143, 102, 180, 139, 190),
+    'Reload': (77, 70, 99, 103, 132),
+    'Push': (203, 76, 234, 103, 137),
+    'Scavenge': (236, 110, 262, 166, 204),
+    'Drink': (98, 92, 112, 97, 143),
+    'WatchRifle': (76, 64, 94, 94, 128),
+    'AimRifle': (77, 67, 106, 98, 125),
+    'KneelRifle': (162, 87, 201, 121, 164),
+    'ReloadRifle': (82, 69, 100, 103, 132),
+    'Give': (76, 68, 81, 91, 128),
+    'Blink': (85, 70, 86, 93, 131),
+    'Speak': (86, 70, 86, 93, 131),
+    'Alarm': (93, 73, 96, 101, 138),
+    'Spring': (193, 72, 232, 95, 135),
+    'Land': (151, 80, 182, 122, 163),
+    'StewOpen': (94, 74, 89, 103, 138),
+    'StewScoop': (95, 74, 90, 103, 138),
+    'StewEat': (100, 75, 88, 103, 138),
+    'MilkOpen': (92, 75, 88, 103, 138),
+    'MilkRaise': (80, 75, 72, 103, 138),
+    'MilkTaste': (100, 77, 88, 103, 140),
+    'Uncap': (88, 72, 80, 103, 138),
+    'Raise': (82, 72, 72, 103, 138),
+    'Swallow': (86, 80, 91, 93, 132),
+    'CheckPills': (94, 71, 84, 103, 138),
+    'Dispense': (92, 71, 83, 103, 138),
+    'Dose': (90, 71, 81, 103, 138),
+    'Wrap1': (80, 65, 92, 99, 130),
+    'Wrap2': (76, 66, 87, 99, 130),
+    'Wrap3': (74, 66, 85, 99, 130),
+    'AidKit1': (74, 66, 84, 99, 130),
+    'AidKit2': (74, 67, 86, 99, 130),
+    'AidKit3': (73, 67, 85, 99, 130),
+    'PrepareAid': (87, 73, 97, 99, 135),
+    'OfferAid': (120, 85, 131, 117, 152),
+    'Bind': (131, 88, 145, 124, 160),
+    'KneelRoll': (127, 93, 147, 123, 164),
+    'Perch': (114, 70, 114, 92, 129),
+    'Inhale': (104, 70, 94, 90, 126),
+    'Breathe': (113, 74, 109, 90, 128),
+    'Wonder': (132, 70, 126, 91, 127),
+    'Ponder': (104, 70, 101, 93, 129),
+    'Startle': (110, 68, 121, 89, 123),
+}
+
+
 class Form:
     def __init__(self, data, pivot):
         h,w = data.shape[:2]
         self.dx, self.dy = 1000*w/h/(COLS-1), 1000/(ROWS-1)
+        self.origin = pivot * 1000/h
         self.x = (np.linspace(0, w, COLS)[None,:] - pivot) * 1000/h
         self.y = np.linspace(0, 1000, ROWS)[:,None]
         rows = np.linspace(0, h-1, ROWS).round().astype(int)
@@ -194,6 +290,34 @@ class Form:
         radius = np.clip(width[peak]*.563*self.dx, 89, 231)
         return self.oval(x,y,radius,bottom*self.dy*.504) * min(139, radius*.77)
 
+    def fit_head(self, name, height, silhouette, inner):
+        cx, radius, face, eyes, chin = PORTRAITS[name]
+        r = 2 * radius
+        axis = 2 * cx - self.origin
+        brow = 2 * eyes
+        base = 2 * chin
+        z = min(r * .754, 138)
+        centre = brow - .266*r
+        top = self.oval(axis, centre, 1.18*r, r*1.065) * z
+        top += inner*.11
+        if face is not None:
+            # Give the eyes, cheeks and jaw one curved surface. In low poses
+            # these pixels occupy the same vertical band as the forearms do
+            # in an upright pose, so they cannot inherit arm thickness.
+            plane = 2*face - self.origin
+            dx = (self.x - plane) / r
+            dy = (self.y - (brow + .104*r)) / r
+            dist = dx*dx*.87 + dy*dy
+            smooth_face = z*(.988 - .55*dist)
+            mask = np.clip((.586 - dist)/.359, 0, 1)
+            mask = mask*mask*(3 - 2*mask)
+            top += mask*(smooth_face-top)
+        top = np.maximum(top, .67*silhouette)
+        band = np.clip((base + 13 - self.y) / 31, 0, 1)
+        horizontal = np.clip((1.17*r - np.abs(self.x-axis)) / (.25*r), 0, 1)
+        amount = band*band*(3-2*band)*horizontal
+        return height + amount * (top-height)
+
     def smooth(self, value, reach):
         return smooth(smooth(value,0,max(1,round((reach/self.dy)**2))),
                       1,max(1,round((reach/self.dx)**2)))
@@ -223,6 +347,8 @@ class Form:
             height += np.minimum(25,arm*1.12)
             height += inner*.16
             height -= np.clip((290-self.y)/140,0,1)*garment*2
+            if name in PORTRAITS:
+                height = self.fit_head(name, height, silhouette, inner)
         height *= .62 + .38 * np.clip((boundary-.23)/.758, 0,1)
         height = limit_span(height, 1, self.dx * 1.37)
         height = limit_span(height, 0, self.dy * 1.48)

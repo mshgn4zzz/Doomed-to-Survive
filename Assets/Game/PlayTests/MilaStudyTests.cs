@@ -326,7 +326,13 @@ namespace Landing.PlayTests
             int index = _sprite.ViewIndex;
             Sprite drawing = _sprite.Surface.sprite;
             Assert.IsTrue(lamp.IsMoving);
-            Assert.AreSame(_scope.Resolve<ArtLibrary>().Get(_rows.Walking[_playback.Sample][1]), drawing);
+            int sample = _playback.Sample;
+            if (index > 4)
+            {
+                sample = (sample + 2) % 4;
+            }
+
+            Assert.AreSame(_scope.Resolve<ArtLibrary>().Get(_rows.Walking[sample][1]), drawing);
             Assert.AreEqual(3, Properties().GetVector("_MilaBody").w);
             _frame.Capture("Mila-Step");
             yield return Press(Key.C);
@@ -485,6 +491,7 @@ namespace Landing.PlayTests
             foreach (var label in prompts)
             {
                 Assert.AreEqual(1, label.cachedTextGenerator.lineCount, label.text);
+                Assert.LessOrEqual(label.preferredWidth, label.rectTransform.rect.width, label.text);
             }
         }
 
@@ -496,11 +503,12 @@ namespace Landing.PlayTests
             var session = _scope.Resolve<Expedition>();
             yield return Press(Key.Digit2);
             var samples = new bool[4];
+            var arms = new[] { "Front1", "Front4", "Front3", "Front4" };
             for (int i = 0; i < 42; i++)
             {
                 int phase = _playback.Sample;
                 samples[phase] = true;
-                Assert.AreEqual("Front" + (phase + 1), _sprite.Surface.sprite.name);
+                Assert.AreEqual(arms[phase], _sprite.Surface.sprite.name);
                 yield return null;
             }
             CollectionAssert.DoesNotContain(samples, false);
@@ -739,7 +747,13 @@ namespace Landing.PlayTests
                     _floor.Illustration.rotation = Quaternion.Euler(0, 180f - 45f * step, 0);
                     _sprite.Show(_playback, _sight.Eye.position);
                     string[] row = rows[_playback.Sample];
-                    Assert.AreEqual(row[column], _sprite.Surface.sprite.name);
+                    int arm = _playback.Sample;
+                    if (step > 4)
+                    {
+                        arm = (arm + 2) % 4;
+                    }
+
+                    Assert.AreEqual(rows[arm][column], _sprite.Surface.sprite.name);
                     Assert.AreEqual(column, Properties().GetVector("_MilaStride").z);
                     Assert.Greater(Properties().GetVector("_MilaGrid").z, 0);
                     Assert.AreSame(art.Shadows.Get(row[0]), volume.sharedMesh);
@@ -941,8 +955,14 @@ namespace Landing.PlayTests
                     model.rotation = Quaternion.Euler(0, 180f - 45f * side, 0);
                     _sprite.Show(playback, _sight.Eye.position);
                     Assert.AreEqual(rows[playback.Sample][side], _sprite.Surface.sprite.name);
-                    bool isOtherFoot = isRunning && playback.Sample == 3 && (side == 0 || side == 4);
-                    Assert.AreEqual(isOtherFoot, Properties().GetVector("_MilaStride").w > .5f);
+                    var projected = new MaterialPropertyBlock();
+                    volume.GetPropertyBlock(projected);
+                    MaterialPropertyBlock ink = Properties();
+                    Assert.AreEqual(ink.GetVector("_LeftAnkle"), projected.GetVector("_LeftAnkle"));
+                    Assert.AreEqual(ink.GetVector("_RightAnkle"), projected.GetVector("_RightAnkle"));
+                    Assert.AreEqual(ink.GetVector("_LeftKnee"), projected.GetVector("_LeftKnee"));
+                    Assert.AreEqual(ink.GetVector("_RightKnee"), projected.GetVector("_RightKnee"));
+                    Assert.AreNotEqual(ink.GetVector("_LeftAnkle"), ink.GetVector("_RightAnkle"));
 
                     if (isStudy == false)
                     {

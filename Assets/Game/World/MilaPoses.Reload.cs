@@ -7,6 +7,7 @@ namespace Landing.World
         public void Reload(Vector3 target, bool isLow, bool isCarbine, float phase, bool isDry = true)
         {
             SetWeapon(MilaMotion.Reload, target, isCarbine);
+            ReloadPhase = phase;
             float tuck = Ramp(phase, 0, .183f) * (1 - Ramp(phase, .817f, 1));
             float exchange = Ramp(phase, .266f, .419f) * (1 - Ramp(phase, .467f, .597f));
             float seat = Ramp(phase, .667f, .692f) * (1 - Ramp(phase, .702f, .779f));
@@ -39,7 +40,7 @@ namespace Landing.World
                 Draw(pose, stance, 1, IsFacingLeft());
             }
 
-            AlignShot(target, isLow, -1, 1 - tuck, 0);
+            AlignShot(target, isLow, 1 - tuck, 0);
         }
     }
 }

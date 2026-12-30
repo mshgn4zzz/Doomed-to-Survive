@@ -163,6 +163,83 @@ def check_atlas():
     print(f"{len(sprites)} sprite definitions checked on {len(sizes)} sheets")
 
 
+def check_mila_layers():
+    root = ASSETS / "Content/Resources"
+    atlas = character_drawings(root)
+    sizes = {}
+    for entry in (root / "Frames/Atlas.txt").read_text().splitlines():
+        _, label, _, _, width, height, *_ = entry.split()
+        sizes[label] = int(width), int(height)
+    profile = root / "Paper"
+    gear = profile / "MilaEquipment.png"
+    with gear.open("rb") as file:
+        header = file.read(26)
+    master = ROOT / "Tools/MilaEquipment.svg"
+    if (header[:8] != bytes.fromhex("89504e470d0a1a0a") or header[25] != 6 or
+            struct.unpack(">II", header[16:24]) != (1536, 1536) or
+            'viewBox="0 0 384 384"' not in master.read_text()):
+        raise ValueError(f"{gear}: check RGBA equipment sheet and source drawing")
+    sections = {}
+    for block in (profile / "MilaPieces.txt").read_text().split("@ "):
+        if not block.strip():
+            continue
+        labels, *lines = block.strip().splitlines()
+        layers = {"Torso"}
+        edges = 0
+        for line in lines:
+            if not line.strip():
+                continue
+            slot, *points = line.split()
+            if "Jersey" in layers or slot in layers or len(points) < 8 or len(points) % 2:
+                raise ValueError(f"{labels}: check the outline and joint for {slot}")
+            layers.add(slot)
+            edges += len(points) // 2 - 1
+            xs = list(map(int, points[::2]))
+            ys = list(map(int, points[1::2]))
+            for label in labels.split():
+                width = atlas[label] * 500
+                if xs[0] > width or max(xs) > width + 5 or min(xs + ys) < 0 or max(ys) > 500:
+                    raise ValueError(f"{label}: {slot} outside the source sprite")
+        if "Head" not in layers or len(layers) > 14 or edges > 512:
+            raise ValueError(f"{labels}: invalid Mila layers or contour budget")
+        for label in labels.split():
+            if label in sections:
+                raise ValueError(f"{label}: duplicate sprite pattern")
+            sections[label] = layers
+
+    if sections.keys() != atlas.keys():
+        raise ValueError(f"Check Mila sprite coverage for {sorted(sections.keys() ^ atlas.keys())}")
+
+    poses = set()
+    for line in (profile / "MilaHems.txt").read_text().splitlines():
+        label, *values = line.split()
+        x, y, scale, crown, *outline = map(int, values)
+        horizontal, vertical = outline[::2], outline[1::2]
+        w, h = sizes[label]
+        if (label in poses or label not in sections or len(outline) < 4 or len(outline) % 2 or
+                not 0 < x < w or not 0 < y < h or not 0 < crown < w or scale <= 0 or
+                horizontal != sorted(set(horizontal)) or min(outline) < 0 or
+                max(horizontal) > w + 1 or max(vertical) > h):
+            raise ValueError(f"{label}: invalid belt, head or garment contour")
+        poses.add(label)
+
+    legs = (profile / "MilaSteps.txt").read_text().splitlines()
+    if len(legs) != 5:
+        raise ValueError("Mila needs the front, two diagonals, side and back foot profiles")
+    for line in legs:
+        shoe, pivot, left, right, lining, *centres, x0, y0, x1, y1 = line.split()
+        if (shoe not in poses or lining not in sections or len(centres) != 4 or
+                not 0 <= int(left) < int(pivot) < int(right) <= sizes[shoe][0] or
+                not 0 <= int(x0) < int(x1) <= atlas[lining] * 500 or not 0 <= int(y1) < int(y0) <= 500 or
+                any(not 0 < int(c) < atlas[lining] * 500 for c in centres)):
+            raise ValueError(f"{shoe}: check shoe crop and leg samples")
+    for name in ("Reload", "ReloadRifle"):
+        if not {"Item", "Magazine", "Support", "Grip"} <= sections[name]:
+            raise ValueError(f"{name}: reload needs distinct weapon, magazine and wrists")
+    cuts = sum(map(len, sections.values()))
+    print(f"{cuts} sprite parts across {len(sections)} drawings, {len(poses)} walking contours")
+
+
 def check_turn_guides():
     root = ASSETS / "Content/Resources"
     atlas = {}
@@ -390,6 +467,7 @@ def main():
     guids = check_guids()
     check_scenery(guids)
     check_atlas()
+    check_mila_layers()
     check_turn_guides()
     check_body_forms()
     check_body_forms("ThreatForms", threat_drawings)

@@ -35,6 +35,7 @@ namespace Landing.World
         public MilaCraft Craft { get; }
         public bool IsRelief { get; set; } = true;
         public float TimeAfterShot => _fired;
+        public float ReloadPhase { get; private set; }
 
         public MilaMotion Motion
         {

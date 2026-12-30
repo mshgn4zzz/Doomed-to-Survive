@@ -74,7 +74,8 @@ namespace Landing.World
             }
         }
 
-        public void Show(string pose, string[] row, Vector3 forward, bool isEnabled, Vector4 stride, Vector4 stance)
+        public void Show(string pose, string[] row, Vector3 forward, bool isEnabled, Vector4 stride,
+            Vector4 stance, MilaFootwork walk)
         {
             if (isEnabled == false)
             {
@@ -85,11 +86,20 @@ namespace Landing.World
 
             if (row == null && stride.y > .5f && stance.w > 0)
             {
-                stride.w = -1;
+                row = _views.Pistol;
+                if (pose == "AimRifle")
+                {
+                    row = _views.Rifle;
+                }
             }
 
-            if (stride != _lastStride || stance != _lastStance)
+            if (stride != _lastStride || stance != _lastStance || stride.y > 0 && walk.IsPaceChanged)
             {
+                if (stride.y > 0)
+                {
+                    walk.Apply(_motion);
+                }
+
                 _motion.SetVector("_MilaStride", stride);
                 _motion.SetVector("_MilaStance", stance);
                 _lastStance = stance;
