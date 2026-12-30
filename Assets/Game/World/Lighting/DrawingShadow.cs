@@ -16,6 +16,7 @@ namespace Landing.World
         private Vector4 _lastStride;
         private Vector4 _lastStance;
         private Transform _observer;
+        private Vector4 _lastFooting;
 
         public DrawingShadow(ShadowBank bank, SpriteRenderer paint, DirectionalFrames views)
         {
@@ -46,6 +47,31 @@ namespace Landing.World
         {
             _motion.SetVector("_MilaPulse", pulse);
             _caster.SetPropertyBlock(_motion);
+        }
+
+        public void SetFooting(float halfSpan)
+        {
+            Vector4 ankles = Vector4.zero;
+            if (halfSpan > 0)
+            {
+                switch (_key)
+                {
+                    case "Ready":
+                        ankles = new Vector4(-.139f, .145f, halfSpan, .006f);
+                        break;
+
+                    case "WatchRifle":
+                        ankles = new Vector4(-.133f, .035f, halfSpan, .004f);
+                        break;
+                }
+            }
+
+            if (_lastFooting != ankles)
+            {
+                _motion.SetVector("_Footing", ankles);
+                _caster.SetPropertyBlock(_motion);
+                _lastFooting = ankles;
+            }
         }
 
         public void Show(string pose, string[] row, Vector3 forward, bool isEnabled, Vector4 stride, Vector4 stance)

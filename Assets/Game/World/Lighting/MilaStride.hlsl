@@ -30,10 +30,20 @@ float3 StanceOffset(float2 p, float4 stance, float2 heading)
     return float3(offset.x, stance.y * shoulder - stance.z * face * .52, offset.y);
 }
 
+float StepWidthAtBearing(float2 heading, float2 eye, float frame)
+{
+    float front = smoothstep(.64, .998, abs(dot(heading, eye)));
+    return (frame < 2 ? .027 : -.027) * front;
+}
+
+float SlideFoot(float4 stride)
+{
+    return (.5 - frac(stride.x)) * (stride.y > 1.5 ? .178 : .149);
+}
+
 float3 StrideOffset(float3 p, float4 stride, float2 heading, float2 right, bool volume)
 {
     float frame = floor(stride.x);
-    float t = frac(stride.x);
     float beat = (stride.x - .5) * 1.57079633;
     float sway = sin(beat);
     float phase = cos(beat);
@@ -51,7 +61,7 @@ float3 StrideOffset(float3 p, float4 stride, float2 heading, float2 right, bool 
     float lift = (.012 * bounce - .004) * upper;
     offset += lateral * (hair * (.009 * phase + .004 * sway));
     float side = sign(volume ? 1 : across);
-    float contact = (.5 - t) * (run ? .178 : .149);
+    float contact = SlideFoot(stride);
     float skip = 0;
     float toe = 0;
 

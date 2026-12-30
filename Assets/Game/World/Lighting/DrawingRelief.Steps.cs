@@ -10,9 +10,11 @@ namespace Landing.World
         private bool _isStepMirrored;
         private bool _isPoseMirrored;
 
-        private void BindSteps(Vector4 stride, Vector4 stance)
+        private void BindSteps(Vector4 stride, Vector4 stance, bool isEnabled)
         {
-            if (_isMila == false || stride.y < .5f || stance.w <= 0)
+            bool isAiming = isEnabled && IsRaisedWeapon() && stride.y == 0 &&
+                (Views.Column == 1 || Views.Column == 3);
+            if (_isMila == false || stride.y < .5f && isAiming == false || stance.w <= 0)
             {
                 if (_steps != null)
                 {
@@ -28,13 +30,13 @@ namespace Landing.World
             int bearing = (int)stride.z;
             bool isMirror = phase == 3 && (bearing == 0 || bearing == 4);
             string key = Views.Walking[phase][bearing];
-            if (isMirror)
+            if (isAiming)
+            {
+                key = Views.Pistol[Views.Column];
+            }
+            else if (isMirror)
             {
                 key = Views.Walking[1][bearing];
-            }
-            else if (bearing > 0 && bearing < 4 && phase % 2 == 1)
-            {
-                key = Views.Pistol[bearing];
             }
 
             Sprite step = _art.Get(key);
@@ -54,6 +56,11 @@ namespace Landing.World
             _properties.SetTexture("_Steps", step.texture);
             _mark.SetTexture("_Steps", step.texture);
             BindFeet(GetWaist(pose.name), GetStepBand(step.name));
+        }
+
+        private bool IsRaisedWeapon()
+        {
+            return _frameName == "Aim" || _frameName == "AimRifle";
         }
 
         private void BindFeet(Vector4 belt, Vector4 band)
@@ -83,6 +90,8 @@ namespace Landing.World
             }
 
             var cut = new Vector4(belt.x, belt.w / torso.width, band.w, .352f);
+            var basis = new Vector4(legs.width / legs.height, _steps.pivot.x / legs.height, 0, 0);
+            _properties.SetVector("_StepBasis", basis);
             _properties.SetVector("_StepFit", step);
             _properties.SetVector("_StepCut", cut);
             _properties.SetVector("_StepRect", rect);
@@ -132,6 +141,12 @@ namespace Landing.World
         {
             switch (pose)
             {
+                case "PistolNear":
+                    return new Vector4(.429f, 26, 126, 0);
+
+                case "PistolFar":
+                    return new Vector4(.431f, 23, 111, -.85f);
+
                 case "Front1":
                     return new Vector4(.467f, 22, 137, 0);
 
@@ -165,13 +180,29 @@ namespace Landing.World
                 case "Far1":
                     return new Vector4(.444f, 87, 179, .261f);
 
+                case "Far2":
+                    return new Vector4(.428f, 35, 131, -.817f);
+
+                case "Near2":
+                    return new Vector4(.379f, 53, 132, 0);
+
+                case "Walk2":
+                    return new Vector4(.361f, 86, 191, 0);
+
+                case "Near4":
+                    return new Vector4(.374f, 35, 162, 0);
+
+                case "Walk4":
+                    return new Vector4(.368f, 46, 212, 0);
+
+                case "Far4":
+                    return new Vector4(.374f, 28, 155, 0);
+
                 case "Far3":
                     return new Vector4(.449f, 197, 368, .236f);
 
                 default:
-                    Vector4 neutral = GetWaist(pose);
-                    neutral.w = 0;
-                    return neutral;
+                    throw new System.ArgumentException(pose);
             }
         }
     }

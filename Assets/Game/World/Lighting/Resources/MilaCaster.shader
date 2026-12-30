@@ -4,6 +4,7 @@ Shader "Hidden/Landing/Mila Caster"
     {
         [PerRendererData] _MilaStride("Step", Vector) = (0,0,0,0)
         [PerRendererData] _MilaStance("Brace", Vector) = (0,0,0,0)
+        [PerRendererData] _Footing("Planted stance", Vector) = (0,0,0,0)
         [PerRendererData] _MilaPulse("Hit response", Vector) = (0,0,0,0)
     }
     SubShader
@@ -26,7 +27,7 @@ Shader "Hidden/Landing/Mila Caster"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
             #include "../MilaStride.hlsl"
             CBUFFER_START(UnityPerMaterial)
-                float4 _MilaStride, _MilaStance, _MilaPulse;
+                float4 _MilaStride, _MilaStance, _MilaPulse, _Footing;
             CBUFFER_END
             float3 _LightDirection;
             float3 _LightPosition;
@@ -45,6 +46,14 @@ Shader "Hidden/Landing/Mila Caster"
 
             float4 Cast(float3 vertex : POSITION) : SV_POSITION
             {
+                UNITY_BRANCH if (_Footing.z > 0)
+                {
+                    float axis = .5 * (_Footing.x + _Footing.y);
+                    float leg = 1 - smoothstep(.124, .433, vertex.y);
+                    float side = smoothstep(axis - .021, axis + .021, vertex.x);
+                    float source = lerp(_Footing.x, _Footing.y, side);
+                    vertex.xz += leg * float2((side * 2 - 1) * _Footing.z - source, _Footing.w);
+                }
                 UNITY_BRANCH if (_MilaStride.y > .5)
                 {
                     if (_MilaStance.w > 0) vertex += StepUnderWeapon(vertex, _MilaStride);

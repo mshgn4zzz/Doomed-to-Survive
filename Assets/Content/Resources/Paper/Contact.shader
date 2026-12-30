@@ -11,6 +11,7 @@ Shader "Landing/Contact"
         [PerRendererData] _Travel("Heading", Vector) = (0,0,0,0)
         [PerRendererData] _Steps("Walking legs", 2D) = "white" {}
         [PerRendererData] _StepRect("Step UV", Vector) = (0,0,0,0)
+        [PerRendererData] _Footing("Standing feet", Vector) = (0,0,0,0)
         [PerRendererData] _FootSpan("Shoe placement", Vector) = (0,0,0,0)
         [PerRendererData] _SoleWeight("Sole contact", Float) = 0
     }
@@ -37,7 +38,7 @@ Shader "Landing/Contact"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Rect, _MilaGrid, _FootView, _MilaStride, _Travel;
                 float _SoleWeight;
-                float4 _StepRect, _FootSpan;
+                float4 _StepRect, _FootSpan, _Footing;
             CBUFFER_END
             #include "Assets/Game/World/Lighting/MilaTurn.hlsl"
             #include "Assets/Game/World/Lighting/MilaStride.hlsl"
@@ -58,6 +59,34 @@ Shader "Landing/Contact"
                 float2 right = float2(-facing.y,facing.x);
                 float scale = length(TransformObjectToWorldDir(float3(1,0,0), false));
                 o.uv = (uv - _Rect.xy) / _Rect.zw;
+                UNITY_BRANCH if (_Footing.x > 0)
+                {
+                    float2 local = o.uv * 2 - 1;
+                    float2 heading = _Travel.xy;
+                    float2 lateral = float2(-heading.y, heading.x);
+                    foot.xz += scale * (lateral * local.x * (_Footing.x + .114) + heading * (.016 + local.y * .17));
+                    foot.y += .008;
+                    o.clip = TransformWorldToHClip(foot);
+                    o.lift = 0;
+                    return o;
+                }
+                UNITY_BRANCH if (_Footing.x < 0)
+                {
+                    float2 local = o.uv * 2 - 1;
+                    float2 heading = _Travel.xy;
+                    float2 lateral = float2(-heading.y, heading.x);
+                    float spread = StepWidthAtBearing(heading, facing, _MilaStride.x);
+                    float track = clamp(local.y * (1 - .128 / _Footing.x), -1, 1);
+                    float2 offset = lateral * (local.x * .146 + track * spread);
+                    float side = sign(dot(heading, right));
+                    float3 step = StrideOffset(float3(track * side * .17, .031, 0), _MilaStride, heading, right, false);
+                    offset += heading * (local.y * (.128 - _Footing.x) + .015);
+                    foot.xz += scale * (offset + step.xz);
+                    foot.y += .008;
+                    o.clip = TransformWorldToHClip(foot);
+                    o.lift = saturate(step.y * 19);
+                    return o;
+                }
                 float x = position.x * unity_SpriteProps.x;
                 UNITY_BRANCH if (_FootSpan.z != 0)
                     x += (_FootSpan.x + o.uv.x * _FootSpan.y) * sign(_FootSpan.w);
@@ -86,6 +115,17 @@ Shader "Landing/Contact"
                 float2 p = (i.uv - .5) * 2;
                 float density = saturate(1 - dot(p,p));
                 half3 tint = half3(.018,.012,.014);
+                UNITY_BRANCH if (_Footing.x != 0)
+                {
+                    float2 shoe = float2(abs(p.x) * (_Footing.x + .114) - _Footing.x, p.y * .17);
+                    if (_Footing.x < 0)
+                        shoe = float2(p.x * .146, abs(p.y) * (.128 - _Footing.x) + _Footing.x);
+                    float2 blur = shoe * float2(12, 7);
+                    float2 sole = shoe * float2(21, 12);
+                    float shadow = .28 * exp2(-dot(blur,blur)) + .51 * exp2(-dot(sole,sole));
+                    shadow *= 1 - i.lift * .81;
+                    return half4(tint, shadow * (1 - smoothstep(.75, 1, max(abs(p.x),abs(p.y)))));
+                }
                 float u = _MilaStride.w > .5 ? 1 - i.uv.x : i.uv.x;
                 float2 strip = _Rect.xy + float2(u, .028 + abs(p.y)*.055) * _Rect.zw;
                 float bias = _SoleWeight * (1.5 + 4 * saturate(abs(p.y)));

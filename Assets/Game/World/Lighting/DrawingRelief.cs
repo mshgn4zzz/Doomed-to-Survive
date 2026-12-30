@@ -82,7 +82,14 @@ namespace Landing.World
                 if (_lastStride != stride || _lastStance != stance)
                 {
                     _paint.GetPropertyBlock(_properties);
-                    ApplyMotion(stride, forward, stance);
+                    bool isNewStep = _lastStride.y != stride.y ||
+                        Mathf.FloorToInt(_lastStride.x) != Mathf.FloorToInt(stride.x);
+                    ApplyMotion(stride, forward, stance, isEnabled);
+                    if (isNewStep)
+                    {
+                        BindFooting(row, forward, stride, isEnabled);
+                    }
+
                     _paint.SetPropertyBlock(_properties);
                     _contact.SetPropertyBlock(_mark);
                 }
@@ -91,7 +98,8 @@ namespace Landing.World
             }
 
             _paint.GetPropertyBlock(_properties);
-            ApplyMotion(stride, forward, stance);
+            ApplyMotion(stride, forward, stance, isEnabled);
+            BindFooting(row, forward, stride, isEnabled);
             Vector4 profile = Vector4.zero;
             if (_isMila)
             {
@@ -164,9 +172,9 @@ namespace Landing.World
             }
         }
 
-        private void ApplyMotion(Vector4 stride, Vector3 forward, Vector4 stance)
+        private void ApplyMotion(Vector4 stride, Vector3 forward, Vector4 stance, bool isEnabled)
         {
-            BindSteps(stride, stance);
+            BindSteps(stride, stance, isEnabled);
             _lastStride = stride;
             _lastStance = stance;
             _properties.SetVector("_MilaStance", stance);
