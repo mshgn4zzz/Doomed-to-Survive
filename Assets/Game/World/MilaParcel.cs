@@ -1,57 +1,107 @@
 using Landing.Application;
-using Landing.Combat;
+using Landing.Survival;
 using UnityEngine;
 
 namespace Landing.World
 {
     public class MilaParcel : IHandAction
     {
-        private readonly InkHands _hands;
+        private readonly PaperActor _ink;
+        private readonly Transform _stage;
         private readonly ExchangeDisplay _show;
-        private Transform _holstered;
-        private Transform _slung;
 
-        public MilaParcel(PropLibrary props, InkHands hands)
+        public MilaParcel(PropLibrary props, Transform frame, PaperActor ink)
         {
-            _hands = hands;
-            _show = new ExchangeDisplay(props, hands.Stage);
+            _ink = ink;
+            _stage = new GameObject("Mila • present").transform;
+            _stage.SetParent(frame, false);
+            _stage.localRotation = Quaternion.Euler(0, 180, 0);
+            _show = new ExchangeDisplay(props, _stage);
+            Hide();
         }
 
-        public bool IsVisible => IsExchanging && _hands.Stage.gameObject.activeInHierarchy;
-        public bool IsExchanging => _hands.Gesture == Act;
+        public bool IsVisible => IsExchanging && _stage.gameObject.activeInHierarchy;
+        public bool IsExchanging { get; private set; }
         public ParcelAct Act { get; } = new ParcelAct();
         public Transform Prop => _show.Received;
         public Vector3 Centre { get; private set; }
-        public Quaternion Rotation { get; private set; }
+        public Vector3 Contact { get; private set; }
+        public Quaternion Rotation => _stage.rotation * Act.Spin;
 
-        public void BindStowage(Transform holstered, Transform slung)
+        public void Exchange(Handover gift)
         {
-            _holstered = holstered;
-            _slung = slung;
-        }
+            IsExchanging = true;
+            _stage.gameObject.SetActive(true);
+            Act.Inspect(gift, _ink.Current);
+            bool isBroad = gift.IsBundle || gift.IsWeapon || gift.Item == Item.Bedroll;
+            float depth = .136f;
+            if (isBroad)
+            {
+                depth = .218f;
+            }
 
-        public void Exchange(Handover gift, Transform observer)
-        {
-            Vector3 eye = _hands.Align(Act, observer);
-            Act.Sample(gift, eye, GetStoragePose(gift));
+            Vector2 point = Locate(_ink.Current);
+            if (gift.IsBundle)
+            {
+                point.y += .014f;
+            }
+
+            Contact = _ink.GetPalm(point.x, point.y, depth);
+            Vector3 offset;
+            if (gift.IsWeapon)
+            {
+                offset = Act.GetWeaponSeat(gift.Weapon.Id, _ink.Current);
+            }
+            else
+            {
+                offset = _show.GetSeat(Act.Spin, Act.Size);
+            }
+
+            Centre = Contact - _stage.rotation * offset;
             if (Act.IsPresent)
             {
-                _show.Present(gift, Act);
+                _show.Present(gift, Act, _stage.InverseTransformPoint(Centre));
             }
             else if (Act.IsStowed)
             {
                 _show.Hide();
             }
-
-            PlaceArms(gift.Elapsed);
         }
 
-        public void ContinueMeal(ItemUse use, Transform observer, Vector3 mouth)
+        public void ContinueMeal(ItemUse use)
         {
-            Vector3 eye = _hands.Align(Act, observer);
-            Act.TakeBite(use, eye, _hands.Stage.InverseTransformPoint(mouth));
-            _show.Serve(use.Item, Act);
-            PlaceArms(Act.MealSeconds);
+            string pose = _ink.Current;
+            if (use.IsReceived == false)
+            {
+                _stage.gameObject.SetActive(true);
+                IsExchanging = true;
+                if (Act.IsStowed == false)
+                {
+                    _show.PrepareCup(use.Item);
+                }
+            }
+
+            Act.Sip(use.Item, pose);
+            Vector2 point = Locate(pose);
+            Contact = _ink.GetPalm(point.x, point.y, .138f);
+            Vector3 offset = _show.GetSeat(Act.Spin, Act.Size);
+            if (use.Item == Item.Water && pose == "PourCheck")
+            {
+                offset = Act.Spin * Vector3.down * .083f;
+            }
+            else if (pose == "TasteSmall" || pose == "SipSmall")
+            {
+                float height = .052f;
+                if (use.Item == Item.Water)
+                {
+                    height = .123f;
+                }
+
+                offset = Act.Spin * Vector3.up * height;
+            }
+
+            Centre = Contact - _stage.rotation * offset;
+            _show.Serve(use.Item, Act, _stage.InverseTransformPoint(Centre), pose);
         }
 
         public Transform Offer(Handover gift, Transform hand, Vector3 position, Quaternion spin, float size,
@@ -68,44 +118,67 @@ namespace Landing.World
         public void Hide()
         {
             _show.Hide();
-            if (IsExchanging)
-            {
-                _hands.Hide();
-            }
+            IsExchanging = false;
+            _stage.gameObject.SetActive(false);
         }
 
-        private Pose GetStoragePose(Handover gift)
+        private Vector2 Locate(string pose)
         {
-            if (gift.IsWeapon == false)
+            switch (pose)
             {
-                return Pose.identity;
-            }
+                case "GetGrip":
+                    return new Vector2(-.047f, .591f);
 
-            Transform mount;
-            switch (gift.Weapon.Id)
-            {
-                case WeaponId.Pistol:
-                    mount = _holstered;
-                    break;
+                case "StudyGrip":
+                    return new Vector2(-.146f, .718f);
 
-                case WeaponId.Carbine:
-                    mount = _slung;
-                    break;
+                case "FakeShot":
+                    return new Vector2(-.035f, .699f);
+
+                case "Grin":
+                    return new Vector2(-.057f, .573f);
+
+                case "AcceptSmall":
+                    return new Vector2(-.087f, .559f);
+
+                case "WeighSmall":
+                    return new Vector2(-.053f, .627f);
+
+                case "InspectSmall":
+                    return new Vector2(-.053f, .703f);
+
+                case "ApproveSmall":
+                    return new Vector2(-.063f, .566f);
+
+                case "SortSmall":
+                    return new Vector2(-.012f, .588f);
+
+                case "PourCheck":
+                    return new Vector2(-.051f, .726f);
+
+                case "TasteSmall":
+                    return new Vector2(-.014f, .775f);
+
+                case "SipSmall":
+                    return new Vector2(-.025f, .792f);
+
+                case "TiltStock":
+                    return new Vector2(-.001f, .615f);
+
+                case "SightStock":
+                case "TeaseStock":
+                    return new Vector2(0, .653f);
+
+                case "HeavyLoad":
+                    return new Vector2(0, .532f);
+
+                case "CountLoad":
+                case "BigThanks":
+                    return new Vector2(-.006f, .545f);
 
                 default:
-                    return Pose.identity;
+                    return new Vector2(0, .549f);
             }
-
-            Vector3 position = _hands.Stage.InverseTransformPoint(mount.position);
-            Quaternion rotation = Quaternion.Inverse(_hands.Stage.rotation) * mount.rotation;
-            return new Pose(position, rotation);
-        }
-
-        private void PlaceArms(float seconds)
-        {
-            Centre = _hands.Stage.TransformPoint(Act.Centre);
-            Rotation = _hands.Stage.rotation * Act.Spin;
-            _hands.Place(seconds);
         }
     }
 }

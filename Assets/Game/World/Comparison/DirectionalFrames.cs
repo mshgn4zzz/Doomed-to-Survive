@@ -18,6 +18,22 @@ namespace Landing.World
             "AimRifleFront", "AimRifle", "AimRifleSide", "AimRifleFar", "AimRifleBack"
         };
 
+        public string[][] Scout { get; } = new[]
+        {
+            new[] { "ScoutFront1", "ScoutNear1", "ScoutSide1", "ScoutFar1", "ScoutBack1" },
+            new[] { "ScoutFront2", "ScoutNear2", "ScoutSide2", "ScoutFar2", "ScoutBack2" },
+            new[] { "ScoutFront3", "ScoutNear3", "ScoutSide3", "ScoutFar3", "ScoutBack3" },
+            new[] { "ScoutFront4", "ScoutNear4", "ScoutSide4", "ScoutFar4", "ScoutBack4" }
+        };
+
+        public string[][] Patrol { get; } = new[]
+        {
+            new[] { "PatrolFront1", "PatrolNear1", "PatrolSide1", "PatrolFar1", "PatrolBack1" },
+            new[] { "PatrolFront2", "PatrolNear2", "PatrolSide2", "PatrolFar2", "PatrolBack2" },
+            new[] { "PatrolFront3", "PatrolNear3", "PatrolSide3", "PatrolFar3", "PatrolBack3" },
+            new[] { "PatrolFront4", "PatrolNear4", "PatrolSide4", "PatrolFar4", "PatrolBack4" }
+        };
+
         public string[][] Walking { get; } = new[]
         {
             new[] { "Front1", "Near1", "Walk1", "Far1", "Away1" },

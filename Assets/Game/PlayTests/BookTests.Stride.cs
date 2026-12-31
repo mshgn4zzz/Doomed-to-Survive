@@ -54,7 +54,7 @@ namespace Landing.PlayTests
         public IEnumerator SeeTwoGroundedShoesFromEveryDirectionAtTheEndOfAStep()
         {
             yield return MeetCompanion();
-            yield return Tap(Key.L);
+            yield return new WaitForSeconds(.275f);
             PaperActor paper = Mila.Actor.Ink;
             Vector3 eye = Sight.Eye.position;
             Vector3 front = Vector3.ProjectOnPlane(eye - paper.Pivot.position, Vector3.up).normalized;
@@ -63,14 +63,13 @@ namespace Landing.PlayTests
             {
                 gait.Reset();
                 gait.Advance(0, 16, false, 0);
-                float distance = gait.Pace.Length * step * .5f;
+                float distance = gait.CycleLength * step * .5f;
                 gait.Advance(distance, 16, false, distance / 4);
                 for (int degrees = 0; degrees < 360; degrees += 45)
                 {
                     Vector3 direction = Quaternion.AngleAxis(degrees, Vector3.up) * front;
                     gait.Show(direction, eye);
                     gait.FinishStep(eye, 0);
-                    Mila.AlignDrawing(0);
                     Assert.IsTrue(paper.Views.IsLanding);
                     int leading = step;
                     if (paper.Views.IsMirrored)
@@ -148,14 +147,12 @@ namespace Landing.PlayTests
         }
 
         [UnityTest]
-        public IEnumerator SeeBothShoesWhenTheLayeredCompanionRunsToCollectAGift()
+        public IEnumerator SeeBothShoesWhenMilaRunsToCollectAGift()
         {
             yield return MeetCompanion();
             Motor.Warp(Mila.Position + Vector3.back * 3.28f);
             yield return null;
             LookAt(Mila.GetChest());
-            yield return Tap(Key.L);
-            Assert.IsTrue(Mila.IsLayered);
             yield return OfferFromInventory(Item.Tape);
             yield return AwaitTransfer(() => Mila.Actor.Ink.Stride.y > 0, 1, "No steps during approach");
             for (int i = 0; i < 7; i++)
@@ -164,10 +161,9 @@ namespace Landing.PlayTests
                 CheckApproach();
             }
 
-            Frame.Capture("give-layered-run");
+            Frame.Capture("give-run");
             yield return AwaitTransfer(() => Session.Gift.IsAccepted, 2, "Did not reach the item");
             yield return WatchStow();
-            Assert.IsTrue(Mila.IsLayered);
             yield return WatchReturnToPost();
         }
 
@@ -204,9 +200,9 @@ namespace Landing.PlayTests
             const int Ink = 27;
             const int Size = 256;
             PaperActor paper = Mila.Actor.Ink;
-            Assert.IsTrue(paper.Surface.forceRenderingOff);
+            Assert.IsFalse(paper.Surface.forceRenderingOff);
             Assert.Greater(paper.Stride.y, .5f);
-            var camera = new GameObject("Mila • layered approach").AddComponent<Camera>();
+            var camera = new GameObject("Mila • approach").AddComponent<Camera>();
             camera.enabled = false;
             camera.aspect = 1;
             camera.fieldOfView = 65;

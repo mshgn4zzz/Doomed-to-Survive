@@ -95,7 +95,12 @@ namespace Landing.World
                 }
 
                 float height = item.y - ground.point.y;
-                float standOff = .625f;
+                float standOff = .394f;
+                if (height > 1.16f)
+                {
+                    standOff = .514f;
+                }
+
                 if (height < .723f)
                 {
                     standOff = .278f;

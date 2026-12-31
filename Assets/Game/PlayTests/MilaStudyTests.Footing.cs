@@ -29,13 +29,6 @@ namespace Landing.PlayTests
                 CheckFooting(camera, StudyMotion.Carbine, false);
                 CheckFooting(camera, StudyMotion.Pistol, true);
                 CheckFooting(camera, StudyMotion.Carbine, true);
-                yield return null;
-                CheckFooting(camera, StudyMotion.Pose, false, true);
-                CheckFooting(camera, StudyMotion.Crouch, false, true);
-                CheckFooting(camera, StudyMotion.Pistol, false, true);
-                CheckFooting(camera, StudyMotion.Carbine, false, true);
-                CheckFooting(camera, StudyMotion.Pistol, true, true);
-                CheckFooting(camera, StudyMotion.Carbine, true, true);
             }
             finally
             {
@@ -59,7 +52,7 @@ namespace Landing.PlayTests
                 {
                     _sprite.Reset();
                     CheckNearFooting(camera, motion);
-                    yield return null;
+                    yield return new WaitForSeconds(.119f);
                 }
             }
             finally
@@ -73,13 +66,6 @@ namespace Landing.PlayTests
         {
             Transform model = _floor.Illustration;
             Vector3 floor = _floor.Centre;
-            float radius = .191f;
-            if (motion == StudyMotion.Pose || motion == StudyMotion.Crouch)
-            {
-                radius = .09f;
-            }
-
-            Vector3 ankle = floor - model.forward * .034f + Vector3.up * .076f;
             var playback = new StudyPlayback();
             playback.Advance(new FieldInput { Selected = (int)motion + 1 }, 0);
             for (int angle = 0; angle < 360; angle += 5)
@@ -89,66 +75,15 @@ namespace Landing.PlayTests
                 camera.transform.position = eye;
                 camera.transform.LookAt(floor + Vector3.up * .41f);
                 _sight.Eye.position = eye;
-                Color32[] reference = null;
-                for (int mode = 0; mode < 2; mode++)
+                _sprite.Show(playback, eye);
+                Color32[] pixels = _frame.ReadScene(camera, BootSize);
+                CheckDrawing(camera, pixels, BootSize, 0, .135f);
+                string name = _sprite.Surface.sprite.name;
+                if (name == "Turn60" || name == "Turn120")
                 {
-                    _sprite.Show(playback, eye);
-                    Color32[] pixels = _frame.ReadScene(camera, BootSize);
-                    int left = CountBoot(camera, pixels, ankle - model.right * radius);
-                    int right = CountBoot(camera, pixels, ankle + model.right * radius);
-                    string name = _sprite.Surface.sprite.name;
-                    string detail = $"{name}, {angle}°, layers {playback.IsLayered}, soles {left}, {right}";
-                    if (mode == 0)
-                    {
-                        reference = pixels;
-                    }
-                    else
-                    {
-                        CompareSoles(reference, pixels, detail);
-                    }
-
-                    Assert.GreaterOrEqual(Mathf.Min(left, right), 87, detail);
-                    if (name == "Turn60" || name == "Turn120")
-                    {
-                        CheckCalfContour(camera, pixels, floor, detail);
-                    }
-
-                    playback.Advance(new FieldInput { IsMap = true }, 0);
+                    CheckCalfContour(camera, pixels, floor, $"{name}, {angle}°");
                 }
             }
-        }
-
-        private void CompareSoles(Color32[] original, Color32[] cut, string detail)
-        {
-            int extra = 0;
-            int start = 2 * BootSize + 2;
-            int end = BootSize * (BootSize / 2) - 2;
-            for (int i = start; i < end; i++)
-            {
-                if (IsInk(cut[i], cut[0]) == false || IsInk(original[i], original[0]))
-                {
-                    continue;
-                }
-
-                bool isSliver = true;
-                for (int row = i - BootSize; row <= i + BootSize; row += BootSize)
-                {
-                    for (int at = row - 1; at <= row + 1; at++)
-                    {
-                        if (IsInk(original[at], original[0]))
-                        {
-                            isSliver = false;
-                        }
-                    }
-                }
-
-                if (isSliver)
-                {
-                    extra++;
-                }
-            }
-
-            Assert.LessOrEqual(extra, 5, $"Stray outline between the planted boots, {detail}");
         }
 
         private void CheckCalfContour(Camera camera, Color32[] pixels, Vector3 floor, string detail)
@@ -184,26 +119,13 @@ namespace Landing.PlayTests
             Assert.LessOrEqual(worst, 7, $"Break in the outline of the shin, {detail}");
         }
 
-        private void CheckFooting(Camera camera, StudyMotion motion, bool isAiming, bool isLayered = false)
+        private void CheckFooting(Camera camera, StudyMotion motion, bool isAiming)
         {
             Transform model = _floor.Illustration;
             var playback = new StudyPlayback();
-            playback.Advance(new FieldInput { Selected = (int)motion + 1, IsMap = isLayered }, 0);
-            if (isLayered && isAiming)
-            {
-                playback.Advance(default, .605f);
-            }
-
+            playback.Advance(new FieldInput { Selected = (int)motion + 1 }, 0);
             _sprite.Reset();
-            float halfWidth = .191f;
-            if (motion == StudyMotion.Pose || motion == StudyMotion.Crouch)
-            {
-                halfWidth = .09f;
-            }
-
-            Vector3 ground = _floor.Centre - model.forward * .034f;
-            Vector3 ankle = ground + Vector3.up * .076f;
-            Vector3 step = model.right * halfWidth;
+            Vector3 ground = _floor.Centre;
             Vector3 target = model.position + model.forward * 10 + Vector3.up * 1.325f;
             for (int angle = 0; angle < 360; angle += 5)
             {
@@ -212,7 +134,7 @@ namespace Landing.PlayTests
                 camera.transform.position = eye;
                 camera.transform.LookAt(_floor.Centre + Vector3.up * .215f);
                 _sight.Eye.position = eye;
-                if (isAiming && isLayered == false)
+                if (isAiming)
                 {
                     _sprite.Poses.Aim(target, false, motion == StudyMotion.Carbine, 1);
                 }
@@ -221,17 +143,10 @@ namespace Landing.PlayTests
                     _sprite.Show(playback, eye);
                 }
 
-                if (isLayered)
-                {
-                    Assert.IsTrue(_sprite.Surface.forceRenderingOff);
-                }
-
-                Color32[] frame = _frame.ReadScene(camera, BootSize);
-                int left = CountBoot(camera, frame, ankle - step);
-                int right = CountBoot(camera, frame, ankle + step);
+                Assert.IsFalse(_sprite.Surface.forceRenderingOff);
                 string name = _sprite.Surface.sprite.name;
-                string message = $"{name} at {angle}° · ankle coverage {left}, {right}";
-                Assert.Greater(Mathf.Min(left, right), 93, message);
+                Color32[] frame = _frame.ReadScene(camera, BootSize);
+                CheckDrawing(camera, frame, BootSize, 0, .159f);
                 Assert.AreEqual(0, CountBoot(camera, frame, ground - Vector3.up * .265f), name);
             }
         }

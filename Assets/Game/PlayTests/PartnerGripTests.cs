@@ -197,7 +197,7 @@ namespace Landing.PlayTests
             Assert.AreEqual(Mila.Poses.Weapon.Flash.position, effects.PartnerLight.Position);
             Assert.Greater(kick.y - bore.y, .015f);
             Assert.Less(kick.z, bore.z);
-            Assert.Greater(Vector3.Distance(start, effects.PartnerLight.Position), .005f);
+            Assert.Less(Vector3.Distance(start, effects.PartnerLight.Position), .005f, "Flash left the drawn barrel");
             Frame.Capture("mila-live-recoil");
             yield return new WaitForSeconds(.073f);
             Assert.Less(Vector3.Distance(bore, Mila.Poses.Weapon.GetBarrel()), .09f);
@@ -227,8 +227,7 @@ namespace Landing.PlayTests
                 PaperActor pose = Mila.Actor.Ink;
                 string kneeling = pose.Current;
                 float size = pose.Pivot.lossyScale.y;
-                float highest = pose.Stance.y;
-                float lowest = highest;
+                Sprite original = pose.Surface.sprite;
                 Assert.IsTrue(kneeling.StartsWith("Kneel"));
 
                 for (int frame = 0; frame <= 45; frame++)
@@ -237,7 +236,8 @@ namespace Landing.PlayTests
                     Assert.AreEqual(MilaMotion.Reload, Mila.Poses.Motion);
                     Assert.IsTrue(Mila.IsCrouching);
                     Assert.AreEqual(size, pose.Pivot.lossyScale.y, .001f);
-                    lowest = Mathf.Min(lowest, pose.Stance.y);
+                    Assert.AreSame(original, pose.Surface.sprite);
+                    Assert.AreEqual(Vector3.zero, pose.Pivot.localPosition);
                     Drawing.CheckPose(kneeling);
 
                     if (frame == 18)
@@ -247,7 +247,7 @@ namespace Landing.PlayTests
                     }
                 }
 
-                Assert.Greater(highest - lowest, .05f);
+                Assert.AreEqual(0, pose.Stance.y);
             }
         }
 

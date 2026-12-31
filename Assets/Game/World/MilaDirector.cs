@@ -53,6 +53,7 @@ namespace Landing.World
         private float _aim;
         private float _dash;
         private float _aid;
+        private float _support;
         private float _sweep;
         private float _holdCover;
         private float _changeCover;
@@ -297,6 +298,11 @@ namespace Landing.World
                 _aid = 0;
             }
 
+            if (_session.Activity != Plan.Down)
+            {
+                _support = 0;
+            }
+
             switch (_session.Activity)
             {
                 case Plan.Down:
@@ -304,11 +310,17 @@ namespace Landing.World
 
                     if (_interaction.IsHolding(_mila) && _interaction.Fraction >= .26f && _orders.IsTogether())
                     {
-                        float progress = Mathf.InverseLerp(.26f, 1, _interaction.Fraction);
-                        _mila.Lift(false, progress, _audio.Speech.GetOpening());
+                        _support = Mathf.InverseLerp(.26f, 1, _interaction.Fraction);
+                        _mila.Lift(false, _support, _audio.Speech.GetOpening());
+                    }
+                    else if (_support > .257f)
+                    {
+                        _support = Mathf.Max(.245f, _support - .889f * dt);
+                        _mila.LoseBalance(_support, _audio.Speech.GetOpening());
                     }
                     else
                     {
+                        _support = 0;
                         _mila.Show("Down", _motor.Position);
                     }
 
@@ -336,7 +348,15 @@ namespace Landing.World
 
                     if (_session.History.Pause > 2.02f)
                     {
-                        _mila.Show("Care", _motor.Position);
+                        if (_session.History.Latest == SharedMoment.SavedMila)
+                        {
+                            _mila.Show("GetBalance", _motor.Position);
+                        }
+                        else
+                        {
+                            _mila.Show("Idle", _motor.Position);
+                        }
+
                         _mila.Actor.Ink.React(Mood.Worried, _audio.Speech.GetOpening(), _action);
                     }
                     else
@@ -396,6 +416,7 @@ namespace Landing.World
         public void Reset()
         {
             _parting = 0;
+            _support = 0;
             _switchTime = 0;
             _dodge = 0;
             _linger = 5.3f;

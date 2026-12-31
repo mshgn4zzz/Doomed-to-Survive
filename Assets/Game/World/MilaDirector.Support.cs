@@ -61,8 +61,8 @@ namespace Landing.World
                 return true;
             }
 
-            MilaCraft craft = _mila.Poses.Craft;
-            if (use.IsApplied && use.Phase >= 1 && (use.IsReceived || craft.CanDrink(use) || craft.CanBind(use)))
+            if (use.IsApplied && use.Phase >= 1 && (use.IsReceived || _mila.Poses.Motion == MilaMotion.Treat ||
+                _mila.Poses.Motion == MilaMotion.Meal))
             {
                 _parting = PartingLook + TurnTime;
             }
@@ -197,7 +197,7 @@ namespace Landing.World
 
             if (_aid >= RescueDuration && _session.TryRescue(_session.Player))
             {
-                _mila.Show("Care", _motor.Position);
+                _mila.Show("Idle", _motor.Position);
                 _feedback.Say("Вот так. Дыши… Не пугай меня больше.", 3.2f, VoiceTone.Quiet);
                 _audio.Play("cloth1", .78f);
                 _update = 0;
@@ -232,7 +232,7 @@ namespace Landing.World
             _update = 0;
             if (_supplies.Request(_session.Activity == Plan.Resupply) == TransferResult.Done)
             {
-                _mila.Share(_session.Gift, 0);
+                _mila.Share(_session.Gift);
             }
             else
             {

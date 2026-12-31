@@ -174,6 +174,7 @@ namespace Landing.World
                 hinge = new Vector3(0, .014f, .052f);
             }
 
+            Lid.gameObject.SetActive(true);
             Lid.SetLocalPositionAndRotation(hinge, Quaternion.identity);
         }
 

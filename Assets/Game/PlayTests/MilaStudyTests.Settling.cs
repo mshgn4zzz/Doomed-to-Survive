@@ -22,10 +22,7 @@ namespace Landing.PlayTests
             Camera camera = CreateSilhouetteCamera(subject.Surface.transform);
             try
             {
-                using var parts = new MilaLayers(subject, art);
-                yield return CheckSettlingSteps(camera, model, subject, parts);
-                parts.SetEnabled(true);
-                yield return CheckSettlingSteps(camera, model, subject, parts);
+                yield return CheckSettlingSteps(camera, model, subject);
             }
             finally
             {
@@ -34,32 +31,17 @@ namespace Landing.PlayTests
             }
         }
 
-        private IEnumerator CheckSettlingSteps(Camera camera, Transform model, PaperActor subject, MilaLayers parts)
+        private IEnumerator CheckSettlingSteps(Camera camera, Transform model, PaperActor subject)
         {
             var region = new FootprintRegion(BootSize);
             var gait = new MilaGait(subject);
-            var hems = _scope.Resolve<ArtLibrary>().Hems;
             for (int kind = 1; kind <= 3; kind++)
             {
                 bool isLow = kind == 3;
                 bool isRun = kind == 2;
-                float run = 0;
-                float cycle = MilaGait.WalkCycle;
-                if (isLow)
-                {
-                    cycle = MilaGait.LowCycle;
-                }
-                else if (isRun)
-                {
-                    cycle = 3.17f;
-                    run = 1;
-                }
-
                 for (int sample = 0; sample < 16; sample++)
                 {
                     float step = Mathf.Repeat(sample * 1.061f, 4);
-                    float drive = Mathf.SmoothStep(0, 1, (sample % 8) / 8f);
-                    var pace = new MilaPace(cycle, drive, run);
                     Vector3 eye = model.position + Vector3.back * 2.67f + Vector3.up * (1.1f + sample % 2 * .55f);
                     camera.transform.position = eye;
                     camera.transform.LookAt(model.position + Vector3.up * .86f);
@@ -67,18 +49,17 @@ namespace Landing.PlayTests
                     for (int angle = 0; angle < 360; angle += 30)
                     {
                         model.rotation = Quaternion.Euler(0, 180f - angle, 0);
-                        gait.Draw(model.forward, eye, step, isRun, isLow, true, pace);
-                        parts.Draw(new InkFrame(subject, step, true), eye);
+                        gait.Draw(model.forward, eye, step, isRun, isLow, true);
                         int islands = region.MeasureIslands(_frame.ReadScene(camera, BootSize));
                         Vector2Int feet = region.CountShoes(camera, subject.Surface);
-                        int gaps = region.CountWaistGaps(camera, subject.Surface, hems);
-                        string pose = $"{subject.Current} at {angle}°, phase {step}, drive {drive} • {feet}";
+                        int gaps = region.CountWaistGaps(camera, subject.Surface);
+                        string pose = $"{subject.Current} at {angle}°, phase {step} • {feet}";
                         Assert.Greater(Mathf.Min(feet.x, feet.y), 12, pose);
                         Assert.Less(islands, 36, pose);
                         Assert.LessOrEqual(gaps, 1, "Gap at the waist " + pose);
                     }
 
-                    yield return null;
+                    yield return new WaitForSeconds(.117f);
                 }
             }
         }

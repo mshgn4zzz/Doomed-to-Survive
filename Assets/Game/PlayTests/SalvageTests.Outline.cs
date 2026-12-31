@@ -11,11 +11,10 @@ namespace Landing.PlayTests
     public partial class SalvageTests
     {
         private const int BorderSize = 510;
-        private const int BorderLayer = 28;
         private const int BodyLayer = 29;
 
         [UnityTest]
-        public IEnumerator LetTheInteractionColourFollowTheReachingArmWithoutOutliningTheElbowJoint()
+        public IEnumerator KeepTheHighlightOnTheSilhouetteOfEachWholePickupPose()
         {
             Orders.Direct(Order.Hold);
             var floor = Scope.Resolve<WalkSurface>();
@@ -44,7 +43,7 @@ namespace Landing.PlayTests
                     Sight.Eye.position = step + side * 2.19f + Vector3.up * 1.49f;
                     Sight.Eye.LookAt(step + Vector3.up * .637f);
                     Mila.ReachFor(bottle, .5f);
-                    Mila.AlignDrawing(0);
+                    Mila.Carry.Align();
                     camera.transform.SetPositionAndRotation(Sight.Eye.position, Sight.Eye.rotation);
                     count += CheckReachEdge(camera, ink);
                 }
@@ -61,42 +60,19 @@ namespace Landing.PlayTests
 
         private Vector2 CheckReachEdge(Camera camera, PaperActor ink)
         {
-            SpriteRenderer[] body = ink.Pivot.GetComponentsInChildren<SpriteRenderer>();
-            Transform hand = ink.Pivot.parent.Find("Mila • interaction points/Mila • present");
-            SpriteRenderer[] arm = hand.GetComponentsInChildren<SpriteRenderer>();
-            int[] layers = new int[body.Length + arm.Length];
+            Assert.AreEqual(1, ink.Pivot.GetComponentsInChildren<SpriteRenderer>(true).Length);
+            GameObject body = ink.Surface.gameObject;
+            int layer = body.layer;
             Color32[] pixels;
-            Color32[] open;
             try
             {
-                for (int i = 0; i < body.Length; i++)
-                {
-                    layers[i] = body[i].gameObject.layer;
-                    body[i].gameObject.layer = BodyLayer;
-                }
-
-                for (int i = 0; i < arm.Length; i++)
-                {
-                    layers[i + body.Length] = arm[i].gameObject.layer;
-                    arm[i].gameObject.layer = BorderLayer;
-                }
-
-                camera.cullingMask = 1 << BodyLayer | 1 << BorderLayer;
-                pixels = Frame.ReadScene(camera, BorderSize);
+                body.layer = BodyLayer;
                 camera.cullingMask = 1 << BodyLayer;
-                open = Frame.ReadScene(camera, BorderSize);
+                pixels = Frame.ReadScene(camera, BorderSize);
             }
             finally
             {
-                for (int i = 0; i < body.Length; i++)
-                {
-                    body[i].gameObject.layer = layers[i];
-                }
-
-                for (int i = 0; i < arm.Length; i++)
-                {
-                    arm[i].gameObject.layer = layers[i + body.Length];
-                }
+                body.layer = layer;
             }
 
             int edge = 0;
@@ -104,7 +80,7 @@ namespace Landing.PlayTests
             int seam = 0;
             for (int i = BorderSize * 6; i < pixels.Length - BorderSize * 6; i++)
             {
-                if (IsEmpty(open[i]) == false || IsEmpty(pixels[i]))
+                if (IsEmpty(pixels[i]))
                 {
                     continue;
                 }

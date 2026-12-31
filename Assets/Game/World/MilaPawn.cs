@@ -1,19 +1,16 @@
-using System;
 using Landing.Application;
 using Landing.Behaviour;
 using UnityEngine;
 
 namespace Landing.World
 {
-    public partial class MilaPawn : IDisposable
+    public partial class MilaPawn
     {
         private const float JumpDuration = .64f;
         private readonly Expedition _session;
         private readonly FieldRig _rig;
         private readonly SoundTimer _voice;
         private readonly MilaGait _gait;
-        private readonly MilaLayers _layers;
-        private float _layerTime;
         private Vector3 _restFacing;
         private float _jumpTime;
         private float _lift;
@@ -32,7 +29,6 @@ namespace Landing.World
             Actor = new Walker("Mila", FieldRig.PartnerLayer, rig.PartnerSpawn, 1.77f, .314f, floor, art, "Idle");
             Poses = new MilaPoses(props, Actor.Ink, rig.Camera.transform);
             _gait = new MilaGait(Actor.Ink);
-            _layers = new MilaLayers(Actor.Ink, art);
             Carry = new MilaStowage(props, Actor.Ink, Poses, session.PartnerArms);
             Actor.Ink.ObserveFrom(rig.Camera.transform);
         }
@@ -46,26 +42,6 @@ namespace Landing.World
         public bool IsCrouching { get; private set; }
         public bool IsJumping { get; private set; }
         public int Footfalls => _gait.Contacts;
-        public bool IsLayered => _layers.IsEnabled;
-
-        public void ToggleLayers()
-        {
-            _layers.SetEnabled(_layers.IsEnabled == false);
-        }
-
-        public void AlignDrawing(float delta)
-        {
-            Carry.Align();
-            _layerTime += delta;
-            var frame = new InkFrame(Actor.Ink, Poses, _layerTime, true);
-            _layers.Draw(frame, _rig.Camera.transform.position, Carry.IsVisible);
-        }
-
-        public void Dispose()
-        {
-            Poses.Dispose();
-            _layers.Dispose();
-        }
 
         public Vector3 GetFeet()
         {
@@ -140,7 +116,6 @@ namespace Landing.World
         {
             Land();
             _isUnrolling = false;
-            Actor.Ink.Flinch(Vector4.zero);
             _restFacing = Vector3.zero;
             Actor.Ink.Views.Reset();
             _gait.Reset();
@@ -210,11 +185,11 @@ namespace Landing.World
             if (Actor.IsMoving)
             {
                 var stride = _gait.GetStride(Actor.Velocity, target - Position, isLow);
-                Poses.Aim(target, isLow, isCarbine, readiness, stride, _gait.Pace);
+                Poses.Aim(target, isLow, isCarbine, readiness, stride);
                 return;
             }
 
-            Poses.Aim(target, isLow, isCarbine, readiness, GetStoppingStep(isLow), _gait.Pace);
+            Poses.Aim(target, isLow, isCarbine, readiness, GetStoppingStep(isLow));
         }
 
         public void ChangeWeapon(Vector3 target, float phase)
@@ -311,14 +286,21 @@ namespace Landing.World
                 return;
             }
 
-            if (frame == "Care" || frame == "Scavenge")
+            if (frame == "Scavenge")
             {
                 Actor.SetHeight(1.19f);
-                Actor.Ink.Show(frame, frame == "Scavenge" && _isFacingLeft, .729f);
+                Actor.Ink.Show(frame, _isFacingLeft, .729f);
                 return;
             }
 
             bool isCarbine = _session.PartnerArms.IsCarbineEquipped();
+
+            if (frame == "GetBalance")
+            {
+                Actor.SetHeight(1.77f);
+                Actor.Ink.Show(frame, false, 1.005f);
+                return;
+            }
 
             if (frame == "Push" || frame == "Drink" || frame == "Give")
             {
@@ -350,7 +332,7 @@ namespace Landing.World
                 }
 
                 Vector4 step = GetStoppingStep(isCrouching);
-                Poses.Guard(Position + movement, isCarbine, isCrouching, isHolding, step, _gait.Pace);
+                Poses.Guard(Position + movement, isCarbine, isCrouching, isHolding, step);
                 return;
             }
 

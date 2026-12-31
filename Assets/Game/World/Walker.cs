@@ -48,6 +48,7 @@ namespace Landing.World
         public Vector3 Velocity => _agent.velocity;
         public float Phase => _pace;
         public bool IsMoving { get; private set; }
+        public bool IsMoveRequested { get; private set; }
         public bool IsStuck { get; private set; }
         public bool IsRemoved { get; private set; }
         public Vector3 Destination => _goal;
@@ -82,13 +83,14 @@ namespace Landing.World
             {
                 _goal = position;
                 _agent.isStopped = false;
-                _agent.SetDestination(goal);
+                IsMoveRequested = _agent.SetDestination(goal);
                 _replan = .31f;
             }
         }
 
         public void Stop()
         {
+            IsMoveRequested = false;
             IsMoving = false;
 
             if (_agent.isOnNavMesh && _agent.isStopped == false)

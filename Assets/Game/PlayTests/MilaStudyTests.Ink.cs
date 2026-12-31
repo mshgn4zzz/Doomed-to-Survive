@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -8,6 +9,8 @@ namespace Landing.PlayTests
 {
     public partial class MilaStudyTests
     {
+        private readonly Dictionary<Sprite, Color32[]> _outlines = new Dictionary<Sprite, Color32[]>();
+
         [UnityTest]
         public IEnumerator KeepTheDrawnGunAndBothBootsWhenReversingTheViewOfAMovingPartner()
         {
@@ -100,7 +103,14 @@ namespace Landing.PlayTests
             Color32[] pixels = _frame.ReadScene(camera);
             if (readiness >= 1)
             {
-                CheckArms(camera, pixels, isCarbine);
+                CheckDrawing(camera, pixels, 384, .32f, .72f);
+                string name = "Scout";
+                if (isCarbine)
+                {
+                    name = "Patrol";
+                }
+
+                StringAssert.StartsWith(name, _sprite.Surface.sprite.name);
             }
 
             const int Size = 384;
@@ -125,93 +135,80 @@ namespace Landing.PlayTests
             return right - left;
         }
 
-        private void CheckArms(Camera camera, Color32[] pixels, bool isCarbine)
+        private void CheckDrawing(Camera camera, Color32[] frame, int size, float bottom, float top)
         {
-            Sprite drawing = _sprite.Surface.sprite;
-            var arms = new RectInt(169, 205, 184, 107);
-            var muzzle = new Vector2(403, 190);
-            if (isCarbine)
+            SpriteRenderer ink = _sprite.Surface;
+            Sprite drawing = ink.sprite;
+            int width = Mathf.RoundToInt(drawing.rect.width);
+            int height = Mathf.RoundToInt(drawing.rect.height);
+            int rows = Mathf.CeilToInt(height * top);
+            int first = Mathf.FloorToInt(height * bottom);
+            if (_outlines.TryGetValue(drawing, out Color32[] source) == false)
             {
-                arms = new RectInt(74, 128, 150, 69);
-                muzzle = new Vector2(282, 123);
+                source = ReadDrawing(drawing, new RectInt(0, 0, width, height));
+                _outlines.Add(drawing, source);
             }
 
-            switch (drawing.name)
+            Vector3 right = Vector3.Cross(Vector3.up, ink.transform.position - camera.transform.position).normalized;
+            if (ink.flipX)
             {
-                case "AimSide":
-                    arms = new RectInt(87, 181, 202, 76);
-                    muzzle = new Vector2(325, 156);
-                    break;
-
-                case "AimFar":
-                    arms = new RectInt(147, 177, 139, 76);
-                    muzzle = new Vector2(303, 161);
-                    break;
-
-                case "AimRifleSide":
-                    arms = new RectInt(70, 186, 212, 87);
-                    muzzle = new Vector2(383, 169);
-                    break;
-
-                case "AimRifleFar":
-                    arms = new RectInt(153, 182, 156, 88);
-                    muzzle = new Vector2(371, 168);
-                    break;
+                right = -right;
             }
 
-            const int Size = 384;
-            Vector3 flash = camera.WorldToViewportPoint(_sprite.Poses.Weapon.Flash.position) * Size;
-            float height = Size * _sprite.Surface.transform.lossyScale.y / (2 * camera.orthographicSize);
-            float scale = height / drawing.pixelsPerUnit;
-            float across = scale;
-            if (_sprite.Surface.flipX)
-            {
-                across = -scale;
-            }
-
-            Color32[] source = ReadSleeves(drawing, arms);
+            float unit = ink.transform.lossyScale.y / drawing.pixelsPerUnit;
+            Vector3 edge = ink.transform.position - right * (drawing.pivot.x * unit);
+            int covered = 0;
             int expected = 0;
-            int painted = 0;
-            for (int y = arms.yMin; y < arms.yMax; y += 3)
+            int step = Mathf.Max(1, height / 264);
+            for (int row = first; row < rows; row += step)
             {
-                for (int x = arms.xMin; x < arms.xMax; x += 3)
+                for (int x = 1; x < width - 1; x += step)
                 {
-                    int u = x - arms.xMin;
-                    int v = arms.yMax - 1 - y;
-                    if (source[v * arms.width + u].a < 230)
+                    if (source[row * width + x].a < 236)
                     {
                         continue;
                     }
 
-                    int column = Mathf.FloorToInt(flash.x + (x - muzzle.x) * across);
-                    int row = Mathf.FloorToInt(flash.y - (y - muzzle.y) * scale);
-                    expected++;
-                    if (IsInk(pixels[row * Size + column], pixels[0]))
+                    Vector3 pixel = edge + (right * (x + .5f) + Vector3.up * (row + .5f)) * unit;
+                    Vector3 viewport = camera.WorldToViewportPoint(pixel) * size;
+                    int u = Mathf.FloorToInt(viewport.x);
+                    int v = Mathf.FloorToInt(viewport.y);
+                    if (u < 1 || v < 1 || u >= size - 1 || v >= size - 1)
                     {
-                        painted++;
+                        continue;
+                    }
+
+                    expected++;
+                    int index = v * size + u;
+                    if (IsInk(frame[index], frame[0]) || IsInk(frame[index + 1], frame[0]) ||
+                        IsInk(frame[index - 1], frame[0]) || IsInk(frame[index - size], frame[0]) ||
+                        IsInk(frame[index + size], frame[0]))
+                    {
+                        covered++;
                     }
                 }
             }
 
-            Assert.Greater(expected, 520, drawing.name);
-            Assert.Greater(painted, .83f * expected, $"{drawing.name} · painted arms {painted}/{expected}");
+            string detail = $"{drawing.name}: {covered} of {expected} original pixels visible at {bottom}-{top}";
+            Assert.Greater(expected, 125, detail);
+            Assert.Greater(covered, expected * .925f, detail);
         }
 
-        private Color32[] ReadSleeves(Sprite drawing, RectInt arms)
+        private Color32[] ReadDrawing(Sprite drawing, RectInt bounds)
         {
             Texture2D texture = drawing.texture;
-            var target = RenderTexture.GetTemporary(arms.width, arms.height, 0, RenderTextureFormat.ARGB32);
+            var target = RenderTexture.GetTemporary(bounds.width, bounds.height, 0, RenderTextureFormat.ARGB32);
             RenderTexture previous = RenderTexture.active;
-            var patch = new Texture2D(arms.width, arms.height, TextureFormat.RGBA32, false);
+            var patch = new Texture2D(bounds.width, bounds.height, TextureFormat.RGBA32, false);
 
             try
             {
-                var size = new Vector2((float)arms.width / texture.width, (float)arms.height / texture.height);
-                var origin = new Vector2((drawing.rect.xMin + arms.xMin) / texture.width,
-                    (drawing.rect.yMax - arms.yMax) / texture.height);
+                var size = new Vector2((float)bounds.width / texture.width, (float)bounds.height / texture.height);
+                var origin = new Vector2((drawing.rect.xMin + bounds.xMin) / texture.width,
+                    (drawing.rect.yMax - bounds.yMax) / texture.height);
                 Graphics.Blit(texture, target, size, origin);
                 RenderTexture.active = target;
-                patch.ReadPixels(new Rect(0, 0, arms.width, arms.height), 0, 0);
+                patch.ReadPixels(new Rect(0, 0, bounds.width, bounds.height), 0, 0);
                 return patch.GetPixels32();
             }
             finally

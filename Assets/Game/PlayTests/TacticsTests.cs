@@ -19,6 +19,7 @@ namespace Landing.PlayTests
             yield return AwaitCondition(() => Session.Activity == Plan.Guard, 2, "Guard order was not applied");
             Vector3 post = Mila.Position;
             Vector3 front = Vector3.ProjectOnPlane(Motor.Position - post, Vector3.up).normalized;
+            yield return AwaitCondition(() => Mila.Actor.Ink.Current == "Ready", .21f, "Ready");
             Drawing.CheckPose("Ready");
             Assert.IsTrue(Mila.Poses.IsRaised);
             Vector3 postDirection = Mila.Poses.Weapon.Frame.forward;
@@ -29,8 +30,9 @@ namespace Landing.PlayTests
                 yield return null;
                 yield return null;
                 LookAt(Mila.GetChest());
-                yield return null;
-                Drawing.CheckPose(Mila.Actor.Ink.Views.Pistol[Mathf.Min(i, 8 - i)]);
+                string expected = Mila.Actor.Ink.Views.Pistol[Mathf.Min(i, 8 - i)];
+                yield return AwaitCondition(() => Mila.Actor.Ink.Current == expected, .21f, expected);
+                Drawing.CheckPose(expected);
                 Drawing.CheckBody();
                 Assert.AreEqual(i > 4 && i < 8, Mila.Actor.Ink.Surface.flipX);
                 Assert.IsTrue(Mila.Poses.IsRaised);

@@ -62,7 +62,7 @@ namespace Landing.World
                 _frames.Add(sprite.name, sprite);
             }
 
-            Hems = new MilaHems(_frames);
+            Scales = new DrawingScales(_frames);
             Shader shader = Resources.Load<Shader>("Paper/Signal");
 
             if (shader == null)
@@ -94,10 +94,9 @@ namespace Landing.World
         }
 
         public Material Caption { get; }
-        public MilaHems Hems { get; }
+        public DrawingScales Scales { get; }
         public MilaLandmarks Landmarks { get; } = new MilaLandmarks();
         public ReliefSheet Relief { get; } = new ReliefSheet();
-        public DrawingGrid Guides { get; } = new DrawingGrid("TurnGuides", "ARC1", TextureFormat.RGBA32);
         public ShadowBank Shadows { get; } = new ShadowBank();
         public Material Signal { get; }
         public Material Contact { get; }
@@ -158,8 +157,6 @@ namespace Landing.World
             _hostileShadows?.Dispose();
             _hostileRelief?.Dispose();
             Shadows.Dispose();
-            Hems.Dispose();
-            Guides.Dispose();
             Relief.Dispose();
             foreach (Sprite frame in _frames.Values)
             {

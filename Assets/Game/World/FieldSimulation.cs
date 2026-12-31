@@ -152,6 +152,7 @@ namespace Landing.World
             }
 
             _supplies.Advance(false, dt);
+            int rescues = _session.Rescues;
             _sight.FollowRescue(_mila.Position, input, _brain.ReviveTime, dt);
             _brain.Advance(dt);
             if (_brain.ReviveTime > 0 && _sight.CanReachRescuer(_mila.Position) == false)
@@ -160,6 +161,10 @@ namespace Landing.World
             }
 
             _use.Advance(input, dt);
+            if (_session.Rescues > rescues)
+            {
+                _sight.FinishRescue(input);
+            }
 
             _hands.Advance(dt, _use);
             _effects.Advance(dt);

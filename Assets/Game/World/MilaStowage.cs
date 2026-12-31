@@ -26,7 +26,6 @@ namespace Landing.World
             Pistol = props.Build(WeaponId.Pistol, _frame, FieldRig.PartnerLayer, false);
             Carbine = props.Build(WeaponId.Carbine, _frame, FieldRig.PartnerLayer, false);
             _slide = Pistol.Find("Pistol.Slide");
-            poses.Parcel.BindStowage(Pistol, Carbine);
             Pistol.localScale = Vector3.one * PistolScale;
             Carbine.localScale = Vector3.one * RifleScale;
             _frame.gameObject.SetActive(false);
@@ -88,23 +87,9 @@ namespace Landing.World
             }
             else if (motion.y > .5f)
             {
-                Vector4 hips = _ink.GetHips();
-                float lateral = -1.77f * hips.x;
                 sway = Mathf.Sin(motion.x * Mathf.PI * .5f);
-                hip = new Vector3(lateral + .015f, hips.y * 1.77f, -.028f + hips.z * 1.77f);
-                chest = new Vector3(lateral, hip.y + .40f, .023f);
-                if (isLow)
-                {
-                    chest.y -= .09f;
-                    chest.z = .108f + hips.z * 1.77f;
-                    slope = 12.35f;
-                }
-                else if (motion.y > 1.5f)
-                {
-                    chest.y -= .042f;
-                    chest.z = .108f;
-                    slope = 8.53f;
-                }
+                hip = new Vector3(.012f - sway * .012f, .836f, -.027f);
+                chest = new Vector3(0, 1.218f, .025f);
             }
             else if (isLow)
             {
@@ -113,9 +98,6 @@ namespace Landing.World
                 slope = 12.35f;
             }
 
-            float height = _ink.Pivot.localScale.x;
-            chest += new Vector3(0, stance.y, stance.x) * height;
-            hip += new Vector3(0, stance.y * .317f, stance.x * .268f) * height;
             _harness.Align(chest, isLow);
             Vector3 pocket = hip + new Vector3(.17f, .027f, -.022f + .043f * sway);
             if (isLow)
@@ -143,16 +125,13 @@ namespace Landing.World
                 _slide.localPosition = Vector3.back * .067f;
             }
 
-            MilaParcel exchange = _poses.Parcel;
-            bool isSlipping = exchange.IsExchanging && exchange.Prop != null && exchange.Act.IsCarbine &&
-                exchange.Act.Sling > 0;
-            _harness.SetSling(isRifleStowed || isSlipping);
-            if (isRifleStowed == false && exchange.IsExchanging == false)
+            _harness.SetSling(isRifleStowed);
+            if (isRifleStowed == false)
             {
                 return;
             }
 
-            float lean = Mathf.Clamp(slope + stance.x * 92, 0, 23);
+            float lean = Mathf.Clamp(slope, 0, 23);
             Vector3 away = Quaternion.Euler(lean, 0, 0) * Vector3.back;
             Vector3 along = new Vector3(.647f + sway * .057f, -.808f, -.132f);
             if (isLow)
@@ -164,14 +143,7 @@ namespace Landing.World
             Vector3 anchor = Vector3.Lerp(chest, hip, .246f) + away * .129f;
             anchor += new Vector3(-.081f, 0, -.011f * sway);
             Carbine.SetLocalPositionAndRotation(anchor, Quaternion.LookRotation(axis, away));
-            if (isRifleStowed)
-            {
-                _harness.WearAcrossBack(chest, hip, Carbine, isLow);
-            }
-            else if (isSlipping)
-            {
-                _harness.WearAcrossBack(chest, hip, exchange.Prop, isLow, exchange.Act.Sling);
-            }
+            _harness.WearAcrossBack(chest, hip, Carbine, isLow);
         }
     }
 }

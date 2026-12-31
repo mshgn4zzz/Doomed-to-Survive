@@ -71,6 +71,12 @@ namespace Landing.PlayTests
                 }
 
                 float phase = Session.MilaUse.Phase;
+                if (pose < 0 && phase < .061f && Mila.Actor.Ink.Current != poses[0])
+                {
+                    Assert.Less(Mila.Actor.Ink.Pivot.localPosition.magnitude, .001f);
+                    continue;
+                }
+
                 int index = Mathf.FloorToInt(phase * 32);
                 if (last != index && (isSeries || index == 4 || index == 13 || index == 29))
                 {
@@ -174,10 +180,17 @@ namespace Landing.PlayTests
                 Assert.IsFalse(Mila.Poses.IsRaised);
                 Assert.IsFalse(Mila.Assist.Care.IsVisible);
                 Assert.IsFalse(Mila.Assist.Care.IsHelpingHandVisible);
-                Assert.IsFalse(Mila.Poses.Parcel.IsVisible);
-                Assert.IsNull(Mila.Poses.Parcel.Prop);
+                bool isCup = item == Item.Broth || item == Item.SweetDrink;
                 Assert.Less(Vector3.Distance(Mila.Position, start), .17f);
-                Drawing.CheckEnamel(item == Item.Broth || item == Item.SweetDrink);
+                if (pose < 0 && use.Phase < .117f && Mila.Actor.Ink.Current != poses[0])
+                {
+                    Assert.IsFalse(Mila.Poses.Parcel.IsVisible);
+                    Assert.IsNull(Mila.Poses.Parcel.Prop);
+                    continue;
+                }
+
+                Assert.AreEqual(isCup, Mila.Poses.Parcel.IsVisible);
+                Assert.AreEqual(isCup && use.Phase < .928f, Mila.Poses.Parcel.Prop != null);
 
                 if (pose < 0 || Mila.Actor.Ink.Current != poses[pose])
                 {
@@ -197,7 +210,13 @@ namespace Landing.PlayTests
 
                     if (step == capture)
                     {
-                        Drawing.CheckPose(poses[2]);
+                        int lift = 2;
+                        if (item == Item.Broth || item == Item.SweetDrink)
+                        {
+                            lift = 3;
+                        }
+
+                        Drawing.CheckPose(poses[lift]);
                         Frame.Capture("mila-" + item);
                     }
                 }
@@ -230,8 +249,14 @@ namespace Landing.PlayTests
                 case Item.Water:
                     return new[] { "Uncap", "Raise", "Swallow", "Raise" };
 
-                case Item.Milk:
+                case Item.Broth:
                 case Item.SweetDrink:
+                    return new[]
+                    {
+                        "WeighSmall", "PourCheck", "TasteSmall", "SipSmall", "PourCheck", "WeighSmall", "BigThanks"
+                    };
+
+                case Item.Milk:
                     return new[] { "MilkOpen", "MilkRaise", "MilkTaste", "MilkRaise" };
 
                 default:

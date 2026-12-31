@@ -8,7 +8,6 @@ namespace Landing.World
         private const float WheelDegrees = 7.5f;
         private float _seconds;
         private float _phase;
-        private bool _isWatching;
 
         public bool Relief { get; private set; } = true;
         public StudyMotion Motion { get; private set; }
@@ -16,9 +15,6 @@ namespace Landing.World
         public float Phase => _phase;
         public float Seconds => _seconds;
         public int Sample { get; private set; }
-        public bool IsWatching { get; private set; }
-        public bool IsLayered { get; private set; }
-        public bool IsSeparated { get; private set; }
         public bool IsRotating { get; private set; }
         public bool IsFieldPage => Motion >= StudyMotion.Talk;
         public float ListenYaw { get; private set; }
@@ -27,10 +23,6 @@ namespace Landing.World
         public void Reset()
         {
             Relief = true;
-            _isWatching = false;
-            IsWatching = false;
-            IsLayered = false;
-            IsSeparated = false;
             Motion = StudyMotion.Pose;
             IsRotating = false;
             Yaw = 0;
@@ -43,18 +35,6 @@ namespace Landing.World
 
         public void Advance(FieldInput input, float delta)
         {
-            if (input.IsMap)
-            {
-                IsLayered = IsLayered == false;
-                IsSeparated = false;
-            }
-
-            if (input.IsRecall)
-            {
-                IsLayered = true;
-                IsSeparated = IsSeparated == false;
-            }
-
             if (input.IsCommand)
             {
                 Relief = Relief == false;
@@ -105,24 +85,9 @@ namespace Landing.World
                 _phase = Mathf.Repeat(_phase + delta * GetCadence(), 4f);
             }
 
-            if (input.IsPoint && CanWatch())
-            {
-                _isWatching = IsWatching == false;
-                IsLayered = true;
-                IsSeparated = false;
-            }
-
-            IsWatching = _isWatching && IsLayered && CanWatch();
             Sample = Mathf.FloorToInt(_phase);
-
             ListenYaw = 55f * (Ease(.52f, 1.16f) - Ease(1.86f, 2.64f));
             Expression = GetExpression();
-        }
-
-        public bool CanWatch()
-        {
-            return Motion == StudyMotion.Walk || Motion == StudyMotion.Run ||
-                Motion == StudyMotion.Escort || Motion == StudyMotion.Pose;
         }
 
         public float GetShotAge()
@@ -183,7 +148,7 @@ namespace Landing.World
         {
             if (Motion == StudyMotion.Run)
             {
-                return 10.5f;
+                return 9;
             }
 
             if (Motion == StudyMotion.Sneak || Motion == StudyMotion.Escort)

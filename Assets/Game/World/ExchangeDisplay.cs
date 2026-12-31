@@ -14,14 +14,11 @@ namespace Landing.World
         private readonly List<MeshRenderer> _parts = new List<MeshRenderer>();
         private bool _isHeld;
         private readonly ParcelModel _item;
-        private readonly ServingSpoon _spoon;
         private readonly Dictionary<WeaponId, Transform> _weapons = new Dictionary<WeaponId, Transform>();
         private MarketBag _basket;
         private Transform _slide;
         private float _travel;
         private Light _beam;
-        private Transform _gauze;
-        private Transform _clasp;
         private Transform _button;
         private int _revision = -1;
 
@@ -30,7 +27,6 @@ namespace Landing.World
             _props = props;
             _mount = mount;
             _item = new ParcelModel(props, mount, false);
-            _spoon = new ServingSpoon(props, mount);
         }
 
         private Transform Current { get; set; }
@@ -48,14 +44,51 @@ namespace Landing.World
             }
         }
 
-        public void Present(Handover gift, ParcelAct act)
+        public Vector3 GetSeat(Quaternion spin, float size)
         {
-            Show(gift, _mount, act.Centre, act.Spin, act.Size, act.Mechanism, act.Sway);
-            if (gift.IsWeapon == false && gift.IsBundle == false &&
-                (gift.Item == Item.Bandage || gift.Item == Item.Dressing))
+            if (Current == null)
             {
-                Unwind(act, gift.Item == Item.Dressing);
+                return Vector3.zero;
             }
+
+            var low = Vector3.positiveInfinity;
+            var high = Vector3.negativeInfinity;
+            Matrix4x4 origin = Matrix4x4.Rotate(spin) * Current.worldToLocalMatrix;
+            foreach (MeshRenderer piece in _parts)
+            {
+                if (piece.enabled == false || piece.gameObject.activeSelf == false)
+                {
+                    continue;
+                }
+
+                Matrix4x4 local = origin * piece.localToWorldMatrix;
+                Bounds bounds = piece.localBounds;
+                Vector3 centre = local.MultiplyPoint3x4(bounds.center);
+                Vector3 radius = bounds.extents;
+                Vector3 reach = Absolute(local.MultiplyVector(Vector3.right * radius.x)) +
+                    Absolute(local.MultiplyVector(Vector3.up * radius.y)) +
+                    Absolute(local.MultiplyVector(Vector3.forward * radius.z));
+                low = Vector3.Min(low, centre - reach);
+                high = Vector3.Max(high, centre + reach);
+            }
+
+            if (float.IsInfinity(low.y))
+            {
+                return Vector3.zero;
+            }
+
+            var bottom = new Vector3((low.x + high.x) * .5f, low.y + .008f, (low.z + high.z) * .5f);
+            return bottom * size;
+        }
+
+        private Vector3 Absolute(Vector3 value)
+        {
+            return new Vector3(Mathf.Abs(value.x), Mathf.Abs(value.y), Mathf.Abs(value.z));
+        }
+
+        public void Present(Handover gift, ParcelAct act, Vector3 point)
+        {
+            Show(gift, _mount, point, act.Spin, act.Size, act.Mechanism, act.Sway);
         }
 
         public Transform Offer(Handover gift, Transform hand, Vector3 position, Quaternion spin, float scale,
@@ -126,7 +159,17 @@ namespace Landing.World
             }
         }
 
-        public void Serve(Item meal, ParcelAct act)
+        public void PrepareCup(Item item)
+        {
+            if (Current == null)
+            {
+                _isHeld = false;
+                Current = _item.Show(item, Vector3.zero, Quaternion.identity, 1);
+                MoveTo(_mount);
+            }
+        }
+
+        public void Serve(Item meal, ParcelAct act, Vector3 point, string drawing)
         {
             if (act.IsStowed)
             {
@@ -139,13 +182,11 @@ namespace Landing.World
                 return;
             }
 
-            Current.SetLocalPositionAndRotation(act.Centre, act.Spin);
+            Current.SetLocalPositionAndRotation(point, act.Spin);
             if (meal == Item.Water || meal == Item.Stew)
             {
-                _item.Lid.SetLocalPositionAndRotation(act.Lid.position, act.Lid.rotation);
+                _item.Lid.gameObject.SetActive(drawing == "WeighSmall");
             }
-
-            _spoon.Show(meal, act);
         }
 
         public void Withdraw()
@@ -163,16 +204,6 @@ namespace Landing.World
                 return;
             }
 
-            if (_gauze != null)
-            {
-                _gauze.gameObject.SetActive(false);
-            }
-
-            if (_clasp != null)
-            {
-                _clasp.gameObject.SetActive(false);
-            }
-
             if (_beam != null)
             {
                 _beam.enabled = false;
@@ -184,63 +215,11 @@ namespace Landing.World
                 _slide = null;
             }
 
-            _spoon.Hide();
             Current.SetParent(_mount, false);
             _item.Hide();
             _basket?.Hide();
             Current.gameObject.SetActive(false);
             Current = null;
-        }
-
-        private void Unwind(ParcelAct act, bool isDressing)
-        {
-            if (_gauze == null)
-            {
-                _gauze = _props.AddHeld("LooseBandage", _mount);
-            }
-
-            bool isUnrolling = act.Mechanism > .03f;
-            _gauze.gameObject.SetActive(isUnrolling);
-            if (isDressing)
-            {
-                if (_clasp == null)
-                {
-                    _clasp = _props.AddHeld("DressingClasp", _mount);
-                }
-
-                _clasp.gameObject.SetActive(isUnrolling);
-            }
-
-            if (isUnrolling == false)
-            {
-                return;
-            }
-
-            float width = .977f;
-            Vector3 start = act.Centre + new Vector3(0, .017f, -.026f);
-            Vector3 end = act.Left.Contact;
-            if (isDressing)
-            {
-                width = .407f;
-                start = act.Centre + new Vector3(.013f, .012f, -.022f);
-                end = Vector3.Lerp(start, end - new Vector3(.009f, 0, -.004f), act.Mechanism);
-            }
-
-            Vector3 span = end - start;
-            Quaternion face = Quaternion.LookRotation(span, Vector3.back);
-            if (isDressing == false)
-            {
-                face *= Quaternion.Euler(0, 0, 180);
-            }
-
-            _gauze.SetLocalPositionAndRotation(start, face);
-            _gauze.localScale = new Vector3(width, 1, span.magnitude);
-            if (isDressing)
-            {
-                Vector3 anchor = end - span.normalized * Mathf.Min(.011f, span.magnitude * .5f);
-                _clasp.SetLocalPositionAndRotation(anchor, face);
-                _clasp.localScale = Vector3.one * 1.137f;
-            }
         }
 
         private void Animate(Item item, float motion)

@@ -33,7 +33,6 @@ namespace Landing.PlayTests
             yield return new WaitForSeconds(.314f);
             Vector3 point = Mila.Position;
             var options = Scope.Resolve<FieldOptions>();
-            var props = new MaterialPropertyBlock();
             var ink = Mila.Actor.Ink;
             Vector3 forward = ink.Heading;
             int steps = Mila.Footfalls;
@@ -69,12 +68,14 @@ namespace Landing.PlayTests
                 float horizontal = Mathf.DeltaAngle(Sight.Yaw, course + offset - sign * (inward + lead));
                 Devices.Aim(false, false, horizontal / options.Sensitivity);
                 yield return null;
-                ink.Surface.GetPropertyBlock(props);
                 Assert.IsTrue(Mila.Poses.IsRaised, ink.Current);
                 Assert.Less(Vector3.Distance(Mila.Position, point), .019f);
                 Assert.AreEqual(Radius, Vector3.Distance(Motor.Position, point), .082f);
                 Assert.Less(Vector3.Angle(ink.Heading, forward), .1f);
-                Assert.Greater(props.GetVector("_Footing").x, .1f, ink.Current);
+                Drawing.CheckPose(ink.Current);
+                CollectionAssert.Contains(ink.Views.Pistol, ink.Current);
+                Assert.AreEqual(Vector4.zero, ink.Stride, ink.Current);
+                Assert.AreEqual(Vector3.zero, ink.Pivot.localPosition, ink.Current);
                 Assert.AreEqual(steps, Mila.Footfalls);
                 Assert.AreEqual(isRunning, Motor.IsRunning);
                 rotation += sign * Mathf.DeltaAngle(Sight.Yaw, yaw);

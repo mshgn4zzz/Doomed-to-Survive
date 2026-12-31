@@ -214,19 +214,17 @@ namespace Landing.PlayTests
             yield return AwaitCondition(() => Mila.Actor.IsMoving && Mila.IsCrouching, 3, "Did not track crouch");
             yield return new WaitForSeconds(.46f);
             int steps = Mila.Footfalls;
-            var props = new MaterialPropertyBlock();
             LookAt(Mila.GetChest());
             Frame.Capture("sneak-toward-me");
 
             for (int i = 0; i < 36; i++)
             {
                 yield return null;
-                Mila.Actor.Ink.Surface.GetPropertyBlock(props);
                 Assert.IsTrue(Mila.IsCrouching);
                 Assert.Less(Mila.Actor.Velocity.magnitude, 2.92f);
                 Assert.Less(Mila.Actor.Body.height, 1.31f);
                 Assert.AreEqual(0, Mila.Actor.Ink.Pivot.localPosition.y, .001f);
-                Assert.AreEqual(3, props.GetVector("_MilaStride").y);
+                Assert.AreEqual(3, Mila.Actor.Ink.Stride.y);
                 Assert.AreNotEqual(2, Mila.Actor.Ink.Views.Column);
             }
 
@@ -236,13 +234,12 @@ namespace Landing.PlayTests
             yield return null;
             LookAt(Mila.GetChest());
             Frame.Capture("run-toward-me");
-            Mila.Actor.Ink.Surface.GetPropertyBlock(props);
-            Assert.AreEqual(2, props.GetVector("_MilaStride").y);
+            yield return AwaitCondition(() => Mila.Actor.Ink.Stride.y == 2, .233f, "Run drawing");
+            Assert.AreEqual(2, Mila.Actor.Ink.Stride.y);
             Assert.AreNotEqual(2, Mila.Actor.Ink.Views.Column);
             yield return AwaitCondition(Orders.IsTogether, 5, "Did not catch up");
             yield return new WaitForSeconds(.74f);
-            Mila.Actor.Ink.Surface.GetPropertyBlock(props);
-            Assert.AreEqual(Vector4.zero, props.GetVector("_MilaStride"));
+            Assert.AreEqual(Vector4.zero, Mila.Actor.Ink.Stride);
             int stopped = Mila.Footfalls;
             yield return new WaitForSeconds(.57f);
             Assert.AreEqual(stopped, Mila.Footfalls);

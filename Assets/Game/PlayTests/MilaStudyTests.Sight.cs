@@ -53,7 +53,6 @@ namespace Landing.PlayTests
 
                     Assert.AreEqual(5, drawings.Count);
                     Assert.AreEqual(8, directions.Count);
-                    yield return null;
                 }
             }
             finally
@@ -142,100 +141,12 @@ namespace Landing.PlayTests
 
                     Assert.AreEqual(5, drawings.Count);
                     Assert.AreEqual(8, directions.Count);
-                    yield return null;
                 }
             }
             finally
             {
                 ink.gameObject.layer = layer;
                 Object.Destroy(camera.gameObject);
-            }
-        }
-
-        [UnityTest]
-        public IEnumerator MoveTheSupportingHandWithTheMagazineWithoutLeavingFragmentsBehind()
-        {
-            yield return OpenMap();
-            Transform model = _floor.Illustration;
-            SpriteRenderer ink = _sprite.Surface;
-            int layer = ink.gameObject.layer;
-            Camera camera = CreateSilhouetteCamera(ink.transform);
-            const int Size = 724;
-            camera.fieldOfView = 25;
-            Vector3 eye = model.position + Vector3.back * 2.71f + Vector3.up * 1.37f;
-            camera.transform.position = eye;
-            camera.transform.LookAt(model.position + Vector3.up * 1.297f);
-            var region = new FootprintRegion(Size);
-            try
-            {
-                foreach (StudyMotion action in new[] { StudyMotion.Pistol, StudyMotion.Carbine })
-                {
-                    for (int angle = 0; angle < 360; angle += 45)
-                    {
-                        if (angle == 180)
-                        {
-                            continue;
-                        }
-
-                        _sprite.Reset();
-                        _sight.Eye.position = eye;
-                        model.rotation = Quaternion.Euler(0, 180f - angle, 0);
-                        CheckMagazineTravel(camera, region, action, angle, Size);
-                        yield return null;
-                    }
-                }
-            }
-            finally
-            {
-                ink.gameObject.layer = layer;
-                Object.Destroy(camera.gameObject);
-            }
-        }
-
-        private void CheckMagazineTravel(Camera camera, FootprintRegion region, StudyMotion action, int angle, int size)
-        {
-            float duration = 1.62f;
-            if (action == StudyMotion.Carbine)
-            {
-                duration = 2.13f;
-            }
-
-            var view = new StudyPlayback();
-            view.Advance(new FieldInput { Selected = (int)action + 1, IsMap = true }, 0);
-            view.Advance(default, 1.488f);
-            Vector4 closed = Vector4.zero;
-            float last = 0;
-            foreach (float phase in new[] { .253f, .34f, .432f, .569f, .687f })
-            {
-                view.Advance(default, (phase - last) * duration);
-                last = phase;
-                _sprite.Show(view, camera.transform.position);
-                string context = $"{action} at {angle} degrees, {phase:F3}";
-                Vector4 motion = GetLayerVector("Magazine");
-                Vector4 palm = GetLayerVector("Support");
-                Assert.Less(Vector2.Distance(motion, palm), .006f, context);
-                int loose = region.MeasureIslands(_frame.ReadScene(camera, size));
-                Assert.LessOrEqual(loose, 20, context);
-                if (angle == 0)
-                {
-                    Vector3 grip = _floor.Illustration.position + Vector3.right * .076f + Vector3.up * 1.102f;
-                    int holes = region.CountHoles(camera, grip, new Vector2(.066f, .038f));
-                    Assert.AreEqual(0, holes, context);
-                }
-
-                if (phase < .26f)
-                {
-                    closed = motion;
-                }
-                else if (phase > .42f && phase < .47f)
-                {
-                    Assert.Greater(Vector2.Distance(closed, motion), .018f, context);
-                    GetLayer("Offhand").enabled = false;
-                    GetLayer("Support").enabled = false;
-                    GetLayer("Magazine").enabled = false;
-                    int traces = region.MeasureIslands(_frame.ReadScene(camera, size));
-                    Assert.LessOrEqual(traces, 20, context);
-                }
             }
         }
 

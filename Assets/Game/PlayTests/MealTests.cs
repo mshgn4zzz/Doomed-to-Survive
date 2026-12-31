@@ -25,12 +25,17 @@ namespace Landing.PlayTests
             foreach (Item item in items)
             {
                 ItemUse action = TakeBite(item);
+                bool isCup = item == Item.Broth || item == Item.SweetDrink;
                 string pose = "StewEat";
                 if (item == Item.Water)
                 {
                     pose = "Swallow";
                 }
-                else if (item == Item.Milk || item == Item.SweetDrink)
+                else if (isCup)
+                {
+                    pose = "SipSmall";
+                }
+                else if (item == Item.Milk)
                 {
                     pose = "MilkTaste";
                 }
@@ -41,10 +46,15 @@ namespace Landing.PlayTests
                     Orbit(step);
                     Mila.ShowUse(action);
                     Assert.AreEqual(MilaMotion.Meal, Mila.Poses.Motion);
-                    Assert.IsFalse(hands.IsVisible);
-                    Assert.IsNull(hands.Prop);
+                    Assert.AreEqual(isCup, hands.IsVisible);
+                    Assert.AreEqual(isCup, hands.Prop != null);
+                    if (isCup)
+                    {
+                        Assert.IsNotNull(hands.Prop.GetComponent<MeshFilter>());
+                        Assert.IsEmpty(hands.Prop.GetComponentsInChildren<SpriteRenderer>(true));
+                    }
+
                     Drawing.CheckPose(pose);
-                    Drawing.CheckEnamel(item == Item.Broth || item == Item.SweetDrink);
                     Drawing.CheckBody();
                     Assert.Less(Vector3.Distance(point, Mila.Actor.Ink.Pivot.position), .0005f);
                     if (isSeries || step == 3)

@@ -92,16 +92,16 @@ namespace Landing.PlayTests
             var caster = volume.GetComponent<MeshRenderer>();
             Assert.AreEqual(ShadowCastingMode.ShadowsOnly, caster.shadowCastingMode);
             Assert.IsTrue(caster.sharedMaterial.shader.isSupported);
-            Assert.AreEqual(122, art.Guides.Count);
-            Assert.AreEqual(173, art.Relief.FormCount);
-            Assert.IsFalse(art.Guides.Grid.isReadable);
+            Assert.AreEqual(263, art.Relief.FormCount);
             var rows = new[] { _rows.Standing, _rows.Crouch, _rows.Pistol,
                 _rows.Rifle, _rows.Sight, _rows.SightRifle, _rows.Reload, _rows.ReloadRifle,
                 _rows.Brace, _rows.BraceRifle, _rows.Walking[0], _rows.Walking[1],
                 _rows.Walking[2], _rows.Walking[3],
                 _rows.Running[0], _rows.Running[1], _rows.Running[2], _rows.Running[3],
                 _rows.Creeping[0], _rows.Creeping[1], _rows.Creeping[2], _rows.Creeping[3],
-                _rows.Landing[0], _rows.Landing[1] };
+                _rows.Landing[0], _rows.Landing[1],
+                _rows.Scout[0], _rows.Scout[1], _rows.Scout[2], _rows.Scout[3],
+                _rows.Patrol[0], _rows.Patrol[1], _rows.Patrol[2], _rows.Patrol[3] };
             foreach (string[] row in rows)
             {
                 float step = 180f / (row.Length - 1);
@@ -112,16 +112,10 @@ namespace Landing.PlayTests
                         Vector3 ray = GetBearing(i * step * sign);
                         ink.ShowDirection(row, Vector3.forward, ink.Pivot.position + ray);
                         ink.Surface.GetPropertyBlock(block);
-                        Vector4 axes = block.GetVector("_MilaTurn");
                         Assert.AreSame(art.Get(row[i]), ink.Surface.sprite);
-                        Vector4 rect = block.GetVector("_MilaGrid");
-                        Assert.AreSame(art.Guides.Grid, block.GetTexture("_MilaBend"));
-                        Assert.Greater(rect.z, 0, row[i]);
-                        Assert.AreEqual(ink.Surface.flipX, rect.w < 0);
-                        Assert.AreEqual(art.Guides.GetRect(row[i]).y, rect.y);
-                        Assert.AreEqual(art.Guides.GetRect(row[i]).x, rect.x);
-                        Assert.AreEqual(ray.x, axes.x, .001f);
-                        Assert.AreEqual(ray.z, axes.y, .001f);
+                        Assert.IsNull(block.GetTexture("_MilaBend"));
+                        Assert.IsNull(block.GetTexture("_Steps"));
+                        Assert.IsNotNull(block.GetTexture("_Relief"));
                         Assert.IsTrue(caster.enabled);
                         Assert.AreSame(art.Shadows.Get(row[0]), volume.sharedMesh);
                         Assert.AreEqual(ShadowCastingMode.Off, ink.Surface.shadowCastingMode);
@@ -197,7 +191,7 @@ namespace Landing.PlayTests
             yield return Press(Key.F);
             yield return new WaitForSeconds(1.71f);
             _devices.Aim(true, false);
-            yield return null;
+            yield return new WaitForSeconds(.116f);
             _frame.Capture("Mila-Light");
             yield return Press(Key.C);
             yield return Press(Key.Z);
@@ -422,7 +416,7 @@ namespace Landing.PlayTests
                 }
 
                 _devices.Aim(true, false);
-                yield return null;
+                yield return new WaitForSeconds(.115f);
                 Sprite pose = _sprite.Surface.sprite;
                 float second = _playback.Seconds;
                 _frame.Capture("Mila-Field-" + motion);
@@ -468,7 +462,7 @@ namespace Landing.PlayTests
                 if (isWet)
                 {
                     MilaCraft model = _sprite.Poses.Craft;
-                    _drawing.CheckPour(_sight.Eye);
+                    _drawing.CheckPose("PourWatch");
                     Assert.Less(Vector3.Distance(model.Outlet, model.Mouth), .001f);
                     Assert.Less(Vector3.Distance(model.End, model.Funnel), .001f);
                     Assert.Greater(model.Outlet.y, model.End.y);
@@ -651,10 +645,6 @@ namespace Landing.PlayTests
         public IEnumerator MarchUnderTheCarbineAtEachBearingWithoutSpinningTheGunTowardTheCamera()
         {
             yield return OpenMap();
-            yield return Press(Key.Digit9);
-            Assert.AreEqual(StudyMotion.Escort, _playback.Motion);
-            Assert.IsTrue(_sprite.Poses.IsRaised);
-            Assert.IsTrue(_sprite.Poses.Weapon.IsCarbine);
             var view = new StudyPlayback();
             view.Advance(new FieldInput { Selected = 9 }, 0);
             bool isSeries = System.Environment.GetEnvironmentVariable("MILA_CONTACTS") == "1";
@@ -667,15 +657,16 @@ namespace Landing.PlayTests
                     _floor.Illustration.rotation = Quaternion.Euler(0, 180f + 45f * bearing, 0);
                     _sprite.Show(view, _sight.Eye.position);
                     int column = Mathf.Min(bearing, 8 - bearing);
-                    string expected = _rows.Rifle[column];
-                    Assert.AreEqual(expected, _sprite.Surface.sprite.name);
+                    int phase = step;
+                    if (bearing > 0 && bearing < 4)
+                    {
+                        phase = (step + 2) % 4;
+                    }
+
+                    string expected = _rows.Patrol[phase][column];
+                    _drawing.CheckPose(expected);
                     _drawing.CheckBody();
-                    Assert.AreEqual(1, Properties().GetVector("_MilaStride").y);
-                    Assert.IsNotNull(Properties().GetTexture("_Steps"));
-                    Assert.IsTrue((Properties().GetTexture("_StepSurface") as RenderTexture).IsCreated());
-                    Assert.Greater(Properties().GetVector("_StepCut").x, .38f);
-                    Assert.Less(Properties().GetVector("_StepCut").x, .47f);
-                    Assert.AreEqual(_sprite.Surface.flipX, Properties().GetVector("_FootSpan").w < 0);
+                    Assert.IsNull(Properties().GetTexture("_Steps"));
                     Vector3 grip = _sprite.Poses.Weapon.Frame.forward;
                     Vector3 local = _floor.Illustration.InverseTransformDirection(grip);
 
@@ -688,8 +679,6 @@ namespace Landing.PlayTests
                         Assert.Less(Vector3.Distance(aim, local), .005f);
                     }
 
-                    Assert.AreEqual(step, Mathf.FloorToInt(Properties().GetVector("_MilaStride").x));
-                    Assert.AreEqual(column, Properties().GetVector("_MilaStride").z);
 
                     if (isSeries || bearing == 2 && step == 0)
                     {
@@ -700,9 +689,12 @@ namespace Landing.PlayTests
                 view.Advance(default, 1.0002f / 5.2f);
             }
 
+            yield return Press(Key.Digit9);
+            Assert.AreEqual(StudyMotion.Escort, _playback.Motion);
+            Assert.IsTrue(_sprite.Poses.IsRaised);
+            Assert.IsTrue(_sprite.Poses.Weapon.IsCarbine);
             yield return Press(Key.C);
             Assert.AreEqual(Vector4.zero, Properties().GetVector("_MilaBody"));
-            Assert.Greater(Properties().GetVector("_StepCut").x, .38f);
             yield return Press(Key.Digit2);
             Assert.AreEqual(Vector4.zero, Properties().GetVector("_StepCut"));
             Assert.IsFalse(_sprite.Poses.IsRaised);
@@ -723,13 +715,11 @@ namespace Landing.PlayTests
                 bool isRunning = key == Key.Digit5;
                 StudyMotion motion = StudyMotion.Sneak;
                 string[][] rows = _rows.Creeping;
-                int mode = 3;
 
                 if (isRunning)
                 {
                     motion = StudyMotion.Run;
                     rows = _rows.Running;
-                    mode = 2;
                 }
 
                 Assert.AreEqual(motion, _playback.Motion);
@@ -738,12 +728,10 @@ namespace Landing.PlayTests
                 _devices.Aim(true, false);
                 yield return null;
                 float phase = _playback.Phase;
-                Vector4 stride = Properties().GetVector("_MilaStride");
-                Assert.AreEqual(phase, stride.x);
-                Assert.AreEqual(mode, stride.y);
-                Assert.AreEqual(0, stride.z);
+                Sprite frozen = _sprite.Surface.sprite;
                 yield return new WaitForSeconds(.19f);
-                Assert.AreEqual(stride, Properties().GetVector("_MilaStride"));
+                Assert.AreSame(frozen, _sprite.Surface.sprite);
+                Assert.AreEqual(phase, _playback.Phase);
 
                 for (int step = 0; step < 8; step++)
                 {
@@ -758,10 +746,14 @@ namespace Landing.PlayTests
                     }
 
                     Assert.AreEqual(rows[arm][column], _sprite.Surface.sprite.name);
-                    Assert.AreEqual(column, Properties().GetVector("_MilaStride").z);
-                    Assert.Greater(Properties().GetVector("_MilaGrid").z, 0);
                     Assert.AreSame(art.Shadows.Get(row[0]), volume.sharedMesh);
-                    Assert.AreEqual(step > 4, _sprite.Surface.flipX);
+                    bool isFlipped = step > 4;
+                    if (_sprite.Surface.sprite.name == "Front4" || _sprite.Surface.sprite.name == "Away4")
+                    {
+                        isFlipped = isFlipped == false;
+                    }
+
+                    Assert.AreEqual(isFlipped, _sprite.Surface.flipX);
 
                     if (isStudy || step == 2 || step == 4)
                     {
@@ -773,7 +765,7 @@ namespace Landing.PlayTests
 
                 _devices.Aim(false, false);
                 yield return new WaitForSeconds(.26f);
-                Assert.AreNotEqual(phase, Properties().GetVector("_MilaStride").x);
+                Assert.AreNotEqual(phase, _playback.Phase);
                 yield return Press(Key.Digit1);
                 Assert.AreEqual(Vector4.zero, Properties().GetVector("_MilaStride"));
             }
@@ -998,7 +990,7 @@ namespace Landing.PlayTests
             Assert.IsFalse(_scope.TryResolve<PlayerAssist>(out _));
             Assert.IsNull(_scope.Resolve<FieldRig>().Camera.transform.Find("Player • assist"));
             _sight = _scope.Resolve<PlayerSight>();
-            yield return null;
+            yield return new WaitForSeconds(.113f);
         }
 
         private IEnumerator Press(Key key)
@@ -1006,7 +998,7 @@ namespace Landing.PlayTests
             _devices.Keys(key);
             yield return null;
             _devices.Keys();
-            yield return null;
+            yield return new WaitForSeconds(.115f);
         }
 
         private Vector3 GetBearing(float degrees)

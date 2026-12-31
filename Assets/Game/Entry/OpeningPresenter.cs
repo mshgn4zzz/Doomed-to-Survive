@@ -232,8 +232,6 @@ namespace Landing.Entry
                         break;
                     }
                 }
-
-                _stage.AlignDrawing(keys != null && keys.lKey.wasPressedThisFrame);
             }
         }
 

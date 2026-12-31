@@ -13,9 +13,17 @@ namespace Landing.World
         public void Lift(bool isLiftingPlayer, float phase, float mouth)
         {
             _restFacing = Vector3.zero;
-            IsCrouching = true;
-            Actor.SetHeight(1.197f);
             Poses.Lift(Assist, isLiftingPlayer, phase, mouth);
+            float height = Actor.Ink.PoseScale;
+            IsCrouching = height < .885f;
+            Actor.SetHeight(height * 1.77f);
+        }
+
+        public void LoseBalance(float phase, float mouth)
+        {
+            IsCrouching = true;
+            Poses.LoseBalance(phase, mouth);
+            Actor.SetHeight(Actor.Ink.PoseScale * 1.77f);
         }
 
         public void SettleAt(Vector3 target)
@@ -54,21 +62,21 @@ namespace Landing.World
             _restFacing = Vector3.zero;
             IsCrouching = false;
             Actor.SetHeight(1.75f);
-            Poses.PrepareMeal(Assist, meal, mouth, GetApproach());
+            if (IsApproaching(meal.Phase) == false)
+            {
+                Poses.PrepareMeal(Assist, meal, mouth);
+            }
         }
 
-        public void Share(Handover gift, float mouth)
+        public void Share(Handover gift)
         {
             _restFacing = Vector3.zero;
             IsCrouching = false;
             Actor.SetHeight(1.75f);
-            if (gift.IsInventory && gift.Phase < .224f && Actor.IsMoving)
+            if (IsApproaching(gift.Phase) == false)
             {
-                _gait.Approach(Actor.Velocity, _rig.Camera.transform.position);
-                return;
+                Poses.Share(gift);
             }
-
-            Poses.Share(gift, mouth, GetApproach());
         }
 
         public void FaceRoute(Vector3 heading)
@@ -93,7 +101,11 @@ namespace Landing.World
                 _restFacing = Vector3.zero;
                 IsCrouching = false;
                 Actor.SetHeight(1.75f);
-                Poses.Treat(Assist, use, isPatient, GetApproach(), mouth);
+                if (IsApproaching(use.Phase) == false)
+                {
+                    Poses.Treat(Assist, use, isPatient, mouth);
+                }
+
                 return;
             }
 
@@ -139,9 +151,13 @@ namespace Landing.World
                 bool isFacingLeft = Vector3.Dot(side, _campAxis) < 0;
                 Actor.SetHeight(.731f);
                 Vector3 centre = _campAxis * (.184f + .12f * _room);
-                Actor.Ink.SetFootOffset(centre);
-                Actor.Body.center = centre + Vector3.up * .3655f;
                 Poses.Sleep(_campAxis, isFacingLeft);
+                if (Actor.Ink.Current == "Camp")
+                {
+                    Actor.Ink.SetFootOffset(centre);
+                    Actor.Body.center = centre + Vector3.up * .3655f;
+                }
+
                 return;
             }
 
@@ -152,8 +168,11 @@ namespace Landing.World
             }
 
             Actor.SetHeight(1.181f - .121f * action);
-            Actor.Ink.SetFootOffset(-_campAxis * (.186f * Mathf.SmoothStep(0, 1, action * 2.71f)));
             Poses.MakeBed(_campAxis, action);
+            if (Actor.Ink.Current == "KneelRoll" || Actor.Ink.Current == "Unroll")
+            {
+                Actor.Ink.SetFootOffset(-_campAxis * .186f);
+            }
         }
 
         private void FaceClearGround()
@@ -188,14 +207,21 @@ namespace Landing.World
             _room = Mathf.Clamp(best - .504f, .241f, 1.256f);
         }
 
-        private float GetApproach()
+        private bool IsApproaching(float phase)
         {
-            if (Actor.IsMoving)
+            if (phase >= .224f || Actor.IsMoveRequested == false)
             {
-                return _gait.Phase;
+                return false;
             }
 
-            return -1;
+            Vector3 direction = Actor.Velocity;
+            if (Actor.IsMoving == false)
+            {
+                direction = Actor.Destination - Position;
+            }
+
+            _gait.Approach(direction, _rig.Camera.transform.position);
+            return true;
         }
     }
 }

@@ -87,7 +87,13 @@ namespace Landing.World
                 return;
             }
 
-            _sight.Face(_mila.GetChest(), dt);
+            _sight.Face(GetHelpTarget(), dt);
+        }
+
+        private Vector3 GetHelpTarget()
+        {
+            float lift = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.378f, .964f, _clock.Fraction));
+            return _mila.GetChest() + Vector3.up * (.568f * lift);
         }
 
         public void Advance(FieldInput input, float dt)
@@ -302,6 +308,11 @@ namespace Landing.World
                 }
 
                 bool isHolding = input.IsUseHeld;
+                if (_clock.Fraction > .674f && isHolding == false && input.Look.sqrMagnitude < .01f)
+                {
+                    _sight.ReleaseHerHand();
+                }
+
                 if (_clock.Fraction > .24f && _orders.IsWithinReach() == false)
                 {
                     if (_clock.Fraction > .27f || isHolding == false)
@@ -318,6 +329,7 @@ namespace Landing.World
 
                 if (_clock.TryComplete(_mila, isHolding, dt, 2.45f) && _session.TryRescue(_session.Mila))
                 {
+                    _mila.Assist.Rescue.Hide();
                     _feedback.Say("Спасибо… Думала, что ты уйдёшь.", 3.2f, VoiceTone.Quiet);
                     _audio.Play("cloth2", .74f);
                 }
@@ -374,10 +386,10 @@ namespace Landing.World
                 return;
             }
 
-            bool isSafe = _enemies.IsSafe();
-            OutlineMila(isSafe);
+            bool isPromptVisible = _enemies.IsSafe() && _session.History.Pause <= 2.024f;
+            OutlineMila(isPromptVisible);
 
-            if (isSafe == false)
+            if (isPromptVisible == false)
             {
                 Prompt = "";
             }
@@ -430,7 +442,7 @@ namespace Landing.World
         {
             const float AidRange = 2.46f;
             const float MinAlignment = .845f;
-            Vector3 target = _mila.GetChest();
+            Vector3 target = GetHelpTarget();
             Vector3 gap = target - eye.position;
 
             if (gap.sqrMagnitude > AidRange * AidRange || Vector3.Dot(eye.forward, gap.normalized) < MinAlignment)

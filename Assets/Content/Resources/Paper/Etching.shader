@@ -6,7 +6,6 @@ Shader "Landing/Etching"
         _Weight("Width", Float) = .00135
         _Exposure("Exposure", Float) = 1
         _IsHand("Foreground", Float) = 0
-        [NoScaleOffset] _MilaPrint("Mila hand atlas", 2D) = "black" {}
         [PerRendererData] _LoadCount("Provisions", Float) = 0
         [PerRendererData] _Gesture("Hand articulation", Vector) = (0,0,0,0)
     }
@@ -23,13 +22,9 @@ Shader "Landing/Etching"
             float _Exposure;
             float _IsHand;
             float4 _Gesture;
-            float4x4 _ShadeRight;
-            float4x4 _ShadeLeft;
             float _LoadCount;
             float4 _LoadShades[6];
         CBUFFER_END
-        TEXTURE2D(_MilaPrint);
-        SAMPLER(sampler_MilaPrint);
         struct Props
         {
             float4 position : POSITION;
@@ -132,28 +127,6 @@ Shader "Landing/Etching"
             #endif
             return bounced;
         }
-        half PrintDensity(float2 uv)
-        {
-            return SAMPLE_TEXTURE2D_LOD(_MilaPrint, sampler_MilaPrint, uv, 0).a;
-        }
-        half FingerShadow(float4x4 grip, float3 world, float3 key)
-        {
-            if (grip[3].z <= 0) return 0;
-            float3 local = mul(grip, float4(world,1)).xyz;
-            if (local.z < -.003 || local.z > .306) return 0;
-            float3 eye = mul(grip, float4(GetCameraPositionWS(),1)).xyz;
-            float2 projected = lerp(local.xy, eye.xy, local.z / max(.002,local.z-eye.z));
-            float2 toward = mul((float3x3)grip,key).xy;
-            float2 shift = toward * (.007 + .066*saturate(local.z));
-            float2 uv = grip[3].xy + (projected + shift)*(500./256.);
-            float2 border = abs(uv-grip[3].zw);
-            if (any(border > float2(.122,.079))) return 0;
-            float soften = .002 + min(.003,local.z*.034);
-            float2 tap = float2(soften, -soften);
-            half occlusion = .4*PrintDensity(uv);
-            occlusion += .2*(PrintDensity(uv + tap) + PrintDensity(uv - tap) + PrintDensity(uv + tap.xx));
-            return occlusion * (1-smoothstep(.082,.304,local.z));
-        }
         half ShadeLining(float3 world, half3 tint)
         {
             float3 p = TransformWorldToObject(world);
@@ -221,8 +194,6 @@ Shader "Landing/Etching"
                         half reflectedSky = saturate(n.y * .83 + .34);
                         ink += base * half3(.08,.106,.157) * (reflectedSky + .45 * plane);
                         ink += shine * half3(.049,.064,.08) * rim;
-                        half grip = max(FingerShadow(_ShadeRight,i.world,l), FingerShadow(_ShadeLeft,i.world,l));
-                        ink *= 1 - half3(.487,.543,.498) * grip;
                         if (_LoadCount > .5) ink *= ShadeLining(i.world, i.tint.rgb);
                     }
                 }

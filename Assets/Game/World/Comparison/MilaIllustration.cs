@@ -5,7 +5,6 @@ namespace Landing.World
 {
     public class MilaIllustration : IDisposable
     {
-        private readonly MilaLayers _layers;
         private readonly PaperActor _ink;
         private readonly MilaGait _gait;
         private readonly StudyRoutines _routines;
@@ -16,7 +15,6 @@ namespace Landing.World
             Transform = new GameObject("Mila • ink").transform;
             _ink = new PaperActor(art, Transform, 1.77f, "Idle", true);
             _gait = new MilaGait(_ink);
-            _layers = new MilaLayers(_ink, art);
             Poses = new MilaPoses(props, _ink, rig.Camera.transform);
             _routines = new StudyRoutines(Poses);
             _ink.ObserveFrom(rig.Camera.transform);
@@ -29,32 +27,12 @@ namespace Landing.World
 
         public void Reset()
         {
-            _layers.SetEnabled(false);
             Poses.Reset();
             _ink.Views.Reset();
             _routines.Reset();
         }
 
         public void Show(StudyPlayback playback, Vector3 observer)
-        {
-            DrawPose(playback, observer);
-            _layers.SetEnabled(playback.IsLayered);
-            var frame = new InkFrame(_ink, Poses, playback.Seconds, playback.Relief, playback.IsSeparated,
-                playback.IsWatching);
-            _layers.Draw(frame, observer);
-        }
-
-        public void Dispose()
-        {
-            Poses.Dispose();
-            _layers.Dispose();
-            if (Transform != null)
-            {
-                UnityEngine.Object.Destroy(Transform.gameObject);
-            }
-        }
-
-        private void DrawPose(StudyPlayback playback, Vector3 observer)
         {
             if (_previous != playback.Motion)
             {
@@ -101,6 +79,14 @@ namespace Landing.World
             }
 
             _ink.ShowDirection(row, forward, observer, height, expression, playback.Relief);
+        }
+
+        public void Dispose()
+        {
+            if (Transform != null)
+            {
+                UnityEngine.Object.Destroy(Transform.gameObject);
+            }
         }
     }
 }

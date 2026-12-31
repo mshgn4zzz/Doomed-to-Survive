@@ -10,37 +10,63 @@ namespace Landing.World
             bool isPlanning)
         {
             Begin(MilaMotion.Listen, target);
-            float weight = Mathf.Sin(elapsed * 2.19f) * .002f;
-            float nod = Ramp(utterance, .02f, .18f) * (1 - Ramp(utterance, .183f, .4f));
-            var stance = new Vector4(.012f + weight, -.004f - .005f * nod, .009f * nod, 2);
             string pose = "Idle";
             if (isListening)
             {
-                stance.x += .009f;
+                pose = "ListenClose";
             }
             else if (isPlanning)
             {
                 pose = "Hi";
             }
-            else if (mood == Mood.Amused || mood == Mood.Offended || mood == Mood.Relieved)
+            else
             {
-                pose = "Smile";
-            }
-            else if (mood == Mood.Exhausted)
-            {
-                stance.y -= .018f;
-                stance.z += .026f;
+                switch (mood)
+                {
+                    case Mood.Grateful:
+                        pose = "Speak";
+                        if (utterance > .904f)
+                        {
+                            pose = "EaseUp";
+                        }
+
+                        break;
+
+                    case Mood.Amused:
+                        pose = "Smile";
+                        break;
+
+                    case Mood.Relieved:
+                        pose = "EaseUp";
+                        if (utterance > .904f)
+                        {
+                            pose = "Smile";
+                        }
+
+                        break;
+
+                    case Mood.Offended:
+                        pose = "CrossArms";
+                        break;
+
+                    case Mood.Worried:
+                        pose = "Troubled";
+                        break;
+
+                    case Mood.Exhausted:
+                        pose = "Blink";
+                        break;
+                }
             }
 
             _ink.ShowDirection(_ink.Views.Standing, _frame.forward, _observer.position, expression: pose,
-                isRelief: IsRelief, stance: stance);
+                isRelief: IsRelief, stance: new Vector4(0, 0, 0, 2));
         }
 
         public void MakeBed(Vector3 direction, float phase)
         {
             Begin(MilaMotion.Rest, _ink.Pivot.position + direction);
-            float down = Ramp(phase, .205f, .644f);
-            var stance = new Vector4(.019f + .035f * down, -.018f * down, .021f * down, 3);
+            var stance = new Vector4(0, 0, 0, 3);
             if (phase < .413f)
             {
                 Draw("KneelRoll", stance, .696f, IsFacingLeft());
@@ -56,129 +82,91 @@ namespace Landing.World
             Draw("Camp", new Vector4(0, 0, 0, 3), .453f, isFlipped);
         }
 
-        public void Share(Handover gift, float mouth, float step)
+        public void Share(Handover gift)
         {
             Begin(MilaMotion.Handover, _observer.position, Parcel);
-            float lift = Ramp(gift.Phase, .048f, .525f);
-            float release = Ramp(gift.Phase, .642f, .97f);
-            float reach = lift * (1 - release);
-            Vector4 stance = GetReach(step, reach);
-            stance.x *= .48f;
-            stance.z *= .32f;
-            if (gift.IsBundle && gift.IsFromMila == false)
+            string pose = Parcel.Act.GetDrawing(gift);
+            Draw(pose, new Vector4(0, 0, 0, 2));
+            if (_ink.Current == pose || Parcel.IsVisible)
             {
-                float catchLoad = Ramp(gift.Reaction, 0, .13f) * (1 - Ramp(gift.Reaction, .19f, .334f));
-                float hug = Ramp(gift.Reaction, .291f, .451f) * (1 - Ramp(gift.Reaction, .68f, .869f));
-                stance.y -= .009f * catchLoad;
-                stance.x += .018f * catchLoad - .012f * hug;
-                stance.z += .021f * catchLoad;
+                Parcel.Exchange(gift);
             }
-
-            Draw("Idle", stance);
-            Parcel.Exchange(gift, _observer);
-            _ink.ShowGesture(Parcel.Act, mouth, gift.Progress * 2.86f);
         }
 
-        private void EatFromHand(ItemUse use)
-        {
-            Begin(MilaMotion.Meal, _observer.position, Parcel);
-            float raise = Ramp(use.Phase, .119f, .456f) * (1 - Ramp(use.Phase, .686f, .899f));
-            var posture = new Vector4(.006f - .008f * raise, -.021f + .012f * raise, .005f - .013f * raise, 2);
-            Draw("Idle", posture);
-            Vector3 mouth = _ink.GetPaintPoint(149.5f, 182.3f, 0, true);
-            Parcel.ContinueMeal(use, _observer, mouth);
-            _ink.ShowGesture(Parcel.Act, 0, 2.86f + use.Elapsed);
-        }
-
-        public void PrepareMeal(PlayerAssist player, SharedMeal meal, float mouth, float step)
+        public void PrepareMeal(PlayerAssist player, SharedMeal meal, float mouth)
         {
             BeginPair(MilaMotion.Cook, player.Cooking, player);
-            float phase = meal.Phase;
-            float lift = Ramp(phase, 0, .205f) * (1 - Ramp(phase, .804f, .987f));
-            Vector4 stance = GetReach(step, lift);
-            float crouch = Mathf.Clamp(_frame.position.y + 1.5f - _observer.position.y, 0, .68f);
-            stance.x *= .486f;
-            stance.z *= .32f;
-            stance.y -= .02f * crouch;
-            Draw("Idle", stance);
-            _hands.Align(_cups, _observer);
-            _cups.Hold(player.Cooking, meal, _hands.Stage, lift, crouch);
-            _hands.Place(meal.Elapsed);
-            _ink.ShowGesture(_cups, mouth, meal.Elapsed);
+            string pose = "OfferBoth";
+            if (meal.Phase > .18f && meal.Phase < .83f)
+            {
+                pose = "CountLoad";
+            }
+            else if (meal.IsMade)
+            {
+                pose = "BigThanks";
+            }
+
+            Draw(pose, new Vector4(0, 0, 0, 2));
+            if (_ink.Current != pose && player.Cooking.IsVisible == false)
+            {
+                return;
+            }
+
+            Vector3 first = _ink.GetPalm(-.067f, .547f, .163f);
+            Vector3 second = _ink.GetPalm(.067f, .547f, .163f);
+            player.Cooking.Show(meal, first, second);
+            _ink.React(Mood.Listening, mouth, meal.Elapsed);
         }
 
         public void Improvise(FieldCraft craft, float opening)
         {
             Begin(MilaMotion.Craft, _observer.position, Craft);
             float phase = craft.Phase;
-            float lift = Ramp(phase, 0, .296f) * (1 - Ramp(phase, .794f, 1));
-            var stance = new Vector4(.016f + lift * .027f, -.012f - lift * .013f, .014f * lift, 2);
-            Draw("Idle", stance);
-            _hands.Align(Craft, _observer);
-            Craft.Show(craft, _hands.Stage);
-            _hands.Place(craft.Elapsed);
-            _ink.ShowGesture(Craft, opening, craft.Elapsed);
-        }
-
-        private void DressAfterCrafting(ItemUse use, float opening)
-        {
-            Begin(MilaMotion.Treat, _observer.position, Craft);
-            float lift = Ramp(use.Phase, .026f, .225f) * (1 - Ramp(use.Phase, .813f, .966f));
-            var stance = new Vector4(.016f + lift * .021f, -.012f - lift * .021f, .013f * lift, 2);
-            Draw("Idle", stance);
-            _hands.Align(Craft, _observer);
-            Craft.Bind(use, _hands.Stage);
-            float time = Craft.Seconds + use.Elapsed;
-            _hands.Place(time);
-            _ink.ShowGesture(Craft, opening, time);
-        }
-
-        private void DrinkAfterFiltering(ItemUse use)
-        {
-            Begin(MilaMotion.Meal, _observer.position, Craft);
-            float lift = Ramp(use.Phase, .125f, .445f) * (1 - Ramp(use.Phase, .686f, .897f));
-            var posture = new Vector4(.016f - .019f * lift, -.012f + .007f * lift, -.015f * lift, 2);
-            Draw("Idle", posture);
-            Vector3 eye = _hands.Align(Craft, _observer);
-            Vector3 mouth = _ink.GetPaintPoint(149.5f, 182.3f, 0, true);
-            Craft.Drink(use, _hands.Stage, eye, mouth);
-            float time = Craft.Seconds + use.Elapsed;
-            _hands.Place(time);
-            _ink.ShowGesture(Craft, 0, time);
-        }
-
-        public void Lift(PlayerAssist player, bool isLiftingPlayer, float phase, float mouth)
-        {
-            BeginPair(MilaMotion.Rescue, player.Rescue, player);
-            float reach = Ramp(phase, .03f, .29f);
-            float pull = Ramp(phase, .38f, .89f);
-            float release = Ramp(phase, .886f, 1);
-            float strain = Mathf.Sin(phase * 28) * .006f;
-            float push = .027f + .052f * reach - .045f * pull;
-            float rise = -.051f * reach + .117f * pull + strain;
-            Mood mood = Mood.Worried;
-            if (isLiftingPlayer == false)
+            string pose = "SortSmall";
+            if (craft.Plan.Result == Item.Water)
             {
-                push = .025f + .061f * pull;
-                rise = -.068f + .128f * pull + strain;
-                mood = Mood.Exhausted;
+                pose = "PourReady";
+                if (phase > .13f && phase < .879f)
+                {
+                    pose = "PourTilt";
+                    if (phase > .28f && phase < .77f)
+                    {
+                        pose = "PourWatch";
+                    }
+                }
+            }
+            else if (craft.Plan.Result == Item.Filter)
+            {
+                pose = "AcceptSmall";
+                if (phase > .19f && phase < .824f)
+                {
+                    pose = "WeighSmall";
+                }
+            }
+            else if (craft.Plan.Result == Item.Bandage || craft.Plan.Result == Item.Dressing)
+            {
+                pose = "PrepareAid";
+                if (phase >= .267f && phase <= .857f)
+                {
+                    pose = "OfferAid";
+                    if (phase > .43f)
+                    {
+                        pose = "Bind";
+                    }
+                }
+            }
+            else if (phase >= .237f && phase < .816f)
+            {
+                pose = "PickSmall";
             }
 
-            Draw("Care", new Vector4(push, rise, .016f * reach, 3), .685f + .094f * pull);
-            Vector3 palm = _ink.GetPaintPoint(81, 318, .118f);
-            player.Rescue.Show(palm, reach, pull, release);
-            _ink.React(mood, Mathf.Max(mouth, Mathf.Max(0, strain) * 55), phase * 2.45f);
-        }
-
-        private Vector4 GetReach(float step, float reach)
-        {
-            float sway = 0;
-            if (step >= 0)
+            Draw(pose, new Vector4(0, 0, 0, 2));
+            if (_ink.Current == pose)
             {
-                sway = .006f * Mathf.Cos(step * Mathf.PI);
+                Craft.Show(craft, _ink);
             }
 
-            return new Vector4(.013f + reach * .057f, -.021f + sway + .007f * reach, .015f + .013f * reach, 2);
+            _ink.React(Mood.Listening, opening, craft.Elapsed);
         }
     }
 }

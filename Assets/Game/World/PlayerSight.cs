@@ -30,6 +30,7 @@ namespace Landing.World
         private float _blendBack;
         private bool _isWatchingRescue;
         private float _rescueRoll;
+        private float _steady;
         private bool _isLookingAway;
         private float _watch;
         private Vector3 _reach;
@@ -78,6 +79,8 @@ namespace Landing.World
             _pitch = 3.9f;
             _yaw = 0;
             _down = 0;
+            _steady = 0;
+            _motor.BraceOnKnee(0);
             _rescueRoll = 0;
             _isWatchingRescue = false;
             _watch = 0;
@@ -313,11 +316,67 @@ namespace Landing.World
             return IsDefending() == false && Vector3.Dot(direction.normalized, Eye.forward) > .63f;
         }
 
+        public void ReleaseHerHand()
+        {
+            _steady = .378f;
+        }
+
+        public void FinishRescue(FieldInput input)
+        {
+            if ((_isWatchingRescue || _expedition.History.Latest == SharedMoment.SavedMila) &&
+                IsTakingControl(input) == false)
+            {
+                _steady = .426f;
+            }
+        }
+
+        private bool IsTakingControl(FieldInput input)
+        {
+            return input.Look.sqrMagnitude > .92f || input.IsPressed || input.IsHeld || input.IsAiming ||
+                input.IsReload || input.IsBash || IsDefending();
+        }
+
+        private void ReturnToEyeLevel(Vector3 partner, FieldInput input, float dt)
+        {
+            if (_steady <= 0)
+            {
+                return;
+            }
+
+            if (IsTakingControl(input) || input.Move.sqrMagnitude > .013f || _expedition.Player.Body.IsDown ||
+                _expedition.IsOccupiedTogether() || input.IsUse || _expedition.PlayerUse.IsActive)
+            {
+                _steady = 0;
+                return;
+            }
+
+            _steady -= dt;
+            float level = 1.232f;
+            if (_expedition.Mila.Body.IsDown)
+            {
+                level = .661f + .571f * Mathf.SmoothStep(0, 1, _steady / .378f);
+            }
+
+            Vector3 difference = partner + Vector3.up * level - Eye.position;
+            if (difference.sqrMagnitude < .04f || Vector3.Dot(difference.normalized, Eye.forward) < .682f)
+            {
+                _steady = 0;
+                return;
+            }
+
+            float angle = Quaternion.LookRotation(difference).eulerAngles.x;
+            float approach = Mathf.DeltaAngle(_pitch, angle) * (1 - Mathf.Exp(-21 * dt));
+            _pitch += Mathf.Clamp(approach, -133 * dt, 133 * dt);
+            Present(Mathf.SmoothStep(0, 1, Aim));
+        }
+
         public void FollowRescue(Vector3 partner, FieldInput input, float seconds, float dt)
         {
             if (_expedition.Player.Body.IsDown == false || seconds <= 0)
             {
                 _isWatchingRescue = false;
+                _motor.BraceOnKnee(0);
+                ReturnToEyeLevel(partner, input, dt);
                 if (_down <= 0)
                 {
                     _rescueRoll = 0;
@@ -335,7 +394,7 @@ namespace Landing.World
                 _isWatchingRescue = true;
             }
 
-            if (input.Look.sqrMagnitude > .92f || input.IsPressed || input.IsAiming || IsDefending())
+            if (IsTakingControl(input))
             {
                 _isWatchingRescue = false;
             }
@@ -346,7 +405,9 @@ namespace Landing.World
 
             if (_isWatchingRescue)
             {
-                Vector3 point = partner + Vector3.up * (.779f + lift * .097f);
+                _motor.BraceOnKnee(lift);
+                float catchUp = Mathf.SmoothStep(1, 0, Mathf.InverseLerp(.36f, 1, _down));
+                Vector3 point = partner + Vector3.up * (.767f + lift * .437f + .341f * catchUp);
                 Vector3 difference = point - Eye.position;
                 if (difference.sqrMagnitude > .013f)
                 {
@@ -354,8 +415,14 @@ namespace Landing.World
                     float pan = 1 - Mathf.Exp(-8.1f * dt);
                     float step = Mathf.Clamp(Mathf.DeltaAngle(_yaw, angles.y) * pan, -183 * dt, 183 * dt);
                     _yaw += step;
-                    _pitch += Mathf.Clamp(Mathf.DeltaAngle(_pitch, angles.x) * pan, -96 * dt, 96 * dt);
+                    float follow = 1 - Mathf.Exp(-(8.1f + 6.4f * catchUp) * dt);
+                    float limit = (96 + catchUp * 59) * dt;
+                    _pitch += Mathf.Clamp(Mathf.DeltaAngle(_pitch, angles.x) * follow, -limit, limit);
                 }
+            }
+            else
+            {
+                _motor.BraceOnKnee(0);
             }
 
             Present(Mathf.SmoothStep(0, 1, Aim));
@@ -374,7 +441,7 @@ namespace Landing.World
             Vector3 angles = Quaternion.LookRotation(direction).eulerAngles;
             float limit = DegreesPerSecond * dt;
             _yaw = Mathf.MoveTowardsAngle(_yaw, angles.y, limit);
-            _pitch = Mathf.MoveTowardsAngle(_pitch, angles.x, limit);
+            _pitch += Mathf.Clamp(Mathf.DeltaAngle(_pitch, angles.x), -limit, limit);
             Present(Mathf.SmoothStep(0, 1, Aim));
         }
 

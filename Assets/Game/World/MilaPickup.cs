@@ -12,7 +12,6 @@ namespace Landing.World
         private readonly MeshRenderer _skin;
         private SupplyPoint _point;
         private Transform _model;
-        private Vector3 _hold;
         private Vector3 _offset;
         private Vector3 _extent;
         private Vector3 _size;
@@ -37,7 +36,6 @@ namespace Landing.World
         public Transform Model => _model;
         public bool IsHoldingRifle => IsCarrying && _model == _carbine;
         public Vector3 Centre { get; private set; }
-        public Vector3 Target { get; private set; }
         public Vector3 Aim { get; private set; }
         public Vector3 Contact { get; private set; }
         public float Phase { get; private set; }
@@ -48,7 +46,7 @@ namespace Landing.World
             _point = null;
         }
 
-        public void Prepare(SupplyPoint point, bool isLow, Vector3 feet)
+        public void Prepare(SupplyPoint point)
         {
             if (_point == point && point.IsShowing == false)
             {
@@ -76,9 +74,7 @@ namespace Landing.World
                 _rotation = point.Target.transform.rotation;
                 _extent = new Vector3(.057f, .059f, .234f);
                 _offset = Vector3.zero;
-                _hold = Vector3.zero;
                 Aim = point.Position;
-                Target = Aim;
                 return;
             }
 
@@ -89,101 +85,50 @@ namespace Landing.World
             _extent = Vector3.Scale(mesh.bounds.extents, _size);
             _offset = Vector3.Scale(mesh.bounds.center, _size);
             Aim = original.TransformPoint(mesh.bounds.center);
-            _hold = Vector3.zero;
-            if (isLow)
-            {
-                _hold = FindTopGrip(feet, point.Item);
-            }
-
-            Target = Aim + _rotation * _hold;
         }
 
-        public float GetRadius(Vector3 direction, float phase)
-        {
-            if (_isRifle)
-            {
-                return .128f;
-            }
-
-            float lift = RampAt(phase, .527f, .847f);
-            float stash = RampAt(phase, .811f, .997f);
-            Quaternion spin = GetOrientation(lift, stash);
-            Vector3 axis = Quaternion.Inverse(spin) * direction;
-            float radius = Mathf.Abs(axis.x) * _extent.x + Mathf.Abs(axis.y) * _extent.y +
-                Mathf.Abs(axis.z) * _extent.z;
-            return Mathf.Clamp(radius, .023f, .26f);
-        }
-
-        public void PickUp(Vector3 palm, float phase)
+        public void PickUp(Vector3 palm, float phase, bool isRaised, Vector3 observer)
         {
             _frame.gameObject.SetActive(true);
             Phase = phase;
-            float rise = Ramp(.527f, .847f);
-            float stash = Ramp(.811f, .997f);
             _model.gameObject.SetActive(_point.IsShowing == false);
-            Quaternion spin = GetOrientation(rise, stash);
+            Quaternion spin = _rotation;
             Contact = palm;
-            Centre = Vector3.Lerp(Target, palm, Ramp(.507f, .621f)) - spin * _hold;
-            Centre += Vector3.up * (.013f * Mathf.Sin(rise * Mathf.PI));
-            _model.SetPositionAndRotation(Centre - spin * _offset, spin);
-            _model.localScale = _size;
-        }
-
-        private Vector3 FindTopGrip(Vector3 feet, Item item)
-        {
-            float height = Mathf.Min(.096f, Mathf.Max(0, _extent.y - .017f));
-            var hold = Vector3.up * height;
-            if (item == Item.Water || item == Item.Bandage)
+            float scale = 1;
+            Centre = Aim;
+            if (_point.IsShowing == false && isRaised)
             {
-                return hold;
-            }
-
-            Vector3 line = Vector3.ProjectOnPlane(Aim - feet, Vector3.up).normalized;
-            Vector3 inside = Vector3.Cross(line, Vector3.up);
-            Vector3 direction = Quaternion.Inverse(_rotation) * (inside * .8f - line * .6f);
-            if (item == Item.Stew || item == Item.Tape)
-            {
-                float distance = .795f;
-                if (item == Item.Tape)
+                spin = GetOrientation(observer);
+                Centre = palm;
+                if (_isRifle)
                 {
-                    distance = .556f;
+                    Centre -= spin * new Vector3(0, .058f, .104f);
                 }
-
-                return hold + direction * (distance * Mathf.Min(_extent.x, _extent.z));
+                else
+                {
+                    scale = Mathf.Min(1, .086f / Mathf.Max(.001f, _extent.y));
+                    Centre += Vector3.up * (_extent.y * scale - .012f);
+                }
             }
 
-            if (_extent.z < _extent.x)
-            {
-                hold.z = Mathf.Sign(direction.z) * (.832f * _extent.z);
-            }
-            else
-            {
-                hold.x = Mathf.Sign(direction.x) * (.832f * _extent.x);
-            }
-
-            return hold;
+            _model.SetPositionAndRotation(Centre - spin * (_offset * scale), spin);
+            _model.localScale = _size * scale;
         }
 
-        private Quaternion GetOrientation(float rise, float stash)
+        private Quaternion GetOrientation(Vector3 observer)
         {
-            float side = Mathf.Sign(Vector3.Dot(_frame.forward, _rotation * Vector3.right));
-            Quaternion twist = _rotation * Quaternion.Euler(-9, (31 - 17 * stash) * side, 6 + stash * 28);
             if (_isRifle)
             {
-                twist = _rotation * Quaternion.Euler(14 + stash * 19, -side * 27, 11 - 7 * stash);
+                Vector3 heading = Vector3.ProjectOnPlane(_frame.position - observer, Vector3.up);
+                if (heading.sqrMagnitude > .001f)
+                {
+                    return Quaternion.LookRotation(heading) * Quaternion.Euler(0, 77, -57);
+                }
+
+                return _rotation;
             }
 
-            return Quaternion.Slerp(_rotation, twist, rise);
-        }
-
-        private float Ramp(float from, float to)
-        {
-            return RampAt(Phase, from, to);
-        }
-
-        private float RampAt(float phase, float from, float to)
-        {
-            return Mathf.SmoothStep(0, 1, Mathf.InverseLerp(from, to, phase));
+            return Quaternion.Euler(0, _rotation.eulerAngles.y, -3);
         }
     }
 }

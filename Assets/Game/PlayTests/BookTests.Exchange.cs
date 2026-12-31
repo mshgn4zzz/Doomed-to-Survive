@@ -17,7 +17,7 @@ namespace Landing.PlayTests
     public partial class BookTests
     {
         [UnityTest]
-        public IEnumerator DrawEverySupplyFromHerHipWithoutStretchingTheReturnArm()
+        public IEnumerator ReturnEverySupplyWithAWholeDrawingAndTheSameModel()
         {
             yield return MeetCompanion();
             yield return new WaitForSeconds(1.37f);
@@ -33,38 +33,21 @@ namespace Landing.PlayTests
                 Click(BookAction.Trade);
                 Assert.IsTrue(gift.IsFromMila);
                 yield return AwaitTransfer(() => gift.Phase > .012f, .32f, "Did not reach for " + item);
-                CheckHerRestingHand("Right • ink", 40);
-                if (Mila.Poses.Parcel.Act.Support > 0)
-                {
-                    CheckHerRestingHand("Left • ink", 259);
-                }
+                CheckPosture();
 
                 foreach (float at in new[] { .206f, .268f, .324f })
                 {
                     yield return AwaitTransfer(() => gift.Phase >= at, .65f, "Did not return " + item);
-                    CheckReturningGrip(item, gift.Phase);
+                    CheckPosture();
+                    Assert.IsFalse(Mila.Actor.IsMoveRequested);
+                    Assert.AreEqual(0, Mila.Actor.Ink.Stride.y);
+                    CheckModel(Mila.Poses.Parcel.Prop, FieldRig.PartnerLayer);
                 }
 
                 yield return AwaitTransfer(() => gift.IsActive == false, 2, "Did not pass " + item);
                 Assert.AreEqual(stock + count, Session.Player.Pack.Count(item));
                 Assert.IsFalse(Mila.Poses.Parcel.IsExchanging);
             }
-        }
-
-        private void CheckHerRestingHand(string side, int x)
-        {
-            PaperActor ink = Mila.Actor.Ink;
-            const string Stage = "Mila • interaction points/Mila • present/";
-            Transform grip = ink.Pivot.parent.Find(Stage + side + "/Fingers");
-            Assert.IsTrue(grip.gameObject.activeInHierarchy);
-            Assert.AreEqual("Rest", grip.GetComponent<SpriteRenderer>().sprite.name);
-            var camera = Sight.Eye.GetComponent<Camera>();
-            Vector2 point = MeasureAnglePoint(camera, grip.position);
-            Vector2 palm = MeasureAnglePoint(camera, ink.GetPaintPoint(x, 506, 0, true));
-            Vector2 tip = MeasureAnglePoint(camera, ink.GetPaintPoint(x, 541, 0, true));
-            float length = Vector2.Distance(palm, tip);
-            float drift = Vector2.Distance(point, palm);
-            Assert.Less(drift, length * .221f, side + " on " + Session.Gift.Item);
         }
 
         [UnityTest]
@@ -182,7 +165,7 @@ namespace Landing.PlayTests
             Assert.IsTrue(receiving.Prop.Find("Cloth").gameObject.activeInHierarchy);
             Assert.IsTrue(receiving.Prop.Find("Tape").gameObject.activeInHierarchy);
             Assert.IsTrue(receiving.Prop.Find("Scrap").gameObject.activeInHierarchy);
-            Assert.Greater(receiving.Act.Reaction.x, .85f);
+            Assert.AreEqual("HeavyLoad", Mila.Actor.Ink.Current);
             Assert.AreEqual(tape - 1, bag.Count(Item.Tape));
             Assert.AreEqual(cloth - 1, bag.Count(Item.Cloth));
             Assert.AreEqual(scrap - 2, bag.Count(Item.Scrap));
@@ -192,7 +175,6 @@ namespace Landing.PlayTests
             Frame.Capture("give-bundle-surprise");
             yield return AwaitTransfer(() => gift.IsActive == false, 3, "The bag stayed in view");
             Assert.IsFalse(receiving.IsExchanging);
-            Assert.IsFalse(Mila.IsLayered);
 
             yield return Tap(Key.Tab);
             Click(BookAction.Owner, 1);
@@ -244,26 +226,21 @@ namespace Landing.PlayTests
             Assert.AreEqual("Pistol", receiving.Prop.name);
             Transform slide = receiving.Prop.Find("Pistol.Slide");
             Assert.Less(slide.localPosition.z, -.016f);
-            Transform forearm = receiving.Prop.parent.Find("Left • ink/Forearm");
-            Vector3 muzzle = receiving.Prop.TransformPoint(.026f, .061f, .16f);
-            Assert.Greater(forearm.InverseTransformPoint(muzzle).z, .006f, "Pistol crossed the wrist");
+            CheckPosture();
             Assert.IsTrue(Session.PartnerArms.IsCarrying(WeaponId.Pistol));
             Assert.IsFalse(Session.Arms.Kit.IsOwned(WeaponId.Pistol));
             Assert.AreNotSame(pistol, Session.Arms.Current);
             Frame.Capture("give-pistol-action");
-            yield return AwaitTransfer(() => gift.Reaction >= .674f, 2, "No playful aim");
+            yield return AwaitTransfer(() => voice.Tone == VoiceTone.Playful, 1, "Missing playful sound");
+            Assert.AreEqual("MilaIh", voice.LastCue);
+            yield return AwaitTransfer(() => gift.Reaction >= .709f, 2, "No playful aim");
             Assert.AreEqual(Vector3.zero, slide.localPosition);
             Vector3 eye = (Sight.Eye.position - receiving.Prop.position).normalized;
             Assert.Greater(Vector3.Dot(receiving.Prop.forward, eye), .96f);
-            Assert.Greater(receiving.Act.Reaction.y, .87f);
-            Assert.AreEqual(4, receiving.Act.Reaction.z);
+            Assert.AreEqual("FakeShot", Mila.Actor.Ink.Current);
             Frame.Capture("give-pistol-wink");
-            yield return AwaitTransfer(() => voice.Tone == VoiceTone.Playful, 1, "Missing playful sound");
-            Assert.AreEqual("MilaIh", voice.LastCue);
-            Transform hand = receiving.Prop.parent.Find("Right • ink");
             yield return AwaitTransfer(() => gift.Reaction >= .937f, 1.1f, "No reholster");
-            Assert.Less(hand.Find("Fingers").localPosition.z, -.096f);
-            Assert.Less(hand.Find("Forearm").localPosition.z, -.093f);
+            Assert.IsNull(receiving.Prop);
             yield return AwaitTransfer(() => voice.LastCue == "MilaUh", 1, "Missing ending of pretend shot");
             yield return AwaitTransfer(() => gift.IsActive == false, 2, "Inspection never completed");
             Assert.AreEqual(magazine, pistol.Loaded);

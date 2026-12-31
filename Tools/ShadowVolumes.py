@@ -14,17 +14,13 @@ except ImportError:
 if tbb is not None:
     workers = tbb.global_control(tbb.global_control.max_allowed_parallelism, 1)
 import openvdb as vdb
-from TurnSurfaces import ROOT, ROWS_OF_ART, STILL, STANDING
+from TurnSurfaces import MILA_SHEETS, ROOT, ROWS_OF_ART, STILL, STANDING_LEVELS
 
 
-SHEETS = set('Mila MilaTurn MilaLow MilaStride MilaPass MilaGuard AimAngles AimLine ReloadAngles ReloadLine BraceAngles BraceLine Talk Armed Step Stride DashInk Cover '
-             'Partner Reflex Rations Remedies FirstAid Passage Balustrade '
-            'SprintForward RunArc SprintBack RushAxis RushReturn RushSwing CrossRun '
-            'ProwlCross ProwlNear ProwlFar ProwlReturn ProwlAxis FootPlant'.split())
 OUTPUT = ROOT / 'Paper/MilaShadows.bytes'
 
 
-def outlines(sheets=SHEETS):
+def outlines(sheets=MILA_SHEETS):
     items = {}
     pages = {}
     for entry in (ROOT / 'Frames/Atlas.txt').read_text().splitlines():
@@ -130,7 +126,7 @@ def fit_body(group, shapes, samples):
     x, y, z = axes(w, d, samples)
     correction = None
     if is_still:
-        correction = np.array([[ring[0][i] for ring in STANDING] for i in [0, 3]]) * .001
+        correction = np.array(STANDING_LEVELS) * .001
     fx = section(front, x, y, samples)
     sz = section(profile, -z, y, samples, correction)
     x, y, z = x[:, None, None], y[None, :, None], z[None, None, :]

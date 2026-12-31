@@ -93,7 +93,7 @@ namespace Landing.World
             float stream = Ramp(.223f, .257f) * (1 - Ramp(.388f, .416f));
             stream += Ramp(.506f, .537f) * (1 - Ramp(.699f, .728f));
             float level = Mathf.Lerp(first, second, swap);
-            Vector3 spot = centre + new Vector3(.009f, (-.04f + .075f * level) * First.Cup.localScale.y, .008f);
+            Vector3 spot = centre + new Vector3(.009f, -.04f + .075f * level, .008f);
             if (_isFiltering)
             {
                 spot = Filter(centre, spot, active, crossover);

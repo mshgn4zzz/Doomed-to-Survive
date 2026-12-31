@@ -15,8 +15,7 @@ namespace Landing.World
             Aim(target, isLow, isCarbine, readiness, stride);
         }
 
-        public void Aim(Vector3 target, bool isLow, bool isCarbine, float readiness, Vector4 stride,
-            MilaPace pace = default)
+        public void Aim(Vector3 target, bool isLow, bool isCarbine, float readiness, Vector4 stride)
         {
             float raised = Mathf.SmoothStep(0, 1, readiness);
             float time = _fired;
@@ -29,23 +28,21 @@ namespace Landing.World
             float brake = Ramp(time, .148f, .214f) * (1 - Ramp(time, .214f, .328f));
             float snap = recoil - .241f * brake;
             SetWeapon(MilaMotion.Aim, target, isCarbine);
-            var stance = new Vector4(.024f * raised - snap * .023f, -.009f * raised + .012f * snap,
-                .01f * raised + .006f * snap, 1);
-            DrawWeapon(isLow, raised >= .58f, stance, stride, pace);
+            var stance = new Vector4(0, 0, 0, 1);
+            DrawWeapon(isLow, raised >= .58f, stance, stride);
             AlignShot(target, isLow, raised, snap);
         }
 
-        public void Guard(Vector3 target, bool isCarbine, bool isLow, bool isCalm, Vector4 stride = default,
-            MilaPace pace = default)
+        public void Guard(Vector3 target, bool isCarbine, bool isLow, bool isCalm, Vector4 stride = default)
         {
             SetWeapon(MilaMotion.Guard, target, isCarbine);
-            var stance = new Vector4(.014f, -.005f + .0021f * Mathf.Sin(_breath), .009f, 1);
+            var stance = new Vector4(0, 0, 0, 1);
             if (isCalm)
             {
                 stance.w = 2;
             }
 
-            DrawWeapon(isLow, false, stance, stride, pace);
+            DrawWeapon(isLow, false, stance, stride);
             AlignShot(target, isLow, 0, 0);
         }
 
@@ -54,7 +51,7 @@ namespace Landing.World
             bool isCarbine = isArmingCarbine == (phase >= .427f);
             float dip = Mathf.Sin(phase * Mathf.PI);
             SetWeapon(MilaMotion.Switch, target, isCarbine);
-            var stance = new Vector4(.023f + .017f * dip, -.01f - .027f * dip, .013f + .019f * dip, 1);
+            var stance = new Vector4(0, 0, 0, 1);
             DrawWeapon(false, phase < .147f || phase >= .827f, stance);
             AlignShot(target, false, 1 - dip, 0);
         }
@@ -76,8 +73,7 @@ namespace Landing.World
             }
         }
 
-        private void DrawWeapon(bool isLow, bool isAiming, Vector4 stance, Vector4 stride = default,
-            MilaPace pace = default)
+        private void DrawWeapon(bool isLow, bool isAiming, Vector4 stance, Vector4 stride = default)
         {
             string[] row = _ink.Views.Pistol;
             string[] raised = _ink.Views.Sight;
@@ -100,13 +96,16 @@ namespace Landing.World
 
             if (stride.y > 0)
             {
-                stride.z = _ink.Views.Column;
-            }
+                string[][] steps = _ink.Views.Scout;
+                if (Weapon.IsCarbine)
+                {
+                    steps = _ink.Views.Patrol;
+                }
 
-            float scale = 1;
-            if (stride.y > 2.5f)
-            {
-                scale = .719f;
+                int step = Mathf.FloorToInt(Mathf.Repeat(stride.x, 4));
+                _ink.ShowDirection(steps[step], _frame.forward, _observer.position, isRelief: IsRelief,
+                    stride: stride, stance: stance, opposite: steps[(step + 2) % 4]);
+                return;
             }
 
             if (isAiming)
@@ -114,24 +113,14 @@ namespace Landing.World
                 row = raised;
             }
 
-            _ink.ShowDirection(row, _frame.forward, _observer.position, scale, isRelief: IsRelief,
-                stride: stride, stance: stance, pace: pace);
+            _ink.ShowDirection(row, _frame.forward, _observer.position, isRelief: IsRelief,
+                stride: stride, stance: stance);
         }
 
         private void AlignShot(Vector3 target, bool isLow, float raised, float snap)
         {
             Vector3 chest = new Vector3(0, 1.261f, .011f);
-            float gait = _ink.Stride.y;
-            if (gait > 0)
-            {
-                Vector4 hips = _ink.GetHips();
-                chest = new Vector3(-hips.x * 1.77f, 1.231f + (hips.y - .47f) * 1.77f, .023f);
-                if (gait > 1.5f)
-                {
-                    chest.y -= .035f;
-                }
-            }
-            else if (isLow)
+            if (isLow)
             {
                 chest = new Vector3(0, .729f, .128f);
             }

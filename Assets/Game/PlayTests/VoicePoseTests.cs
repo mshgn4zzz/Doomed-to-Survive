@@ -27,9 +27,9 @@ namespace Landing.PlayTests
             var voice = stage.Speech;
             bool isSeen = false;
             bool isListening = false;
-            bool isBlinking = false;
             int open = 0;
             int closed = 0;
+            yield return AwaitCondition(() => Mila.Actor.Ink.Current != "Alarm", .216f, "Raise the pistol");
             string initial = Mila.Actor.Ink.Current;
             CollectionAssert.Contains(Mila.Actor.Ink.Views.Pistol, initial);
             Drawing.CheckBody();
@@ -39,7 +39,7 @@ namespace Landing.PlayTests
                 GetFace();
                 Assert.IsTrue(Mila.Poses.IsRaised);
                 Assert.AreEqual(initial, Mila.Actor.Ink.Current);
-                Assert.AreEqual(voice.GetOpening(), _properties.GetVector("_MilaMood").z);
+                Drawing.CheckPose(initial);
                 Assert.AreEqual(voice.GetOpening() > 0, Mila.Actor.Ink.IsSpeaking);
                 bool isMouthOpen = Mila.Actor.Ink.IsSpeaking;
                 if (isMouthOpen)
@@ -62,15 +62,9 @@ namespace Landing.PlayTests
                     isListening = true;
                     Frame.Capture("answer-listening");
                 }
-
-                if (isBlinking == false && _properties.GetVector("_MilaMood").w > .9f)
-                {
-                    isBlinking = true;
-                    Frame.Capture("answer-blink");
-                }
             }
 
-            Assert.IsTrue(isSeen && isListening && isBlinking);
+            Assert.IsTrue(isSeen && isListening);
             Assert.Greater(open, 11);
             Assert.Greater(closed, 32);
         }
@@ -96,7 +90,7 @@ namespace Landing.PlayTests
                 Vector4 pulse = _properties.GetVector("_MilaPulse");
                 peak = Mathf.Max(peak, pulse.magnitude);
                 string pose = Mila.Actor.Ink.Current;
-                if (pose == "Alarm" && i == 2)
+                if (pose == "Alarm" && isHurt == false)
                 {
                     isHurt = true;
                     Assert.AreEqual("MilaPain", stage.Speech.LastCue);
@@ -113,21 +107,21 @@ namespace Landing.PlayTests
                 if (isDown == false && pose == "Down")
                 {
                     isDown = true;
-                    Assert.Greater(pulse.y, .023f);
+                    Drawing.CheckPose("Down");
                     Frame.Capture("answer-impact");
                 }
 
                 if (isCalling == false && stage.Speech.LastCue == "MilaCall")
                 {
                     Assert.AreEqual("Down", pose);
-                    Assert.Greater(_properties.GetVector("_MilaMood").z, .9f);
+                    Assert.IsTrue(Mila.Actor.Ink.IsSpeaking);
                     isCalling = true;
                     Frame.Capture("answer-call");
                 }
             }
 
             Assert.IsTrue(isHurt && isKneeling && isDown && isCalling);
-            Assert.Greater(peak, .027f);
+            Assert.AreEqual(0, peak);
             LookAt(Mila.GetChest());
             yield return null;
             Devices.Keys(Key.F);
@@ -144,6 +138,7 @@ namespace Landing.PlayTests
         {
             Orders.Direct(Order.Hold);
             yield return null;
+            yield return new WaitForSeconds(.23f);
             var actor = Mila.Actor.Ink;
             var response = new MilaResponse(Session, Mila);
             MilaSpeech voice = Scope.Resolve<Soundstage>().Speech;
@@ -165,7 +160,8 @@ namespace Landing.PlayTests
                     Assert.AreEqual(original, actor.Current);
                     Assert.IsTrue(actor.IsSpeaking, original);
                     GetFace();
-                    Assert.Greater(_properties.GetVector("_MilaMood").z, .9f);
+                    Assert.AreEqual(actor.Views.Walking[k][bearing], original);
+                    Drawing.CheckPose(original);
                     if (isSeries || k == 1)
                     {
                         Frame.Capture("answer-" + actor.Current);
@@ -179,6 +175,8 @@ namespace Landing.PlayTests
         private void GetFace()
         {
             Mila.Actor.Ink.Surface.GetPropertyBlock(_properties);
+            Assert.AreEqual(Vector4.zero, _properties.GetVector("_MilaPulse"));
+            Assert.IsFalse(Mila.Actor.Ink.Surface.sharedMaterial.HasProperty("_MilaMood"));
         }
     }
 }

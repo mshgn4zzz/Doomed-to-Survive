@@ -77,7 +77,7 @@ namespace Landing.Entry
             _session.Player.Body.Advance(delta);
             float playbackDelta = delta;
 
-            if (input.IsHeld || input.IsMap || input.IsRecall || input.IsPoint)
+            if (input.IsHeld)
             {
                 playbackDelta = 0;
             }

@@ -71,9 +71,8 @@ namespace Landing.PlayTests
             yield return TrackContact("StringBag");
             yield return AwaitTransfer(() => gift.Reaction > .207f, 1, "The weight never settled");
             MilaParcel scene = Mila.Poses.Parcel;
-            Transform stage = scene.Prop.parent;
-            Vector3 left = camera.WorldToViewportPoint(stage.Find("Left • ink/Fingers").position);
-            Vector3 right = camera.WorldToViewportPoint(stage.Find("Right • ink/Fingers").position);
+            Vector3 left = camera.WorldToViewportPoint(Mila.Actor.Ink.GetPalm(-.06f, .532f, .218f));
+            Vector3 right = camera.WorldToViewportPoint(Mila.Actor.Ink.GetPalm(.06f, .532f, .218f));
             Vector3 face = camera.WorldToViewportPoint(Mila.Position + Vector3.up * 1.503f);
             Assert.Greater(Mathf.Min(left.y, right.y), .174f, lens + " hands");
             Assert.That(face.y, Is.InRange(.47f, .875f), lens + " face");

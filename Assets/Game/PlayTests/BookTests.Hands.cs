@@ -14,17 +14,6 @@ namespace Landing.PlayTests
 {
     public partial class BookTests
     {
-        private readonly WristTrack _rightArm = new WristTrack();
-        private readonly WristTrack _leftArm = new WristTrack();
-        private GesturePage _markings;
-
-        [TearDown]
-        public void ReleaseMarkings()
-        {
-            _markings?.Dispose();
-            _markings = null;
-        }
-
         [UnityTest]
         public IEnumerator SeeGauzeAndMedicineBeforeShePutsThemAway()
         {
@@ -73,18 +62,16 @@ namespace Landing.PlayTests
         }
 
         [UnityTest]
-        public IEnumerator FollowToolsDuringAnExchangeWithTheLayerPreviewOn()
+        public IEnumerator KeepToolsThreeDimensionalWhileHerRifleIsOnHerBack()
         {
             yield return MeetCompanion();
             Assert.IsTrue(Session.PartnerArms.TryTakeCarbine());
-            Mila.ToggleLayers();
             yield return HandOver(Item.Tape, "Tape");
             yield return HandOver(Item.Scrap, "Scrap");
             yield return HandOver(Item.Cloth, "Cloth");
             yield return HandOver(Item.Bedroll, "SleepingRoll");
             yield return HandOver(Item.Filter, "Filter");
             yield return HandOver(Item.Lamp, "PocketTorch");
-            Assert.IsTrue(Mila.IsLayered);
             Assert.IsFalse(Session.IsLampOn);
         }
 
@@ -125,13 +112,6 @@ namespace Landing.PlayTests
             Assert.IsTrue(gift.IsActive, model);
             Assert.IsFalse(gift.IsBundle, model);
             Assert.AreEqual(amount, gift.Amount);
-            if (item == Item.Cloth && Session.PartnerArms.IsCarbineAvailable)
-            {
-                yield return AwaitTransfer(() => gift.Phase > .071f, .7f, "No handoff");
-                Assert.AreEqual(0, Mila.Poses.Parcel.Act.Reach);
-                CheckSlingOnCollar();
-            }
-
             yield return TrackContact(model);
             Assert.AreEqual(before - amount, sender.Count(item));
             Assert.AreEqual(original + amount, receiver.Count(item));
@@ -157,58 +137,21 @@ namespace Landing.PlayTests
             MilaParcel scene = Mila.Poses.Parcel;
             if (weapon.IsMelee)
             {
-                if (id == WeaponId.Knife)
-                {
-                    Assert.Less(scene.Act.Left.Contact.y, scene.Act.Right.Contact.y - .128f);
-                }
-
-                yield return AwaitTransfer(() => gift.Reaction >= .425f, 2, "No inspection");
-                if (id == WeaponId.Knife)
-                {
-                    Assert.AreEqual(GripDrawing.Trace, scene.Act.Left.Drawing);
-                    Vector3 eye = (Sight.Eye.position - scene.Prop.position).normalized;
-                    float blade = Mathf.Abs(Vector3.Dot(scene.Prop.right, eye));
-                    Assert.Greater(blade, .46f, "Blade was edge-on while tracing the flat of it");
-                    Vector3 first = GetLocalGrip(scene.Act);
-                    yield return AwaitTransfer(() => gift.Reaction >= .561f, 1, "No movement along blade");
-                    Vector3 second = GetLocalGrip(scene.Act);
-                    Assert.Greater(second.y - first.y, .095f);
-                }
+                yield return AwaitTransfer(() => gift.Reaction >= .42f, 2, "Did not look at the tool");
+                Assert.AreEqual(0, scene.Act.Mechanism);
+                Assert.IsTrue(scene.Prop.gameObject.activeInHierarchy);
             }
             else
             {
-                if (id == WeaponId.Carbine || id == WeaponId.Pump)
-                {
-                    yield return AwaitTransfer(() => gift.Reaction >= .201f, 2, "Did not lift the stock");
-                    Drawing.CheckElbows(14);
-                    Drawing.CheckSleeve(Frame, Sight.Eye, "Left", id.ToString());
-                    Drawing.CheckSleeve(Frame, Sight.Eye, "Right", id.ToString());
-                }
-
-                if (id == WeaponId.Carbine)
-                {
-                    yield return AwaitTransfer(() => gift.Reaction >= .243f, 2, "No inspection");
-                    CheckTriggerFinger(scene.Prop);
-                }
-
                 yield return AwaitTransfer(() => gift.Reaction >= .414f, 2, "Action never opened");
                 Transform part = scene.Prop.Find(mechanism);
                 Assert.IsNotNull(part);
                 Assert.AreEqual(-travel, part.localPosition.z, .003f);
                 yield return AwaitTransfer(() => gift.Reaction >= .675f, 2, "Did not face the player");
                 Assert.AreEqual(Vector3.zero, part.localPosition);
-                Assert.Greater(scene.Act.Reaction.y, .88f);
-                Assert.AreEqual(4, scene.Act.Reaction.z);
             }
 
             Frame.Capture("give-" + id);
-            if (weapon.IsMelee == false)
-            {
-                yield return AwaitTransfer(() => gift.Reaction >= .881f, 1, "Did not let the barrel hang");
-                Assert.Less(scene.Act.Centre.x, -.287f, "Weapon passed through her chest");
-                Assert.Greater(Vector3.Dot(scene.Prop.forward, Vector3.down), .839f);
-            }
-
             yield return WatchStow();
             Assert.AreEqual(bullets, weapon.Loaded, id.ToString());
             yield return Tap(Key.K);
@@ -228,22 +171,6 @@ namespace Landing.PlayTests
             Assert.AreSame(weapon, Session.Arms.Kit.Get(id));
             Assert.IsFalse(Session.PartnerArms.IsCarrying(id));
             Assert.AreEqual(bullets, weapon.Loaded);
-        }
-
-        private void CheckTriggerFinger(Transform gun)
-        {
-            var eye = Sight.Eye.GetComponent<Camera>();
-            Transform fingers = gun.parent.Find("Right • ink/Fingers");
-            Vector3 point = fingers.position;
-            Vector2 start = MeasureAnglePoint(eye, point);
-            Vector2 finger = MeasureAnglePoint(eye, point + fingers.right * .073f) - start;
-            Vector2 aim = MeasureAnglePoint(eye, point + gun.forward * .073f) - start;
-            Assert.Less(Vector2.Angle(finger, aim), 26, "Index finger turned across the receiver");
-        }
-
-        private Vector3 GetLocalGrip(ParcelAct act)
-        {
-            return Quaternion.Inverse(act.Spin) * (act.Left.Contact - act.Centre);
         }
 
         private IEnumerator TrackContact(string model)
@@ -274,10 +201,7 @@ namespace Landing.PlayTests
             Assert.That(ratio, Is.InRange(.943f, 1.058f), model + " changed size on contact");
             Assert.Less(turn, 8, model + " flipped on contact");
             Assert.Less(Vector2.Distance(offer, received), .051f, model + " jumped on contact");
-            CheckHand(scene.Prop.parent, "Right • ink");
-            CheckHand(scene.Prop.parent, "Left • ink");
-            CheckShade(surface, scene.Prop.parent.Find("Right • ink"), "_ShadeRight");
-            CheckShade(surface, scene.Prop.parent.Find("Left • ink"), "_ShadeLeft");
+            CheckPosture();
         }
 
         private IEnumerator WatchStow()
@@ -294,118 +218,22 @@ namespace Landing.PlayTests
         private IEnumerator CheckGesture(Item item)
         {
             Handover gift = Session.Gift;
-            MilaParcel scene = Mila.Poses.Parcel;
-            if (item == Item.Tape)
+            Transform model = Mila.Poses.Parcel.Prop;
+            string initial = Mila.Actor.Ink.Current;
+            yield return AwaitTransfer(() => gift.Reaction >= .407f, 1.68f, "Did not inspect " + item);
+            Assert.AreSame(model, Mila.Poses.Parcel.Prop);
+            Assert.AreNotEqual(initial, Mila.Actor.Ink.Current, item.ToString());
+            CheckPosture();
+            Assert.AreEqual(0, model.GetComponentsInChildren<SpriteRenderer>().Length);
+            if (item == Item.Lamp || item == Item.Medkit)
             {
-                yield return AwaitTransfer(() => gift.Reaction >= .269f, 2, "Did not lower her arm");
-                CheckElbowOutline(scene.Prop.parent);
-                yield return AwaitTransfer(() => gift.Reaction >= .29f, .3f, "Did not start the toss");
-                CheckElbowOutline(scene.Prop.parent);
+                Assert.Greater(Mila.Poses.Parcel.Act.Mechanism, .8f);
             }
 
-            yield return AwaitTransfer(() => gift.Reaction >= .462f, 2, "No response");
-            Drawing.CheckSleeve(Frame, Sight.Eye, "Left", item.ToString());
-            Drawing.CheckSleeve(Frame, Sight.Eye, "Right", item.ToString());
-            switch (item)
-            {
-                case Item.Medkit:
-                    Assert.Greater(Quaternion.Angle(Quaternion.identity, scene.Prop.GetChild(0).localRotation), 90);
-                    break;
-
-                case Item.Cloth:
-                    CheckSlingOnCollar();
-                    break;
-
-                case Item.Tape:
-                case Item.Scrap:
-                    yield return AwaitTransfer(() => gift.Reaction >= .54f, 1, "No catch");
-                    Assert.Greater(scene.Act.Centre.y - scene.Act.Left.Contact.y, .11f);
-                    Assert.Greater(scene.Act.Centre.y - scene.Act.Right.Contact.y, .11f);
-                    break;
-
-                case Item.Water:
-                    CheckShadeOnTheBottle(scene.Prop);
-                    break;
-
-                case Item.Dressing:
-                    Transform strap = scene.Prop.parent.Find("LooseBandage");
-                    Transform clip = scene.Prop.parent.Find("DressingClasp");
-                    Assert.IsNotNull(clip, "There is nothing to fasten the dressing with");
-                    Assert.IsTrue(clip.gameObject.activeInHierarchy);
-                    Assert.IsTrue(strap.gameObject.activeInHierarchy);
-                    Assert.Greater(strap.localScale.z, .052f);
-                    Assert.Greater(Vector3.Dot(clip.up, -clip.parent.forward), .85f);
-                    Vector3 pin = clip.TransformPoint(Vector3.forward * .0092f);
-                    Assert.Less(Vector3.Distance(strap.TransformPoint(Vector3.forward), pin), .002f);
-                    Vector3 grip = clip.parent.InverseTransformPoint(pin);
-                    Assert.Less(Vector3.Distance(grip, scene.Act.Left.Contact), .012f);
-                    yield return AwaitTransfer(() => gift.Reaction >= .67f, 1, "Did not let go of the buckle");
-                    Assert.IsFalse(strap.gameObject.activeSelf);
-                    Assert.IsFalse(clip.gameObject.activeSelf);
-                    break;
-
-                case Item.Bedroll:
-                    Drawing.CheckElbows(16);
-                    break;
-
-                case Item.Bandage:
-                    Drawing.CheckElbows(16);
-                    Transform loose = scene.Prop.parent.Find("LooseBandage");
-                    Assert.IsTrue(loose.gameObject.activeInHierarchy);
-                    Assert.Greater(loose.localScale.z, .167f);
-                    break;
-
-                case Item.Lamp:
-                    yield return AwaitTransfer(() => gift.Reaction >= .59f, 1, "No light");
-                    var beam = scene.Prop.GetComponentInChildren<Light>();
-                    Assert.IsTrue(beam.enabled);
-                    Vector3 toward = scene.Prop.parent.TransformPoint(scene.Act.Left.Contact) - beam.transform.position;
-                    Assert.Less(Vector3.Angle(beam.transform.forward, toward), 7);
-                    yield return AwaitTransfer(() => gift.Reaction >= .765f, 1, "Did not switch off the light");
-                    Assert.IsFalse(beam.enabled);
-                    break;
-
-                case Item.Broth:
-                case Item.SweetDrink:
-                    Assert.IsTrue(scene.Act.IsBlinking);
-                    Assert.Greater(scene.Act.Centre.y, .18f);
-                    break;
-            }
-
+            yield return AwaitTransfer(() => gift.Reaction >= .792f, 1.6f, "Missing response");
+            Assert.AreSame(model, Mila.Poses.Parcel.Prop);
+            Assert.AreEqual(0, Mila.Poses.Parcel.Act.Mechanism);
             Frame.Capture("give-" + item);
-            if (item == Item.Scrap || item == Item.Tape)
-            {
-                yield return CheckCatch(scene, gift);
-            }
-
-            if (item == Item.Medkit)
-            {
-                yield return AwaitTransfer(() => gift.Reaction >= .538f, 1, "The lid did not lower");
-                float opening = Quaternion.Angle(Quaternion.identity, scene.Prop.GetChild(0).localRotation);
-                Assert.That(opening, Is.InRange(23f, 83f), "The lid snapped through her hand");
-            }
-        }
-
-        private IEnumerator CheckCatch(MilaParcel scene, Handover gift)
-        {
-            yield return AwaitTransfer(() => gift.Reaction >= .633f, 1, "The item never came down");
-            Assert.Less(Vector3.Distance(scene.Act.Left.Contact, scene.Act.Centre), .049f);
-            Transform palm = scene.Prop.parent.Find("Left • ink/Fingers");
-            Quaternion angle = palm.rotation;
-            float limit = gift.Reaction + .065f;
-            float remaining = .35f;
-            while (gift.Reaction < limit && remaining > 0)
-            {
-                yield return null;
-                remaining -= Time.captureDeltaTime;
-                CheckPosture();
-                Assert.Less(Quaternion.Angle(angle, palm.rotation), 27, "The wrist flipped during the catch");
-                angle = palm.rotation;
-            }
-
-            Assert.GreaterOrEqual(gift.Reaction, limit);
-            Assert.AreEqual(GripDrawing.Pinch, scene.Act.Left.Drawing);
-            Assert.Less(Vector3.Distance(scene.Act.Left.Contact, scene.Act.Centre), .047f);
         }
     }
 }

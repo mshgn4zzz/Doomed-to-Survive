@@ -13,11 +13,7 @@ namespace Landing.World
         private readonly MeshRenderer _caster;
         private readonly MaterialPropertyBlock _motion = new MaterialPropertyBlock();
         private string _key;
-        private Vector4 _lastStride;
-        private Vector4 _lastStance;
         private Transform _observer;
-        private Vector4 _lastFooting;
-        private Vector4 _lastCollar;
         private float _extent;
 
         public DrawingShadow(ShadowBank bank, SpriteRenderer paint, DirectionalFrames views)
@@ -51,99 +47,13 @@ namespace Landing.World
             _caster.SetPropertyBlock(_motion);
         }
 
-        public void SetHandsFree(bool isRightFree, bool isLeftFree)
-        {
-            Vector4 weight = Vector4.zero;
-            if (isRightFree)
-            {
-                weight.x = 1;
-            }
-
-            if (isLeftFree)
-            {
-                weight.y = 1;
-            }
-
-            if (_motion.GetVector("_HandsFree") == weight)
-            {
-                return;
-            }
-
-            _motion.SetVector("_HandsFree", weight);
-            _caster.SetPropertyBlock(_motion);
-        }
-
-        public void SetFooting(float halfSpan)
-        {
-            Vector4 ankles = Vector4.zero;
-            if (halfSpan > 0)
-            {
-                switch (_key)
-                {
-                    case "ReloadFront":
-                    case "ReloadRifleFront":
-                    case "AimFront":
-                    case "AimRifleFront":
-                        ankles = new Vector4(-.137f, .135f, halfSpan, .005f);
-                        break;
-
-                    case "Ready":
-                        ankles = new Vector4(-.139f, .145f, halfSpan, .006f);
-                        break;
-
-                    case "WatchRifle":
-                        ankles = new Vector4(-.133f, .035f, halfSpan, .004f);
-                        break;
-                }
-            }
-
-            if (_lastFooting != ankles)
-            {
-                _motion.SetVector("_Footing", ankles);
-                _caster.SetPropertyBlock(_motion);
-                _lastFooting = ankles;
-            }
-        }
-
-        public void Show(string pose, string[] row, Vector3 forward, bool isEnabled, Vector4 stride,
-            Vector4 stance, MilaFootwork walk, Vector4 collar = default, float scale = 1)
+        public void Show(string pose, string[] row, Vector3 forward, bool isEnabled, float scale)
         {
             if (isEnabled == false)
             {
                 _caster.enabled = false;
                 _paint.shadowCastingMode = ShadowCastingMode.On;
                 return;
-            }
-
-            if (row == null && stride.y > .5f && stance.w > 0)
-            {
-                row = _views.Pistol;
-                if (pose == "AimRifle")
-                {
-                    row = _views.Rifle;
-                }
-            }
-
-            if (stance.w <= 0)
-            {
-                stride = Vector4.zero;
-            }
-
-            if (stride != _lastStride || stance != _lastStance || stride.y > 0 && walk.IsPaceChanged ||
-                _lastCollar != collar)
-            {
-                if (stride.y > 0)
-                {
-                    walk.Apply(_motion);
-                }
-
-                _motion.SetVector("_MilaStride", stride);
-                _motion.SetVector("_MilaStance", stance);
-                _motion.SetVector("_MilaCollar", collar);
-                _lastCollar = collar;
-                _lastStance = stance;
-                _caster.SetPropertyBlock(_motion);
-                _lastStride = stride;
             }
 
             string name;
@@ -217,6 +127,16 @@ namespace Landing.World
         private string[] GetDirections(string name)
         {
             string[] set = FindStep(_views.Walking, name);
+            if (set == null)
+            {
+                set = FindStep(_views.Scout, name);
+            }
+
+            if (set == null)
+            {
+                set = FindStep(_views.Patrol, name);
+            }
+
             if (set == null)
             {
                 set = FindStep(_views.Running, name);

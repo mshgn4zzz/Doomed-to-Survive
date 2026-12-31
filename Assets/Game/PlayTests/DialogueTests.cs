@@ -34,6 +34,7 @@ namespace Landing.PlayTests
             bool isOpenSeen = false;
             bool isClosedSeen = false;
             int phrases = Scope.Resolve<Soundstage>().Speech.Count;
+            bool isSpeakingSeen = false;
 
             for (int i = 0; i < 74; i++)
             {
@@ -52,10 +53,16 @@ namespace Landing.PlayTests
                     isClosedSeen = true;
                 }
 
-                Assert.AreEqual("Idle", Mila.Actor.Ink.Current);
+                if (i > 8)
+                {
+                    string pose = Mila.Actor.Ink.Current;
+                    CollectionAssert.Contains(new[] { "Speak", "EaseUp" }, pose);
+                    isSpeakingSeen |= pose == "Speak";
+                    Drawing.CheckBody();
+                }
             }
 
-            Assert.IsTrue(isOpenSeen && isClosedSeen);
+            Assert.IsTrue(isOpenSeen && isClosedSeen && isSpeakingSeen);
             Assert.Greater(Scope.Resolve<Soundstage>().Speech.Count, phrases);
             Vector3 face = camera.WorldToViewportPoint(position + Vector3.up * 1.48f);
             Assert.That(face.x, Is.InRange(.22f, .391f));
@@ -151,7 +158,6 @@ namespace Landing.PlayTests
             Assert.AreEqual(MilaMotion.Meal, Mila.Poses.Motion);
             Assert.IsTrue(sharedCup.gameObject.activeInHierarchy);
             Assert.AreSame(sharedCup, Mila.Poses.Parcel.Prop);
-            Drawing.CheckEnamel(false);
             Drawing.CheckBody();
             Assert.IsFalse(held.IsActive);
             Frame.Capture("talk-shared-meal");
@@ -278,20 +284,15 @@ namespace Landing.PlayTests
             yield return Tap(Key.Digit2);
             yield return new WaitForSeconds(1.47f);
             Assert.AreEqual(Mood.Offended, _lines.Expression);
-            var props = new MaterialPropertyBlock();
-            Mila.Actor.Ink.Surface.GetPropertyBlock(props);
-            Assert.Less(props.GetVector("_MilaGlance").x, -2);
+            Drawing.CheckPose("CrossArms");
             Frame.Capture("talk-offended");
             yield return Tap(Key.Digit1);
             yield return new WaitForSeconds(.58f);
             Assert.AreEqual(Mood.Relieved, _lines.Expression);
-            Mila.Actor.Ink.Surface.GetPropertyBlock(props);
-            Assert.Greater(props.GetVector("_MilaMood").w, .95f);
+            Drawing.CheckPose("EaseUp");
             Frame.Capture("talk-blink");
             yield return new WaitForSeconds(.9f);
-            Mila.Actor.Ink.Surface.GetPropertyBlock(props);
-            Assert.AreEqual(Vector4.zero, props.GetVector("_MilaGlance"));
-            Assert.Less(props.GetVector("_MilaMood").w, .2f);
+            Drawing.CheckPose("Smile");
             Frame.Capture("talk-apology");
             yield return Tap(Key.Escape);
             Assert.IsFalse(_lines.IsActive);

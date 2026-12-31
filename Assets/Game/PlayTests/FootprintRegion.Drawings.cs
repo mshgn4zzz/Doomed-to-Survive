@@ -10,10 +10,50 @@ namespace Landing.PlayTests
     {
         private readonly Dictionary<string, Vector4> _shoes = new Dictionary<string, Vector4>
         {
+            ["ScoutFront1"] = new Vector4(61, 415, 91, 475),
+            ["ScoutFront2"] = new Vector4(55, 407, 92, 463),
+            ["ScoutFront3"] = new Vector4(67, 476, 92, 424),
+            ["ScoutFront4"] = new Vector4(66, 459, 113, 411),
+            ["PatrolFront1"] = new Vector4(64, 415, 95, 476),
+            ["PatrolFront2"] = new Vector4(57, 407, 95, 468),
+            ["PatrolFront3"] = new Vector4(70, 476, 96, 424),
+            ["PatrolFront4"] = new Vector4(67, 459, 114, 405),
+            ["ScoutNear1"] = new Vector4(39, 443, 204, 460),
+            ["ScoutNear2"] = new Vector4(37, 416, 85, 464),
+            ["ScoutNear3"] = new Vector4(39, 441, 227, 460),
+            ["ScoutNear4"] = new Vector4(53, 464, 93, 408),
+            ["PatrolNear1"] = new Vector4(39, 445, 206, 461),
+            ["PatrolNear2"] = new Vector4(37, 417, 84, 466),
+            ["PatrolNear3"] = new Vector4(38, 441, 229, 464),
+            ["PatrolNear4"] = new Vector4(52, 467, 94, 405),
+            ["ScoutSide1"] = new Vector4(40, 463, 227, 467),
+            ["ScoutSide2"] = new Vector4(35, 424, 82, 471),
+            ["ScoutSide3"] = new Vector4(38, 461, 235, 467),
+            ["ScoutSide4"] = new Vector4(61, 471, 98, 430),
+            ["PatrolSide1"] = new Vector4(40, 456, 226, 463),
+            ["PatrolSide2"] = new Vector4(37, 417, 84, 466),
+            ["PatrolSide3"] = new Vector4(40, 455, 235, 463),
+            ["PatrolSide4"] = new Vector4(62, 466, 99, 426),
+            ["ScoutFar1"] = new Vector4(40, 462, 192, 447),
+            ["ScoutFar2"] = new Vector4(48, 432, 74, 466),
+            ["ScoutFar3"] = new Vector4(39, 461, 197, 454),
+            ["ScoutFar4"] = new Vector4(70, 398, 82, 466),
+            ["PatrolFar1"] = new Vector4(40, 462, 191, 447),
+            ["PatrolFar2"] = new Vector4(47, 432, 74, 466),
+            ["PatrolFar3"] = new Vector4(40, 461, 199, 454),
+            ["PatrolFar4"] = new Vector4(69, 399, 81, 466),
+            ["ScoutBack1"] = new Vector4(37, 410, 84, 454),
+            ["ScoutBack2"] = new Vector4(33, 412, 83, 455),
+            ["ScoutBack3"] = new Vector4(50, 454, 97, 407),
+            ["ScoutBack4"] = new Vector4(51, 455, 93, 411),
+            ["PatrolBack1"] = new Vector4(35, 420, 84, 455),
+            ["PatrolBack2"] = new Vector4(33, 413, 82, 455),
+            ["PatrolBack3"] = new Vector4(50, 454, 97, 418),
+            ["PatrolBack4"] = new Vector4(51, 455, 94, 412),
             ["Front1"] = new Vector4(59, 403, 90, 470),
             ["Front2"] = new Vector4(76, 408, 110, 472),
             ["Front3"] = new Vector4(86, 471, 111, 401),
-            ["Front4"] = new Vector4(70, 473, 103, 385),
+            ["Front4"] = new Vector4(60, 386, 96, 472),
             ["Near1"] = new Vector4(32, 434, 211, 468),
             ["Near2"] = new Vector4(31, 416, 85, 473),
             ["Near3"] = new Vector4(34, 444, 239, 464),
@@ -29,7 +69,7 @@ namespace Landing.PlayTests
             ["Away1"] = new Vector4(72, 434, 100, 472),
             ["Away2"] = new Vector4(66, 474, 98, 389),
             ["Away3"] = new Vector4(54, 412, 85, 474),
-            ["Away4"] = new Vector4(71, 386, 101, 472),
+            ["Away4"] = new Vector4(69, 470, 103, 385),
             ["Sneak1"] = new Vector4(49, 462, 330, 455),
             ["Sneak2"] = new Vector4(69, 395, 103, 467),
             ["Sneak3"] = new Vector4(47, 454, 312, 463),
@@ -46,7 +86,7 @@ namespace Landing.PlayTests
             ["Sprint2"] = new Vector4(33, 321, 141, 470),
             ["Sprint3"] = new Vector4(31, 455, 268, 438),
             ["Sprint4"] = new Vector4(34, 364, 85, 469),
-            ["RunFar1"] = new Vector4(34, 439, 251, 466),
+            ["RunFar1"] = new Vector4(66, 325, 341, 453),
             ["RunFar2"] = new Vector4(32, 344, 136, 470),
             ["RunFar3"] = new Vector4(32, 446, 295, 366),
             ["RunFar4"] = new Vector4(29, 351, 228, 461),
@@ -81,43 +121,6 @@ namespace Landing.PlayTests
             ["LandFar2"] = new Vector4(47, 477, 91, 476),
             ["LandBack2"] = new Vector4(52, 477, 108, 475)
         };
-
-        private readonly Dictionary<string, Rect> _portraitEdges = new Dictionary<string, Rect>
-        {
-            ["RunNear1"] = Rect.MinMaxRect(109, 44, 286, 137),
-            ["RunNear2"] = Rect.MinMaxRect(65, 36, 276, 138),
-            ["RunNear3"] = Rect.MinMaxRect(128, 40, 350, 144),
-            ["RunNear4"] = Rect.MinMaxRect(66, 29, 283, 135),
-            ["RunFar1"] = Rect.MinMaxRect(269, 94, 297, 144),
-            ["RunFar2"] = Rect.MinMaxRect(217, 96, 238, 148),
-            ["RunFar3"] = Rect.MinMaxRect(300, 91, 314, 143),
-            ["RunFar4"] = Rect.MinMaxRect(229, 94, 252, 152)
-        };
-
-        public int CountHeadFragments(Camera camera, SpriteRenderer ink)
-        {
-            Rect edge = _portraitEdges[ink.sprite.name];
-            Vector3 first = FindDrawingPoint(camera, ink, edge.xMin / 500, 1 - edge.yMin / 500);
-            Vector3 last = FindDrawingPoint(camera, ink, edge.xMax / 500, 1 - edge.yMax / 500);
-            Vector3 a = camera.WorldToViewportPoint(first) * _size;
-            Vector3 b = camera.WorldToViewportPoint(last) * _size;
-            int left = Mathf.CeilToInt(Mathf.Min(a.x, b.x));
-            int right = Mathf.FloorToInt(Mathf.Max(a.x, b.x));
-            int count = 0;
-
-            for (int row = Mathf.CeilToInt(b.y); row < a.y; row++)
-            {
-                for (int column = left; column < right; column++)
-                {
-                    if (_regions[row * _size + column] != 0)
-                    {
-                        count++;
-                    }
-                }
-            }
-
-            return count;
-        }
 
         public Vector2Int CountShoes(Camera camera, SpriteRenderer ink)
         {
@@ -176,11 +179,10 @@ namespace Landing.PlayTests
             return (right - left) / (_size * metre);
         }
 
-        public int CountWaistGaps(Camera camera, SpriteRenderer ink, MilaHems profiles)
+        public int CountWaistGaps(Camera camera, SpriteRenderer ink)
         {
-            Vector4 waist = profiles.GetBelt(ink.sprite.name);
-            float across = waist.x * ink.sprite.rect.width / ink.sprite.rect.height;
-            Vector3 centre = FindDrawingPoint(camera, ink, across, waist.y);
+            float pivot = ink.sprite.pivot.x / ink.sprite.rect.height;
+            Vector3 centre = FindDrawingPoint(camera, ink, pivot, .535f);
             Vector3 axis = camera.transform.right * .18f + Vector3.up * .046f;
             Vector3 first = camera.WorldToViewportPoint(centre - axis);
             Vector3 last = camera.WorldToViewportPoint(centre + axis);
@@ -192,24 +194,22 @@ namespace Landing.PlayTests
             for (int y = bottom; y <= top; y++)
             {
                 int row = y * _size;
-                int left = x;
-                int right = x;
-                while (left > x - span && _regions[row + left - 1] == _body)
+                int longest = 0;
+                int width = 0;
+                for (int i = x - span; i <= x + span; i++)
                 {
-                    left--;
+                    if (_regions[row + i] == _body)
+                    {
+                        width++;
+                        longest = Mathf.Max(longest, width);
+                    }
+                    else
+                    {
+                        width = 0;
+                    }
                 }
 
-                while (right < x + span && _regions[row + right + 1] == _body)
-                {
-                    right++;
-                }
-
-                if (_regions[row + x] != _body || x - left < span / 5 || right - x < span / 5)
-                {
-                    count += span;
-                }
-
-                count += Mathf.Max(0, span - (right - left + 1));
+                count += Mathf.Max(0, Mathf.CeilToInt(.66f * span) - longest);
             }
 
             return count;

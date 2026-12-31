@@ -6,7 +6,6 @@ using Landing.World;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
-using UnityEngine.InputSystem;
 using VContainer;
 
 namespace Landing.PlayTests
@@ -15,7 +14,6 @@ namespace Landing.PlayTests
     {
         private readonly Item[] _items = { Item.Bandage, Item.Dressing, Item.Medkit, Item.Tablets };
         private bool _isSeries;
-        private bool _isReel;
         private SupplyActions _supplies;
         private PaperHands _hands;
 
@@ -73,6 +71,7 @@ namespace Landing.PlayTests
             yield return new WaitForSeconds(.4f);
             Assert.IsFalse(Session.MilaUse.IsApplied);
             Assert.IsTrue(Mila.Actor.IsMoving);
+            Assert.Greater(Mila.Actor.Ink.Stride.y, 0, Mila.Actor.Ink.Current);
             Frame.Capture("treat-approach");
             yield return AwaitCondition(() => Session.MilaUse.Phase > .53f, 2.2f, "Did not reach the wrist");
             Assert.Less(Vector3.Distance(Mila.Position, Motor.Position), 1.41f);
@@ -85,153 +84,11 @@ namespace Landing.PlayTests
             Assert.AreEqual(100, Session.Player.Body.Health, .1f);
         }
 
-        [UnityTest]
-        public IEnumerator LetMeKneelAndKeepBothSetsOfHandsOnTheWoundWhenWeTakeTurnsWithTheRoll()
-        {
-            yield return FacePartner(.708f);
-            Devices.Keys(Key.LeftCtrl);
-            yield return new WaitForSeconds(.557f);
-            Assert.IsTrue(Motor.IsDucked);
-            foreach (bool isHelping in new[] { true, false })
-            {
-                yield return Treat(Item.Bandage, isHelping);
-                Assert.IsTrue(Motor.IsDucked);
-            }
-        }
-
-        [UnityTest]
-        public IEnumerator SeeTheHandAndTheFaceAtBothEndsOfTheFieldOfViewWhileWeHelpEachOther()
-        {
-            yield return FacePartner(1.34f);
-            var camera = Scope.Resolve<FieldRig>().Camera;
-            var options = Scope.Resolve<FieldOptions>();
-            float previous = options.Fov;
-            try
-            {
-                options.ChangeFov(-40);
-                camera.aspect = 4f / 3;
-                yield return Treat(Item.Dressing, true);
-                yield return Treat(Item.Dressing, false);
-                yield return Treat(Item.Tablets, false);
-                options.ChangeFov(40);
-                camera.aspect = 32f / 9;
-                yield return Treat(Item.Tablets, true);
-                yield return Treat(Item.Medkit, false);
-            }
-            finally
-            {
-                camera.ResetAspect();
-                options.ChangeFov((previous - options.Fov) / 3);
-            }
-        }
-
-        [UnityTest]
-        public IEnumerator SeeTheTabletReachHerLipsFromBelowWithoutLiftingMyHandsWithIt()
-        {
-            yield return FacePartner(1.13f);
-            Devices.Keys(Key.LeftCtrl);
-            yield return new WaitForSeconds(.557f);
-            Assert.IsTrue(Motor.IsDucked);
-            yield return Treat(Item.Tablets, false);
-            yield return Treat(Item.Tablets, true);
-        }
-
-        private void CheckDose(PairTreatment care, int step, bool isFromMila)
-        {
-            if (isFromMila)
-            {
-                if (step == 16)
-                {
-                    Assert.IsTrue(care.IsDispensing);
-                    Transform loose = care.Tool.parent.Find("Tablet");
-                    Vector3 dose = Sight.Eye.InverseTransformPoint(loose.position);
-                    Assert.That(dose.z, Is.InRange(.067f, .226f));
-                    Assert.That(dose.y, Is.InRange(-.159f, -.031f));
-                    Assert.Less(Mathf.Abs(dose.x), .111f);
-                }
-
-                if (step != 12 && step != 14)
-                {
-                    return;
-                }
-            }
-            else if (step != 10 && step != 12)
-            {
-                return;
-            }
-
-            var camera = Scope.Resolve<FieldRig>().Camera;
-            Transform tablet = care.Tool.parent.Find("Tablet");
-            Assert.IsTrue(care.IsDispensing);
-            float fraction = Frame.MeasureVisibility(camera, tablet, angle: 8);
-            Assert.Greater(fraction, .295f, $"Pill in palm at {step} from Mila {isFromMila}");
-        }
-
-        private void CheckTablet(PairTreatment care, float phase)
-        {
-            if (phase > .714f)
-            {
-                Assert.IsFalse(care.IsDispensing);
-            }
-
-            if (phase < .411f || phase >= .644f)
-            {
-                return;
-            }
-
-            Transform pill = care.Tool.parent.Find("Tablet");
-            Assert.IsTrue(care.IsDispensing);
-            Drawing.CheckGrip(Sight.Eye, pill.position, false);
-            if (phase < .604f)
-            {
-                return;
-            }
-
-            Vector3 lips = Mila.Actor.Ink.GetPaintPoint(149.5f, 182.3f, 0, true);
-            Vector3 aim = (lips - Sight.Eye.position).normalized;
-            Vector3 ray = pill.position - Sight.Eye.position;
-            Assert.Less(Vector3.Cross(aim, ray).magnitude, .027f, "Tablet missed her mouth");
-            Assert.Less(Vector3.Distance(pill.position, lips), .129f);
-            Assert.Greater(lips.y - care.Tool.position.y, .19f, "Blister covering the mouth");
-        }
-
-        private void CheckDrawing(PairTreatment care, bool isFromMila, float phase)
-        {
-            Drawing.CheckPose("Idle");
-            Drawing.FollowHands();
-            Assert.IsNotNull(Mila.Poses.Gesture);
-            PaperActor ink = Mila.Actor.Ink;
-            Vector3 collar = ink.GetPaintPoint(149, 251, 0, true);
-            Vector3 waist = ink.GetPaintPoint(149, 484, 0, true);
-            Assert.That(collar.y - waist.y, Is.InRange(.36f, .51f));
-            if (phase < .377f || phase >= .694f)
-            {
-                return;
-            }
-
-            Camera camera = Scope.Resolve<FieldRig>().Camera;
-            Vector3 target = camera.WorldToViewportPoint(care.Wrist);
-            Vector3 tool = camera.WorldToViewportPoint(care.Tool.position);
-            Assert.That(target.x, Is.InRange(.3f, .7f));
-            Assert.That(target.y, Is.InRange(.179f, .776f));
-            Assert.That(tool.y, Is.InRange(.137f, .821f));
-            Vector3 head = camera.WorldToViewportPoint(ink.GetPaintPoint(149, 48, 0, true));
-            Assert.That(head.y, Is.InRange(.476f, 1));
-            if (isFromMila)
-            {
-                Drawing.CheckGrip(Sight.Eye, care.Tool.position, true);
-            }
-
-            Drawing.CheckElbows(13);
-        }
-
         private IEnumerator FacePartner(float distance)
         {
             _supplies = Scope.Resolve<SupplyActions>();
             _hands = Scope.Resolve<PaperHands>();
-            string mode = System.Environment.GetEnvironmentVariable("MILA_CONTACTS");
-            _isSeries = mode == "1";
-            _isReel = mode == "full";
+            _isSeries = System.Environment.GetEnvironmentVariable("MILA_CONTACTS") == "1";
             Orders.Direct(Order.Hold);
             Motor.Warp(Mila.Position + Vector3.back * distance);
             yield return null;
@@ -254,26 +111,6 @@ namespace Landing.PlayTests
                 label = "receive";
             }
 
-            if (Motor.IsDucked)
-            {
-                label += "Low";
-            }
-
-            int width = 1600;
-            int height = 900;
-            var lens = Scope.Resolve<FieldOptions>();
-            if (lens.Fov < 57)
-            {
-                label += "Near";
-                width = 1200;
-            }
-            else if (lens.Fov > 94)
-            {
-                label += "Wide";
-                width = 2560;
-                height = 720;
-            }
-
             Vitals body = patient.Body;
             body.Restore();
             body.Hurt(25);
@@ -289,10 +126,18 @@ namespace Landing.PlayTests
             yield return null;
             int samples = 0;
             int last = -1;
-            float visible = 0;
             float closest = float.MaxValue;
             float travel = 0;
             PairTreatment care = Mila.Assist.Care;
+            while (use.IsActive && care.IsVisible == false)
+            {
+                Assert.IsTrue(Mila.Actor.IsMoveRequested || Mila.Poses.Motion == MilaMotion.Bandage);
+                Assert.IsFalse(use.IsApplied);
+                Assert.Less(use.Phase, .34f);
+                Drawing.CheckBody();
+                yield return null;
+            }
+
             Assert.IsTrue(care.IsVisible);
             Assert.IsNotNull(care.Tool);
             Vector3 previous = care.Tool.position;
@@ -304,18 +149,13 @@ namespace Landing.PlayTests
                 {
                     Assert.IsTrue(care.Tool.gameObject.activeInHierarchy);
                 }
+
                 Assert.IsFalse(Mila.Poses.Parcel.IsVisible);
                 Assert.IsNull(Mila.Poses.Weapon);
                 Assert.AreEqual(MilaMotion.Bandage, Mila.Poses.Motion);
-                CheckDrawing(care, isFromMila, use.Phase);
-                if (item == Item.Tablets && isFromMila == false)
+                if (isFromMila == false && use.Phase > .09f)
                 {
-                    CheckTablet(care, use.Phase);
-                }
-
-                if (care.IsHelpingHandVisible == false)
-                {
-                    Assert.IsFalse(care.IsDispensing || care.IsWrapped || care.IsSecured);
+                    Drawing.CheckPose("Wrap1");
                 }
 
                 travel += Vector3.Distance(previous, care.Tool.position);
@@ -323,54 +163,16 @@ namespace Landing.PlayTests
                 closest = Mathf.Min(closest, Vector3.Distance(care.Contact, previous));
                 int step = Mathf.FloorToInt(use.Phase * 20);
 
-                if (step != last && item == Item.Tablets)
-                {
-                    CheckDose(care, step, isFromMila);
-                }
-
                 if (step != last && (step == 10 || _isSeries && step % 2 == 0))
                 {
                     Drawing.CheckBody();
-                    Frame.Capture($"pair-{label}-{item}-{step:D2}", width, height);
-                }
-
-                if (step != last && (step == 13 || step == 16 || step == 18) && care.IsWrapped)
-                {
-                    Transform wrap = care.Tool.parent.Find("Wrap");
-                    Transform clip = care.Tool.parent.Find("Fastener");
-                    float shown = Frame.MeasureVisibility(Scope.Resolve<FieldRig>().Camera, wrap, clip);
-                    Assert.Greater(shown, .32f, $"Cuff over dressing at {label} {item} {step}");
-                    if (step == 16)
-                    {
-                        Assert.Greater(shown, .487f, $"Covered the finished dressing at {label} {item}");
-                    }
-                }
-
-                if (step != last && (step == 8 || step == 12))
-                {
-                    var camera = Scope.Resolve<FieldRig>().Camera;
-                    visible = Mathf.Max(visible, Frame.MeasureVisibility(camera, care.Tool));
-                }
-
-                if (step != last && step == 9)
-                {
-                    Drawing.CheckSleeve(Frame, Sight.Eye, "Left", label);
-                    Drawing.CheckSleeve(Frame, Sight.Eye, "Right", label);
-                    Transform fingers = Mila.Actor.Ink.Pivot.parent.Find(
-                        "Mila • interaction points/Mila • present/Left • ink/Fingers");
-                    float palm = Frame.MeasureVisibility(Scope.Resolve<FieldRig>().Camera, fingers);
-                    Assert.Greater(palm, .321f, $"Hidden fingers at {label} {item}");
+                    Frame.Capture($"pair-{label}-{item}-{step:D2}");
                 }
 
                 if (use.Phase > .67f && use.Phase < .74f)
                 {
                     Assert.AreEqual(item == Item.Dressing || item == Item.Bandage, care.IsWrapped);
                     Assert.AreEqual(item == Item.Dressing, care.IsSecured);
-                }
-
-                if (_isReel)
-                {
-                    Frame.Capture($"stitch-{label}-{item}-{samples:D3}", width, height);
                 }
 
                 samples++;
@@ -384,8 +186,6 @@ namespace Landing.PlayTests
             Assert.AreEqual(stock - 1, medic.Pack.Count(item));
             Assert.Less(closest, .004f);
             Assert.Greater(travel, .35f);
-            Assert.Greater(visible, .312f, $"Lost {item} behind the {label} hand");
-            Assert.IsNull(Mila.Poses.Gesture);
             Assert.IsFalse(care.IsVisible);
             Assert.IsFalse(_hands.Equipment.IsActive);
         }

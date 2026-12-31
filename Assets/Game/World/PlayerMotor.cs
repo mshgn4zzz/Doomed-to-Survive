@@ -32,6 +32,7 @@ namespace Landing.World
         private float _timeAloft;
         private float _impact;
         private float _eye;
+        private float _support;
         private float _energy;
 
         public PlayerMotor(FieldRig rig, Soundstage audio, Expedition expedition, FieldFeedback feedback)
@@ -63,8 +64,14 @@ namespace Landing.World
         public bool IsDucked { get; private set; }
         public bool IsGrounded => _isGrounded;
 
+        public void BraceOnKnee(float support)
+        {
+            _support = Mathf.Clamp01(support);
+        }
+
         public void Warp(Vector3 foot)
         {
+            _support = 0;
             _controller.enabled = false;
             _pivot.position = foot;
             _controller.height = NormalHeight;
@@ -166,7 +173,7 @@ namespace Landing.World
 
             if (_body.IsDown)
             {
-                desired = LowHeight;
+                desired = Mathf.Lerp(LowHeight, DuckHeight, _support);
             }
 
             if (desired > _controller.height && IsObstructed(desired))

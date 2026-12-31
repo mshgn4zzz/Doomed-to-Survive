@@ -49,7 +49,7 @@ namespace Landing.PlayTests
         }
 
         [UnityTest]
-        public IEnumerator SwitchTheBalconyDrawingWithoutInterruptingTheWalkOrTheConversation()
+        public IEnumerator KeepOneDrawingThroughTheBalconyWalkAndConversation()
         {
             var scope = Object.FindAnyObjectByType<PrologueScope>();
             PaperActor mila = scope.Container.Resolve<BalconyStage>().Speaker;
@@ -61,25 +61,24 @@ namespace Landing.PlayTests
             }
 
             Assert.Greater(mila.Stride.y, 0, $"Opening beat {_opening.Beat}, pose {mila.Current}");
-            float phase = mila.Stride.x;
-            yield return Tap(Key.L);
-            Assert.IsTrue(mila.Surface.forceRenderingOff);
-            Assert.AreNotEqual(phase, mila.Stride.x);
-            Transform leg = mila.Pivot.Find("Mila • layers/LeftLeg");
-            Assert.IsNotNull(leg);
-            Assert.IsTrue(leg.gameObject.activeInHierarchy);
-            _render.Capture("balcony-layers");
+            Sprite first = mila.Surface.sprite;
+            int steps = 0;
             while (_opening.Beat < 3 && Time.realtimeSinceStartup < deadline)
             {
+                Assert.IsFalse(mila.Surface.forceRenderingOff);
+                Assert.IsTrue(mila.Surface.enabled);
+                Assert.AreEqual(1, mila.Pivot.GetComponentsInChildren<SpriteRenderer>(true).Length);
+                if (mila.Surface.sprite != first && mila.Stride.y > 0)
+                {
+                    steps++;
+                    first = mila.Surface.sprite;
+                }
+
                 yield return null;
             }
 
-            Assert.AreEqual(3, _opening.Beat);
-            Assert.IsTrue(mila.Surface.forceRenderingOff);
-            Assert.IsFalse(leg.GetComponent<SpriteRenderer>().enabled);
-            yield return Tap(Key.L);
-            Assert.IsFalse(mila.Surface.forceRenderingOff);
-            Assert.IsFalse(leg.gameObject.activeInHierarchy);
+            Assert.Greater(steps, 3);
+            _render.Capture("balcony-conversation");
             Assert.AreEqual(3, _opening.Beat);
             yield return Tap(Key.Digit2);
             yield return new WaitForSecondsRealtime(.18f);

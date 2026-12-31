@@ -111,7 +111,7 @@ namespace Landing.World
             }
             else
             {
-                _mila.Share(_session.Gift, 0);
+                _mila.Share(_session.Gift);
             }
 
             _orders.ClearRequest();

@@ -488,7 +488,7 @@ namespace Landing.Presentation
 
             if (_use.IsMila && _use.Fraction > 0)
             {
-                log = "Поднимаете Милу   ·   держите F";
+                log = "";
             }
 
             bool isLow = _use.IsMila && (_session.MilaUse.IsCamping || _session.Mila.Body.IsDown ||

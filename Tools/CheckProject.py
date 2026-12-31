@@ -4,6 +4,7 @@ import json
 import re
 import struct
 import sys
+from TurnSurfaces import MILA_SHEETS, ROWS_OF_ART
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -158,174 +159,18 @@ def check_atlas():
             raise ValueError(f"Frame out of bounds {line}")
         inputs.add(sheet)
         sprites.add(key)
+    if not MILA_SHEETS <= inputs:
+        raise ValueError(f"Unregistered Mila sheets: {sorted(MILA_SHEETS - inputs)}")
     if inputs != set(sizes):
         raise ValueError(f"Unregistered sheets {set(sizes) - inputs}")
     print(f"{len(sprites)} sprite definitions checked on {len(sizes)} sheets")
-
-
-def check_mila_layers():
-    root = ASSETS / "Content/Resources"
-    atlas = character_drawings(root)
-    sizes = {}
-    pivots = {}
-    for entry in (root / "Frames/Atlas.txt").read_text().splitlines():
-        _, label, _, _, width, height, _, *offset = entry.split()
-        sizes[label] = int(width), int(height)
-        pivots[label] = int(offset[0]) if offset else int(width) / 2
-    profile = root / "Paper"
-    for name, grid, image_size in (
-        ("MilaEquipment", "384 384", (1536, 1536)),
-        ("MilaGestures", "256 256", (1536, 1536)),
-        ("MilaLining", "480 416", (1920, 1664)),
-        ("MilaKnee", "576 512", (1728, 1536)),
-    ):
-        gear = profile / f"{name}.png"
-        with gear.open("rb") as file:
-            header = file.read(26)
-        master = ROOT / f"Tools/{name}.svg"
-        meta = gear.with_suffix(".png.meta").read_text()
-        if (len(header) != 26 or header[:8] != bytes.fromhex("89504e470d0a1a0a") or header[25] != 6 or
-                struct.unpack(">II", header[16:24]) != image_size or
-                f'viewBox="0 0 {grid}"' not in master.read_text() or
-                "alphaIsTransparency: 1" not in meta or "enableMipMap: 1" not in meta):
-            raise ValueError(f"{gear}: check RGBA atlas, source drawing, mipmaps and transparency")
-    sections = {}
-    for block in (profile / "MilaPieces.txt").read_text().split("@ "):
-        if not block.strip():
-            continue
-        labels, *lines = block.strip().splitlines()
-        layers = {"Torso"}
-        edges = 0
-        for line in lines:
-            if not line.strip():
-                continue
-            slot, *points = line.split()
-            if "Jersey" in layers or slot in layers or len(points) < 8 or len(points) % 2:
-                raise ValueError(f"{labels}: check the outline and joint for {slot}")
-            layers.add(slot)
-            edges += len(points) // 2 - 1
-            xs = list(map(int, points[::2]))
-            ys = list(map(int, points[1::2]))
-            for label in labels.split():
-                width = atlas[label] * 500
-                if xs[0] > width or max(xs) > width + 5 or min(xs + ys) < 0 or max(ys) > 500:
-                    raise ValueError(f"{label}: {slot} outside the source sprite")
-        if "Head" not in layers or len(layers) > 14 or edges > 512:
-            raise ValueError(f"{labels}: invalid Mila layers or contour budget")
-        for label in labels.split():
-            if label in sections:
-                raise ValueError(f"{label}: duplicate sprite pattern")
-            sections[label] = layers
-
-    if sections.keys() != atlas.keys():
-        raise ValueError(f"Check Mila sprite coverage for {sorted(sections.keys() ^ atlas.keys())}")
-
-    crowns = {}
-    for line in (profile / "MilaHems.txt").read_text().splitlines():
-        label, *values = line.split()
-        x, y, scale, crown, *outline = map(int, values)
-        horizontal, vertical = outline[::2], outline[1::2]
-        w, h = sizes[label]
-        if (label in crowns or label not in sections or len(outline) < 4 or len(outline) % 2 or
-                not 0 < x < w or not 0 < y < h or not 0 < crown < w or scale <= 0 or
-                horizontal != sorted(set(horizontal)) or min(outline) < 0 or
-                max(horizontal) > w + 1 or max(vertical) > h):
-            raise ValueError(f"{label}: invalid belt, head or garment contour")
-        crowns[label] = (crown - pivots[label]) * scale / h
-
-    for stems, limit in (
-            (("Front", "Near", "Walk", "Far", "Away", "RunNear", "Sprint", "RunFar"), 21),
-            (("RunFront", "RunBack"), 32),
-            (("ProwlNear", "ProwlFront", "ProwlBack", "ProwlFar", "Sneak"), 62)):
-        for stem in stems:
-            drift = [crowns[f"{stem}{phase}"] for phase in range(1, 5)]
-            if max(drift) - min(drift) > limit:
-                raise ValueError(f"{stem}: check horizontal pivots across the stride, head positions {drift}")
-
-    legs = (profile / "MilaSteps.txt").read_text().splitlines()
-    if len(legs) != 5:
-        raise ValueError("Mila needs the front, two diagonals, side and back foot profiles")
-    for line in legs:
-        shoe, pivot, left, right, lining, *centres, x0, y0, x1, y1 = line.split()
-        if (shoe not in crowns or lining not in sections or len(centres) != 4 or
-                not 0 <= int(left) < int(pivot) < int(right) <= sizes[shoe][0] or
-                not 0 <= int(x0) < int(x1) <= atlas[lining] * 500 or not 0 <= int(y1) < int(y0) <= 500 or
-                any(not 0 < int(c) < atlas[lining] * 500 for c in centres)):
-            raise ValueError(f"{shoe}: check shoe crop and leg samples")
-    for name in (stem + view for stem in ("Reload", "ReloadRifle") for view in ("", "Front", "Side", "Far")):
-        if not {"Item", "Magazine", "Support", "Grip"} <= sections[name]:
-            raise ValueError(f"{name}: reload needs distinct weapon, magazine and wrists")
-    cuts = sum(map(len, sections.values()))
-    print(f"{cuts} sprite parts across {len(sections)} drawings, {len(crowns)} walking contours")
-
-
-def check_turn_guides():
-    root = ASSETS / "Content/Resources"
-    atlas = {}
-    for entry in (root / "Frames/Atlas.txt").read_text().splitlines():
-        _, name, _, _, width, height, *_ = entry.split()
-        atlas[name] = int(width) / int(height)
-    data = (root / "Paper/TurnGuides.bytes").read_bytes()
-    signature, w, h, across, count = struct.unpack_from("<4s4H", data)
-    if signature != b"ARC1" or (w, h) != (49, 97) or min(across, count) < 1:
-        raise ValueError("Invalid turning guide layout")
-    offset = 12
-    names = []
-    for _ in range(count):
-        size = data[offset]
-        key = data[offset + 1:offset + 1 + size].decode("ascii")
-        if not key or key not in atlas or key in names:
-            raise ValueError(f"Unknown or duplicate turn guide {key}")
-        names.append(key)
-        offset += size + 1
-    slots = (count + across - 1) // across * across
-    if offset + 4 * w * h * slots != len(data):
-        raise ValueError("Truncated or oversized turning data")
-    stride = across * w * 4
-    for i, name in enumerate(names):
-        start = offset + i // across * h * stride + i % across * w * 4
-        stretch = .79
-        if name in {"Side", "Turn120"}:
-            stretch = .89
-        cell = atlas[name] * 1000 / (w - 1), 1000 / (h - 1)
-        previous = {}
-        max_x = atlas[name] * 1000 / (w - 1) * stretch + 1
-        for y in range(h):
-            row = data[start + y*stride:start + y*stride + w*4]
-            for channel in (0, 2):
-                dx, dy = row[channel::4], row[channel+1::4]
-                if max(abs(a - b) for a, b in zip(dx, dx[1:])) > max_x:
-                    raise ValueError(f"{name}: stretch or fold at row {y}")
-                if y == 0 and (len(set(dy)) != 1 or dy[0] != 128):
-                    raise ValueError(f"{name}: floating or tilted ground plane")
-                if max(abs(a - b) for a, b in zip(dy,dy[1:])) > cell[0] + 1:
-                    raise ValueError(f"{name}: excess shear across the silhouette")
-                if y > 0:
-                    old_x, old_y = previous[channel]
-                    if any(abs(a - b) > 12 for a, b in zip(dy,old_y)):
-                        raise ValueError(f"{name}: discontinuous vertical movement")
-                    # At full excursion even the narrowest of the two opposite
-                    # corners must retain a positive area after the bend.
-                    for x in range(w - 1):
-                        for side, ix, iy in ((x, old_x, old_y), (x+1, dx, dy)):
-                            ux = 1 + .585 * (ix[x+1] - ix[x]) / cell[0]
-                            uy = .2925 * (iy[x+1] - iy[x]) / cell[0]
-                            vx = .585 * (dx[side] - old_x[side]) / cell[1]
-                            vy = 1 + .2925 * (dy[side] - old_y[side]) / cell[1]
-                            if ux * vy - uy * vx < .235:
-                                raise ValueError(f"{name}: folded cell ({x},{y})")
-                previous[channel] = dx,dy
-    print(f"{count} turn guides, {count * w * h} control points checked")
 
 
 def character_drawings(root):
     atlas = {}
     for entry in (root / "Frames/Atlas.txt").read_text().splitlines():
         page, name, _, _, width, height, *_ = entry.split()
-        if page in {"Mila", "MilaTurn", "MilaLow", "MilaStride", "MilaPass", "MilaGuard", "AimAngles", "AimLine", "ReloadAngles", "ReloadLine", "BraceAngles", "BraceLine", "Talk", "Armed",
-                    "Step", "Stride", "DashInk", "Cover", "Partner", "Reflex", "Rations", "Remedies", "FirstAid",
-                    "Passage", "Balustrade", "SprintForward", "RunArc", "SprintBack", "RushAxis",
-                    "RushReturn", "RushSwing", "CrossRun", "ProwlCross", "ProwlNear", "ProwlFar", "ProwlReturn", "ProwlAxis", "FootPlant"}:
+        if page in MILA_SHEETS:
             atlas[name] = int(width)/int(height)
     return atlas
 
@@ -413,21 +258,19 @@ def check_shadow_volumes(is_threat=False):
             raise ValueError(f"Unmatched shadows {names ^ atlas}")
         print(f"{count} separate volumes checked for {len(atlas)} drawings of enemies")
         return
-    groups = {"Idle", "LowFront", "Ready", "WatchRifle", "Front1", "Front2", "Front3", "Front4"}
-    # A full row shares one shadow as the viewer changes bearing.
-    turns = (root / "Paper/TurnGuides.bytes").read_bytes()
-    rows = struct.unpack_from("<H", turns, 10)[0]
-    offset = 12
-    for _ in range(rows):
-        n = turns[offset]
-        atlas.remove(turns[offset+1:offset+n+1].decode("ascii"))
-        offset += n+1
-    groups.update(prefix + str(n) for prefix in ("RunFront", "ProwlFront") for n in range(1, 5))
-    groups.update(("LandFront1", "LandFront2", "AimFront", "AimRifleFront", "ReloadFront", "ReloadRifleFront", "BraceFront", "BraceRifleFront"))
-    expected = atlas | groups
+    directional = {pose for row in ROWS_OF_ART for pose in row}
+    if not directional <= atlas:
+        raise ValueError(f"Unknown drawings {directional - atlas}")
+    heights = set()
+    for line in (root / "Paper/MilaScales.txt").read_text().splitlines():
+        pose, height = line.split()
+        if pose not in directional or pose in heights or not 550 <= int(height) <= 1200:
+            raise ValueError(f"Invalid height for a directional drawing: {line}")
+        heights.add(pose)
+    expected = (atlas - directional) | {row[0] for row in ROWS_OF_ART}
     if names != expected:
         raise ValueError(f"Unmatched shadows {names ^ expected}")
-    print(f"{count} volumes checked for {rows + len(atlas)} drawings of Mila")
+    print(f"{count} volumes checked for {len(atlas)} drawings of Mila")
 
 
 def check_hand_models():
@@ -491,8 +334,6 @@ def main():
     guids = check_guids()
     check_scenery(guids)
     check_atlas()
-    check_mila_layers()
-    check_turn_guides()
     check_body_forms()
     check_body_forms("ThreatForms", threat_drawings)
     check_shadow_volumes()

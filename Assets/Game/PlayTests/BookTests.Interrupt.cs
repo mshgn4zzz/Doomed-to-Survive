@@ -71,8 +71,9 @@ namespace Landing.PlayTests
             yield return null;
             yield return OfferFromInventory(Item.Cloth);
             yield return AwaitTransfer(() => Mila.Actor.IsMoving, .471f, "Did not make room");
-            yield return null;
+            yield return AwaitTransfer(() => Mila.Actor.Ink.Stride.y > 0, .173f, "Back step never shown");
             Assert.Greater(Vector3.Dot(Mila.Actor.Ink.Heading, Vector3.back), .93f);
+            Assert.IsTrue(Mila.Actor.IsMoveRequested);
             Assert.Less(Mathf.Cos(Mila.Actor.Ink.Stride.w), -.8f);
             Frame.Capture("give-step-back");
             yield return AwaitTransfer(() => Session.Gift.IsAccepted, 2, "Missed close transfer");
@@ -93,7 +94,8 @@ namespace Landing.PlayTests
             Assert.AreEqual("PocketTorch", pair.Prop.name);
             Transform body = pair.Prop;
             Material surface = body.GetComponentInChildren<MeshRenderer>().sharedMaterial;
-            Assert.AreNotEqual(Matrix4x4.zero, surface.GetMatrix("_ShadeRight"));
+            Assert.IsFalse(surface.HasProperty("_MilaPrint"));
+            Drawing.CheckBody();
             Devices.Aim(false, true);
             yield return null;
             Devices.Aim(false, false);
@@ -105,7 +107,6 @@ namespace Landing.PlayTests
             Assert.IsFalse(body.gameObject.activeInHierarchy);
             Assert.IsFalse(Mila.Poses.Parcel.IsExchanging);
             Assert.IsNull(pair.Prop);
-            Assert.IsFalse(Mila.IsLayered);
             CheckClear(surface);
             yield return AwaitTransfer(() => Sight.Aim < .05f, 1, "Sight stayed raised");
             yield return OfferFromInventory(Item.Lamp);
@@ -127,8 +128,9 @@ namespace Landing.PlayTests
 
         private void CheckClear(Material surface)
         {
-            Assert.AreEqual(Matrix4x4.zero, surface.GetMatrix("_ShadeRight"));
-            Assert.AreEqual(Matrix4x4.zero, surface.GetMatrix("_ShadeLeft"));
+            Assert.IsNotNull(surface);
+            Assert.IsNull(Mila.Poses.Parcel.Prop);
+            Assert.IsFalse(Mila.Poses.Parcel.IsExchanging);
         }
 
         [UnityTest]

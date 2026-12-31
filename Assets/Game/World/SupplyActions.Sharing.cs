@@ -117,7 +117,7 @@ namespace Landing.World
                     CommentOnGift(gift, before);
                 }
 
-                _mila.Share(gift, _audio.Speech.GetOpening());
+                _mila.Share(gift);
             }
 
             if (gift.IsActive == false && gift.IsForCamp && _session.MilaUse.IsActive)

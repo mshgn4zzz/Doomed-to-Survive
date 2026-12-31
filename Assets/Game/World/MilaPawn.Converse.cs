@@ -19,18 +19,7 @@ namespace Landing.World
                 mouth = 0;
             }
 
-            float interval = 3.73f;
-            float hold = .12f;
-
-            if (mood == Mood.Exhausted)
-            {
-                interval = 2.71f;
-                hold = .26f;
-            }
-
-            bool isBlinking = Mathf.Repeat(elapsed + 1.74f, interval) < hold;
-            isBlinking |= mood == Mood.Relieved && utterance < .21f;
-            Actor.Ink.React(mood, mouth, utterance, isBlinking, isListening);
+            Actor.Ink.React(mood, mouth, utterance, isListening: isListening);
         }
     }
 }

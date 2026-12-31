@@ -16,7 +16,6 @@ namespace Landing.World
         private int _leadingFoot;
         private float _phase = 1;
         private float _remaining;
-        private float _drive;
         private bool _isFast;
         private bool _isLow;
 
@@ -28,7 +27,7 @@ namespace Landing.World
         public int Contacts { get; private set; }
         public bool IsFast => _isFast;
         public float Phase => _phase;
-        public MilaPace Pace { get; private set; }
+        public float CycleLength { get; private set; } = WalkCycle;
 
         public void Reset()
         {
@@ -39,7 +38,7 @@ namespace Landing.World
             _leadingFoot = 0;
             Contacts = 0;
             _remaining = 0;
-            Pace = default;
+            CycleLength = WalkCycle;
         }
 
         public bool Advance(float distance, float speedSquared, bool isLow, float delta)
@@ -51,7 +50,6 @@ namespace Landing.World
             _isLow = isLow;
             _isFast = isFast;
             float length = Mathf.Clamp(.924f + .353f * speed, 1.15f, WalkCycle);
-            float run = 0;
             if (isLow)
             {
                 length = Mathf.Clamp(.985f + .184f * speed, 1.063f, 1.495f);
@@ -59,26 +57,24 @@ namespace Landing.World
             else if (isFast)
             {
                 length = Mathf.Clamp(.924f + .353f * speed, RunCycle, 3.49f);
-                run = 1;
             }
 
-            _drive = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.16f, 1.81f, speed));
             _remaining = SettleSeconds;
-            Pace = new MilaPace(length, _drive, run);
-            return AdvancePhase(distance, length);
+            CycleLength = length;
+            return AdvancePhase(Mathf.Min(distance, 2.25f * delta * length), length);
         }
 
         public bool AdvanceEntrance(float distance, float progress)
         {
             float ramp = Mathf.Min(progress, 1 - progress);
-            _drive = Mathf.SmoothStep(0, 1, Mathf.Clamp01(ramp / .063f));
+            float drive = Mathf.SmoothStep(0, 1, Mathf.Clamp01(ramp / .063f));
             _plant = 0;
-            if (progress > .9f && _drive < .59f)
+            if (progress > .9f && drive < .59f)
             {
                 Plant(PlantSeconds);
             }
 
-            Pace = new MilaPace(WalkCycle, _drive, 0);
+            CycleLength = WalkCycle;
             return AdvancePhase(distance, WalkCycle);
         }
 
@@ -90,8 +86,6 @@ namespace Landing.World
             }
 
             _remaining = Mathf.Max(0, _remaining - delta);
-            float blend = Mathf.SmoothStep(0, 1, _remaining / SettleSeconds);
-            Pace = new MilaPace(Pace.Length, _drive * blend, Pace.Run);
             if (_remaining <= 0)
             {
                 _isFast = false;
@@ -146,7 +140,7 @@ namespace Landing.World
         }
 
         public void Draw(Vector3 heading, Vector3 observer, float phase, bool isFast, bool isLow, bool isRelief,
-            MilaPace pace = default, float bearing = 0)
+            float bearing = 0)
         {
             int step = Mathf.FloorToInt(phase) % 4;
             DirectionalFrames views = _ink.Views;
@@ -172,8 +166,7 @@ namespace Landing.World
             string[] row = motion[step];
             string[] reverse = motion[(step + 2) % 4];
             var stride = new Vector4(phase, kind, 0, bearing);
-            _ink.ShowDirection(row, heading, observer, isRelief: isRelief, stride: stride, opposite: reverse,
-                pace: pace);
+            _ink.ShowDirection(row, heading, observer, isRelief: isRelief, stride: stride, opposite: reverse);
         }
 
         private void AdvanceSupport(bool isFast, bool isLow, float delta)
@@ -211,7 +204,7 @@ namespace Landing.World
         {
             if (_plant <= 0)
             {
-                Draw(heading, observer, _phase, _isFast, _isLow, true, Pace, bearing);
+                Draw(heading, observer, _phase, _isFast, _isLow, true, bearing);
                 return;
             }
 
@@ -223,7 +216,7 @@ namespace Landing.World
 
             string[][] rows = _ink.Views.Landing;
             var stride = new Vector4(_phase, 1, 0, bearing);
-            _ink.ShowDirection(rows[side], heading, observer, stride: stride, opposite: rows[1 - side], pace: Pace);
+            _ink.ShowDirection(rows[side], heading, observer, stride: stride, opposite: rows[1 - side]);
         }
 
         private bool AdvancePhase(float distance, float length)

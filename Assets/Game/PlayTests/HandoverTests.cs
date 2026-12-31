@@ -16,8 +16,6 @@ namespace Landing.PlayTests
     {
         private HeldSupplies _hands;
         private SupplyActions _supply;
-        private readonly WristTrack _left = new WristTrack();
-        private readonly WristTrack _right = new WristTrack();
         private bool _isSeries;
 
         [UnityTest]
@@ -70,7 +68,6 @@ namespace Landing.PlayTests
 
         private IEnumerator WatchMeal(Item meal, Transform vessel, Mesh mesh)
         {
-            bool isSpoon = meal == Item.Stew || meal == Item.Broth;
             bool isLifting = false;
             bool isTasting = false;
             bool isApplied = false;
@@ -84,8 +81,7 @@ namespace Landing.PlayTests
                 Assert.IsTrue(use.IsReceived && use.IsHelping == false);
                 Assert.IsFalse(_hands.IsActive);
                 Drawing.CheckBody();
-                Drawing.CheckEnamel(false);
-                CheckElbows(stage, use);
+                Assert.IsEmpty(stage.GetComponentsInChildren<SpriteRenderer>(true));
                 if (use.Phase < .89f)
                 {
                     Assert.AreSame(vessel, Mila.Poses.Parcel.Prop, $"{meal} at {use.Phase}");
@@ -93,37 +89,29 @@ namespace Landing.PlayTests
                     Assert.IsTrue(vessel.gameObject.activeInHierarchy);
                 }
 
-                if (use.Phase > .36f && use.Phase < .695f)
+                if (use.Phase >= .46f && use.Phase <= .685f)
                 {
-                    Transform spoon = stage.Find("DiningSpoon");
-                    if (isSpoon)
-                    {
-                        Assert.IsTrue(spoon != null && spoon.gameObject.activeInHierarchy);
-                        isLifting |= Vector3.Distance(vessel.position, spoon.position) > .154f;
-                        if (meal == Item.Stew)
-                        {
-                            Transform top = vessel.Find("PullTop");
-                            Assert.Greater(Quaternion.Angle(top.localRotation, Quaternion.identity), 122);
-                        }
-                    }
-                    else
-                    {
-                        Assert.IsTrue(spoon == null || spoon.gameObject.activeSelf == false);
-                        isLifting |= Vector3.Dot(vessel.up, Vector3.up) < .56f;
-                    }
-
+                    isLifting |= Vector3.Dot(vessel.up, Vector3.up) < .863f;
                     if (meal == Item.Water)
                     {
-                        Transform cap = vessel.Find("BottleCap");
-                        Vector3 neck = vessel.TransformPoint(Vector3.up * .1262f);
-                        Assert.Greater(Vector3.Distance(cap.position, neck), .16f);
-                        Vector3 palm = stage.TransformPoint(Mila.Poses.Parcel.Act.Left.Contact);
-                        Assert.Less(Vector3.Distance(cap.position, palm), .003f);
+                        Assert.IsFalse(vessel.Find("BottleCap").gameObject.activeInHierarchy);
+                    }
+                    else if (meal == Item.Stew)
+                    {
+                        Assert.IsFalse(vessel.Find("PullTop").gameObject.activeInHierarchy);
                     }
 
-                    if (use.Phase >= .586f)
+                    if (use.Phase >= .615f)
                     {
-                        CheckMealContact(vessel, spoon, meal);
+                        Assert.AreEqual("SipSmall", Mila.Actor.Ink.Current);
+                        float rim = .052f;
+                        if (meal == Item.Water)
+                        {
+                            rim = .123f;
+                        }
+
+                        Assert.Less(Vector3.Distance(Mila.Poses.Parcel.Contact,
+                            vessel.TransformPoint(0, rim, 0)), .004f);
                         isTasting = true;
                     }
                 }
@@ -142,43 +130,10 @@ namespace Landing.PlayTests
             Assert.IsTrue(isLifting && isTasting && isApplied, meal.ToString());
         }
 
-        private void CheckElbows(Transform stage, ItemUse use)
-        {
-            _right.Follow(stage.Find("Right • ink"), Session.Gift, use);
-            _left.Follow(stage.Find("Left • ink"), Session.Gift, use);
-        }
-
-        private void CheckMealContact(Transform vessel, Transform spoon, Item meal)
-        {
-            Vector3 lip = new Vector3(0, .051f, .052f);
-            if (meal == Item.Milk)
-            {
-                lip = new Vector3(0, .054f, .0365f);
-            }
-            else if (meal == Item.Water)
-            {
-                lip = Vector3.up * .136f;
-            }
-
-            Vector3 touch = vessel.TransformPoint(lip);
-            if (meal == Item.Stew || meal == Item.Broth)
-            {
-                touch = spoon.TransformPoint(Vector3.forward * .105f);
-            }
-
-            Vector3 mouth = Mila.Actor.Ink.GetPaintPoint(149.5f, 182.3f, 0, true);
-            Camera camera = Sight.Eye.GetComponent<Camera>();
-            Vector2 point = camera.WorldToViewportPoint(mouth);
-            Vector2 food = camera.WorldToViewportPoint(touch);
-            Assert.Less(Vector2.Distance(point, food), .025f, $"{meal} at {Session.MilaUse.Phase}");
-        }
-
         [UnityTest]
-        public IEnumerator ClearBothHandsAndTheSpoonIfSheIsHitBeforeOrAfterTheFirstBite()
+        public IEnumerator ReleaseTheCupOnDamageBeforeAndAfterDrinking()
         {
             yield return StandFacing(1.63f);
-            yield return Tap(Key.L);
-            Assert.IsTrue(Mila.IsLayered);
             foreach (bool isEaten in new[] { false, true })
             {
                 Item food = Item.Broth;
@@ -193,10 +148,8 @@ namespace Landing.PlayTests
                     moment = .643f;
                 }
 
-                yield return AwaitCondition(() => Session.MilaUse.Phase >= moment, 4, "No spoonful");
+                yield return AwaitCondition(() => Session.MilaUse.Phase >= moment, 4, "No drink");
                 Transform mug = Mila.Poses.Parcel.Prop;
-                Transform spoon = mug.parent.Find("DiningSpoon");
-                Assert.IsTrue(spoon.gameObject.activeInHierarchy);
                 Assert.AreEqual(isEaten, Session.MilaUse.IsApplied);
                 Assert.IsTrue(Mila.TryDamage(1, .158f, 0, 0));
                 yield return null;
@@ -205,7 +158,6 @@ namespace Landing.PlayTests
                 Assert.IsFalse(Session.MilaUse.IsActive);
                 Assert.IsFalse(Mila.Poses.Parcel.IsExchanging);
                 Assert.IsFalse(mug.gameObject.activeInHierarchy);
-                Assert.IsFalse(spoon.gameObject.activeInHierarchy);
                 Assert.AreEqual(stock - 1, Session.Player.Pack.Count(food));
                 if (isEaten == false)
                 {
@@ -304,17 +256,40 @@ namespace Landing.PlayTests
             Transform first = null;
             yield return null;
 
+            while (gift.IsActive && Mila.Poses.Parcel.IsVisible == false)
+            {
+                bool isWaiting = Mila.Actor.IsMoveRequested || Mila.Poses.Motion == MilaMotion.Handover;
+                Assert.IsTrue(isWaiting, item + " " + gift.Phase);
+                Assert.IsFalse(gift.IsAccepted);
+                Assert.Less(gift.Phase, .41f);
+                Assert.IsTrue(_hands.IsActive);
+                Assert.AreEqual(isFromMila == false, _hands.Prop != null);
+                if (isFromMila == false)
+                {
+                    if (first == null)
+                    {
+                        first = _hands.Prop;
+                        name = first.name;
+                    }
+
+                    Assert.AreSame(first, _hands.Prop);
+                }
+
+                Drawing.CheckBody();
+                yield return null;
+            }
+
             while (gift.IsActive && samples < 95)
             {
                 MilaParcel parcel = Mila.Poses.Parcel;
                 Assert.IsTrue(parcel.IsVisible, item + " " + gift.Phase);
-                Drawing.CheckPose("Idle");
+                Drawing.CheckBody();
                 Assert.IsTrue(parcel.IsExchanging);
-                Assert.IsTrue(Mila.Actor.Ink.Surface.forceRenderingOff);
+                Assert.IsFalse(Mila.Actor.Ink.Surface.forceRenderingOff);
                 Assert.AreEqual(MilaMotion.Handover, Mila.Poses.Motion);
                 if (parcel.Prop != null)
                 {
-                    CheckElbows(parcel.Prop.parent, null);
+                    Assert.IsEmpty(parcel.Prop.parent.GetComponentsInChildren<SpriteRenderer>(true));
                 }
 
                 Assert.IsTrue(_hands.IsActive);

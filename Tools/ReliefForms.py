@@ -6,17 +6,13 @@ on the source drawings. Only the depths of the control mesh are exported.
 import struct
 import numpy as np
 from PIL import Image
-from TurnSurfaces import ROOT, STILL, smooth, limit_span
+from TurnSurfaces import MILA_SHEETS, ROOT, STILL, smooth, limit_span
 
 COLS, ROWS, ACROSS = 81, 185, 14
-PAGES = set('Mila MilaTurn MilaLow MilaStride MilaPass MilaGuard AimAngles AimLine ReloadAngles ReloadLine BraceAngles BraceLine Talk Armed Step Stride DashInk Cover '
-            'Partner Reflex Rations Remedies FirstAid Passage Balustrade '
-            'SprintForward RunArc SprintBack RushAxis RushReturn RushSwing CrossRun '
-            'ProwlCross ProwlNear ProwlFar ProwlReturn ProwlAxis FootPlant'.split())
 OUTPUT = ROOT / 'Paper/MilaForms.bytes'
 
 
-def drawings(pages_to_read=PAGES):
+def drawings(pages_to_read=MILA_SHEETS):
     pages = {}
     for entry in (ROOT / 'Frames/Atlas.txt').read_text().splitlines():
         if not entry.strip():
@@ -190,6 +186,56 @@ PORTRAITS = {
     'AimRifleFar': (87, 62, 121, 96, 127),
     'AimRifleBack': (94, 65, None, 88, 129),
     'Aim': (96, 67, 117, 91, 122),
+    'LeanIn': (128, 92, 130, 144, 183),
+    'TakeHold': (132, 90, 136, 140, 185),
+    'LiftUp': (108, 75, 112, 114, 151),
+    'ReleaseGrip': (89, 65, 92, 98, 128),
+    'AskForHelp': (159, 101, 165, 154, 203),
+    'CatchHold': (132, 87, 136, 132, 176),
+    'RiseUp': (112, 74, 116, 113, 151),
+    'GetBalance': (86, 64, 88, 96, 127),
+    'HoldOn': (161, 89, 163, 144, 188),
+    'RiseToKnee': (113, 74, 115, 120, 158),
+    'StepThrough': (103, 65, 105, 104, 138),
+    'BraceFoot': (141, 83, 141, 143, 184),
+    'ShiftWeight': (128, 74, 131, 121, 159),
+    'PushAhead': (113, 66, 115, 109, 144),
+    'AcceptSmall': (79, 62, 79, 93, 121),
+    'WeighSmall': (77, 62, 74, 97, 126),
+    'InspectSmall': (77, 62, 72, 100, 128),
+    'ApproveSmall': (75, 62, 89, 89, 117),
+    'OfferBoth': (79, 62, 79, 94, 122),
+    'HeavyLoad': (77, 62, 78, 90, 118),
+    'CountLoad': (73, 62, 75, 95, 124),
+    'BigThanks': (72, 62, 72, 93, 122),
+    'LevelStock': (79, 62, 79, 94, 122),
+    'TiltStock': (72, 62, 81, 95, 123),
+    'SightStock': (72, 62, 61, 97, 125),
+    'TeaseStock': (68, 62, 85, 88, 117),
+    'SortSmall': (80, 62, 80, 95, 123),
+    'PickSmall': (77, 62, 77, 97, 126),
+    'TasteSmall': (75, 62, 74, 94, 122),
+    'SipSmall': (77, 62, 77, 93, 122),
+    'PourReady': (79, 62, 80, 95, 123),
+    'PourTilt': (76, 62, 79, 94, 122),
+    'PourWatch': (76, 62, 78, 94, 122),
+    'PourCheck': (73, 62, 75, 93, 122),
+    'SpotFind': (201, 108, 233, 164, 207),
+    'ReachFind': (213, 108, 243, 177, 221),
+    'GripFind': (212, 108, 241, 188, 232),
+    'CheckFind': (183, 108, 215, 159, 203),
+    'SpotShelf': (71, 59, 101, 88, 120),
+    'ReachShelf': (104, 59, 137, 97, 129),
+    'HighShelf': (86, 59, 121, 90, 122),
+    'CheckShelf': (70, 59, 95, 96, 128),
+    'GetGrip': (79, 62, 79, 91, 120),
+    'StudyGrip': (88, 62, 83, 96, 125),
+    'FakeShot': (77, 62, 66, 95, 123),
+    'Grin': (81, 62, 81, 92, 121),
+    'ListenClose': (75, 62, 81, 91, 119),
+    'Troubled': (80, 62, 83, 94, 122),
+    'CrossArms': (79, 62, 80, 94, 122),
+    'EaseUp': (76, 62, 76, 92, 120),
     'Care': (128, 90, 135, 120, 162),
     'Walk1': (133, 64, 165, 104, 139),
     'Walk2': (80, 62, 111, 102, 136),
@@ -427,7 +473,7 @@ class Form:
         return np.rint(height[::-1] * 65535 / 200).astype('<u2')
 
 
-def write_forms(pages_to_read=PAGES, constructor=Form, output=OUTPUT, across=ACROSS):
+def write_forms(pages_to_read=MILA_SHEETS, constructor=Form, output=OUTPUT, across=ACROSS):
     keys, control = [], []
     for name,data,pivot in drawings(pages_to_read):
         form = constructor(data,pivot)
