@@ -32,7 +32,7 @@ namespace Landing.PlayTests
             yield return AwaitTransfer(() => Session.Gift.IsAccepted, 2, "Hands never met");
             Assert.Less(Vector3.Distance(Mila.Position, Motor.Position), 1.418f);
             Assert.Greater(Mila.Footfalls, steps);
-            Assert.AreEqual("WaterBottle", Mila.Poses.Parcel.Prop.name);
+            CheckIllustration("PassWater1");
             yield return WatchStow();
         }
 
@@ -59,7 +59,7 @@ namespace Landing.PlayTests
             yield return OfferFromInventory(Item.Tape);
             yield return AwaitTransfer(() => Session.Gift.IsAccepted, 3, "Did not take the roll");
             Assert.IsFalse(bottle.gameObject.activeInHierarchy);
-            Assert.AreEqual("Tape", Mila.Poses.Parcel.Prop.name);
+            CheckIllustration("PassTape1");
             yield return WatchStow();
         }
 
@@ -111,12 +111,12 @@ namespace Landing.PlayTests
             yield return AwaitTransfer(() => Sight.Aim < .05f, 1, "Sight stayed raised");
             yield return OfferFromInventory(Item.Lamp);
             yield return AwaitTransfer(() => Session.Gift.Reaction > .566f, 2, "No inspection on retry");
-            Light lamp = Mila.Poses.Parcel.Prop.GetComponentInChildren<Light>();
-            Assert.IsTrue(lamp.isActiveAndEnabled);
+            CheckIllustration("PassLamp3");
+            Assert.IsTrue(Mila.Poses.Parcel.IsLit);
             Session.Player.Body.Hurt(3);
             yield return null;
             yield return null;
-            Assert.IsFalse(lamp.isActiveAndEnabled);
+            Assert.IsFalse(Mila.Poses.Parcel.IsLit);
             Assert.IsFalse(Session.Gift.IsActive);
             Assert.IsTrue(Session.Gift.IsAccepted);
             Assert.IsFalse(Mila.Poses.Parcel.IsExchanging);
@@ -129,7 +129,7 @@ namespace Landing.PlayTests
         private void CheckClear(Material surface)
         {
             Assert.IsNotNull(surface);
-            Assert.IsNull(Mila.Poses.Parcel.Prop);
+            Assert.IsFalse(Mila.Poses.Parcel.IsIllustrated);
             Assert.IsFalse(Mila.Poses.Parcel.IsExchanging);
         }
 
@@ -141,9 +141,7 @@ namespace Landing.PlayTests
             Click(BookAction.Inspect, (int)WeaponId.Carbine);
             Click(BookAction.ShareWeapon);
             yield return AwaitTransfer(() => Session.Gift.Reaction > .4f, 3, "Did not catch the carbine");
-            Transform carbine = Mila.Poses.Parcel.Prop;
-            Transform bolt = carbine.Find("Carbine.Bolt");
-            Assert.Less(bolt.localPosition.z, -.067f);
+            CheckIllustration("PassCarbine3");
             Motor.Warp(Mila.Position + Vector3.back * 4.11f);
             yield return null;
             yield return null;
@@ -151,10 +149,9 @@ namespace Landing.PlayTests
             Assert.IsTrue(Session.Gift.IsAccepted);
             Assert.IsTrue(Session.PartnerArms.IsCarrying(WeaponId.Carbine));
             Assert.IsFalse(Session.Arms.Kit.IsOwned(WeaponId.Carbine));
-            Assert.IsFalse(carbine.gameObject.activeInHierarchy);
-            Assert.AreEqual(Vector3.zero, bolt.localPosition);
             Assert.IsFalse(Mila.Poses.Parcel.IsExchanging);
-            Assert.IsNull(Mila.Poses.Parcel.Prop);
+            Assert.IsFalse(Mila.Poses.Parcel.IsIllustrated);
+            Assert.IsNull(Scope.Resolve<PaperHands>().Equipment.Prop);
         }
 
         private IEnumerator OfferFromInventory(Item item)

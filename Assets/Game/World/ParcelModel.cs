@@ -9,25 +9,15 @@ namespace Landing.World
     {
         private readonly PropLibrary _props;
         private readonly Transform _holder;
-        private readonly bool _isHeld;
-        private readonly int _layer;
         private readonly Dictionary<Item, Transform> _supplies = new Dictionary<Item, Transform>();
 
-        public ParcelModel(PropLibrary props, Transform holder, bool isHeld)
+        public ParcelModel(PropLibrary props, Transform holder)
         {
             _props = props;
             _holder = holder;
-            _isHeld = isHeld;
-            _layer = FieldRig.PartnerLayer;
-
-            if (isHeld)
-            {
-                _layer = FieldRig.ModelLayer;
-            }
         }
 
         public Transform Current { get; private set; }
-        public Transform Lid { get; private set; }
 
         public Transform Show(Item item, Vector3 position, Quaternion spin, float scale = 1)
         {
@@ -42,13 +32,6 @@ namespace Landing.World
             {
                 Hide();
                 Current = model;
-                if (model.childCount > 0 && (item == Item.Stew || item == Item.Water || item == Item.Milk ||
-                    item == Item.Medkit))
-                {
-                    Lid = model.GetChild(0);
-                    ResetLid(item);
-                }
-
                 model.gameObject.SetActive(true);
             }
 
@@ -63,7 +46,6 @@ namespace Landing.World
             {
                 Current.gameObject.SetActive(false);
                 Current = null;
-                Lid = null;
             }
         }
 
@@ -93,13 +75,13 @@ namespace Landing.World
                     break;
 
                 default:
-                    return _props.Add(GetName(item), _holder, _layer, _isHeld);
+                    return _props.Add(GetName(item), _holder, FieldRig.ModelLayer, true);
             }
 
             Mesh mesh = Resources.Load<Mesh>("Structures/" + item);
             var centre = new GameObject(item.ToString()).transform;
             centre.SetParent(_holder, false);
-            Transform surface = _props.Add(mesh, centre, _layer, _isHeld);
+            Transform surface = _props.Add(mesh, centre, FieldRig.ModelLayer, true);
             surface.localPosition = -mesh.bounds.center * scale;
             surface.localScale = Vector3.one * scale;
             return centre;
@@ -159,25 +141,6 @@ namespace Landing.World
             }
         }
 
-        private void ResetLid(Item item)
-        {
-            float offset = .051f;
-
-            if (item == Item.Water)
-            {
-                offset = .1262f;
-            }
-
-            Vector3 hinge = Vector3.up * offset;
-            if (item == Item.Medkit)
-            {
-                hinge = new Vector3(0, .014f, .052f);
-            }
-
-            Lid.gameObject.SetActive(true);
-            Lid.SetLocalPositionAndRotation(hinge, Quaternion.identity);
-        }
-
         private void AddTop(Transform model, Item item)
         {
             string key;
@@ -193,7 +156,7 @@ namespace Landing.World
                     break;
 
                 case Item.Lamp:
-                    Transform button = _props.Add("Switch", model, _layer, _isHeld);
+                    Transform button = _props.Add("Switch", model, FieldRig.ModelLayer, true);
                     button.localPosition = new Vector3(0, .041f, .018f);
                     return;
 
@@ -213,7 +176,22 @@ namespace Landing.World
                     return;
             }
 
-            _props.Add(key, model, _layer, _isHeld);
+            Transform lid = _props.Add(key, model, FieldRig.ModelLayer, true);
+            switch (item)
+            {
+                case Item.Water:
+                    lid.localPosition = Vector3.up * .1262f;
+                    break;
+
+                case Item.Medkit:
+                    lid.localPosition = new Vector3(0, .014f, .052f);
+                    break;
+
+                case Item.Milk:
+                case Item.Stew:
+                    lid.localPosition = Vector3.up * .051f;
+                    break;
+            }
         }
     }
 }

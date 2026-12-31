@@ -25,15 +25,18 @@ namespace Landing.PlayTests
             foreach (Item item in items)
             {
                 ItemUse action = TakeBite(item);
-                bool isCup = item == Item.Broth || item == Item.SweetDrink;
                 string pose = "StewEat";
                 if (item == Item.Water)
                 {
                     pose = "Swallow";
                 }
-                else if (isCup)
+                else if (item == Item.Broth)
                 {
-                    pose = "SipSmall";
+                    pose = "BrothSip";
+                }
+                else if (item == Item.SweetDrink)
+                {
+                    pose = "SweetSip";
                 }
                 else if (item == Item.Milk)
                 {
@@ -46,13 +49,8 @@ namespace Landing.PlayTests
                     Orbit(step);
                     Mila.ShowUse(action);
                     Assert.AreEqual(MilaMotion.Meal, Mila.Poses.Motion);
-                    Assert.AreEqual(isCup, hands.IsVisible);
-                    Assert.AreEqual(isCup, hands.Prop != null);
-                    if (isCup)
-                    {
-                        Assert.IsNotNull(hands.Prop.GetComponent<MeshFilter>());
-                        Assert.IsEmpty(hands.Prop.GetComponentsInChildren<SpriteRenderer>(true));
-                    }
+                    Assert.IsFalse(hands.IsExchanging);
+                    Assert.IsFalse(hands.IsIllustrated);
 
                     Drawing.CheckPose(pose);
                     Drawing.CheckBody();
@@ -64,7 +62,7 @@ namespace Landing.PlayTests
                 }
 
                 Mila.Show("Idle", Mila.Position + Vector3.forward);
-                Assert.IsFalse(hands.IsVisible);
+                Assert.IsFalse(hands.IsExchanging);
             }
         }
 
@@ -95,7 +93,7 @@ namespace Landing.PlayTests
             Drawing.CheckPose("Uncap");
             Assert.AreEqual(Item.Water, Session.MilaUse.Item);
             Assert.AreEqual(MilaMotion.Meal, Mila.Poses.Motion);
-            Assert.IsFalse(Mila.Poses.Parcel.IsVisible);
+            Assert.IsFalse(Mila.Poses.Parcel.IsExchanging);
             yield return new WaitForSeconds(1.812f);
             Assert.AreEqual(before - 1, Session.Mila.Pack.Count(Item.Water));
             Assert.AreNotEqual(MilaMotion.Meal, Mila.Poses.Motion);

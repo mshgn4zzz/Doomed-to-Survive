@@ -63,6 +63,7 @@ namespace Landing.World
             }
 
             Scales = new DrawingScales(_frames);
+            Landmarks = new MilaLandmarks(_frames);
             Shader shader = Resources.Load<Shader>("Paper/Signal");
 
             if (shader == null)
@@ -95,7 +96,7 @@ namespace Landing.World
 
         public Material Caption { get; }
         public DrawingScales Scales { get; }
-        public MilaLandmarks Landmarks { get; } = new MilaLandmarks();
+        public MilaLandmarks Landmarks { get; }
         public ReliefSheet Relief { get; } = new ReliefSheet();
         public ShadowBank Shadows { get; } = new ShadowBank();
         public Material Signal { get; }

@@ -8,9 +8,14 @@ MILA_SHEETS = frozenset(
     'Mila MilaTurn MilaLow MilaStride MilaPass MilaGuard AimAngles AimLine ReloadAngles '
     'ReloadLine BraceAngles BraceLine MilaLift MilaRally MilaKneel MilaBrace EscortFront '
     'EscortNear EscortSide EscortFar EscortBack MilaOffer MilaBurden MilaInspect MilaTaste '
-    'MilaFilter MilaFloor MilaWink MilaShelf EscortReturn MilaTalk Talk Armed Step Stride '
-    'DashInk Cover Partner Reflex Rations Remedies FirstAid Passage RailQuiet RailWords RailFire RailLean SprintForward '
+    'MilaFilter MilaFloor MilaShelf EscortReturn MilaTalk Talk Armed Step Stride '
+    'DashInk Cover Partner Reflex Remedies FirstAid Passage RailQuiet RailWords RailFire RailLean SprintForward '
     'RunArc SprintBack RushAxis RushReturn RushSwing CrossRun RushReach ProwlCross ProwlNear '
+    'PassWater PassRawWater PassStew PassMilk PassBandage PassDressing PassTablets PassTape PassLamp '
+    'PassCloth PassScrap PassFilter PassRattle PassPistolRounds PassRifleRounds PassShells PassBroth '
+    'PassSweetDrink PassMedkit PassBedroll PassBundle PassPistol PassPipe PassPump PassCarbine '
+    'PassKnife PassHatchet PassHot PassFull MealWater MealMilk MealStew MealBroth MealSweet PassFood '
+    'PassTools PassMedical PassAmmo '
     'ProwlFar ProwlReturn ProwlAxis FootPlant'.split())
 STILL = 'Idle Turn30 Turn60 Side Turn120 Turn150 Back'.split()
 ROWS_OF_ART = [

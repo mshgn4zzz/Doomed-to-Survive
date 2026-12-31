@@ -150,7 +150,7 @@ namespace Landing.PlayTests
                     Assert.IsTrue(care.Tool.gameObject.activeInHierarchy);
                 }
 
-                Assert.IsFalse(Mila.Poses.Parcel.IsVisible);
+                Assert.IsFalse(Mila.Poses.Parcel.IsExchanging);
                 Assert.IsNull(Mila.Poses.Weapon);
                 Assert.AreEqual(MilaMotion.Bandage, Mila.Poses.Motion);
                 if (isFromMila == false && use.Phase > .09f)

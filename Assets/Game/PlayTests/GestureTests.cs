@@ -71,7 +71,7 @@ namespace Landing.PlayTests
                     Assert.IsFalse(Mila.Poses.IsRaised);
                     Assert.IsFalse(Mila.Assist.Care.IsVisible);
                     Assert.IsFalse(Mila.Assist.Rescue.IsVisible);
-                    Assert.IsFalse(Mila.Poses.Parcel.IsVisible);
+                    Assert.IsFalse(Mila.Poses.Parcel.IsExchanging);
                     Assert.AreEqual(opening > 0, Mila.Actor.Ink.IsSpeaking);
                     Drawing.CheckPose(GetPose(mood, isListening, seconds));
                     if (step == 56 || isSeries && step % 12 == 0)

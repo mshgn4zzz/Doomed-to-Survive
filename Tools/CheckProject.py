@@ -132,6 +132,8 @@ def check_atlas():
     directory = ASSETS / "Content/Resources/Frames"
     sizes = {}
     sprites = set()
+    dimensions = {}
+    pages = {}
     for path in directory.glob("*.png"):
         with path.open("rb") as file:
             header = file.read(24)
@@ -159,6 +161,30 @@ def check_atlas():
             raise ValueError(f"Frame out of bounds {line}")
         inputs.add(sheet)
         sprites.add(key)
+        dimensions[key] = (width, height)
+        pages[key] = sheet
+    pupils = set()
+    for entry in (directory.parent / "Paper/MilaPupils.txt").read_text().splitlines():
+        key, *points = entry.split()
+        if len(points) != 4 or key not in dimensions or key in pupils:
+            raise ValueError(f"Unknown, malformed or duplicate pupil entry {entry}")
+        if any(not 0 <= float(value) < dimensions[key][i % 2] for i, value in enumerate(points)):
+            raise ValueError(f"Pupil outside frame {entry}")
+        pupils.add(key)
+    inventory = ("Survival/Item.cs", "Combat/WeaponId.cs")
+    for path in inventory:
+        source = (GAME / path).read_text().split("enum ", 1)[1]
+        keys = source.split("{", 1)[1].split("}", 1)[0].split(",")
+        for value in (key.strip() for key in keys if key.strip()):
+            page = f"Pass{value}"
+            if page not in MILA_SHEETS or [name for name, sheet in pages.items() if sheet == page] != [
+                    page + str(i) for i in range(1, 5)]:
+                raise ValueError(f"{page}: expected four intact handover poses for {value}")
+    for sheet in MILA_SHEETS:
+        if sheet.startswith(("Pass", "Meal")) and sheet != "Passage":
+            frames = [name for name in pages if pages[name] == sheet]
+            if len(frames) != 4 or any(dimensions[name][1] != 878 for name in frames):
+                raise ValueError(f"{sheet}: hand and meal poses should share the same scale")
     if not MILA_SHEETS <= inputs:
         raise ValueError(f"Unregistered Mila sheets: {sorted(MILA_SHEETS - inputs)}")
     if inputs != set(sizes):

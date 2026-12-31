@@ -10,6 +10,7 @@ namespace Landing.World
         private const float DropDistance = .54f;
         private const float ReturnSeconds = .12f;
         private readonly PropLibrary _library;
+        private readonly ExchangeDisplay _exchange;
         private readonly Transform _anchor;
         private readonly PlayerSleeve _leftArm;
         private readonly PlayerSleeve _rightArm;
@@ -30,6 +31,7 @@ namespace Landing.World
             _library = library;
             _anchor = new GameObject("Equipment").transform;
             _anchor.SetParent(_view.transform, false);
+            _exchange = new ExchangeDisplay(library, _anchor);
             _leftArm = new PlayerSleeve(library, _anchor, true);
             _rightArm = new PlayerSleeve(library, _anchor, false);
             _anchor.gameObject.SetActive(false);
@@ -45,7 +47,7 @@ namespace Landing.World
             _clock += dt;
             if (session.Gift.IsActive == false)
             {
-                _partner.Withdraw();
+                _exchange.Hide();
             }
 
             ItemUse action = session.PlayerUse;

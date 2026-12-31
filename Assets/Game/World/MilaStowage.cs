@@ -117,7 +117,7 @@ namespace Landing.World
             }
 
             Pistol.gameObject.SetActive(isPistolStowed);
-            Holster.gameObject.SetActive(isPistolStowed || _poses.Parcel.IsExchanging);
+            Holster.gameObject.SetActive(isPistolStowed);
             Carbine.gameObject.SetActive(isRifleStowed);
             _slide.localPosition = Vector3.zero;
             if (_kit.IsPistolEmpty())
@@ -143,7 +143,9 @@ namespace Landing.World
             Vector3 anchor = Vector3.Lerp(chest, hip, .246f) + away * .129f;
             anchor += new Vector3(-.081f, 0, -.011f * sway);
             Carbine.SetLocalPositionAndRotation(anchor, Quaternion.LookRotation(axis, away));
-            _harness.WearAcrossBack(chest, hip, Carbine, isLow);
+            bool isOffering = _poses.Motion == MilaMotion.Handover || _poses.Motion == MilaMotion.Meal ||
+                _poses.Motion == MilaMotion.Treat || _poses.Motion == MilaMotion.Bandage;
+            _harness.WearAcrossBack(chest, hip, Carbine, isLow, isOffering);
         }
     }
 }

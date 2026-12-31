@@ -87,7 +87,7 @@ namespace Landing.World
             Begin(MilaMotion.Handover, _observer.position, Parcel);
             string pose = Parcel.Act.GetDrawing(gift);
             Draw(pose, new Vector4(0, 0, 0, 2));
-            if (_ink.Current == pose || Parcel.IsVisible)
+            if (_ink.Current == pose || Parcel.IsExchanging)
             {
                 Parcel.Exchange(gift);
             }

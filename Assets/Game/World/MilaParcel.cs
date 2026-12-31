@@ -1,4 +1,5 @@
 using Landing.Application;
+using Landing.Combat;
 using Landing.Survival;
 using UnityEngine;
 
@@ -7,178 +8,172 @@ namespace Landing.World
     public class MilaParcel : IHandAction
     {
         private readonly PaperActor _ink;
-        private readonly Transform _stage;
-        private readonly ExchangeDisplay _show;
+        private readonly Transform _frame;
+        private Light _beam;
 
-        public MilaParcel(PropLibrary props, Transform frame, PaperActor ink)
+        public MilaParcel(Transform frame, PaperActor ink)
         {
             _ink = ink;
-            _stage = new GameObject("Mila • present").transform;
-            _stage.SetParent(frame, false);
-            _stage.localRotation = Quaternion.Euler(0, 180, 0);
-            _show = new ExchangeDisplay(props, _stage);
-            Hide();
+            _frame = frame;
         }
 
-        public bool IsVisible => IsExchanging && _stage.gameObject.activeInHierarchy;
         public bool IsExchanging { get; private set; }
+        public bool IsIllustrated => IsExchanging && Act.IsIllustrated(_ink.Current);
+        public bool IsLit => _beam != null && _beam.isActiveAndEnabled;
         public ParcelAct Act { get; } = new ParcelAct();
-        public Transform Prop => _show.Received;
         public Vector3 Centre { get; private set; }
-        public Vector3 Contact { get; private set; }
-        public Quaternion Rotation => _stage.rotation * Act.Spin;
+        public Quaternion Rotation { get; private set; }
+        public float Size { get; private set; }
 
         public void Exchange(Handover gift)
         {
             IsExchanging = true;
-            _stage.gameObject.SetActive(true);
-            Act.Inspect(gift, _ink.Current);
-            bool isBroad = gift.IsBundle || gift.IsWeapon || gift.Item == Item.Bedroll;
-            float depth = .136f;
-            if (isBroad)
+            Vector2 point = Locate(gift);
+            float depth = .137f;
+            if (gift.IsWeapon || gift.IsBundle || gift.Item == Item.Bedroll)
             {
-                depth = .218f;
+                depth = .187f;
             }
 
-            Vector2 point = Locate(_ink.Current);
-            if (gift.IsBundle)
-            {
-                point.y += .014f;
-            }
-
-            Contact = _ink.GetPalm(point.x, point.y, depth);
-            Vector3 offset;
-            if (gift.IsWeapon)
-            {
-                offset = Act.GetWeaponSeat(gift.Weapon.Id, _ink.Current);
-            }
-            else
-            {
-                offset = _show.GetSeat(Act.Spin, Act.Size);
-            }
-
-            Centre = Contact - _stage.rotation * offset;
-            if (Act.IsPresent)
-            {
-                _show.Present(gift, Act, _stage.InverseTransformPoint(Centre));
-            }
-            else if (Act.IsStowed)
-            {
-                _show.Hide();
-            }
-        }
-
-        public void ContinueMeal(ItemUse use)
-        {
-            string pose = _ink.Current;
-            if (use.IsReceived == false)
-            {
-                _stage.gameObject.SetActive(true);
-                IsExchanging = true;
-                if (Act.IsStowed == false)
-                {
-                    _show.PrepareCup(use.Item);
-                }
-            }
-
-            Act.Sip(use.Item, pose);
-            Vector2 point = Locate(pose);
-            Contact = _ink.GetPalm(point.x, point.y, .138f);
-            Vector3 offset = _show.GetSeat(Act.Spin, Act.Size);
-            if (use.Item == Item.Water && pose == "PourCheck")
-            {
-                offset = Act.Spin * Vector3.down * .083f;
-            }
-            else if (pose == "TasteSmall" || pose == "SipSmall")
-            {
-                float height = .052f;
-                if (use.Item == Item.Water)
-                {
-                    height = .123f;
-                }
-
-                offset = Act.Spin * Vector3.up * height;
-            }
-
-            Centre = Contact - _stage.rotation * offset;
-            _show.Serve(use.Item, Act, _stage.InverseTransformPoint(Centre), pose);
-        }
-
-        public Transform Offer(Handover gift, Transform hand, Vector3 position, Quaternion spin, float size,
-            float sway)
-        {
-            return _show.Offer(gift, hand, position, spin, size, sway);
-        }
-
-        public void Withdraw()
-        {
-            _show.Withdraw();
+            Centre = _ink.GetPalm(point.x, point.y, depth);
+            Rotation = _frame.rotation * Quaternion.Euler(0, 180, 0) * Align(gift);
+            SetLight(_ink.Current == "PassLamp3");
         }
 
         public void Hide()
         {
-            _show.Hide();
             IsExchanging = false;
-            _stage.gameObject.SetActive(false);
+            SetLight(false);
         }
 
-        private Vector2 Locate(string pose)
+        private Vector2 Locate(Handover gift)
         {
-            switch (pose)
+            if (gift.IsBundle)
             {
-                case "GetGrip":
-                    return new Vector2(-.047f, .591f);
+                return new Vector2(0, .574f);
+            }
 
-                case "StudyGrip":
-                    return new Vector2(-.146f, .718f);
+            if (gift.IsWeapon)
+            {
+                switch (gift.Weapon.Id)
+                {
+                    case WeaponId.Pistol:
+                        return new Vector2(-.092f, .591f);
 
-                case "FakeShot":
-                    return new Vector2(-.035f, .699f);
+                    case WeaponId.Carbine:
+                    case WeaponId.Pump:
+                        return new Vector2(-.064f, .542f);
 
-                case "Grin":
-                    return new Vector2(-.057f, .573f);
+                    case WeaponId.Knife:
+                    case WeaponId.Hatchet:
+                        return new Vector2(-.084f, .563f);
 
-                case "AcceptSmall":
-                    return new Vector2(-.087f, .559f);
+                    default:
+                        return new Vector2(-.134f, .562f);
+                }
+            }
 
-                case "WeighSmall":
-                    return new Vector2(-.053f, .627f);
+            switch (gift.Item)
+            {
+                case Item.Medkit:
+                    return new Vector2(0, .562f);
 
-                case "InspectSmall":
-                    return new Vector2(-.053f, .703f);
+                case Item.Bedroll:
+                    return new Vector2(0, .577f);
 
-                case "ApproveSmall":
-                    return new Vector2(-.063f, .566f);
+                case Item.Water:
+                case Item.RawWater:
+                    return new Vector2(-.082f, .58f);
 
-                case "SortSmall":
-                    return new Vector2(-.012f, .588f);
-
-                case "PourCheck":
-                    return new Vector2(-.051f, .726f);
-
-                case "TasteSmall":
-                    return new Vector2(-.014f, .775f);
-
-                case "SipSmall":
-                    return new Vector2(-.025f, .792f);
-
-                case "TiltStock":
-                    return new Vector2(-.001f, .615f);
-
-                case "SightStock":
-                case "TeaseStock":
-                    return new Vector2(0, .653f);
-
-                case "HeavyLoad":
-                    return new Vector2(0, .532f);
-
-                case "CountLoad":
-                case "BigThanks":
-                    return new Vector2(-.006f, .545f);
+                case Item.SweetDrink:
+                case Item.Broth:
+                    return new Vector2(-.046f, .564f);
 
                 default:
-                    return new Vector2(0, .549f);
+                    return new Vector2(-.081f, .568f);
             }
+        }
+
+        private Quaternion Align(Handover gift)
+        {
+            Size = 1;
+            if (gift.IsBundle)
+            {
+                Size = .702f;
+                return Quaternion.Euler(-7, 9, 0);
+            }
+
+            if (gift.IsWeapon)
+            {
+                if (Act.IsPistol)
+                {
+                    Size = .665f;
+                    return Quaternion.Euler(7, -81, 2);
+                }
+
+                if (gift.Weapon.IsMelee)
+                {
+                    Size = .764f;
+                    return Quaternion.Euler(1, 6, -89);
+                }
+
+                Size = .68f;
+                return Quaternion.Euler(6, 90, 0);
+            }
+
+            switch (gift.Item)
+            {
+                case Item.Bedroll:
+                    Size = .872f;
+                    return Quaternion.Euler(-6, -16, 0);
+
+                case Item.Medkit:
+                    return Quaternion.Euler(-6, -16, 0);
+
+                case Item.Lamp:
+                    Size = .814f;
+                    return Quaternion.Euler(8, -71, 2);
+
+                case Item.Water:
+                case Item.RawWater:
+                    Size = .77f;
+                    return Quaternion.Euler(-2, 8, 0);
+
+                case Item.SweetDrink:
+                case Item.Broth:
+                    Size = .838f;
+                    return Quaternion.Euler(-2, -28, 0);
+
+                default:
+                    return Quaternion.Euler(-6, 14, -4);
+            }
+        }
+
+        private void SetLight(bool isOn)
+        {
+            if (isOn == false)
+            {
+                if (_beam != null)
+                {
+                    _beam.enabled = false;
+                }
+
+                return;
+            }
+
+            if (_beam == null)
+            {
+                var lamp = new GameObject("Pocket torch • reflection");
+                lamp.transform.SetParent(_frame, false);
+                _beam = lamp.AddComponent<Light>();
+                _beam.type = LightType.Point;
+                _beam.color = new Color(1, .864f, .627f);
+                _beam.range = .83f;
+                _beam.intensity = .45f;
+            }
+
+            _beam.transform.position = _ink.GetPalm(-.068f, .729f, .254f);
+            _beam.enabled = true;
         }
     }
 }

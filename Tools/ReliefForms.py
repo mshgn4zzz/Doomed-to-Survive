@@ -228,10 +228,6 @@ PORTRAITS = {
     'ReachShelf': (104, 59, 137, 97, 129),
     'HighShelf': (86, 59, 121, 90, 122),
     'CheckShelf': (70, 59, 95, 96, 128),
-    'GetGrip': (79, 62, 79, 91, 120),
-    'StudyGrip': (88, 62, 83, 96, 125),
-    'FakeShot': (77, 62, 66, 95, 123),
-    'Grin': (81, 62, 81, 92, 121),
     'ListenClose': (75, 62, 81, 91, 119),
     'Troubled': (80, 62, 83, 94, 122),
     'CrossArms': (79, 62, 80, 94, 122),
@@ -285,15 +281,6 @@ PORTRAITS = {
     'Alarm': (93, 73, 96, 101, 138),
     'Spring': (193, 72, 232, 95, 135),
     'Land': (151, 80, 182, 122, 163),
-    'StewOpen': (94, 74, 89, 103, 138),
-    'StewScoop': (95, 74, 90, 103, 138),
-    'StewEat': (100, 75, 88, 103, 138),
-    'MilkOpen': (92, 75, 88, 103, 138),
-    'MilkRaise': (80, 75, 72, 103, 138),
-    'MilkTaste': (100, 77, 88, 103, 140),
-    'Uncap': (88, 72, 80, 103, 138),
-    'Raise': (82, 72, 72, 103, 138),
-    'Swallow': (86, 80, 91, 93, 132),
     'CheckPills': (94, 71, 84, 103, 138),
     'Dispense': (92, 71, 83, 103, 138),
     'Dose': (90, 71, 81, 103, 138),
@@ -308,6 +295,30 @@ PORTRAITS = {
     'Bind': (131, 88, 145, 124, 160),
     'KneelRoll': (127, 93, 147, 123, 164),
 }
+
+
+def register_front_poses():
+    pupils = {}
+    for entry in (ROOT / 'Paper/MilaPupils.txt').read_text().splitlines():
+        name, *coords = entry.split()
+        pupils[name] = tuple(map(float, coords))
+
+    for entry in (ROOT / 'Frames/Atlas.txt').read_text().splitlines():
+        page, name, _, _, _, h, _, *offset = entry.split()
+        if not page.startswith(('Pass', 'Meal')) or page == 'Passage':
+            continue
+        scale = 500 / int(h)
+        axis = int(offset[0])
+        x1, y1, x2, y2 = pupils.get(name, (axis-22, 163, axis+22, 163))
+        face = (x1 + x2) * .5
+        if x1 == x2:
+            face = x1 + (22 if x1 < axis else -22)
+        height = (y1 + y2) * .5
+        centre = .66 * axis + .34 * face
+        PORTRAITS[name] = tuple(round(v * scale) for v in (centre, 109, face, height, height+49))
+
+
+register_front_poses()
 
 
 class Form:
@@ -447,6 +458,29 @@ class Form:
         return smooth(smooth(value,0,max(1,round((reach/self.dy)**2))),
                       1,max(1,round((reach/self.dx)**2)))
 
+    def parcel(self, name):
+        if name.startswith(('PassBundle','PassFood','PassHot','PassFull','PassTools','PassMedical','PassAmmo')):
+            return self.strip([(288,0,66,0), (331,0,95,115), (379,0,111,148),
+                               (435,0,114,151), (478,0,106,135), (519,0,94,0)])
+        if name.startswith('PassBedroll'):
+            return self.strip([(263,0,83,0), (324,0,115,126), (383,0,130,141),
+                               (420,0,129,129), (467,0,98,0)])
+        if name.startswith('PassMedkit'):
+            return self.strip([(321,0,69,0), (388,0,111,126), (440,0,112,144),
+                               (479,0,97,128), (517,0,85,0)])
+        if name.startswith(('PassCarbine','PassPump')):
+            return self.strip([(298,0,141,0), (366,0,159,119), (416,0,164,132),
+                               (445,0,147,111), (496,0,120,0)])
+        if name == 'PassPistol3':
+            return 151 * self.oval(-29, 348, 71, 103)
+        if name == 'PassLamp3':
+            return 139 * self.oval(-68, 282, 64, 82)
+        if name.startswith(('Broth','Sweet','Milk','Stew')) or name in ('Uncap','Raise','Swallow','WaterFinish'):
+            if name in ('BrothSip','SweetSip','MilkTaste','StewEat','Swallow'):
+                return 129 * self.oval(-21, 264, 87, 107)
+            return 134 * self.oval(-31, 371, 85, 110)
+        return None
+
     def measure(self, name):
         gap = self.smooth(self.hull, 9)
         silhouette = np.minimum(110, 110*(1-np.exp(-gap/48)))
@@ -473,6 +507,9 @@ class Form:
             height -= np.clip((290-self.y)/140,0,1)*garment*2
             if name in PORTRAITS:
                 height = self.fit_head(name, height, silhouette, inner)
+            front = self.parcel(name)
+            if front is not None:
+                height = shoulder(height, front + .17*inner, 12)
         height *= .62 + .38 * np.clip((boundary-.23)/.758, 0,1)
         height = limit_span(height, 1, self.dx * 1.37)
         height = limit_span(height, 0, self.dy * 1.48)

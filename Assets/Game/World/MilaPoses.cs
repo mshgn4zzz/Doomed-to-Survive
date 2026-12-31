@@ -22,7 +22,7 @@ namespace Landing.World
             _frame.SetParent(ink.Pivot.parent, false);
             _pistol = new MilaFirearm(_frame, false);
             _carbine = new MilaFirearm(_frame, true);
-            Parcel = new MilaParcel(props, _frame, ink);
+            Parcel = new MilaParcel(_frame, ink);
             Pickup = new MilaPickup(props, _frame);
             Craft = new MilaCraft(props, _frame);
             _ink.AttachEquipment(this);

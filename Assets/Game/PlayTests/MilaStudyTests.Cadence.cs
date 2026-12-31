@@ -72,15 +72,15 @@ namespace Landing.PlayTests
                 _devices.Keys();
                 _drawing.CheckPose("Uncap");
                 Assert.IsFalse(_sprite.Poses.Craft.IsVisible);
-                Assert.IsFalse(_sprite.Poses.Parcel.IsVisible);
-                Assert.IsNull(_sprite.Poses.Parcel.Prop);
+                Assert.IsFalse(_sprite.Poses.Parcel.IsExchanging);
+                Assert.IsFalse(_sprite.Poses.Parcel.IsIllustrated);
 
                 yield return new WaitForSeconds(.125f);
                 Assert.AreEqual(tool != Key.Digit3, _sprite.Poses.Craft.IsVisible);
-                Assert.AreEqual(tool == Key.Digit3, _sprite.Poses.Parcel.Prop != null);
+                Assert.IsFalse(_sprite.Poses.Parcel.IsIllustrated);
                 if (tool == Key.Digit3)
                 {
-                    _drawing.CheckPose("WeighSmall");
+                    _drawing.CheckPose("BrothCup");
                 }
                 else if (tool == Key.Digit8)
                 {

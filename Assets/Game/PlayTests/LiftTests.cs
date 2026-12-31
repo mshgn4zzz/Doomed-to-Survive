@@ -299,7 +299,7 @@ namespace Landing.PlayTests
 
                 Assert.IsFalse(Mila.Poses.IsRaised);
                 Assert.IsFalse(Mila.Assist.Care.IsVisible);
-                Assert.IsFalse(Mila.Poses.Parcel.IsVisible);
+                Assert.IsFalse(Mila.Poses.Parcel.IsExchanging);
                 Assert.AreEqual(MilaMotion.Rescue, Mila.Poses.Motion);
                 PaperActor pose = Mila.Actor.Ink;
                 Drawing.CheckPose(pose.Current);

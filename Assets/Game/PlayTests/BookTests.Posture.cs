@@ -1,4 +1,5 @@
-using Landing.Application;
+using Landing.Presentation;
+using VContainer;
 using Landing.World;
 using NUnit.Framework;
 using UnityEngine;
@@ -22,13 +23,14 @@ namespace Landing.PlayTests
             }
         }
 
-        private float MeasureSize(Camera lens, Transform prop)
+        private void CheckIllustration(string key)
         {
-            float scale = prop.lossyScale.x;
-            Vector3 width = lens.transform.up * (.05f * scale);
-            Vector3 top = lens.WorldToViewportPoint(prop.position + width);
-            Vector3 bottom = lens.WorldToViewportPoint(prop.position - width);
-            return top.y - bottom.y;
+            CheckPosture();
+            Drawing.CheckHeldDrawing();
+            Assert.IsTrue(Mila.Poses.Parcel.IsIllustrated, key);
+            Assert.AreEqual(key, Mila.Actor.Ink.Current);
+            Assert.AreEqual(key.Substring(0, key.Length - 1), Mila.Actor.Ink.Surface.sprite.texture.name);
+            Assert.IsNull(Scope.Resolve<PaperHands>().Equipment.Prop);
         }
 
         private MeshRenderer CheckModel(Transform owner, int layer)
@@ -65,19 +67,10 @@ namespace Landing.PlayTests
             Assert.AreEqual(0, ink.Stance.x);
             Assert.AreEqual(0, ink.Stance.y);
             Assert.AreEqual(0, ink.Stance.z);
-            MilaParcel scene = Mila.Poses.Parcel;
-            if (scene.Prop == null)
+            if (Mila.Poses.Parcel.IsExchanging)
             {
-                return;
+                Assert.IsFalse(ink.Surface.flipX);
             }
-
-            Assert.AreEqual(0, scene.Prop.parent.GetComponentsInChildren<SpriteRenderer>(true).Length);
-            var view = Sight.Eye.GetComponent<Camera>();
-            Vector3 contact = view.WorldToViewportPoint(scene.Contact);
-            Vector3 prop = view.WorldToViewportPoint(scene.Prop.position);
-            Assert.Greater(contact.z, 0);
-            Assert.Less(Mathf.Abs(prop.x - contact.x), .176f);
-            Assert.Less(Mathf.Abs(prop.y - contact.y), .321f);
         }
     }
 }

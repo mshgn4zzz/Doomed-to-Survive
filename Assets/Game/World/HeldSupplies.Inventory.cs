@@ -26,7 +26,12 @@ namespace Landing.World
             {
                 position = new Vector3(-.076f, -.119f, .498f);
                 spin = Quaternion.Euler(12, 64, 17);
-                if (_gift.Weapon.IsMelee)
+                if (_gift.Weapon.Id == WeaponId.Pistol)
+                {
+                    spin = Quaternion.Euler(12, -74, 11);
+                    position.x = .023f;
+                }
+                else if (_gift.Weapon.IsMelee)
                 {
                     spin = Quaternion.Euler(9, 19, -62);
                     if (_gift.Weapon.Id == WeaponId.Knife)
@@ -46,13 +51,13 @@ namespace Landing.World
             }
             else if (Item == Item.Lamp)
             {
-                spin = Quaternion.Euler(16, 51, -14);
+                spin = Quaternion.Euler(-13, -57, 8);
             }
 
             float size = 1;
             Vector3 target = new Vector3(0, -.127f, .521f);
             Quaternion angle = spin;
-            if (_partner.IsVisible)
+            if (_partner.IsExchanging)
             {
                 Vector3 point = _projection.GetViewport(_partner.Centre);
                 if (point.z > .187f && point.x > .093f && point.x < .907f && point.y > -.07f && point.y < .938f)
@@ -60,7 +65,7 @@ namespace Landing.World
                     float depth = _projection.GetDepth(point.z);
                     point.z = Mathf.Clamp(depth, .345f, .596f);
                     float ratio = Mathf.Clamp(point.z / depth, .173f, 1.17f);
-                    size = Mathf.Lerp(1, ratio, extension) * _partner.Act.Size;
+                    size = Mathf.Lerp(1, ratio * _partner.Size, extension);
                     target = _anchor.InverseTransformPoint(_view.ViewportToWorldPoint(point));
                     angle = Quaternion.Inverse(_anchor.rotation) * _partner.Rotation;
                 }
@@ -78,10 +83,11 @@ namespace Landing.World
 
             if (_gift.IsFromMila == _gift.IsAccepted)
             {
-                Prop = _partner.Offer(_gift, _anchor, position, spin, size, swell);
+                Prop = _exchange.Offer(_gift, position, spin, size, swell);
             }
             else
             {
+                _exchange.Hide();
                 Prop = null;
                 if (_phase > .917f)
                 {
@@ -105,16 +111,22 @@ namespace Landing.World
             float handSize = Mathf.Max(.674f, scale);
             if (Item == Item.Tablets || Item == Item.Tape || Item == Item.Scrap)
             {
-                float grip = -.055f;
+                float thickness = .02f;
                 if (Item == Item.Tablets)
                 {
-                    grip = -.031f;
+                    thickness = .009f;
+                }
+                else if (Item == Item.Scrap)
+                {
+                    thickness = .032f;
                 }
 
-                var socket = new Vector3(-.029f, grip, -.083f);
-                Vector3 start = pose.position + pose.rotation * socket * scale;
+                float palmSize = handSize * .884f;
+                var socket = new Vector3(-.021f, -.032f, -.079f) * palmSize;
+                socket.y -= thickness * scale;
+                Vector3 start = pose.position + pose.rotation * socket;
                 Quaternion spin = pose.rotation * Quaternion.Euler(0, 6, 179);
-                OpenForExchange(start, spin, -1, handSize * .884f, release);
+                OpenForExchange(start, spin, -1, palmSize, release);
                 return;
             }
 
@@ -200,8 +212,8 @@ namespace Landing.World
                 }
                 else if (_gift.Weapon.Id == WeaponId.Pistol)
                 {
-                    first = new Vector3(0, -.058f, -.026f);
-                    second = new Vector3(0, .036f, .146f);
+                    first = new Vector3(0, .011f, .116f);
+                    second = new Vector3(0, -.058f, -.026f);
                 }
             }
             else if (_gift.IsBundle == false && Item == Item.Medkit)

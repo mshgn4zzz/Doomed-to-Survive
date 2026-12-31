@@ -68,9 +68,9 @@ namespace Landing.PlayTests
             Click(BookAction.Trade);
             Handover gift = Session.Gift;
             Assert.IsTrue(gift.IsActive);
-            yield return TrackContact("StringBag");
+            yield return TrackContact("StringBag", "Food");
             yield return AwaitTransfer(() => gift.Reaction > .207f, 1, "The weight never settled");
-            MilaParcel scene = Mila.Poses.Parcel;
+            CheckIllustration("PassFood2");
             Vector3 left = camera.WorldToViewportPoint(Mila.Actor.Ink.GetPalm(-.06f, .532f, .218f));
             Vector3 right = camera.WorldToViewportPoint(Mila.Actor.Ink.GetPalm(.06f, .532f, .218f));
             Vector3 face = camera.WorldToViewportPoint(Mila.Position + Vector3.up * 1.503f);

@@ -180,17 +180,15 @@ namespace Landing.PlayTests
                 Assert.IsFalse(Mila.Poses.IsRaised);
                 Assert.IsFalse(Mila.Assist.Care.IsVisible);
                 Assert.IsFalse(Mila.Assist.Care.IsHelpingHandVisible);
-                bool isCup = item == Item.Broth || item == Item.SweetDrink;
                 Assert.Less(Vector3.Distance(Mila.Position, start), .17f);
                 if (pose < 0 && use.Phase < .117f && Mila.Actor.Ink.Current != poses[0])
                 {
-                    Assert.IsFalse(Mila.Poses.Parcel.IsVisible);
-                    Assert.IsNull(Mila.Poses.Parcel.Prop);
+                    Assert.IsFalse(Mila.Poses.Parcel.IsExchanging);
                     continue;
                 }
 
-                Assert.AreEqual(isCup, Mila.Poses.Parcel.IsVisible);
-                Assert.AreEqual(isCup && use.Phase < .928f, Mila.Poses.Parcel.Prop != null);
+                Assert.IsFalse(Mila.Poses.Parcel.IsExchanging);
+                Assert.IsFalse(Mila.Poses.Parcel.IsIllustrated);
 
                 if (pose < 0 || Mila.Actor.Ink.Current != poses[pose])
                 {
@@ -210,13 +208,7 @@ namespace Landing.PlayTests
 
                     if (step == capture)
                     {
-                        int lift = 2;
-                        if (item == Item.Broth || item == Item.SweetDrink)
-                        {
-                            lift = 3;
-                        }
-
-                        Drawing.CheckPose(poses[lift]);
+                        Drawing.CheckPose(poses[2]);
                         Frame.Capture("mila-" + item);
                     }
                 }
@@ -247,20 +239,19 @@ namespace Landing.PlayTests
                     return new[] { "CheckPills", "Dispense", "Dose" };
 
                 case Item.Water:
-                    return new[] { "Uncap", "Raise", "Swallow", "Raise" };
+                    return new[] { "Uncap", "Raise", "Swallow", "WaterFinish" };
 
                 case Item.Broth:
+                    return new[] { "BrothCup", "BrothCool", "BrothSip", "BrothFinish" };
+
                 case Item.SweetDrink:
-                    return new[]
-                    {
-                        "WeighSmall", "PourCheck", "TasteSmall", "SipSmall", "PourCheck", "WeighSmall", "BigThanks"
-                    };
+                    return new[] { "SweetCup", "SweetRaise", "SweetSip", "SweetFinish" };
 
                 case Item.Milk:
-                    return new[] { "MilkOpen", "MilkRaise", "MilkTaste", "MilkRaise" };
+                    return new[] { "MilkOpen", "MilkRaise", "MilkTaste", "MilkFinish" };
 
                 default:
-                    return new[] { "StewOpen", "StewScoop", "StewEat", "StewScoop" };
+                    return new[] { "StewOpen", "StewScoop", "StewEat", "StewFinish" };
             }
         }
     }

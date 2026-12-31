@@ -76,7 +76,7 @@ namespace Landing.World
             SetFront(isVisible);
         }
 
-        public void WearAcrossBack(Vector3 chest, Vector3 hip, Transform carbine, bool isLow, float tension = 1)
+        public void WearAcrossBack(Vector3 chest, Vector3 hip, Transform carbine, bool isLow, bool isOffering)
         {
             Vector3 shoulder = chest + new Vector3(-.115f, .07f, -.014f);
             Vector3 near = chest + new Vector3(-.074f, -.072f, .097f);
@@ -89,34 +89,19 @@ namespace Landing.World
             }
 
             Vector3 back = hip + new Vector3(.096f, .189f, -.042f);
+            if (isOffering)
+            {
+                near = chest + new Vector3(-.119f, -.071f, .081f);
+                far = chest + new Vector3(-.129f, -.143f, -.077f);
+                back.z = -.138f;
+            }
+
             Vector3 ring = carbine.TransformPoint(.01f, .074f, .254f);
             Vector3 swivel = carbine.TransformPoint(.006f, .014f, -.183f);
             Vector3 collar = _frame.TransformPoint(shoulder);
             Vector3 upper = _frame.TransformPoint(near);
             Vector3 lower = _frame.TransformPoint(far);
             Vector3 belt = _frame.TransformPoint(back);
-            if (tension < 1)
-            {
-                float grip = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.123f, .773f, tension));
-                float shoulderTurn = Mathf.Min(1, tension * 1.523f);
-                float flip = Mathf.Sin(shoulderTurn * Mathf.PI);
-                Vector3 raise = _frame.forward * (-.057f * flip) + Vector3.up * (.124f * flip);
-                Vector3 loose = Vector3.down * (.061f * Mathf.Sin(Mathf.PI * tension));
-                collar = Vector3.Lerp(Vector3.Lerp(swivel, ring, .166f), collar, shoulderTurn) + raise;
-                upper = Vector3.Lerp(Vector3.Lerp(swivel, ring, .321f), upper, grip) + loose * .752f;
-                lower = Vector3.Lerp(Vector3.Lerp(swivel, ring, .569f), lower, tension) + loose;
-                belt = Vector3.Lerp(Vector3.Lerp(swivel, ring, .822f), belt, tension) + loose * .637f;
-                Vector3 shoulderGap = carbine.right * (1 - Mathf.SmoothStep(0, 1, tension * 1.65f));
-                collar += shoulderGap * .077f;
-                upper += shoulderGap * .117f;
-                lower += shoulderGap * .108f;
-                belt += shoulderGap * .095f;
-                Vector3 buckle = carbine.InverseTransformPoint(belt);
-                float rise = Mathf.InverseLerp(.112f, .036f, buckle.x);
-                float round = Mathf.InverseLerp(.028f, -.072f, buckle.y);
-                buckle.z += Mathf.Max(0, .282f - buckle.z) * rise * round;
-                belt = carbine.TransformPoint(buckle);
-            }
 
             Fit(_short, _loop, swivel, collar);
             Fit(_side, _hip, collar, upper);

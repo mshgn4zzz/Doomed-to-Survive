@@ -20,19 +20,19 @@ namespace Landing.World
         private int _revision = -1;
         private int _visible;
 
-        public MarketBag(PropLibrary library, Transform mount, int layer, bool isHeld)
+        public MarketBag(PropLibrary library, Transform mount)
         {
-            _root = library.Add("StringBag", mount, layer, isHeld);
+            _root = library.Add("StringBag", mount, FieldRig.ModelLayer, true);
             _lining = _root.GetComponent<MeshRenderer>();
-            _handles = library.Add("BagLoops", _root, layer, isHeld);
+            _handles = library.Add("BagLoops", _root, FieldRig.ModelLayer, true);
             _handles.localPosition = Vector3.up * .076f;
             for (int i = 0; i < _slots.Length; i++)
             {
-                _slots[i] = new ParcelModel(library, _root, isHeld);
+                _slots[i] = new ParcelModel(library, _root);
             }
         }
 
-        public Transform Show(Handover gift, Transform anchor, Quaternion rotation, float sway, float catchUp)
+        public Transform Show(Handover gift, Quaternion rotation, float sway)
         {
             _root.gameObject.SetActive(true);
             if (_revision != gift.Revision)
@@ -45,7 +45,7 @@ namespace Landing.World
             Quaternion level = Quaternion.identity;
             if (_isHot)
             {
-                Vector3 up = Quaternion.Inverse(rotation) * anchor.InverseTransformDirection(Vector3.up);
+                Vector3 up = Quaternion.Inverse(rotation) * _root.parent.InverseTransformDirection(Vector3.up);
                 level = Quaternion.FromToRotation(Vector3.up, up);
             }
 
@@ -55,7 +55,6 @@ namespace Landing.World
             {
                 float move = sway * Mathf.Cos(i * 3.78f) * amplitude;
                 Vector3 place = _seats[i];
-                float tilt = 0;
                 if (_isHot)
                 {
                     place = pivot + level * (place - pivot);
@@ -63,14 +62,8 @@ namespace Landing.World
                     continue;
                 }
 
-                if (i == 1)
-                {
-                    place += new Vector3(.028f, .064f, .004f) * catchUp;
-                    tilt = -20 * catchUp;
-                }
-
                 _slots[i].Current.SetLocalPositionAndRotation(place,
-                    Quaternion.Euler(move * 7, move * 2, tilt + move * 4) * _rest[i]);
+                    Quaternion.Euler(move * 7, move * 2, move * 4) * _rest[i]);
             }
 
             ShadeLining();

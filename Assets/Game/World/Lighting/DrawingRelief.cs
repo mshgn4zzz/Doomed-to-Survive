@@ -78,7 +78,6 @@ namespace Landing.World
             if (_isMila)
             {
                 aspect.y = 1;
-                _properties.SetVector("_PaperFront", _art.Landmarks.GetForeground(_frameName));
             }
 
             if (isEnabled)

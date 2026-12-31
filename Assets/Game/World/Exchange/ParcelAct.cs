@@ -1,84 +1,38 @@
 using Landing.Application;
 using Landing.Combat;
 using Landing.Survival;
-using UnityEngine;
 
 namespace Landing.World
 {
     public class ParcelAct
     {
-        private const float FrameRate = 8;
-        private readonly string[] _small = { "AcceptSmall", "WeighSmall", "InspectSmall", "ApproveSmall" };
-        private readonly string[] _basket = { "OfferBoth", "HeavyLoad", "CountLoad", "BigThanks" };
-        private readonly string[] _long = { "LevelStock", "TiltStock", "SightStock", "TeaseStock" };
-        private readonly string[] _pack = { "LevelStock", "HeavyLoad", "CountLoad", "BigThanks" };
-        private int _beat;
+        private readonly string[] _drawings = new string[4];
+        private Handover _gift;
+        private int _revision = -1;
+        private string _ready;
 
-        public Quaternion Spin { get; private set; }
-        public float Size { get; private set; }
-        public float Mechanism { get; private set; }
-        public float Sway { get; private set; }
         public bool IsPistol { get; private set; }
         public bool IsCarbine { get; private set; }
         public bool IsStowed { get; private set; }
-        public bool IsPresent { get; private set; }
 
         public string GetDrawing(Handover gift)
         {
-            IsPistol = gift.IsWeapon && gift.Weapon.Id == WeaponId.Pistol;
-            IsCarbine = gift.IsWeapon && gift.Weapon.Id == WeaponId.Carbine;
-            bool isWide = gift.IsBundle || gift.Item == Item.Bedroll || gift.Item == Item.Medkit;
-            string[] set = _small;
-            if (gift.IsWeapon && IsPistol == false)
+            if (_gift != gift || gift.Revision != _revision)
             {
-                set = _long;
-            }
-            else if (gift.IsBundle)
-            {
-                set = _basket;
-            }
-            else if (isWide)
-            {
-                set = _pack;
+                Prepare(gift);
             }
 
             IsStowed = false;
-            Mechanism = 0;
-            Sway = 0;
-            float time = gift.Reaction;
-            if (gift.IsFromMila)
+            if (gift.IsInventory)
             {
-                time = .63f * (1 - Mathf.InverseLerp(.08f, .43f, gift.Phase));
-                IsStowed = gift.IsInventory && (gift.Phase < .09f || gift.Phase >= .867f);
-            }
-            else if (gift.IsInventory)
-            {
-                IsStowed = gift.Phase < .179f || time >= .926f;
-            }
-            else
-            {
-                time = .267f * Mathf.InverseLerp(.66f, .945f, gift.Phase);
-            }
-
-            IsPresent = gift.IsFromMila != gift.IsAccepted && IsStowed == false;
-            _beat = Mathf.FloorToInt(gift.Elapsed * FrameRate);
-            int index = 0;
-            if (time >= .649f)
-            {
-                index = 3;
-            }
-            else if (time >= .348f)
-            {
-                index = 2;
-            }
-            else if (time >= .122f)
-            {
-                index = 1;
-            }
-
-            if (time >= .858f && set == _long)
-            {
-                index = 0;
+                if (gift.IsFromMila)
+                {
+                    IsStowed = gift.Phase < .09f || gift.Phase >= .867f;
+                }
+                else
+                {
+                    IsStowed = gift.Phase < .179f || gift.Reaction >= .926f;
+                }
             }
 
             if (IsStowed)
@@ -86,268 +40,180 @@ namespace Landing.World
                 return "Idle";
             }
 
-            if (gift.IsFromMila == false && gift.IsBundle == false && gift.IsWeapon == false && index == 2)
+            if (gift.IsFromMila == gift.IsAccepted)
             {
-                switch (gift.Item)
-                {
-                    case Item.Bandage:
-                    case Item.Dressing:
-                    case Item.Tablets:
-                    case Item.Cloth:
-                        return "SortSmall";
-
-                    case Item.Water:
-                    case Item.RawWater:
-                    case Item.Lamp:
-                    case Item.SweetDrink:
-                        return "WeighSmall";
-
-                    case Item.Milk:
-                    case Item.Broth:
-                    case Item.Stew:
-                        return "PourCheck";
-                }
+                return _ready;
             }
 
-            if (IsPistol)
+            if (gift.IsFromMila)
             {
-                if (time >= .858f)
+                if (gift.Phase < .265f)
                 {
-                    return "Grin";
+                    return _drawings[1];
                 }
 
-                if (index == 3)
-                {
-                    return "FakeShot";
-                }
-
-                if (index == 2)
-                {
-                    return "StudyGrip";
-                }
-
-                return "GetGrip";
+                return _drawings[0];
             }
 
-            return set[index];
+            if (gift.IsInventory == false)
+            {
+                if (gift.Phase >= .808f)
+                {
+                    return _drawings[1];
+                }
+
+                return _drawings[0];
+            }
+
+            return _drawings[ChooseReaction(gift)];
         }
 
-        public void Inspect(Handover gift, string drawing)
+        public bool IsIllustrated(string drawing)
         {
-            Size = 1;
-            Spin = Quaternion.Euler(-14, -27, 4);
-            bool isLooking = drawing == "InspectSmall" || drawing == "SightStock" ||
-                drawing == "TeaseStock" || drawing == "SortSmall" || drawing == "CountLoad";
-            float turn = 0;
-            if (gift.IsFromMila == false && gift.Reaction > .105f && gift.Reaction < .851f)
+            return drawing == _drawings[0] || drawing == _drawings[1] ||
+                drawing == _drawings[2] || drawing == _drawings[3];
+        }
+
+        private void Prepare(Handover gift)
+        {
+            _gift = gift;
+            _revision = gift.Revision;
+            IsPistol = gift.IsWeapon && gift.Weapon.Id == WeaponId.Pistol;
+            IsCarbine = gift.IsWeapon && gift.Weapon.Id == WeaponId.Carbine;
+            _ready = "AcceptSmall";
+            string sheet;
+            if (gift.IsWeapon)
             {
-                turn = Mathf.Sin(_beat * .57f);
+                sheet = "Pass" + gift.Weapon.Id;
+                if (IsPistol == false)
+                {
+                    _ready = "LevelStock";
+                }
+            }
+            else if (gift.IsBundle)
+            {
+                sheet = ChooseBasket(gift);
+                _ready = "OfferBoth";
+            }
+            else
+            {
+                sheet = "Pass" + gift.Item;
+                if (gift.Item == Item.Medkit || gift.Item == Item.Bedroll)
+                {
+                    _ready = "OfferBoth";
+                }
+            }
+
+            for (int i = 0; i < _drawings.Length; i++)
+            {
+                _drawings[i] = sheet + (i + 1);
+            }
+        }
+
+        private int ChooseReaction(Handover gift)
+        {
+            float time = gift.Reaction;
+            if (time < .122f)
+            {
+                return 0;
             }
 
             if (gift.IsBundle)
             {
-                Size = .741f;
-                Sway = turn * .568f;
-                Spin = Quaternion.Euler(-7 + 4 * turn, 15 + turn * 11, -3 * turn);
-            }
-            else if (gift.IsWeapon)
-            {
-                InspectWeapon(gift, drawing, turn);
-            }
-            else if (gift.Item == Item.Medkit || gift.Item == Item.Bedroll)
-            {
-                Spin = Quaternion.Euler(-6, -16 + 19 * turn, -5 * turn);
-                if (gift.Item == Item.Medkit && isLooking)
-                {
-                    Mechanism = 1;
-                }
-
-                if (gift.Item == Item.Bedroll)
-                {
-                    Size = .815f;
-                }
-            }
-            else if (gift.Item == Item.Lamp)
-            {
-                Spin = Quaternion.Euler(12, 72 + 37 * turn, 6);
-                if (gift.Reaction > .31f && gift.Reaction < .65f)
-                {
-                    Mechanism = 1;
-                }
-            }
-            else if (gift.Item == Item.Water || gift.Item == Item.RawWater)
-            {
-                Spin = Quaternion.Euler(-4, 17 + 55 * turn, 7 - turn * 14);
-            }
-            else if (gift.Item == Item.Broth || gift.Item == Item.SweetDrink)
-            {
-                Spin = Quaternion.Euler(-2, -28 + 29 * turn, 0);
-            }
-            else if (gift.IsAmmunition)
-            {
-                Spin = Quaternion.Euler(-18, 19 + 39 * turn, 9 * turn);
-            }
-            else
-            {
-                Spin = Quaternion.Euler(-8 + 14 * turn, -23 + 58 * turn, 6 - 13 * turn);
-                if (drawing == "SortSmall")
-                {
-                    Spin = Quaternion.Euler(-3, 76, 11);
-                }
-            }
-        }
-
-        public string GetBite(ItemUse use)
-        {
-            IsStowed = use.Phase >= .928f;
-            IsPresent = IsStowed == false;
-            if (IsStowed)
-            {
-                return "BigThanks";
+                return ChooseStep(time, .362f, .648f);
             }
 
-            if (use.Phase < .27f || use.Phase >= .81f)
-            {
-                return "WeighSmall";
-            }
-
-            if (use.Phase < .412f || use.Phase >= .708f)
-            {
-                return "PourCheck";
-            }
-
-            if (use.Phase < .561f)
-            {
-                return "TasteSmall";
-            }
-
-            return "SipSmall";
-        }
-
-        public void Sip(Item item, string pose)
-        {
-            Size = 1;
-            Spin = Quaternion.Euler(-4, 1, 7);
-            if (item == Item.Water && pose == "PourCheck")
-            {
-                Spin = Quaternion.Euler(8, 0, 37);
-            }
-
-            if (pose == "SipSmall" || pose == "TasteSmall")
-            {
-                float angle = 29;
-                if (pose == "SipSmall")
-                {
-                    angle = 48;
-                }
-
-                if (item == Item.Water)
-                {
-                    angle += 46;
-                }
-
-                Spin = Quaternion.Euler(18, 0, -angle);
-            }
-        }
-
-        public Vector3 GetWeaponSeat(WeaponId id, string drawing)
-        {
-            if (id == WeaponId.Pistol)
-            {
-                return Spin * new Vector3(0, .027f, 0) * Size;
-            }
-
-            float reach = .133f;
-            float radius = .026f;
-            float rise = 0;
-            switch (id)
-            {
-                case WeaponId.Pump:
-                case WeaponId.Carbine:
-                    rise = .078f;
-                    radius = .052f;
-                    break;
-
-                case WeaponId.Knife:
-                    reach = .093f;
-                    radius = .018f;
-                    break;
-
-                case WeaponId.Pipe:
-                    reach = .176f;
-                    break;
-
-                case WeaponId.Hatchet:
-                    reach = .082f;
-                    break;
-            }
-
-            if (drawing == "TiltStock")
-            {
-                reach += .013f;
-            }
-
-            Vector3 axis = Vector3.up * reach;
-            if (rise > 0)
-            {
-                axis = new Vector3(0, rise, reach);
-            }
-
-            return Spin * axis * Size - Vector3.up * radius * Size;
-        }
-
-        private void InspectWeapon(Handover gift, string drawing, float turn)
-        {
             if (IsPistol)
             {
-                Size = MilaStowage.PistolScale;
-            }
-            else if (IsCarbine)
-            {
-                Size = MilaStowage.RifleScale;
-            }
-            else
-            {
-                Size = .827f;
+                return ChooseStep(time, .621f, .822f);
             }
 
-            if (gift.Weapon.IsMelee)
+            if (gift.IsWeapon)
             {
-                Spin = Quaternion.Euler(-4, 17 + 13 * turn, -87 + 4 * turn);
-                if (drawing == "TiltStock")
-                {
-                    Spin = Quaternion.Euler(2, 19, -46);
-                }
-
-                return;
+                return ChooseStep(time, .371f, .647f);
             }
 
-            Spin = Quaternion.Euler(2 - 3 * turn, 81 + 11 * turn, -55 - 15 * turn);
-            if (drawing == "TiltStock")
+            switch (gift.Item)
             {
-                Spin = Quaternion.Euler(-38, 82, -64);
+                case Item.RawWater:
+                    if (time > .695f)
+                    {
+                        return 1;
+                    }
+
+                    return ChooseStep(time, .346f, 1);
+
+                case Item.Lamp:
+                    return ChooseStep(time, .513f, .703f);
+
+                case Item.Medkit:
+                    return ChooseStep(time, .208f, .593f);
+
+                case Item.Rattle:
+                case Item.Shells:
+                    return ChooseStep(time, .334f, .622f);
+
+                default:
+                    return ChooseStep(time, .348f, .649f);
             }
-            else if (IsPistol)
+        }
+
+        private int ChooseStep(float time, float inspect, float finish)
+        {
+            if (time >= finish)
             {
-                Spin = Quaternion.Euler(8 * turn, 74 + 18 * turn, -10 + 3 * turn);
-                if (drawing == "FakeShot")
-                {
-                    Spin = Quaternion.Euler(-15, 180, -5);
-                }
-                else if (drawing == "StudyGrip")
-                {
-                    Spin = Quaternion.Euler(-28, 62, -5);
-                }
-            }
-            else if (drawing == "TeaseStock")
-            {
-                Spin = Quaternion.Euler(-4, 109, -43);
+                return 3;
             }
 
-            if (gift.Reaction >= .395f && gift.Reaction < .527f)
+            if (time >= inspect)
             {
-                Mechanism = 1;
+                return 2;
             }
+
+            return 1;
+        }
+
+        private string ChooseBasket(Handover gift)
+        {
+            int cups = gift.GetAmount(Item.Broth) + gift.GetAmount(Item.SweetDrink);
+            if (cups >= 5)
+            {
+                return "PassFull";
+            }
+
+            if (cups >= 2)
+            {
+                return "PassHot";
+            }
+
+            int food = gift.GetAmount(Item.Water) + gift.GetAmount(Item.Stew) + gift.GetAmount(Item.Milk);
+            int workshop = gift.GetAmount(Item.Tape) + gift.GetAmount(Item.Scrap) + gift.GetAmount(Item.Cloth);
+            int medicine = gift.GetAmount(Item.Medkit) + gift.GetAmount(Item.Bandage) +
+                gift.GetAmount(Item.Dressing) + gift.GetAmount(Item.Tablets);
+            int ammo = gift.GetPackages(Item.PistolRounds) + gift.GetPackages(Item.RifleRounds) +
+                gift.GetPackages(Item.Shells);
+
+            if (food >= 2 && food > workshop && food > medicine && food > ammo)
+            {
+                return "PassFood";
+            }
+
+            if (workshop >= 2 && workshop > food && workshop > medicine && workshop > ammo)
+            {
+                return "PassTools";
+            }
+
+            if (medicine >= 2 && medicine > workshop && medicine > food && medicine > ammo)
+            {
+                return "PassMedical";
+            }
+
+            if (ammo >= 2 && ammo > workshop && ammo > food && ammo > medicine)
+            {
+                return "PassAmmo";
+            }
+
+            return "PassBundle";
         }
     }
 }

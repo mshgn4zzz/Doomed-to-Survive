@@ -62,7 +62,7 @@ namespace Landing.PlayTests
         }
 
         [UnityTest]
-        public IEnumerator KeepToolsThreeDimensionalWhileHerRifleIsOnHerBack()
+        public IEnumerator MatchEveryToolToTheDrawingWhileHerRifleIsOnHerBack()
         {
             yield return MeetCompanion();
             Assert.IsTrue(Session.PartnerArms.TryTakeCarbine());
@@ -90,8 +90,8 @@ namespace Landing.PlayTests
         public IEnumerator WorkTheActionAndReturnTheLongGunsAndTools()
         {
             yield return MeetCompanion();
-            yield return Lend(WeaponId.Carbine, "Carbine.Bolt", .093f);
-            yield return Lend(WeaponId.Pump, "Pump.Guard", .133f);
+            yield return Lend(WeaponId.Carbine);
+            yield return Lend(WeaponId.Pump);
             yield return Lend(WeaponId.Knife);
             yield return Lend(WeaponId.Hatchet);
             yield return Lend(WeaponId.Pipe);
@@ -121,7 +121,7 @@ namespace Landing.PlayTests
             Assert.AreEqual(before - amount, sender.Count(item));
         }
 
-        private IEnumerator Lend(WeaponId id, string mechanism = "", float travel = 0)
+        private IEnumerator Lend(WeaponId id)
         {
             Weapon weapon = Session.Arms.Kit.Get(id);
             int bullets = weapon.Loaded;
@@ -134,22 +134,11 @@ namespace Landing.PlayTests
             yield return TrackContact(id.ToString());
             Assert.IsTrue(Session.PartnerArms.IsCarrying(id));
             Assert.IsFalse(Session.Arms.Kit.IsOwned(id));
-            MilaParcel scene = Mila.Poses.Parcel;
-            if (weapon.IsMelee)
-            {
-                yield return AwaitTransfer(() => gift.Reaction >= .42f, 2, "Did not look at the tool");
-                Assert.AreEqual(0, scene.Act.Mechanism);
-                Assert.IsTrue(scene.Prop.gameObject.activeInHierarchy);
-            }
-            else
-            {
-                yield return AwaitTransfer(() => gift.Reaction >= .414f, 2, "Action never opened");
-                Transform part = scene.Prop.Find(mechanism);
-                Assert.IsNotNull(part);
-                Assert.AreEqual(-travel, part.localPosition.z, .003f);
-                yield return AwaitTransfer(() => gift.Reaction >= .675f, 2, "Did not face the player");
-                Assert.AreEqual(Vector3.zero, part.localPosition);
-            }
+            yield return AwaitTransfer(() => gift.Reaction >= .424f, 2, "Did not look at the weapon");
+            CheckIllustration("Pass" + id + "3");
+            yield return AwaitTransfer(() => gift.Reaction >= .703f, 2, "Did not finish the inspection");
+            CheckIllustration("Pass" + id + "4");
+            Assert.AreEqual(bullets, weapon.Loaded);
 
             Frame.Capture("give-" + id);
             yield return WatchStow();
@@ -159,11 +148,12 @@ namespace Landing.PlayTests
             Click(BookAction.ShareWeapon);
             Assert.IsTrue(gift.IsFromMila);
             yield return AwaitTransfer(() => gift.Phase >= .51f, 2, "Weapon stayed on the rack");
-            Assert.AreEqual(id.ToString(), scene.Prop.name);
+            CheckIllustration("Pass" + id + "1");
             Assert.IsFalse(Session.Arms.Kit.IsOwned(id));
-            Transform returned = scene.Prop;
             yield return AwaitTransfer(() => gift.IsAccepted, 1, "The grip did not change hands");
-            Assert.AreSame(returned, Scope.Resolve<PaperHands>().Equipment.Prop);
+            Assert.IsFalse(Mila.Poses.Parcel.IsIllustrated);
+            Transform returned = Scope.Resolve<PaperHands>().Equipment.Prop;
+            Assert.AreEqual(id.ToString(), returned.name);
             CheckModel(returned, FieldRig.ModelLayer);
             yield return AwaitTransfer(() => gift.IsActive == false, 2, "Did not return weapon");
             Assert.IsFalse(returned.gameObject.activeInHierarchy);
@@ -173,66 +163,64 @@ namespace Landing.PlayTests
             Assert.AreEqual(bullets, weapon.Loaded);
         }
 
-        private IEnumerator TrackContact(string model)
+        private IEnumerator TrackContact(string model, string basket = null)
         {
             var player = Scope.Resolve<PaperHands>();
             Handover gift = Session.Gift;
             MilaParcel scene = Mila.Poses.Parcel;
             yield return AwaitTransfer(() => gift.Phase > .556f, 1.51f, model + " never offered");
             Transform offered = player.Equipment.Prop;
+            Assert.IsNotNull(offered, model);
             Assert.AreEqual(model, offered.name);
-            MeshRenderer solid = CheckModel(offered, FieldRig.ModelLayer);
-            Material surface = solid.sharedMaterial;
-            Assert.IsNull(scene.Prop);
+            CheckModel(offered, FieldRig.ModelLayer);
+            Assert.IsFalse(scene.IsIllustrated);
             Assert.IsTrue(scene.IsExchanging);
             Vector3 offer = GetDisplayedPoint(player, offered.position);
-            float apparentSize = MeasureSize(player.Camera, offered);
-            Quaternion angle = Quaternion.Inverse(player.Camera.transform.rotation) * offered.rotation;
             yield return AwaitTransfer(() => gift.IsAccepted, .45f, model + " never received");
-            Assert.AreSame(offered, scene.Prop, model);
-            Assert.AreSame(solid, CheckModel(scene.Prop, FieldRig.PartnerLayer));
-            Assert.AreSame(surface, solid.sharedMaterial);
-            Assert.IsNull(player.Equipment.Prop);
-            Assert.IsTrue(scene.Prop.gameObject.activeInHierarchy);
+            Assert.IsFalse(offered.gameObject.activeInHierarchy, model);
+            string key = gift.Item.ToString();
+            if (gift.IsWeapon)
+            {
+                key = gift.Weapon.Id.ToString();
+            }
+
+            if (gift.IsBundle)
+            {
+                key = basket;
+            }
+
+            CheckIllustration("Pass" + key + "1");
             var eye = Sight.Eye.GetComponent<Camera>();
-            Vector3 received = eye.WorldToViewportPoint(scene.Prop.position);
-            float ratio = MeasureSize(eye, offered) / apparentSize;
-            float turn = Quaternion.Angle(angle, Quaternion.Inverse(eye.transform.rotation) * offered.rotation);
-            Assert.That(ratio, Is.InRange(.943f, 1.058f), model + " changed size on contact");
-            Assert.Less(turn, 8, model + " flipped on contact");
+            Vector3 received = eye.WorldToViewportPoint(scene.Centre);
             Assert.Less(Vector2.Distance(offer, received), .051f, model + " jumped on contact");
-            CheckPosture();
         }
 
         private IEnumerator WatchStow()
         {
-            Transform stage = Mila.Poses.Parcel.Prop.parent;
-            var surface = Mila.Poses.Parcel.Prop.GetComponentInChildren<MeshRenderer>().sharedMaterial;
             yield return AwaitTransfer(() => Session.Gift.IsActive == false, 3.04f, "Did not put item away");
             Assert.IsFalse(Mila.Poses.Parcel.IsExchanging);
-            Assert.IsNull(Mila.Poses.Parcel.Prop);
-            Assert.IsFalse(stage.gameObject.activeInHierarchy);
-            CheckClear(surface);
+            Assert.IsFalse(Mila.Poses.Parcel.IsIllustrated);
+            Assert.IsFalse(Mila.Poses.Parcel.IsLit);
+            Assert.IsNull(Scope.Resolve<PaperHands>().Equipment.Prop);
         }
 
         private IEnumerator CheckGesture(Item item)
         {
             Handover gift = Session.Gift;
-            Transform model = Mila.Poses.Parcel.Prop;
-            string initial = Mila.Actor.Ink.Current;
-            yield return AwaitTransfer(() => gift.Reaction >= .407f, 1.68f, "Did not inspect " + item);
-            Assert.AreSame(model, Mila.Poses.Parcel.Prop);
-            Assert.AreNotEqual(initial, Mila.Actor.Ink.Current, item.ToString());
-            CheckPosture();
-            Assert.AreEqual(0, model.GetComponentsInChildren<SpriteRenderer>().Length);
-            if (item == Item.Lamp || item == Item.Medkit)
+            yield return AwaitTransfer(() => gift.Reaction >= .166f, 1.68f, "Did not inspect " + item);
+            CheckIllustration("Pass" + item + "2");
+            yield return AwaitTransfer(() => gift.Reaction >= .558f, 1.6f, "No inspection");
+            CheckIllustration("Pass" + item + "3");
+            Assert.AreEqual(item == Item.Lamp, Mila.Poses.Parcel.IsLit);
+            yield return AwaitTransfer(() => gift.Reaction >= .794f, 1.6f, "Missing response");
+            string finish = "4";
+            if (item == Item.RawWater)
             {
-                Assert.Greater(Mila.Poses.Parcel.Act.Mechanism, .8f);
+                finish = "2";
             }
 
-            yield return AwaitTransfer(() => gift.Reaction >= .792f, 1.6f, "Missing response");
-            Assert.AreSame(model, Mila.Poses.Parcel.Prop);
-            Assert.AreEqual(0, Mila.Poses.Parcel.Act.Mechanism);
+            CheckIllustration("Pass" + item + finish);
+            Assert.IsFalse(Mila.Poses.Parcel.IsLit);
             Frame.Capture("give-" + item);
         }
     }

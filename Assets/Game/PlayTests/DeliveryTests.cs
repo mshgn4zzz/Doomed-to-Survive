@@ -165,7 +165,8 @@ namespace Landing.PlayTests
             Assert.AreEqual(amount, gift.Amount);
             yield return AwaitCondition(() => gift.Phase > .437f, 2, "Did not extend hands");
             Assert.AreEqual(_beforePlayer, Session.Player.Pack.Count(item));
-            Assert.IsTrue(Mila.Poses.Parcel.Prop.gameObject.activeInHierarchy);
+            Assert.IsTrue(Mila.Poses.Parcel.IsIllustrated);
+            Drawing.CheckPose("Pass" + item + "1");
             Frame.Capture("receive-" + item);
             var view = Scope.Resolve<FieldRig>().Camera.WorldToViewportPoint(Mila.Poses.Parcel.Centre);
             Assert.That(view.x, Is.InRange(.1f, .9f));

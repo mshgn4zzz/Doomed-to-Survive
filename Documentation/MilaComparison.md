@@ -64,7 +64,7 @@
 
 ## Свет и тени
 
-[ReliefSheet](../Assets/Game/World/Comparison/ReliefSheet.cs) разбивает спрайт на сетку 48 × 96. Для каждого из 263 рисунков [ReliefForms](../Tools/ReliefForms.py) вычисляет отдельную сетку высот 81 × 185 по силуэту, внутренним линиям и границам материалов. [DrawingRelief](../Assets/Game/World/Lighting/DrawingRelief.cs) выбирает профиль рисунка и отмечает центры зрачков для бликов. При первом появлении рисунка [MilaSurface](../Assets/Game/World/Lighting/Resources/MilaSurface.shader) строит на видеокарте [карту глубины и нормалей](../Assets/Game/World/Lighting/MilaRelief.hlsl). Форма зависит от позы, прозрачности силуэта и внутренних линий. Оба зеркальных ракурса используют одну карту.
+[ReliefSheet](../Assets/Game/World/Comparison/ReliefSheet.cs) разбивает спрайт на сетку 48 × 96. Для каждого из 409 рисунков [ReliefForms](../Tools/ReliefForms.py) вычисляет отдельную сетку высот 81 × 185 по силуэту, внутренним линиям и границам материалов. [DrawingRelief](../Assets/Game/World/Lighting/DrawingRelief.cs) выбирает профиль рисунка и отмечает центры зрачков для бликов. При первом появлении рисунка [MilaSurface](../Assets/Game/World/Lighting/Resources/MilaSurface.shader) строит на видеокарте [карту глубины и нормалей](../Assets/Game/World/Lighting/MilaRelief.hlsl). Форма зависит от позы, прозрачности силуэта и внутренних линий. Оба зеркальных ракурса используют одну карту.
 
 [PaperLight](../Assets/Game/World/Lighting/PaperLight.shader) использует глубину рисунка при освещении. При перемещении лампы блик проходит по волосам и глазам, а под чёлкой и рукавами меняется тень. Веки и рот меняются вместе с позой. [DrawingShadow](../Assets/Game/World/Lighting/DrawingShadow.cs) выбирает невидимый объём для тени. Лампы используют общую геометрию без видимых дополнительных частей тела.
 
@@ -76,13 +76,13 @@
 | --- | --- |
 | ![Мила скрестила руки](Frames/talk-offended.jpg) | ![Мила выдохнула](Frames/talk-blink.jpg) |
 
-[Передача вещей](Handover.md) работает через **Tab**, **K** и разговор по **F**. В игре остаётся тот же трёхмерный предмет. Каждому рисунку соответствует своя точка опоры на нарисованной ладони. При подборе с пола, осмотре и передаче движется предмет.
+[Передача вещей](Handover.md) работает через **Tab**, **K** и разговор по **F**. В момент касания игрок убирает руку, и появляется целый рисунок Милы уже с полученной вещью. Возврат вещи работает в обратном порядке. На полигоне 26 листов для отдельных предметов и оружия, семь для авосек и пять для еды.
 
 Для проверки помощи нажмите **F4**, наведитесь на Милу и удерживайте **F**. Отпустите кнопку до завершения и посмотрите, как она снова опирается на колено. Для обратной роли нажмите **F10** рядом с ней. В каждой роли [семь рисунков](../Assets/Game/World/MilaPoses.Rescue.cs).
 
 ## Изменение рисунков и проверка
 
-Задайте [границы и точку опоры](../Assets/Content/Resources/Frames/Atlas.txt). Для нового листа обновите `MILA_SHEETS` в [TurnSurfaces.py](../Tools/TurnSurfaces.py). Список общий для рельефа, объёмов теней и проверки атласа. Для нового движения добавьте ракурсы в DirectionalFrames и `ROWS_OF_ART`. При необходимости задайте масштаб целого кадра в [MilaScales.txt](../Assets/Content/Resources/Paper/MilaScales.txt), координаты зрачков в [MilaLandmarks](../Assets/Game/World/Lighting/MilaLandmarks.cs).
+Задайте [границы и точку опоры](../Assets/Content/Resources/Frames/Atlas.txt). Для нового листа обновите `MILA_SHEETS` в [TurnSurfaces.py](../Tools/TurnSurfaces.py). Список общий для рельефа, объёмов теней и проверки атласа. Для нового движения добавьте ракурсы в DirectionalFrames и `ROWS_OF_ART`. При необходимости задайте масштаб целого кадра в [MilaScales.txt](../Assets/Content/Resources/Paper/MilaScales.txt), координаты зрачков в [MilaPupils.txt](../Assets/Content/Resources/Paper/MilaPupils.txt).
 
 Готовые карты и объёмы уже лежат в проекте. После изменения рисунков пересчитайте их из корня проекта в окружении с NumPy, Pillow и модулем OpenVDB.
 

@@ -18,7 +18,6 @@ Shader "Evening/Paper Light"
         [PerRendererData] _Wound("Vocal sac", Vector) = (0,0,0,0)
         [PerRendererData] _MilaBody("Drawing profile", Vector) = (0,0,0,0)
         [PerRendererData] _MilaPupils("Iris centres", Vector) = (0,0,0,0)
-        [PerRendererData] _PaperFront("Foreground centre and radii on paper", Vector) = (0,0,0,0)
         [PerRendererData] _MilaPulse("Hit response", Vector) = (0,0,0,0)
         [PerRendererData] _MilaRadius("Cast radius", Float) = 0
         [PerRendererData] _MilaAspects("Drawing aspect and lens correction", Vector) = (0,0,0,0)
@@ -52,7 +51,7 @@ Shader "Evening/Paper Light"
             float4 _SpriteRect;
             half4 _Highlight;
             float4 _Wound;
-            float4 _MilaBody, _MilaPupils, _MilaAspects, _MilaPulse, _PaperFront;
+            float4 _MilaBody, _MilaPupils, _MilaAspects, _MilaPulse;
             float _MilaRadius;
             half4 _Fill;
         CBUFFER_END
@@ -118,7 +117,6 @@ Shader "Evening/Paper Light"
                 float3 toEye = (ray - (o.world - origin)) / range;
                 if (unity_OrthoParams.w > .5 || _MilaBody.w > 4.5)
                     toEye = float3(direction.x, 0, direction.y);
-                float3 onPaper = o.world;
                 o.world += toEye * clamp(displacement, -.17, .41 * range);
                 if (_MilaBody.w > 4.5)
                 {
@@ -126,16 +124,7 @@ Shader "Evening/Paper Light"
                 }
                 else
                 {
-                    UNITY_BRANCH if (_PaperFront.z > 0)
-                    {
-                        float2 at = float2(frameUV.x, 1 - frameUV.y) * _MilaBody.xy;
-                        float2 p = (at - _PaperFront.xy) / _PaperFront.zw;
-                        float shape = dot(p * p, p * p);
-                        float nearFace = 1 - smoothstep(.5, 2.6, shape);
-                        displacement = lerp(displacement, .325, nearFace);
-                    }
-                    float3 relief = onPaper + toEye * clamp(displacement, -.17, .41 * range);
-                    float4 projected = TransformWorldToHClip(relief);
+                    float4 projected = TransformWorldToHClip(o.world);
                     o.clipPos.z = projected.z * o.clipPos.w / max(.0001, projected.w);
                 }
             }

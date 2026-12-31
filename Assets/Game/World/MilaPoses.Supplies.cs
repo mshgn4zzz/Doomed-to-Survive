@@ -6,9 +6,11 @@ namespace Landing.World
 {
     public partial class MilaPoses
     {
-        private readonly string[] _eat = { "StewOpen", "StewScoop", "StewEat" };
-        private readonly string[] _milk = { "MilkOpen", "MilkRaise", "MilkTaste" };
-        private readonly string[] _water = { "Uncap", "Raise", "Swallow" };
+        private readonly string[] _water = { "Uncap", "Raise", "Swallow", "WaterFinish" };
+        private readonly string[] _milk = { "MilkOpen", "MilkRaise", "MilkTaste", "MilkFinish" };
+        private readonly string[] _stew = { "StewOpen", "StewScoop", "StewEat", "StewFinish" };
+        private readonly string[] _broth = { "BrothCup", "BrothCool", "BrothSip", "BrothFinish" };
+        private readonly string[] _sweet = { "SweetCup", "SweetRaise", "SweetSip", "SweetFinish" };
         private readonly string[] _dose = { "CheckPills", "Dispense", "Dose" };
         private readonly string[] _gauze = { "Wrap1", "Wrap2", "Wrap3" };
         private readonly string[] _medicine = { "AidKit1", "AidKit2", "AidKit3" };
@@ -16,41 +18,41 @@ namespace Landing.World
 
         public void TakeMeal(ItemUse use, Vector3 direction)
         {
-            bool isCup = use.Item == Item.Broth || use.Item == Item.SweetDrink;
-            if (Parcel.IsExchanging && use.IsReceived || isCup)
+            Vector3 target = _ink.Pivot.position + direction;
+            if (use.IsReceived)
             {
-                Begin(MilaMotion.Meal, _observer.position, Parcel);
-                string bite = Parcel.Act.GetBite(use);
-                Draw(bite, new Vector4(0, 0, 0, 2));
-                if (_ink.Current == bite || Parcel.IsVisible)
-                {
-                    Parcel.ContinueMeal(use);
-                }
-
-                return;
+                target = _observer.position;
             }
 
-            Begin(MilaMotion.Meal, _ink.Pivot.position + direction);
+            Begin(MilaMotion.Meal, target);
             float phase = use.Phase;
-            var stance = new Vector4(0, 0, 0, 2);
             int index = SelectStep(phase, .254f, .507f);
             if (phase >= .816f)
             {
-                index = 1;
+                index = 3;
             }
 
-            string[] poses = _eat;
-            if (use.Item == Item.Water)
+            string[] poses = _stew;
+            switch (use.Item)
             {
-                poses = _water;
-            }
-            else if (use.Item == Item.Milk)
-            {
-                poses = _milk;
+                case Item.Water:
+                    poses = _water;
+                    break;
+
+                case Item.Milk:
+                    poses = _milk;
+                    break;
+
+                case Item.Broth:
+                    poses = _broth;
+                    break;
+
+                case Item.SweetDrink:
+                    poses = _sweet;
+                    break;
             }
 
-            string pose = poses[index];
-            Draw(pose, stance, 1, pose == "Swallow");
+            Draw(poses[index], new Vector4(0, 0, 0, 2));
         }
 
         public void TreatSelf(ItemUse use, Vector3 direction, float opening)

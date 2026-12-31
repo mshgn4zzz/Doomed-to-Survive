@@ -41,6 +41,16 @@ namespace Landing.PlayTests
             Assert.AreEqual(Vector4.zero, _properties.GetVector("_MilaJoints"));
         }
 
+        public void CheckHeldDrawing()
+        {
+            CheckBody();
+            Transform hands = _surface.transform.parent.Find("Mila • interaction points");
+            Assert.IsNotNull(hands);
+            Assert.IsEmpty(hands.GetComponentsInChildren<MeshRenderer>());
+            Assert.IsEmpty(hands.GetComponentsInChildren<SpriteRenderer>());
+            Assert.IsFalse(_surface.sharedMaterial.HasProperty("_PaperFront"));
+        }
+
         public void CheckBody()
         {
             CheckPose(_surface.sprite.name);
