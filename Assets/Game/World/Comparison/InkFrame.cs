@@ -9,7 +9,8 @@ namespace Landing.World
             IsArmed = poses.IsRaised;
             IsBracing = poses.Motion == MilaMotion.Push;
             IsChangingMagazine = poses.IsRaised && actor.Current.StartsWith("Reload", System.StringComparison.Ordinal);
-            if (poses.Gesture != null && (actor.Current == "Idle" || actor.Current == "Back"))
+            if (poses.Gesture != null && (poses.Gesture is ShelfGrip || actor.Current == "Idle" ||
+                actor.Current == "Back"))
             {
                 Gesture = poses.Gesture;
             }

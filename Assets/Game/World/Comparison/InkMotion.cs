@@ -87,7 +87,13 @@ namespace Landing.World
             {
                 switch (name)
                 {
+                    case "Far sleeve":
                     case "Shoulder":
+                        if (_gesture is ShelfGrip shelf && shelf.IsProfile)
+                        {
+                            return new Vector3(0, 0, shelf.Rotation);
+                        }
+
                         float turn = .882f * _gesture.SleeveLift;
                         if (_gesture.Reach > 0)
                         {

@@ -118,7 +118,7 @@ namespace Landing.World
             float flip = Beat(.083f, .217f, .587f, .817f);
             float reach = Beat(.085f, .227f, .732f, .831f);
             float dip = .013f * Mathf.Sin(open * Mathf.PI);
-            var point = new Vector3(-.028f - .041f * open, .027f + .022f * flip + .009f * open, -.219f);
+            var point = new Vector3(-.028f - .061f * open, .027f + .022f * flip - .012f * open, -.219f);
             Quaternion angle = Quaternion.Euler(4 - 15 * check, 17 - 21 * flip, 18 + 64 * flip - 12 * check);
             Place(point, angle);
             Mechanism = open;
@@ -127,7 +127,7 @@ namespace Landing.World
                 Spin *= Quaternion.AngleAxis(-301 * open, Vector3.right);
             }
 
-            var pinch = new Vector3(.016f + .192f * open, .02f * flip + .018f * open - dip, -.024f);
+            var pinch = new Vector3(.016f + .192f * open, .02f * flip - .012f * open - dip, -.024f);
             Vector3 end = Centre + pinch;
             Right = new WristPose(GripDrawing.Cradle, Centre + new Vector3(-.021f, -.018f, -.01f), 37, .034f);
             Left = Left.MoveTo(new WristPose(GripDrawing.Pinch, end, 29 + 16 * check, .01f), reach);

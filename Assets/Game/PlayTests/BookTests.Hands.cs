@@ -340,7 +340,12 @@ namespace Landing.PlayTests
                     Assert.IsFalse(clip.gameObject.activeSelf);
                     break;
 
+                case Item.Bedroll:
+                    Drawing.CheckElbows(16);
+                    break;
+
                 case Item.Bandage:
+                    Drawing.CheckElbows(16);
                     Transform loose = scene.Prop.parent.Find("LooseBandage");
                     Assert.IsTrue(loose.gameObject.activeInHierarchy);
                     Assert.Greater(loose.localScale.z, .167f);

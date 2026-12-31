@@ -11,6 +11,8 @@ namespace Landing.World
         private const float PageWidth = 384;
         private readonly Texture2D _page;
         private readonly List<Sprite> _art = new List<Sprite>();
+        private Sprite _sleeve;
+        private readonly Dictionary<string, InkAttachment> _lining = new Dictionary<string, InkAttachment>();
         private readonly Dictionary<string, InkAttachment> _tools = new Dictionary<string, InkAttachment>();
         private readonly Dictionary<string, InkAttachment> _arms = new Dictionary<string, InkAttachment>();
         private readonly Dictionary<string, InkAttachment> _items = new Dictionary<string, InkAttachment>();
@@ -58,6 +60,7 @@ namespace Landing.World
             _items.Add("Reload", new InkAttachment(pistol, 196, 118, 29, 1.048f));
             _magazines.Add("Reload", new InkAttachment(box, 174, 186, -18, .916f));
             RegisterSupplies();
+            RegisterLining();
         }
 
         public bool TryAttach(MaterialPropertyBlock properties, Sprite source, InkPiece piece, out Sprite item)
@@ -75,6 +78,15 @@ namespace Landing.World
                 return true;
             }
 
+            if (piece.Name == "Far sleeve")
+            {
+                var joint = piece.Offset;
+                float x = (joint.x + properties.GetVector("_MilaSource").y) * DrawingHeight;
+                var sleeve = new InkAttachment(_sleeve, x, (1 - joint.y) * DrawingHeight, 0, 1);
+                item = Fit(properties, sleeve, joint);
+                return true;
+            }
+
             Dictionary<string, InkAttachment> table;
             switch (piece.Name)
             {
@@ -89,6 +101,10 @@ namespace Landing.World
 
                 case "Offhand":
                     table = _arms;
+                    break;
+
+                case "Lining":
+                    table = _lining;
                     break;
 
                 case "Utensil":
@@ -122,6 +138,44 @@ namespace Landing.World
             _art.Clear();
         }
 
+        private void RegisterLining()
+        {
+            Texture2D sheet = Resources.Load<Texture2D>("Paper/MilaLining");
+            if (sheet == null)
+            {
+                throw new MissingReferenceException("Missing the patches behind Mila's sleeves.");
+            }
+
+            RegisterSleeve(sheet);
+            string[] names = { "Turn30", "Turn60", "Side", "Turn120", "Turn150" };
+            for (int i = 0; i < names.Length; i++)
+            {
+                float unit = sheet.width / 480f;
+                Vector2 slot = new Vector2(i % 3 * 160, (1 - i / 3) * 208);
+                var rect = new Rect(slot * unit, new Vector2(160, 208) * unit);
+                Sprite strip = Sprite.Create(sheet, rect, Vector2.up, unit * DrawingHeight, 0,
+                    SpriteMeshType.FullRect);
+                strip.name = names[i] + " • side";
+                var grid = new InkGrid(20, 32);
+                grid.Apply(strip);
+                _art.Add(strip);
+                _lining.Add(names[i], new InkAttachment(strip, 0, 116, 0, 1));
+            }
+        }
+
+        private void RegisterSleeve(Texture2D sheet)
+        {
+            float unit = sheet.width / 480f;
+            var rect = new Rect(323 * unit, 141 * unit, 52 * unit, 64 * unit);
+            Sprite sleeve = Sprite.Create(sheet, rect, new Vector2(.5f, .703125f),
+                unit * DrawingHeight, 0, SpriteMeshType.FullRect);
+            sleeve.name = "Mila • far sleeve";
+            var grid = new InkGrid(8, 10);
+            grid.Apply(sleeve);
+            _art.Add(sleeve);
+            _sleeve = sleeve;
+        }
+
         private Sprite Fit(MaterialPropertyBlock properties, InkAttachment mount, Vector2 joint)
         {
             Vector4 facing = properties.GetVector("_MilaSource");
@@ -138,7 +192,7 @@ namespace Landing.World
             properties.SetVector("_MilaSocket", new Vector4(grip.x, grip.y, scale.x / scale.y, scale.y));
             properties.SetVector("_MilaSource", facing);
             properties.SetVector("_SpriteRect", DataUtility.GetOuterUV(item));
-            properties.SetTexture("_MainTex", _page);
+            properties.SetTexture("_MainTex", item.texture);
             return item;
         }
 

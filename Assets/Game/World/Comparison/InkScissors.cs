@@ -94,6 +94,10 @@ namespace Landing.World
                 if (isSeparated)
                 {
                     overlap = .027f;
+                    if (index == 0 && isLined && parts[1].Name == "Lining")
+                    {
+                        overlap = .72f;
+                    }
                 }
                 else if (isReload && top >= 129 && end <= 250)
                 {

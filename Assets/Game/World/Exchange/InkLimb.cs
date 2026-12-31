@@ -76,8 +76,28 @@ namespace Landing.World
             Quaternion spin = Quaternion.AngleAxis(-_side * pose.Angle, Vector3.forward);
             Vector3 hint = -(spin * basePoint.normalized);
             float room = act.GetArmRoom(_side) * Mathf.SmoothStep(0, 1, reach);
-            Vector3 hinge = _elbow.Solve(shoulder, seam, touch, _eye, _size, act.Spread, basePoint.magnitude,
-                hint, pose.Alignment, room, elapsed, act.SleeveLift);
+            Vector3 hinge;
+            float depth;
+            float underSleeve = .031f;
+            if (act is ShelfGrip shelf && shelf.IsProfile)
+            {
+                underSleeve = -.033f;
+                if (shelf.IsFar)
+                {
+                    underSleeve = .123f;
+                }
+
+                hinge = shelf.Hinge;
+                depth = shelf.ElbowDepth;
+                _elbow.Reset();
+            }
+            else
+            {
+                hinge = _elbow.Solve(shoulder, seam, touch, _eye, _size, act.Spread, basePoint.magnitude,
+                    hint, pose.Alignment, room, elapsed, act.SleeveLift);
+                depth = _elbow.Depth;
+            }
+
             Vector3 lower = centre - hinge;
             float facing = Mathf.Atan2(lower.y, -_side * lower.x) * Mathf.Rad2Deg;
             float preferred = Mathf.Atan2(hint.y, -_side * hint.x) * Mathf.Rad2Deg;
@@ -104,6 +124,11 @@ namespace Landing.World
             Vector3 palm = centre + spin * (offset * (.002f * handScale));
             Vector3 cuff = Project(seam, 0);
             float plane = near + .0021f;
+            if (act is ShelfGrip reaching && reaching.IsFar)
+            {
+                plane = Mathf.Max(.074f, plane);
+            }
+
             float width = handScale / height;
             float knuckle = 10.1f;
             float extension = .17f;
@@ -123,10 +148,10 @@ namespace Landing.World
             }
 
             Vector4 arm = GetShadowPoint(Vector3.Lerp(shoulder, seam, .28f), 11.7f);
-            Vector4 joint = GetShadowPoint(Project(hinge, _elbow.Depth), 9.02f);
-            Vector4 hand = GetShadowPoint(Project(wrist, Mathf.Lerp(touch.z, _elbow.Depth, .127f)), 6.68f * width);
+            Vector4 joint = GetShadowPoint(Project(hinge, depth), 9.02f);
+            Vector4 hand = GetShadowPoint(Project(wrist, Mathf.Lerp(touch.z, depth, .127f)), 6.68f * width);
             Vector4 tip = GetShadowPoint(Project(palm + (palm - wrist) * extension, touch.z), knuckle * width);
-            DrawContour(_upper, cuff, hinge, wrist, .031f, width, 0, arm, joint);
+            DrawContour(_upper, cuff, hinge, wrist, underSleeve, width, 0, arm, joint);
             DrawContour(_forearm, cuff, hinge, wrist, plane, width, act.GetWrap(_side), joint, hand);
             Sprite rear = _page.GetRear(pose.Drawing);
             _palm.enabled = rear != null;
@@ -178,7 +203,8 @@ namespace Landing.World
         private float GetFrontDepth(Vector3 touch, float radius)
         {
             float near = touch.z - radius - .012f;
-            if (_source.sprite.name == "Back")
+            if (_source.sprite.name == "Back" ||
+                touch.z > .037f && (_source.sprite.name == "Turn120" || _source.sprite.name == "Turn150"))
             {
                 return Mathf.Max(.037f, near);
             }

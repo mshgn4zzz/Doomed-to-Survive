@@ -686,10 +686,21 @@ Shader "Evening/Paper Light"
                 return lerp(original, enamel * i.tint.rgb, mask);
             }
 
+            half4 LiningRelief(float2 at)
+            {
+                half side = clamp((at.x - .5) * 1.24, -.55, .55);
+                half fall = smoothstep(.44,.48,at.y);
+                half arc = 2 * abs(at.x - .5) - .42;
+                half leg = sign(side) * clamp(arc * 1.13, -.54, .58);
+                return half4(.5 + .5 * lerp(leg,side,fall),.514,.502,.935);
+            }
+
             half4 SampleRelief(Varyings i)
             {
                 if (_CasterOptions.x == 0)
                     return half4(.5, .5, 1, 0);
+                UNITY_BRANCH if (_MilaPiece.w == 3 && i.frameUV.y > .476)
+                    return LiningRelief(i.frameUV);
                 UNITY_BRANCH if (_MilaInkArm > .5)
                 {
                     float2 at = i.frameUV - _MilaJoint.xy;
@@ -744,7 +755,7 @@ Shader "Evening/Paper Light"
             // the chin cast short moving shadows on the layers behind them.
             half Visibility(Varyings i, half3 direction, half depth)
             {
-                if (_MilaInkArm > .5 || _MilaPiece.w < 0 || (IsBootProfile() && i.frameUV.y < _LegFit.x) ||
+                if (_MilaInkArm > .5 || _MilaPiece.w < 0 || _MilaPiece.w == 3 || (IsBootProfile() && i.frameUV.y < _LegFit.x) ||
                     (_MilaStride.y > 0 && _MilaStance.w > 0 && i.frameUV.y < .55))
                     return 1;
                 float3 right = i.rightAndFrame.xyz;

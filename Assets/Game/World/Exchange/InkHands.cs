@@ -50,7 +50,12 @@ namespace Landing.World
                     across = Quaternion.LookRotation(line);
                 }
 
-                if (_ink.Current == "Back")
+                if (gesture is ShelfGrip shelf && shelf.IsProfile)
+                {
+                    Sprite sheet = _ink.Surface.sprite;
+                    centre = _ink.GetPaintPoint(sheet.pivot.x, sheet.rect.height * .368f, 0, true);
+                }
+                else if (_ink.Current == "Back")
                 {
                     centre = _ink.GetPaintPoint(137, 337, 0, true);
                 }
@@ -66,7 +71,12 @@ namespace Landing.World
             float height = _ink.Pivot.lossyScale.y;
             _ink.SetHandsFree(Gesture.Reach > 0, Gesture.Support > 0);
             float lift = Gesture.SleeveLift;
-            if (_ink.Current == "Back")
+            if (Gesture is ShelfGrip shelf && shelf.IsProfile)
+            {
+                _right.Place(Gesture, shelf.Shoulder, shelf.Seam, _eye, height, seconds);
+                _left.Place(Gesture, shelf.Shoulder, shelf.Seam, _eye, height, seconds);
+            }
+            else if (_ink.Current == "Back")
             {
                 _right.Place(Gesture, Pin(33, 143), Pin(34, 190), _eye, height, seconds);
                 _left.Place(Gesture, Pin(108, 142), Pin(117 + 29 * lift, 184 - 23 * lift), _eye, height, seconds);

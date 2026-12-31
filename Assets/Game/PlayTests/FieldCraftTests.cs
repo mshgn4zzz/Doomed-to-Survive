@@ -262,6 +262,11 @@ namespace Landing.PlayTests
                 else
                 {
                     isMaking |= model.IsPouring;
+                    if (craft.Phase > .108f && craft.Phase < .164f || craft.Phase > .846f && craft.Phase < .892f)
+                    {
+                        CheckBottleNeck(Drawing.GetTool("PipeWater"), craft.Phase);
+                    }
+
                     Drawing.CheckPour(Sight.Eye, craft.Phase > .129f && craft.Phase < .879f);
                     Assert.Less(Vector3.Distance(model.Grip, Drawing.GetTool("PipeWater")
                         .TransformPoint(0, -.044f, 0)), .003f);
@@ -287,6 +292,61 @@ namespace Landing.PlayTests
             Assert.Greater(steps, 43);
             Assert.IsTrue(isMaking);
             Assert.AreEqual(item != Item.Water, isBinding);
+        }
+
+        private void CheckBottleNeck(Transform raw, float phase)
+        {
+            const int Size = 56;
+            var camera = new GameObject("Mila • bottle neck").AddComponent<Camera>();
+            camera.enabled = false;
+            camera.nearClipPlane = .05f;
+            camera.fieldOfView = 4;
+            camera.aspect = 1;
+            camera.transform.position = Sight.Eye.position;
+            camera.transform.LookAt(raw.TransformPoint(0, .099f, 0));
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = Color.magenta;
+            Transform ink = Mila.Actor.Ink.Surface.transform.parent;
+            Transform arm = ink.Find("Mila • interaction points/Mila • present/Right • ink/Forearm");
+            int layer = arm.gameObject.layer;
+            int bottle = raw.gameObject.layer;
+            try
+            {
+                camera.cullingMask = 1 << 30;
+                raw.gameObject.layer = 30;
+                Color32[] before = Frame.ReadScene(camera, Size);
+                arm.gameObject.layer = 30;
+                Color32[] after = Frame.ReadScene(camera, Size);
+                int covered = 0;
+                int visible = 0;
+                for (int y = 18; y < 38; y++)
+                {
+                    for (int x = 25; x < 31; x++)
+                    {
+                        int index = y * Size + x;
+                        Color32 original = before[index];
+                        if (original.b >= 177 && original.r >= 177 && original.g < 90)
+                        {
+                            continue;
+                        }
+
+                        visible++;
+                        if (Mathf.Abs(after[index].r - original.r) > 16)
+                        {
+                            covered++;
+                        }
+                    }
+                }
+
+                Assert.Greater(visible, 89);
+                Assert.Less(covered, 14, $"Forearm cuts the bottle at {phase:F3}");
+            }
+            finally
+            {
+                arm.gameObject.layer = layer;
+                raw.gameObject.layer = bottle;
+                Object.Destroy(camera.gameObject);
+            }
         }
 
         private void Empty(Item item)

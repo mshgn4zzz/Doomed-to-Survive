@@ -90,6 +90,13 @@ namespace Landing.World
 
             sprite.OverrideGeometry(_vertices.ToArray(), _triangles.ToArray());
             Vector2 offset = (min + sprite.pivot - source.pivot) / source.pixelsPerUnit;
+            if (_section.Name == "Far sleeve")
+            {
+                Vector2 sleeve = _section.GetCentre(width);
+                sleeve.y = InkScissors.Height - sleeve.y;
+                offset = (sleeve * scale - source.pivot) / source.pixelsPerUnit;
+            }
+
             return new InkPiece(_section.Name, sprite, offset);
         }
 

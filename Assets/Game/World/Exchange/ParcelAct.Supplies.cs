@@ -267,9 +267,9 @@ namespace Landing.World
             float z = -.197f + .039f * lift;
             if (isBedroll)
             {
-                y -= .12f * lift;
+                y -= .172f * lift;
                 Spread = .754f;
-                Place(new Vector3(across + .046f * lift + .024f, y + .02f, z - .047f),
+                Place(new Vector3(across + .033f * lift + .024f, y + .02f, z - .047f),
                     Quaternion.Euler(38 * lift, 15, -16 * lift));
                 Right = new WristPose(GripDrawing.Cradle, At(-.089f, -.016f, -.077f), 32, .071f);
                 Left = new WristPose(GripDrawing.Brush,

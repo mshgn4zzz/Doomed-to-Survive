@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using Landing.Behaviour;
 using Landing.Survival;
 using Landing.World;
@@ -123,6 +124,73 @@ namespace Landing.PlayTests
             Assert.AreEqual(before, Session.Mila.Pack.Count(Item.Water));
         }
 
+        [UnityTest]
+        public IEnumerator SeeMilaReachTheSamePointFromTwelveDirectionsWithoutStretchingHerBody()
+        {
+            Orders.Direct(Order.Hold);
+            var floor = Scope.Resolve<WalkSurface>();
+            var stock = Scope.Resolve<LootYard>();
+            yield return null;
+            Vector3 start = Mila.Position;
+            var views = new HashSet<string>();
+            int samples = 0;
+            foreach (SupplyPoint cache in stock.Points)
+            {
+                if (Orders.CanRequest(cache) == false)
+                {
+                    continue;
+                }
+
+                Assert.IsTrue(floor.TryApproach(start, Motor.Position, cache.Position, out Vector3 step));
+                if (cache.Position.y - step.y < .9f)
+                {
+                    continue;
+                }
+
+                Mila.Actor.Warp(step);
+                Vector3 flat = Vector3.ProjectOnPlane(cache.Position - step, Vector3.up).normalized;
+                Vector3 floorPoint = Vector3.zero;
+                Vector3 carry = Vector3.zero;
+                for (int angle = 0; angle < 360; angle += 30)
+                {
+                    Vector3 side = Quaternion.AngleAxis(angle, Vector3.up) * flat;
+                    Sight.Eye.position = step + side * 2.25f + Vector3.up * 1.49f;
+                    Sight.Eye.LookAt(step + Vector3.up * 1.26f);
+                    Mila.ReachFor(cache, .5f);
+                    Mila.AlignDrawing(0);
+                    var ink = Mila.Actor.Ink;
+                    var grip = Mila.Poses.Pickup;
+                    string detail = cache.Item + " at " + angle + " from " + ink.Current;
+                    Assert.IsNotNull(Mila.Poses.Gesture, detail);
+                    Assert.Less(Vector3.Distance(grip.Contact, grip.Target), .09f, detail);
+                    CheckBackLength(detail);
+                    if (angle == 0)
+                    {
+                        floorPoint = ink.Pivot.position;
+                    }
+
+                    Assert.Less(Vector3.Distance(ink.Pivot.position, floorPoint), .005f, detail);
+                    views.Add(ink.Current + ink.Surface.flipX);
+                    Mila.ReachFor(cache, .812f);
+                    if (angle == 0)
+                    {
+                        carry = grip.Centre;
+                    }
+
+                    Assert.Less(Vector3.Distance(grip.Centre, carry), .006f, detail);
+                }
+
+                samples++;
+                if (samples >= 8)
+                {
+                    break;
+                }
+            }
+
+            Assert.AreEqual(8, samples);
+            Assert.AreEqual(12, views.Count);
+        }
+
         private IEnumerator CheckContacts(bool isLayered)
         {
             const int InkLayer = 30;
@@ -150,7 +218,7 @@ namespace Landing.PlayTests
 
             Vector3 start = Mila.Position;
             int checks = 0;
-            var bearings = new[] { -159, -43, 0, 43, 159 };
+            var bearings = new[] { -159, -120, -90, -60, -43, 0, 43, 60, 90, 120, 159 };
 
             try
             {
@@ -251,7 +319,7 @@ namespace Landing.PlayTests
             }
 
             string name = "Right • ink";
-            if (ink.Current == "Back")
+            if (Mila.Poses.Gesture.Support > 0)
             {
                 name = "Left • ink";
             }
@@ -269,6 +337,32 @@ namespace Landing.PlayTests
             Vector3 wrist = new Vector3(curve.z, curve.w, 0) / 500;
             Assert.Less(elbow.magnitude, .121f, detail);
             Assert.Less(wrist.magnitude, .183f, detail);
+            if (Mila.Poses.Gesture is ShelfGrip shelf && shelf.IsProfile)
+            {
+                string joint = "Shoulder";
+                if (shelf.IsFar)
+                {
+                    joint = "Far sleeve";
+                }
+
+                Transform sleeve = ink.Pivot.Find("Mila • layers/" + joint);
+                var cuff = sleeve.GetComponent<SpriteRenderer>();
+                Assert.IsTrue(cuff.enabled && cuff.gameObject.activeInHierarchy, detail);
+                cuff.GetPropertyBlock(block);
+                Sprite source = ink.Surface.sprite;
+                Vector2 sleevePin = block.GetVector("_MilaJoint");
+                Vector2 socket = shelf.View.Shoulder / InkScissors.Height;
+                socket.x -= source.pivot.x / source.pixelsPerUnit;
+                socket.y = 1 - socket.y;
+                Assert.Less(Vector2.Distance(sleevePin, socket), .003f, detail);
+                float towardCamera = -upper.transform.localPosition.z;
+                Assert.AreEqual(shelf.IsFar, towardCamera < 0, detail);
+                Assert.Greater(block.GetVector("_MilaPiece").z, towardCamera, detail);
+                Assert.Less(Mathf.Abs(shelf.Rotation), 2.686f, detail);
+                Assert.Greater(elbow.magnitude, .036f, detail);
+                CheckInkLine(camera.WorldToViewportPoint(upper.transform.position), pixels, size, detail, 0);
+            }
+
             for (int step = 1; step <= 14; step++)
             {
                 float fraction = step / 14f;
@@ -361,7 +455,8 @@ namespace Landing.PlayTests
 
                 if (step > 0)
                 {
-                    jump = Mathf.Max(jump, Vector3.Distance(grip.Contact, current));
+                    float change = Vector3.Distance(grip.Contact, current);
+                    jump = Mathf.Max(jump, change);
                 }
 
                 current = grip.Contact;

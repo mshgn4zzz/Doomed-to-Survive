@@ -13,6 +13,7 @@ namespace Landing.World
         private readonly Dictionary<Sprite, InkPiece[]> _separate = new Dictionary<Sprite, InkPiece[]>();
         private readonly Dictionary<Sprite, InkPiece[]> _cut = new Dictionary<Sprite, InkPiece[]>();
         private readonly Dictionary<Sprite, InkPiece[]> _sleeves = new Dictionary<Sprite, InkPiece[]>();
+        private readonly Dictionary<Sprite, InkPiece[]> _distant = new Dictionary<Sprite, InkPiece[]>();
         private readonly Dictionary<Sprite, InkPiece[]> _reaching = new Dictionary<Sprite, InkPiece[]>();
 
         public InkPatterns()
@@ -100,12 +101,16 @@ namespace Landing.World
             return result;
         }
 
-        public InkPiece[] GetSleeves(Sprite drawing, bool isReaching)
+        public InkPiece[] GetSleeves(Sprite drawing, ShelfGrip pickup)
         {
             Dictionary<Sprite, InkPiece[]> collection = _sleeves;
-            if (isReaching)
+            if (pickup != null)
             {
                 collection = _reaching;
+                if (pickup.IsFar)
+                {
+                    collection = _distant;
+                }
             }
 
             if (collection.TryGetValue(drawing, out InkPiece[] pieces))
@@ -114,14 +119,22 @@ namespace Landing.World
             }
 
             List<InkSection> parts;
-            if (drawing.name == "Back")
+            if (pickup != null && pickup.IsFar)
+            {
+                parts = pickup.View.CutFarArm();
+            }
+            else if (pickup != null && pickup.IsProfile)
+            {
+                parts = pickup.View.CutSleeves();
+            }
+            else if (drawing.name == "Back")
             {
                 parts = GetBackSleeves();
             }
             else
             {
                 parts = GetFrontSleeves();
-                if (isReaching)
+                if (pickup != null)
                 {
                     AddRaisedSleeve(parts);
                 }
@@ -136,6 +149,7 @@ namespace Landing.World
         {
             Release(_sleeves);
             Release(_reaching);
+            Release(_distant);
             Release(_cut);
             Release(_separate);
         }

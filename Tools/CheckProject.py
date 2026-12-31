@@ -173,15 +173,19 @@ def check_mila_layers():
         sizes[label] = int(width), int(height)
         pivots[label] = int(offset[0]) if offset else int(width) / 2
     profile = root / "Paper"
-    for name, grid in (("MilaEquipment", 384), ("MilaGestures", 256)):
+    for name, grid, image_size in (
+        ("MilaEquipment", "384 384", (1536, 1536)),
+        ("MilaGestures", "256 256", (1536, 1536)),
+        ("MilaLining", "480 416", (1920, 1664)),
+    ):
         gear = profile / f"{name}.png"
         with gear.open("rb") as file:
             header = file.read(26)
         master = ROOT / f"Tools/{name}.svg"
         meta = gear.with_suffix(".png.meta").read_text()
         if (len(header) != 26 or header[:8] != bytes.fromhex("89504e470d0a1a0a") or header[25] != 6 or
-                struct.unpack(">II", header[16:24]) != (1536, 1536) or
-                f'viewBox="0 0 {grid} {grid}"' not in master.read_text() or
+                struct.unpack(">II", header[16:24]) != image_size or
+                f'viewBox="0 0 {grid}"' not in master.read_text() or
                 "alphaIsTransparency: 1" not in meta or "enableMipMap: 1" not in meta):
             raise ValueError(f"{gear}: check RGBA atlas, source drawing, mipmaps and transparency")
     sections = {}

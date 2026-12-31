@@ -85,6 +85,11 @@ namespace Landing.World
 
         public override float GetWrap(float side)
         {
+            if (side < 0 && _raw.gameObject.activeSelf)
+            {
+                return Ramp(_raw.localPosition.z, -.096f, .049f);
+            }
+
             return Ramp(GetTuck(side), .043f, .238f);
         }
 
@@ -150,12 +155,13 @@ namespace Landing.World
             float tremble = Mathf.Sin(_phase * 27) * wet;
             Vector3 rim = GetSeat(lift);
             PlaceReceiver(rim, 172 + 168 * Step(.872f, .997f));
-            Quaternion spin = Quaternion.Euler(0, 0, -6 - 101 * aim - 2.8f * tremble);
+            _rightTuck = 1 - Mathf.InverseLerp(0, .189f, _phase) + Mathf.InverseLerp(.818f, .986f, _phase);
+            float liftNeck = Ramp(_rightTuck, .079f, .31f) * (1 - Ramp(_rightTuck, .48f, .728f));
+            Quaternion spin = Quaternion.Euler(0, 0, -6 - 101 * aim - 2.8f * tremble - 31 * liftNeck);
             var raised = new Vector3(-.115f, -.103f + .144f * lift, -.168f);
             Vector3 over = rim + new Vector3(-.009f, .109f + .003f * tremble, -.005f);
             Vector3 centre = Vector3.Lerp(raised, over - spin * new Vector3(0, .132f, 0), aim);
             centre.y += .023f * Mathf.Sin(Mathf.PI * aim);
-            _rightTuck = 1 - Mathf.InverseLerp(0, .189f, _phase) + Mathf.InverseLerp(.818f, .986f, _phase);
             centre = GetPocketPosition(centre, -1, _rightTuck);
             _raw.SetLocalPositionAndRotation(centre, spin);
             if (wet > .008f)

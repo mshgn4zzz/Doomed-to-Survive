@@ -9,6 +9,7 @@ namespace Landing.World
     {
         private const int HeadLayer = 1;
         private const int BodyLayer = 2;
+        private const int LiningLayer = 3;
         private const float SleeveClearance = .264f;
         private const float TailDepth = -.17f;
 
@@ -50,7 +51,7 @@ namespace Landing.World
             InkPiece[] drawing;
             if (frame.Gesture != null)
             {
-                drawing = _patterns.GetSleeves(original.sprite, frame.Gesture is ShelfGrip);
+                drawing = _patterns.GetSleeves(original.sprite, frame.Gesture as ShelfGrip);
             }
             else
             {
@@ -305,7 +306,7 @@ namespace Landing.World
                 depth = SleeveClearance;
             }
 
-            if (name == "Jersey")
+            if (name == "Jersey" || name == "Lining")
             {
                 depth = -.008f;
             }
@@ -319,6 +320,16 @@ namespace Landing.World
                 }
             }
 
+            if (name == "Shoulder" && _ink.Current != "Back" && _ink.Current != "Idle")
+            {
+                depth = .077f;
+            }
+
+            if (name == "Far sleeve")
+            {
+                depth = -.061f;
+            }
+
             int role = order;
             if (order > 0)
             {
@@ -326,6 +337,10 @@ namespace Landing.World
                 if (name == "Head")
                 {
                     role = HeadLayer;
+                }
+                else if (name == "Lining" || name == "Far sleeve")
+                {
+                    role = LiningLayer;
                 }
             }
 
