@@ -12,7 +12,6 @@ namespace Landing.World
         private const int ScaleUnits = 1000;
         private readonly Dictionary<string, Vector4> _pivots = new Dictionary<string, Vector4>();
         private readonly MilaLegArt[] _legs = new MilaLegArt[5];
-        private readonly Dictionary<string, float> _crowns = new Dictionary<string, float>();
 
         public MilaHems(IReadOnlyDictionary<string, Sprite> frames)
         {
@@ -39,8 +38,6 @@ namespace Landing.World
                 float centre = int.Parse(cells[1]) / frame.width;
                 float height = int.Parse(cells[2]) / frame.height;
                 float scale = int.Parse(cells[3]) / (float)ScaleUnits;
-                float crown = int.Parse(cells[4]) / frame.width;
-                _crowns.Add(name, (crown - centre) * frame.width / frame.height * scale);
                 _pivots.Add(name, new Vector4(centre, height, scale, (i + .5f) / lines.Length));
                 ReadContour(cells, frame, samples, i);
             }
@@ -65,11 +62,6 @@ namespace Landing.World
         public Vector4 GetBelt(string frame)
         {
             return _pivots[frame];
-        }
-
-        public float GetCrown(string frame)
-        {
-            return _crowns[frame];
         }
 
         public void Dispose()

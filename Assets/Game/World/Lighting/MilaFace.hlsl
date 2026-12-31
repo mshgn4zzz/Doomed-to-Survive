@@ -11,23 +11,24 @@ float2 ToIris(Varyings i)
 half3 IrisLight(Varyings i, half3 halfway, half incidence)
 {
     bool animated = _MilaFace.z > 0;
-    UNITY_BRANCH if (_MilaPupils.x <= 0 || i.frameUV.y < .74 || (animated && _MilaMood.w > .9))
-        return 0;
-
-    float2 delta = ToIris(i);
-    if (animated)
+    float energy = 0;
+    UNITY_BRANCH if (_MilaPupils.x > 0 && i.frameUV.y >= .74 && (!animated || _MilaMood.w <= .9))
     {
-        delta -= _MilaGlance.xy;
-        delta.y -= 2.4 * _MilaMood.w;
-    }
+        float2 delta = ToIris(i);
+        if (animated)
+        {
+            delta -= _MilaGlance.xy;
+            delta.y -= 2.4 * _MilaMood.w;
+        }
 
-    delta /= max(_MilaBody.z, .001);
-    float2 local = float2(dot(halfway, i.rightAndFrame.xyz) * i.normalSign.x, -halfway.y);
-    float2 fleck = delta - local * .83;
-    float energy = 1 - smoothstep(.012,.097,dot(fleck,fleck));
-    energy *= saturate((incidence + .06)*1.8);
-    if (animated)
-        energy *= 1 - .9 * max(0, _MilaMood.w);
+        delta /= max(_MilaBody.z, .001);
+        float2 local = float2(dot(halfway, i.rightAndFrame.xyz) * i.normalSign.x, -halfway.y);
+        float2 fleck = delta - local * .83;
+        energy = 1 - smoothstep(.012,.097,dot(fleck,fleck));
+        energy *= saturate((incidence + .06)*1.8);
+        if (animated)
+            energy *= 1 - .9 * max(0, _MilaMood.w);
+    }
     return half3(.39,.335,.283) * energy;
 }
 
@@ -134,14 +135,8 @@ half3 ReadProfile(Varyings i, half3 original, float2 p)
     return original;
 }
 
-half3 ReadExpression(Varyings i, half3 original)
+half3 ReadFront(Varyings i, float2 p)
 {
-    float2 p = float2(i.frameUV.x, 1 - i.frameUV.y) * _MilaFace.zw - _MilaFace.xy;
-    UNITY_BRANCH if (abs(p.x) > 54 || p.y < -75 || p.y > 14)
-        return original;
-
-    UNITY_BRANCH if (_MilaSpeechPlane.z > 0) return ReadReaction(i,p);
-    UNITY_BRANCH if (_MilaSpeechPlane.z < 0) return ReadProfile(i,original,p);
     float2 q = p;
     float dx = abs(p.x + 1);
     float browY = 1 - smoothstep(5, 15, abs(p.y + 56));
@@ -213,5 +208,20 @@ half3 ReadExpression(Varyings i, half3 original)
         ink = lerp(ink, lerp(clean,accent.rgb*i.tint.rgb,accent.a),_MilaReaction.w);
     }
     return ink;
+}
+
+half3 ReadExpression(Varyings i, half3 original)
+{
+    float2 p = float2(i.frameUV.x, 1 - i.frameUV.y) * _MilaFace.zw - _MilaFace.xy;
+    UNITY_BRANCH if (abs(p.x) <= 54 && p.y >= -75 && p.y <= 14)
+    {
+        UNITY_BRANCH if (_MilaSpeechPlane.z > 0)
+            original = ReadReaction(i,p);
+        else if (_MilaSpeechPlane.z < 0)
+            original = ReadProfile(i,original,p);
+        else
+            original = ReadFront(i,p);
+    }
+    return original;
 }
 #endif

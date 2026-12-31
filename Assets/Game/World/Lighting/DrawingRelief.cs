@@ -21,7 +21,9 @@ namespace Landing.World
         private string[] _lastRow;
         private int _lastView = -1;
         private bool _isEnabled;
+        private bool _isFlipped;
         private Vector4 _pulse;
+        private Vector4 _collar;
 
         public DrawingRelief(ArtLibrary art, SpriteRenderer paint, SpriteRenderer contact, MaterialPropertyBlock mark,
             bool isMila)
@@ -38,6 +40,18 @@ namespace Landing.World
         public DirectionalFrames Views { get; } = new DirectionalFrames();
         public DrawingShadow Shadow { get; }
         public MilaFootwork Walk => _walk;
+
+        public Vector2 FitPortrait(Vector2 point)
+        {
+            if (_collar.z == 0 || point.y <= _collar.w)
+            {
+                return point;
+            }
+
+            float blend = Mathf.InverseLerp(_collar.w, _collar.y, point.y);
+            float scale = Mathf.SmoothStep(0, _collar.z, blend);
+            return point + (point - new Vector2(_collar.x, _collar.y)) * scale;
+        }
 
         public void Prepare(Sprite frame)
         {
@@ -66,6 +80,10 @@ namespace Landing.World
             if (sprite != _lastSprite)
             {
                 _frameName = sprite.name;
+                if (_isMila)
+                {
+                    _collar = _art.Landmarks.GetCollar(sprite, _frameName);
+                }
             }
 
             if (stride.y > 0)
@@ -73,10 +91,23 @@ namespace Landing.World
                 _walk.Sample(stride, _paint.transform.localScale.y, pace, stance.w > 0);
             }
 
-            Shadow.Show(_frameName, row, forward, isEnabled, stride, stance, _walk);
+            Vector4 castCollar = _collar;
+            float castScale = 1;
+            if (isEnabled && _isMila && row != null && _frameName != row[0])
+            {
+                string front = row[0];
+                castCollar = _art.Landmarks.GetCollar(_art.Get(front), front);
+                if (stride.y > 0 && stance.w <= 0)
+                {
+                    castScale = _art.Hems.GetBelt(front).z / _art.Hems.GetBelt(_frameName).z;
+                }
+            }
+
+            Shadow.Show(_frameName, row, forward, isEnabled, stride, stance, _walk, castCollar, castScale);
 
             if (sprite == _lastSprite && _lastForward == forward && _lastRow == row && isEnabled == _isEnabled &&
-                _lastView == Views.Index && (isEnabled == false || _surface.IsCreated()))
+                _lastView == Views.Index && _paint.flipX == _isFlipped &&
+                (isEnabled == false || _surface.IsCreated()))
             {
                 if (_lastStride != stride || _lastStance != stance || stride.y > 0 && _walk.IsPaceChanged)
                 {
@@ -104,6 +135,28 @@ namespace Landing.World
             if (_isMila)
             {
                 aspect.y = LensCorrection;
+                if (row == Views.Sight || row == Views.SightRifle)
+                {
+                    aspect.w = 1;
+                }
+
+                if (_frameName == "Front4")
+                {
+                    aspect.z = 1.027f;
+                }
+                else if (_frameName == "Away4")
+                {
+                    aspect.z = .936f;
+                }
+
+                _mark.SetFloat("_SwapFoot", aspect.z);
+                Vector4 collar = _collar;
+                if (_paint.flipX)
+                {
+                    collar.x = -collar.x;
+                }
+
+                _properties.SetVector("_MilaCollar", collar);
                 _properties.SetVector("_MilaIntent", _art.Landmarks.GetFocus(_frameName));
                 _properties.SetVector("_Parcel", GetParcel(sprite));
             }
@@ -137,6 +190,7 @@ namespace Landing.World
             _paint.SetPropertyBlock(_properties);
             _lastSprite = sprite;
             _lastView = Views.Index;
+            _isFlipped = _paint.flipX;
             _lastForward = forward;
             _lastRow = row;
             _isEnabled = isEnabled;
@@ -179,7 +233,13 @@ namespace Landing.World
             _lastStance = stance;
             _properties.SetVector("_MilaStance", stance);
             _properties.SetVector("_MilaStride", stride);
-            _mark.SetVector("_MilaStride", stride);
+            Vector4 steps = Vector4.zero;
+            if (stance.w > 0)
+            {
+                steps = stride;
+            }
+
+            _mark.SetVector("_MilaStride", steps);
             _mark.SetVector("_Travel", new Vector4(forward.x, forward.z, 0, 0));
         }
 

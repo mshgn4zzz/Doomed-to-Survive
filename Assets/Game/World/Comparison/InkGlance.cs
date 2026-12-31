@@ -5,6 +5,7 @@ namespace Landing.World
     public class InkGlance
     {
         private readonly InkMount _head;
+        private float _relativeSize;
         private readonly DirectionalFrames _views = new DirectionalFrames();
 
         public InkGlance(ArtLibrary art, InkPatterns patterns)
@@ -19,6 +20,12 @@ namespace Landing.World
 
         public void Select(InkFrame frame, PaperActor ink, Vector3 observer)
         {
+            _relativeSize = 1;
+            if (frame.IsMoving && frame.IsArmed == false)
+            {
+                _relativeSize = 1 / ink.PoseScale;
+            }
+
             Vector3 direction = ink.Heading;
             Vector3 eye = Vector3.ProjectOnPlane(observer - ink.Pivot.position, Vector3.up);
             if (frame.IsWatching)
@@ -35,7 +42,9 @@ namespace Landing.World
         public Sprite Attach(MaterialPropertyBlock properties, bool isFlipped, bool isRelief, InkPiece head)
         {
             string portrait = _views.Standing[_views.Column];
-            return _head.Attach(properties, portrait, isFlipped != _views.IsMirrored, isRelief, 1 - head.Offset.y);
+            float scale = Mathf.Clamp((1 - head.Offset.y) / .237f, .971f * _relativeSize, 1.028f * _relativeSize);
+            return _head.Attach(properties, portrait, isFlipped != _views.IsMirrored, isRelief,
+                size: Vector2.one * scale);
         }
     }
 }

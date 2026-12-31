@@ -48,7 +48,7 @@ namespace Landing.PlayTests
             Assert.AreSame(leg, GetLayer("LeftLeg").sprite);
             Assert.AreEqual(0, GetLayerVector("LeftLeg").x);
             Assert.AreNotSame(GetLayer("Arm").sprite, GetLayer("FarArm").sprite);
-            Assert.IsTrue(head.name.StartsWith("Side"));
+            Assert.IsTrue(head.name.StartsWith(source.name));
             yield return Press(Key.G);
             Assert.IsTrue(_playback.IsWatching);
             Assert.AreNotSame(head, GetLayer("Head").sprite);
@@ -132,7 +132,7 @@ namespace Landing.PlayTests
             yield return Press(Key.M);
             yield return Press(Key.Digit8);
             _devices.Aim(true, false);
-            _playback.Advance(new FieldInput { Wheel = -12 }, .53f);
+            _playback.Advance(new FieldInput { Wheel = -6 }, .53f);
             yield return null;
             Assert.AreEqual("AimRifle", _sprite.Surface.sprite.name);
             Sprite carbine = GetLayer("Item").sprite;
@@ -253,44 +253,60 @@ namespace Landing.PlayTests
         }
 
         [UnityTest]
-        public IEnumerator MoveTheRunningArmsWithoutRestartingTheStrideOnTheDiagonalsOrInProfile()
+        public IEnumerator KeepTheArmsAndHeadOnTheMatchingStepInAllEightViews()
         {
             yield return OpenMap();
             var view = new StudyPlayback();
-            view.Advance(new FieldInput { Selected = 5, IsMap = true }, 0);
-            _floor.Illustration.rotation = Quaternion.Euler(0, 135, 0);
-            _sprite.Show(view, _sight.Eye.position);
-            Assert.AreEqual("Near1", _sprite.Surface.sprite.name);
-            Sprite forward = GetLayer("Arm").sprite;
-            Sprite back = GetLayer("FarArm").sprite;
-            Assert.AreNotSame(forward, back);
-            Assert.IsTrue(forward.name.StartsWith("Sprint"));
-            Assert.IsTrue(back.name.StartsWith("Sprint"));
-            Assert.Greater(GetLayerVector("Arm").z, GetLayerVector("FarArm").z);
-            Vector4 foot = Properties().GetVector("_LeftAnkle");
-            _floor.Illustration.rotation = Quaternion.Euler(0, 45, 0);
-            _sprite.Show(view, _sight.Eye.position);
-            Assert.AreEqual("Far1", _sprite.Surface.sprite.name);
-            Assert.AreSame(forward, GetLayer("FarArm").sprite);
-            Assert.AreSame(back, GetLayer("Arm").sprite);
-            Assert.Less(GetLayerVector("Arm").z, GetLayerVector("FarArm").z);
-            Assert.AreEqual(foot, Properties().GetVector("_LeftAnkle"));
-            view.Advance(default, 2 / 10.5f);
-            _sprite.Show(view, _sight.Eye.position);
-            Assert.AreEqual("Far1", _sprite.Surface.sprite.name);
-            Assert.AreSame(back, GetLayer("FarArm").sprite);
-            Assert.AreSame(forward, GetLayer("Arm").sprite);
-            _floor.Illustration.rotation = Quaternion.Euler(0, 90, 0);
-            _sprite.Show(view, _sight.Eye.position);
-            Assert.AreEqual("Sprint1", _sprite.Surface.sprite.name);
-            Assert.AreSame(back, GetLayer("Arm").sprite);
-            Assert.AreSame(forward, GetLayer("FarArm").sprite);
-            Assert.Greater(GetLayerVector("Jersey").z, GetLayerVector("FarArm").z + .005f);
-            view.Advance(default, 2 / 10.5f);
-            _sprite.Show(view, _sight.Eye.position);
-            Assert.AreEqual("Sprint1", _sprite.Surface.sprite.name);
-            Assert.AreSame(forward, GetLayer("Arm").sprite);
-            Assert.AreSame(back, GetLayer("FarArm").sprite);
+            foreach (int action in new[] { 2, 5, 6 })
+            {
+                view.Reset();
+                view.Advance(new FieldInput { Selected = action, IsMap = true }, 0);
+                float rate = 8;
+                if (action == 5)
+                {
+                    rate = 10.5f;
+                }
+                else if (action == 6)
+                {
+                    rate = 5.2f;
+                }
+
+                for (int step = 0; step < 4; step++)
+                {
+                    view.Advance(default, .01f / rate);
+                    Assert.AreEqual(step, view.Sample);
+                    var drawings = new HashSet<Sprite>();
+
+                    for (int i = 0; i < 8; i++)
+                    {
+                        _floor.Illustration.rotation = Quaternion.Euler(0, 180f - 45f * i, 0);
+                        _sprite.Show(view, _sight.Eye.position);
+                        Sprite drawing = _sprite.Surface.sprite;
+                        Assert.IsTrue(drawings.Add(drawing), drawing.name);
+                        foreach (string part in new[] { "Head", "Arm", "Jersey", "LeftLeg", "RightLeg" })
+                        {
+                            CheckPaintedLayer(drawing, part);
+                        }
+
+                        if (drawing.name == "RunNear3" || drawing.name == "RunNear4")
+                        {
+                            Transform hidden = _sprite.Surface.transform.Find("Mila • layers/FarArm");
+                            Assert.IsFalse(hidden.GetComponent<SpriteRenderer>().enabled, drawing.name);
+                        }
+                        else
+                        {
+                            CheckPaintedLayer(drawing, "FarArm");
+                            Assert.AreNotSame(GetLayer("Arm").sprite, GetLayer("FarArm").sprite);
+                        }
+
+                        Sprite head = GetLayer("Head").sprite;
+                        float size = _sprite.Surface.transform.lossyScale.y * head.rect.height / drawing.rect.height;
+                        Assert.That(size, Is.InRange(.382f, .517f), drawing.name);
+                    }
+
+                    view.Advance(default, .99f / rate);
+                }
+            }
         }
 
         private void CheckSupply(Dictionary<string, Sprite> supplies, Sprite drawing)
@@ -303,6 +319,18 @@ namespace Landing.PlayTests
             }
 
             supplies.Add(drawing.name, drawing);
+        }
+
+        private void CheckPaintedLayer(Sprite drawing, string part)
+        {
+            Sprite cut = GetLayer(part).sprite;
+            Assert.AreSame(drawing.texture, cut.texture, part + " on " + drawing.name);
+            StringAssert.StartsWith(drawing.name + " • ", cut.name);
+            Assert.AreEqual(drawing.pixelsPerUnit, cut.pixelsPerUnit);
+            Assert.GreaterOrEqual(cut.rect.xMin, drawing.rect.xMin);
+            Assert.GreaterOrEqual(cut.rect.yMin, drawing.rect.yMin);
+            Assert.LessOrEqual(cut.rect.xMax, drawing.rect.xMax);
+            Assert.LessOrEqual(cut.rect.yMax, drawing.rect.yMax);
         }
 
         private SpriteRenderer GetLayer(string name)

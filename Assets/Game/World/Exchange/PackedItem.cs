@@ -93,6 +93,13 @@ namespace Landing.World
 
         public Item Kind { get; }
         public float Height => _half.y;
+        public float Radius => Mathf.Sqrt(_half.x * _half.z);
+
+        public Vector3 GetBase(Transform item)
+        {
+            Vector3 axis = item.localRotation * (Quaternion.Inverse(_upright) * Vector3.up);
+            return item.localPosition - axis * (Height * item.localScale.x);
+        }
 
         public float Fit(float width, float depth)
         {

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Landing.PlayTests
 {
-    public class FootprintRegion
+    public partial class FootprintRegion
     {
         private readonly int _size;
         private readonly int[] _queue;

@@ -17,6 +17,7 @@ namespace Landing.Application
         public bool IsAutomatic { get; private set; }
         public bool IsReceived { get; private set; }
         public float Phase { get; private set; }
+        public float Elapsed => _elapsed;
         public bool IsCamping => IsActive && Item == Item.Bedroll;
         public bool IsSleeping => IsCamping && Phase >= .463f && Phase < .824f;
 

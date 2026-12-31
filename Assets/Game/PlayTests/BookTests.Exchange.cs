@@ -17,6 +17,51 @@ namespace Landing.PlayTests
     public partial class BookTests
     {
         [UnityTest]
+        public IEnumerator DrawEverySupplyFromHerHipWithoutStretchingTheReturnArm()
+        {
+            yield return MeetCompanion();
+            yield return new WaitForSeconds(1.37f);
+            Handover gift = Session.Gift;
+            foreach (Item item in System.Enum.GetValues(typeof(Item)))
+            {
+                int count = gift.GetBundle(item);
+                int stock = Session.Player.Pack.Count(item);
+                Session.Mila.Pack.Add(item, count);
+                yield return Tap(Key.Tab);
+                Click(BookAction.Owner, 1);
+                Click(BookAction.Select, (int)item);
+                Click(BookAction.Trade);
+                Assert.IsTrue(gift.IsFromMila);
+                yield return AwaitTransfer(() => gift.Phase > .012f, .32f, "Did not reach for " + item);
+                CheckHerRestingHand("Right • ink", 40);
+                if (Mila.Poses.Parcel.Act.Support > 0)
+                {
+                    CheckHerRestingHand("Left • ink", 259);
+                }
+
+                yield return AwaitTransfer(() => gift.IsActive == false, 2, "Did not pass " + item);
+                Assert.AreEqual(stock + count, Session.Player.Pack.Count(item));
+                Assert.IsFalse(Mila.Poses.Parcel.IsExchanging);
+            }
+        }
+
+        private void CheckHerRestingHand(string side, int x)
+        {
+            PaperActor ink = Mila.Actor.Ink;
+            const string Stage = "Mila • interaction points/Mila • present/";
+            Transform grip = ink.Pivot.parent.Find(Stage + side + "/Fingers");
+            Assert.IsTrue(grip.gameObject.activeInHierarchy);
+            Assert.AreEqual("Rest", grip.GetComponent<SpriteRenderer>().sprite.name);
+            var camera = Sight.Eye.GetComponent<Camera>();
+            Vector2 point = MeasureAnglePoint(camera, grip.position);
+            Vector2 palm = MeasureAnglePoint(camera, ink.GetPaintPoint(x, 506, 0, true));
+            Vector2 tip = MeasureAnglePoint(camera, ink.GetPaintPoint(x, 541, 0, true));
+            float length = Vector2.Distance(palm, tip);
+            float drift = Vector2.Distance(point, palm);
+            Assert.Less(drift, length * .221f, side + " on " + Session.Gift.Item);
+        }
+
+        [UnityTest]
         public IEnumerator BalanceHotDrinksWhenTheBagSwingsBetweenHands()
         {
             yield return MeetCompanion();
@@ -78,6 +123,7 @@ namespace Landing.PlayTests
         public IEnumerator MoveAMixedParcelBetweenTwoActualBags()
         {
             yield return MeetCompanion();
+            Assert.IsTrue(Session.PartnerArms.TryTakeCarbine());
             Bag bag = Session.Player.Pack;
             Bag pack = Session.Mila.Pack;
             bag.Add(Item.Tape, 3);
@@ -113,6 +159,8 @@ namespace Landing.PlayTests
             MilaParcel receiving = Mila.Poses.Parcel;
             yield return AwaitTransfer(() => gift.Phase > .36f, 1, "The parcel never entered frame");
             Assert.AreEqual("StringBag", arms.Prop.name);
+            Transform load = arms.Prop;
+            Transform clothModel = load.Find("Cloth");
             Assert.IsNull(receiving.Prop);
             Assert.AreEqual(tape, bag.Count(Item.Tape));
             Assert.AreEqual(otherCloth, pack.Count(Item.Cloth));
@@ -122,7 +170,8 @@ namespace Landing.PlayTests
             Assert.AreEqual("MilaOh", voice.LastCue);
             yield return AwaitTransfer(() => gift.Reaction > .23f, 2, "The bag was never caught");
             Assert.IsNull(arms.Prop);
-            Assert.AreEqual("StringBag", receiving.Prop.name);
+            Assert.AreSame(load, receiving.Prop);
+            Assert.AreSame(clothModel, receiving.Prop.Find("Cloth"));
             Assert.IsTrue(receiving.Prop.Find("BagLoops").gameObject.activeInHierarchy);
             Assert.IsTrue(receiving.Prop.Find("Cloth").gameObject.activeInHierarchy);
             Assert.IsTrue(receiving.Prop.Find("Tape").gameObject.activeInHierarchy);
@@ -151,9 +200,10 @@ namespace Landing.PlayTests
             yield return AwaitTransfer(() => gift.Phase > .45f, 1, "The bag never left her hands");
             Assert.IsNull(arms.Prop);
             Assert.AreEqual("StringBag", receiving.Prop.name);
+            Transform returned = receiving.Prop;
             yield return AwaitTransfer(() => gift.IsAccepted, 1, "Return never reached player");
             Assert.IsNull(receiving.Prop);
-            Assert.AreEqual("StringBag", arms.Prop.name);
+            Assert.AreSame(returned, arms.Prop);
             Assert.AreEqual(otherTape, pack.Count(Item.Tape));
             Assert.AreEqual(otherCloth, pack.Count(Item.Cloth));
             Assert.AreEqual(otherScrap + 2, pack.Count(Item.Scrap));
@@ -167,6 +217,7 @@ namespace Landing.PlayTests
         public IEnumerator InspectTheRealPistolWithoutFiringItAndHandItBack()
         {
             yield return MeetCompanion();
+            Assert.IsTrue(Session.PartnerArms.TryTakeCarbine());
             Weapon pistol = Session.Arms.Kit.Get(WeaponId.Pistol);
             int magazine = pistol.Loaded;
             int reserve = Session.Player.Pack.Count(pistol.Ammo);
@@ -227,6 +278,7 @@ namespace Landing.PlayTests
         private void CheckCups(Transform bag, int expected = 2)
         {
             Assert.AreEqual("StringBag", bag.name);
+            CheckLining(bag);
             Assert.IsTrue(bag.Find("BrothCup").gameObject.activeInHierarchy);
             Assert.IsTrue(bag.Find("SweetCup").gameObject.activeInHierarchy);
             int count = 0;

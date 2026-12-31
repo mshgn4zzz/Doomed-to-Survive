@@ -58,6 +58,7 @@ namespace Landing.World
         private float _changeCover;
         private float _waitToLoot;
         private float _nextCraft;
+        private float _nextCare;
         private float _stepTime;
         private Vector3 _firingLane;
         private int _stepSign = 1;
@@ -152,6 +153,7 @@ namespace Landing.World
             _holdCover -= dt;
             _waitToLoot -= dt;
             _nextCraft -= dt;
+            _nextCare -= dt;
             _stepTime -= dt;
 
             if (_enemy != null && (_enemy.Actor.IsRemoved || _enemy.Mind.IsDead))
@@ -218,6 +220,8 @@ namespace Landing.World
                 if (gift.IsInventory && gift.IsAccepted && gift.Progress >= 1 && gift.IsForCamp == false)
                 {
                     _parting = PartingLook + TurnTime;
+                    _nextCare = Mathf.Max(_nextCare, _parting);
+                    _nextCraft = Mathf.Max(_nextCraft, _parting);
                 }
             }
 
@@ -401,6 +405,7 @@ namespace Landing.World
             _burst = 0;
             _orders.ClearRequest();
             _nextCraft = 0;
+            _nextCare = 0;
             _action = 0;
             _dash = 0;
             _pressing = null;
@@ -508,7 +513,7 @@ namespace Landing.World
                 IsReserveAvailable = isReserveAvailable,
                 IsCacheSafe = isSeekingAmmo && _target != null &&
                     _session.PartnerArms.GetReserveSize(_target.Item) > 0 && IsCacheSafe(_target.Position, _enemy),
-                IsSelfCareNeeded = mila.TryChooseCare(out _) ||
+                IsSelfCareNeeded = _nextCare <= 0 && mila.TryChooseCare(out _) ||
                     _nextCraft <= 0 && _enemies.IsSafe() && _session.CanImprovise(),
                 IsReuniting = _session.History.Pause > 0 && _orders.IsTogether(),
                 IsPartnerHurt = player.Health < 51 || player.Bleeding > 0 || player.Poison > 0,

@@ -51,7 +51,7 @@ namespace Landing.World
             Actor.SetHeight(1.75f);
             if (gift.IsInventory && gift.Phase < .224f && Actor.IsMoving)
             {
-                _gait.Approach(Actor.Velocity, _rig.Camera.transform.position, _layers.IsEnabled);
+                _gait.Approach(Actor.Velocity, _rig.Camera.transform.position);
                 return;
             }
 

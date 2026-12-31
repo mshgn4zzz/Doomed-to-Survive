@@ -12,6 +12,7 @@ namespace Landing.World
         private readonly Dictionary<string, Mesh> _pieces = new Dictionary<string, Mesh>();
         private readonly Material _world;
         private readonly Material _foreground;
+        private readonly Material _passing;
         private readonly Material _selected;
 
         public PropLibrary(Color outline, params string[] sources)
@@ -25,6 +26,7 @@ namespace Landing.World
 
             _world = CreateMaterial(shader, .00195f, 0, new Color(.095f, .05f, .095f));
             _foreground = CreateMaterial(shader, .00118f, 1, new Color(.086f, .048f, .086f));
+            _passing = CreateMaterial(shader, .0011f, 2, new Color(.084f, .046f, .078f));
             _selected = CreateMaterial(shader, .0064f, 0, outline);
 
             foreach (string source in sources)
@@ -34,6 +36,7 @@ namespace Landing.World
         }
 
         public Material World => _world;
+        public Material Passing => _passing;
         public Material Selected => _selected;
 
         public Transform Build(WeaponId id, Transform parent, int layer, bool isHand)
@@ -51,6 +54,13 @@ namespace Landing.World
             }
 
             return pivot;
+        }
+
+        public Transform AddHeld(string key, Transform root)
+        {
+            Transform model = Add(key, root, FieldRig.PartnerLayer);
+            model.GetComponent<MeshRenderer>().sharedMaterial = _passing;
+            return model;
         }
 
         public Transform Add(string key, Transform root, int layer, bool isHand = false)
@@ -86,6 +96,7 @@ namespace Landing.World
         {
             UnityEngine.Object.Destroy(_world);
             UnityEngine.Object.Destroy(_foreground);
+            UnityEngine.Object.Destroy(_passing);
             UnityEngine.Object.Destroy(_selected);
 
             foreach (Mesh mesh in _pieces.Values)

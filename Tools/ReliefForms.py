@@ -8,9 +8,11 @@ import numpy as np
 from PIL import Image
 from TurnSurfaces import ROOT, STILL, smooth, limit_span
 
-COLS, ROWS, ACROSS = 81, 185, 15
-PAGES = set('Mila MilaTurn MilaLow MilaStride MilaPass MilaGuard Talk Armed Step Stride DashInk Cover '
-            'Partner Reflex Rations Remedies FirstAid Passage Balustrade'.split())
+COLS, ROWS, ACROSS = 81, 185, 14
+PAGES = set('Mila MilaTurn MilaLow MilaStride MilaPass MilaGuard AimAngles AimLine Talk Armed Step Stride DashInk Cover '
+            'Partner Reflex Rations Remedies FirstAid Passage Balustrade '
+            'SprintForward RunArc SprintBack RushAxis RushReturn RushSwing CrossRun '
+            'ProwlCross ProwlNear ProwlFar ProwlReturn ProwlAxis FootPlant'.split())
 OUTPUT = ROOT / 'Paper/MilaForms.bytes'
 
 
@@ -93,6 +95,52 @@ ANGLED.update({'Smile':0, 'Hi':0, 'Light':0, 'Draw':0, 'Exhale':0})
 # The fringe and the jaw occupy different depths even on the same scanline.
 # A missing cheek denotes a view from behind.
 PORTRAITS = {
+    'LandFront1': (82, 72, 89, 87, 126),
+    'LandNear1': (103, 67, 124, 91, 130),
+    'LandSide1': (87, 64, 123, 93, 131),
+    'LandFar1': (93, 65, None, 88, 130),
+    'LandBack1': (80, 72, None, 89, 128),
+    'LandFront2': (95, 72, 99, 88, 128),
+    'LandNear2': (98, 68, 124, 91, 131),
+    'LandSide2': (89, 64, 124, 95, 131),
+    'LandFar2': (92, 66, None, 89, 130),
+    'LandBack2': (82, 73, None, 89, 128),
+    'RunFront1': (122, 82, 120, 108, 144),
+    'RunFront2': (102, 81, 102, 108, 143),
+    'RunFront3': (99, 83, 97, 106, 142),
+    'RunFront4': (119, 82, 119, 106, 142),
+    'RunBack1': (103, 77, None, 92, 134),
+    'RunBack2': (114, 80, None, 97, 135),
+    'RunBack3': (104, 78, None, 92, 133),
+    'RunBack4': (99, 78, None, 95, 134),
+    'RunNear1': (196, 94, 238, 124, 165),
+    'RunNear2': (186, 86, 216, 125, 166),
+    'RunNear3': (247, 92, 281, 132, 171),
+    'RunNear4': (186, 87, 220, 125, 162),
+    'RunFar1': (217, 96, None, 126, 164),
+    'RunFar2': (182, 83, None, 104, 152),
+    'RunFar3': (248, 79, None, 103, 146),
+    'RunFar4': (180, 81, None, 103, 148),
+    'Sprint1': (240, 91, 272, 117, 163),
+    'Sprint2': (180, 81, 219, 111, 155),
+    'Sprint3': (257, 88, 295, 114, 158),
+    'Sprint4': (199, 84, 236, 112, 161),
+    'ProwlFront1': (139, 98, 151, 141, 188),
+    'ProwlFront2': (146, 101, 162, 141, 189),
+    'ProwlFront3': (158, 100, 171, 144, 187),
+    'ProwlFront4': (139, 99, 150, 143, 188),
+    'ProwlNear1': (249, 99, 297, 136, 184),
+    'ProwlNear2': (186, 100, 231, 138, 185),
+    'ProwlNear3': (271, 104, 312, 143, 193),
+    'ProwlNear4': (202, 100, 248, 139, 190),
+    'ProwlFar1': (231, 94, None, 112, 172),
+    'ProwlFar2': (179, 97, None, 115, 173),
+    'ProwlFar3': (192, 97, None, 111, 164),
+    'ProwlFar4': (167, 97, None, 110, 169),
+    'ProwlBack1': (129, 97, None, 129, 171),
+    'ProwlBack2': (129, 100, None, 129, 176),
+    'ProwlBack3': (121, 97, None, 115, 174),
+    'ProwlBack4': (127, 97, None, 120, 171),
     'LowFront': (110, 102, 122, 141, 188),
     'LowNear': (170, 99, 202, 141, 188),
     'LowSide': (170, 97, 219, 141, 188),
@@ -115,6 +163,14 @@ PORTRAITS = {
     'RifleFar': (65, 58, 103, 92, 125),
     'RifleBack': (71, 64, None, 94, 130),
     'Ready': (108, 66, 110, 88, 122),
+    'AimFront': (93, 66, 95, 93, 123),
+    'AimSide': (64, 61, 97, 96, 129),
+    'AimFar': (85, 62, 123, 98, 128),
+    'AimBack': (93, 65, None, 87, 126),
+    'AimRifleFront': (94, 66, 96, 91, 125),
+    'AimRifleSide': (65, 62, 96, 96, 126),
+    'AimRifleFar': (87, 62, 121, 96, 127),
+    'AimRifleBack': (94, 65, None, 88, 129),
     'Aim': (96, 67, 117, 91, 122),
     'Care': (128, 90, 135, 120, 162),
     'Walk1': (133, 64, 165, 104, 139),
@@ -129,10 +185,6 @@ PORTRAITS = {
     'Away2': (75, 66, None, 89, 126),
     'Away3': (73, 67, None, 89, 129),
     'Away4': (80, 67, None, 89, 129),
-    'Sprint1': (300, 85, 342, 117, 157),
-    'Sprint2': (198, 83, 238, 117, 159),
-    'Sprint3': (312, 84, 351, 117, 157),
-    'Sprint4': (206, 84, 244, 117, 159),
     'Sneak1': (280, 92, 326, 130, 173),
     'Sneak2': (207, 90, 251, 129, 175),
     'Sneak3': (289, 93, 334, 132, 178),
@@ -363,6 +415,7 @@ def write_forms(pages_to_read=PAGES, constructor=Form, output=OUTPUT, across=ACR
         form = constructor(data,pivot)
         keys.append(name)
         control.append(form.measure(name))
+    control.extend(np.zeros_like(control[0]) for _ in range(-len(keys) % across))
     forms = np.stack(control).reshape(-1,across,ROWS,COLS)
     with output.open('wb') as bank:
         bank.write(struct.pack('<4s4H',b'FRM1',COLS,ROWS,across,len(keys)))

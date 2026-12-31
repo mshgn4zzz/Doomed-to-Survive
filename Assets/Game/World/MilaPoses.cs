@@ -2,11 +2,13 @@ using UnityEngine;
 
 namespace Landing.World
 {
-    public partial class MilaPoses : IHandAction
+    public partial class MilaPoses : IHandAction, System.IDisposable
     {
         private readonly Transform _frame;
         private readonly PaperActor _ink;
         private readonly Transform _observer;
+        private readonly InkHands _hands;
+        private readonly MilaCups _cups = new MilaCups();
         private readonly MilaFirearm _pistol;
         private readonly MilaFirearm _carbine;
         private IHandAction _action;
@@ -22,7 +24,8 @@ namespace Landing.World
             _frame.SetParent(ink.Pivot.parent, false);
             _pistol = new MilaFirearm(_frame, false);
             _carbine = new MilaFirearm(_frame, true);
-            Parcel = new MilaParcel(props, _frame);
+            _hands = new InkHands(props, _frame, ink);
+            Parcel = new MilaParcel(props, _hands);
             Pickup = new MilaPickup(props, _frame);
             Craft = new MilaCraft(props, _frame);
             _ink.AttachEquipment(this);
@@ -30,6 +33,7 @@ namespace Landing.World
         }
 
         public MilaFirearm Weapon { get; private set; }
+        public InkGesture Gesture => _hands.Gesture;
         public MilaParcel Parcel { get; }
         public MilaPickup Pickup { get; }
         public MilaCraft Craft { get; }
@@ -66,6 +70,7 @@ namespace Landing.World
             }
 
             _action?.Hide();
+            _hands.Hide();
             _action = null;
             Weapon?.Hide();
             Weapon = null;
@@ -79,6 +84,11 @@ namespace Landing.World
             _ink.SetFootOffset(Vector3.zero);
             _breath = 0;
             _fired = 1;
+        }
+
+        public void Dispose()
+        {
+            _hands.Dispose();
         }
 
         public void Advance(float dt)
@@ -97,6 +107,7 @@ namespace Landing.World
             if (_action != action)
             {
                 _action?.Hide();
+                _hands.Hide();
                 _action = action;
             }
 

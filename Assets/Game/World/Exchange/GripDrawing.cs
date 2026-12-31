@@ -9,6 +9,7 @@ namespace Landing.World
         Spread,
         Pinch,
         Brush,
-        Trigger
+        Trigger,
+        Rest
     }
 }

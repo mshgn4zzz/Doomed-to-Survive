@@ -10,6 +10,7 @@ Shader "Hidden/Landing/Mila Caster"
         [PerRendererData] _RightAnkle("Right ankle", Vector) = (0,0,0,0)
         [PerRendererData] _LeftKnee("Left knee", Vector) = (0,0,0,0)
         [PerRendererData] _RightKnee("Right knee", Vector) = (0,0,0,0)
+        [PerRendererData] _MilaCollar("Portrait registration", Vector) = (0,0,0,0)
         [PerRendererData] _MilaStance("Brace", Vector) = (0,0,0,0)
         [PerRendererData] _Footing("Planted stance", Vector) = (0,0,0,0)
         [PerRendererData] _MilaPulse("Hit response", Vector) = (0,0,0,0)
@@ -35,6 +36,7 @@ Shader "Hidden/Landing/Mila Caster"
             #include "../MilaStride.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float4 _GaitRoot, _GaitPace, _LeftAnkle, _RightAnkle, _LeftKnee, _RightKnee;
+                float4 _MilaCollar;
                 float4 _MilaStride, _MilaStance, _MilaPulse, _Footing;
                 float _HandsFree;
             CBUFFER_END
@@ -78,23 +80,17 @@ Shader "Hidden/Landing/Mila Caster"
             {
                 bool low = _MilaStride.y > 2.5;
                 float sprint = _GaitPace.y * _GaitPace.x;
-                float belt = low && _MilaStance.w == 0 ? .362 : .439;
-                float scale = low && _MilaStance.w == 0 ? .735 : .983;
+                float belt = .439;
+                float scale = .983;
                 float3 q = float3(p.x, max(0, p.y - belt), p.z) * scale;
                 if (p.y < belt)
                     q.xz *= smoothstep(belt - .033, belt, p.y);
                 q.y -= .044;
                 float transfer = smoothstep(.015, .35, q.y);
-                if (sprint > 0 && !low)
-                {
-                    q.y -= .042 * transfer * sprint;
-                    if (_MilaStance.w == 0) q.z -= .145 * transfer * sprint;
-                }
                 if (low)
-                {
-                    if (_MilaStance.w == 0) q.z -= .068 * transfer;
-                    else q.y -= .023 * transfer;
-                }
+                    q.y -= .023 * transfer;
+                else
+                    q.y -= .042 * transfer * sprint;
                 return (q + _GaitRoot.xyz * float3(1,1,-1)) * _GaitRoot.w;
             }
 
@@ -108,6 +104,7 @@ Shader "Hidden/Landing/Mila Caster"
                 }
                 else
                 {
+                    vertex = PortraitPoint(vertex, _MilaCollar);
                     UNITY_BRANCH if (_HandsFree > .5)
                     {
                         float mask = smoothstep(.389,.48,vertex.y) * (1-smoothstep(.606,.646,vertex.y));
@@ -135,6 +132,7 @@ Shader "Hidden/Landing/Mila Caster"
                     float3 light = _LightDirection;
                 #endif
                 float3 shifted = ApplyShadowBias(p, light, light);
+                shifted += light * (.027 * (1 - smoothstep(.004, .056, vertex.y)));
                 return ApplyShadowClamping(TransformWorldToHClip(shifted));
             }
 

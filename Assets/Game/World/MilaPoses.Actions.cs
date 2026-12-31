@@ -75,8 +75,19 @@ namespace Landing.World
             }
 
             Draw("Idle", stance);
-            Parcel.Exchange(gift, _ink, _observer);
-            _ink.ShowExchange(Parcel.Act, mouth, gift.Progress * 2.86f);
+            Parcel.Exchange(gift, _observer);
+            _ink.ShowGesture(Parcel.Act, mouth, gift.Progress * 2.86f);
+        }
+
+        private void EatFromHand(ItemUse use)
+        {
+            Begin(MilaMotion.Meal, _observer.position, Parcel);
+            float raise = Ramp(use.Phase, .119f, .456f) * (1 - Ramp(use.Phase, .686f, .899f));
+            var posture = new Vector4(.006f - .008f * raise, -.021f + .012f * raise, .005f - .013f * raise, 2);
+            Draw("Idle", posture);
+            Vector3 mouth = _ink.GetPaintPoint(149.5f, 182.3f, 0, true);
+            Parcel.ContinueMeal(use, _observer, mouth);
+            _ink.ShowGesture(Parcel.Act, 0, 2.86f + use.Elapsed);
         }
 
         public void PrepareMeal(PlayerAssist player, SharedMeal meal, float mouth, float step)
@@ -86,31 +97,41 @@ namespace Landing.World
             float lift = Ramp(phase, 0, .205f) * (1 - Ramp(phase, .804f, .987f));
             Vector4 stance = GetReach(step, lift);
             float crouch = Mathf.Clamp(_frame.position.y + 1.5f - _observer.position.y, 0, .68f);
-            stance.y -= .157f * crouch;
-            Draw("OfferAid", stance, .949f);
-            Vector3 first = _ink.GetPaintPoint(85, 252, .143f);
-            Vector3 second = _ink.GetPaintPoint(174, 252, .143f);
-            player.Cooking.Show(meal, first, second);
-            Mood mood = Mood.Listening;
-            if (meal.IsMade)
-            {
-                mood = Mood.Grateful;
-            }
-
-            _ink.React(mood, mouth, phase * 3.42f, phase > .67f && phase < .698f);
+            stance.x *= .486f;
+            stance.z *= .32f;
+            stance.y -= .211f * crouch;
+            Draw("Idle", stance);
+            _hands.Align(_cups, _observer);
+            _cups.Hold(player.Cooking, meal, _hands.Stage, lift);
+            _hands.Place(meal.Elapsed);
+            _ink.ShowGesture(_cups, mouth, meal.Elapsed);
         }
 
         public void Improvise(FieldCraft craft, Vector3 direction, float opening)
         {
-            Begin(MilaMotion.Craft, _ink.Pivot.position + direction, Craft);
+            bool isTool = craft.Plan.Result == Item.Water || craft.Plan.Result == Item.Filter;
+            Vector3 gaze = _ink.Pivot.position + direction;
+            if (isTool)
+            {
+                gaze = _observer.position;
+            }
+
+            Begin(MilaMotion.Craft, gaze, Craft);
             float phase = craft.Phase;
             float lift = Ramp(phase, 0, .296f) * (1 - Ramp(phase, .794f, 1));
             var stance = new Vector4(.016f + lift * .027f, -.012f - lift * .013f, .014f * lift, 2);
-            if (craft.Plan.Result == Item.Water)
+            if (isTool)
             {
-                Draw("PrepareAid", stance, 1, true);
+                Draw("Idle", stance);
+                _hands.Align(Craft, _observer);
+                Craft.Show(craft, _hands.Stage);
+                _hands.Place(craft.Elapsed);
+                _ink.ShowGesture(Craft, opening, craft.Elapsed);
+                return;
             }
-            else if (phase < .274f || phase >= .752f)
+
+            _hands.Hide();
+            if (phase < .274f || phase >= .752f)
             {
                 Draw("PrepareAid", stance);
             }
@@ -123,8 +144,22 @@ namespace Landing.World
                 Draw("Bind", stance, .888f);
             }
 
-            Craft.Show(craft, _ink);
+            Craft.Show(craft, _hands.Stage);
             _ink.React(Mood.Listening, opening, phase * 2.163f, phase > .735f && phase < .781f);
+        }
+
+        private void DrinkAfterFiltering(ItemUse use)
+        {
+            Begin(MilaMotion.Meal, _observer.position, Craft);
+            float lift = Ramp(use.Phase, .125f, .445f) * (1 - Ramp(use.Phase, .686f, .897f));
+            var posture = new Vector4(.016f - .019f * lift, -.012f + .007f * lift, -.015f * lift, 2);
+            Draw("Idle", posture);
+            Vector3 eye = _hands.Align(Craft, _observer);
+            Vector3 mouth = _ink.GetPaintPoint(149.5f, 182.3f, 0, true);
+            Craft.Drink(use, _hands.Stage, eye, mouth);
+            float time = Craft.Seconds + use.Elapsed;
+            _hands.Place(time);
+            _ink.ShowGesture(Craft, 0, time);
         }
 
         public void Lift(PlayerAssist player, bool isLiftingPlayer, float phase, float mouth)

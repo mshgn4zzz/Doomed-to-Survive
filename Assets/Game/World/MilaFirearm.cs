@@ -62,12 +62,36 @@ namespace Landing.World
         {
             switch (ink.Current)
             {
+                case "AimFront":
+                    Flash.position = ink.GetMuzzle(139, 173, .49f);
+                    break;
+
+                case "AimRifleFront":
+                    Flash.position = ink.GetMuzzle(139, 178, .62f);
+                    break;
+
+                case "AimSide":
+                    Flash.position = ink.GetMuzzle(323, 158, .031f);
+                    break;
+
+                case "AimRifleSide":
+                    Flash.position = ink.GetMuzzle(382, 169, .035f);
+                    break;
+
+                case "AimFar":
+                    Flash.position = ink.GetMuzzle(301, 161, -.27f);
+                    break;
+
+                case "AimRifleFar":
+                    Flash.position = ink.GetMuzzle(368, 168, -.36f);
+                    break;
+
                 case "Aim":
-                    Flash.position = ink.GetPaintPoint(403, 190, .035f);
+                    Flash.position = ink.GetMuzzle(403, 190, .035f);
                     break;
 
                 case "AimRifle":
-                    Flash.position = ink.GetPaintPoint(282, 123, .032f);
+                    Flash.position = ink.GetMuzzle(280, 123, .032f);
                     break;
 
                 case "Kneel":

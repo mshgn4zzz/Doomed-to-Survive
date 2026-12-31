@@ -90,14 +90,14 @@ namespace Landing.World
                 sink *= .636f;
             }
 
-            var point = new Vector3(.012f - .048f * save - .022f * brace,
-                -.017f - .052f * sink + .031f * heft, -.239f + .043f * brace);
+            var point = new Vector3(.008f - .021f * save - .017f * brace,
+                -.017f - .052f * sink + .031f * heft, -.257f + .005f * brace);
             Place(point, Quaternion.Euler(-10 + 7 * sink, 8 - 19 * brace, 4 * Sway - 11 * Mechanism));
-            Right = new WristPose(GripDrawing.Brush, At(-.095f, .036f, -.076f), 18, .063f);
-            Left = new WristPose(GripDrawing.Brush, At(.093f, .024f, -.084f), 24, .052f);
+            Right = new WristPose(GripDrawing.Brush, At(-.079f, .036f, -.098f), 18, .067f);
+            Left = new WristPose(GripDrawing.Brush, At(.078f, .034f, -.102f), 21, .061f);
             float catchRim = 1 - Step(.025f, .294f);
-            var first = new WristPose(GripDrawing.Pinch, At(-.154f, .079f, -.052f), 10, .029f);
-            var second = new WristPose(GripDrawing.Pinch, At(.158f, .078f, -.049f), 5, .033f);
+            var first = new WristPose(GripDrawing.Pinch, At(-.121f, .084f, -.101f), 18, .066f);
+            var second = new WristPose(GripDrawing.Pinch, At(.116f, .081f, -.102f), 18, .066f);
             Right = Right.MoveTo(first, catchRim);
             Left = Left.MoveTo(second, catchRim);
             var grab = new WristPose(GripDrawing.Spread, At(.117f, .139f, -.051f), 52, .064f);
@@ -163,7 +163,7 @@ namespace Landing.World
                 offer *= .27f;
             }
 
-            var point = new Vector3(-.085f + .056f * offer, y, -.207f - .141f * offer);
+            var point = new Vector3(-.041f + .036f * offer, y, -.207f - .141f * offer);
             Place(point, Quaternion.Euler(9 - 34 * show, turn, roll));
             Right = new WristPose(GripDrawing.Cradle, Centre + new Vector3(-.023f, -.047f, -.003f), 29, .057f);
             Left = new WristPose(GripDrawing.Brush, Centre + new Vector3(.032f, .022f * swipe, -.026f), 32, .036f);
@@ -243,7 +243,7 @@ namespace Landing.World
                 _perk += .37f * raise;
             }
 
-            var point = new Vector3(-.064f - .051f * raise - .016f * back, .032f + .159f * raise - .033f * back,
+            var point = new Vector3(-.025f - .012f * raise - .008f * back, .032f + .159f * raise - .033f * back,
                 -.211f - .085f * back);
             Place(point, Quaternion.Euler(-12 + test * 19, 62 * raise, 5 + roll + 21 * back));
             Right = new WristPose(GripDrawing.Fist, At(0, -.029f, -.013f), 65, .067f);
@@ -262,15 +262,16 @@ namespace Landing.World
             float feel = Beat(.256f, .361f, .635f, .705f);
             float brush = Mathf.Sin(42 * _time) * feel;
             float settle = Beat(.497f, .622f, .686f, .817f);
-            float y = .011f + .196f * lift;
-            float across = -.036f - .081f * lift;
+            float y = .011f + .186f * lift;
+            float across = -.022f - .027f * lift;
             float z = -.197f + .039f * lift;
             if (isBedroll)
             {
-                y -= .063f * lift;
-                Place(new Vector3(across + .116f * lift + .024f, y + .03f, z - .047f),
+                y -= .066f * lift;
+                Spread = .754f;
+                Place(new Vector3(across + .046f * lift + .024f, y + .03f, z - .047f),
                     Quaternion.Euler(38 * lift, 15, -16 * lift));
-                Right = new WristPose(GripDrawing.Cradle, At(-.079f, -.065f, -.064f), 36, .061f);
+                Right = new WristPose(GripDrawing.Cradle, At(-.103f, -.024f, -.077f), 32, .071f);
                 Left = new WristPose(GripDrawing.Brush,
                     At(.11f - .044f * feel, .025f * brush, -.077f), 32, .068f);
             }

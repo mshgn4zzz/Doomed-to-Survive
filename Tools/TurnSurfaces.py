@@ -12,19 +12,21 @@ from MatchContours import observe, solve
 
 
 ROOT = Path(__file__).resolve().parents[1] / 'Assets/Content/Resources'
-COLS, ROWS, ACROSS = 49, 97, 10
+COLS, ROWS, ACROSS = 49, 97, 23
 STILL = 'Idle Turn30 Turn60 Side Turn120 Turn150 Back'.split()
 ROWS_OF_ART = [
     STILL,
     'LowFront LowNear LowSide LowFar LowBack'.split(),
     'Ready PistolNear PistolSide PistolFar PistolBack'.split(),
     'WatchRifle RifleNear RifleSide RifleFar RifleBack'.split(),
-    *[[pose + str(step) for pose in ('Front', 'Near', 'Walk', 'Far', 'Away')] for step in range(1, 5)]
-]
-
-ACTIVE_PROFILES = [
-    *[[f'Near{i}', f'Sprint{i}', f'Far{i}'] for i in range(1,5)],
-    *[['LowNear', f'Sneak{i}', 'LowFar'] for i in range(1,5)]
+    'AimFront Aim AimSide AimFar AimBack'.split(),
+    'AimRifleFront AimRifle AimRifleSide AimRifleFar AimRifleBack'.split(),
+    *[[f'Land{view}{i}' for view in ('Front', 'Near', 'Side', 'Far', 'Back')] for i in (1, 2)],
+    *[[pose + str(step) for pose in series] for series in (
+        ('Front', 'Near', 'Walk', 'Far', 'Away'),
+        ('RunFront', 'RunNear', 'Sprint', 'RunFar', 'RunBack'),
+        ('ProwlFront', 'ProwlNear', 'Sneak', 'ProwlFar', 'ProwlBack')
+    ) for step in range(1, 5)]
 ]
 
 # Left to right, the seven original bearings. Each band's y values mark the
@@ -95,7 +97,7 @@ STANDING = [
 ]
 
 def read_outlines():
-    selected = {name for row in ROWS_OF_ART + ACTIVE_PROFILES for name in row}
+    selected = {name for row in ROWS_OF_ART for name in row}
     outlines = {}
     files = {}
     for entry in (ROOT / 'Frames/Atlas.txt').read_text().splitlines():
@@ -265,20 +267,19 @@ def displacements(poses, i, adjacent, outlines, bands, measurements=None):
 def write_guides():
     outlines = read_outlines()
     output, ids = [], []
-    for poses in ROWS_OF_ART + ACTIVE_PROFILES:
+    for poses in ROWS_OF_ART:
         measurements = observe(ROOT, poses)
         bands = guides(poses, outlines)
         for i, name in enumerate(poses):
-            if poses in ACTIVE_PROFILES and i != 1:
-                continue
             corners = [displacements(poses, i, dest, outlines, bands, measurements) for dest in (i - 1, i + 1)]
             grid = np.concatenate(corners, axis=2)
             ids.append(name.encode('ascii'))
             output.append(grid)
+    output.extend(np.full_like(output[0], 128) for _ in range(-len(ids) % ACROSS))
     layers = np.array(output).reshape(-1, ACROSS, ROWS, COLS, 4)
     packed = layers.transpose(0, 2, 1, 3, 4).tobytes()
     with (ROOT / 'Paper/TurnGuides.bytes').open('wb') as bank:
-        bank.write(struct.pack('<4s4H', b'ARC1', COLS, ROWS, ACROSS, len(output)))
+        bank.write(struct.pack('<4s4H', b'ARC1', COLS, ROWS, ACROSS, len(ids)))
         for key in ids:
             bank.write(struct.pack('B', len(key)) + key)
         bank.write(packed)

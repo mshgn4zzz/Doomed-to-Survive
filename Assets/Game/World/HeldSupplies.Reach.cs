@@ -12,7 +12,6 @@ namespace Landing.World
         private readonly Camera _view;
         private readonly HandProjection _projection;
         private readonly MilaParcel _partner;
-        private readonly ExchangeDisplay _present;
         private MeshFilter _pickup;
         private Handover _gift;
         private Vector3 _target;

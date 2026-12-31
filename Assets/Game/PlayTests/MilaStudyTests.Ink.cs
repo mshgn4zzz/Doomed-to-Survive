@@ -136,6 +136,29 @@ namespace Landing.PlayTests
                 muzzle = new Vector2(282, 123);
             }
 
+            switch (drawing.name)
+            {
+                case "AimSide":
+                    arms = new RectInt(87, 181, 202, 76);
+                    muzzle = new Vector2(325, 156);
+                    break;
+
+                case "AimFar":
+                    arms = new RectInt(147, 177, 139, 76);
+                    muzzle = new Vector2(303, 161);
+                    break;
+
+                case "AimRifleSide":
+                    arms = new RectInt(70, 186, 212, 87);
+                    muzzle = new Vector2(383, 169);
+                    break;
+
+                case "AimRifleFar":
+                    arms = new RectInt(153, 182, 156, 88);
+                    muzzle = new Vector2(371, 168);
+                    break;
+            }
+
             const int Size = 384;
             Vector3 flash = camera.WorldToViewportPoint(_sprite.Poses.Weapon.Flash.position) * Size;
             float height = Size * _sprite.Surface.transform.lossyScale.y / (2 * camera.orthographicSize);

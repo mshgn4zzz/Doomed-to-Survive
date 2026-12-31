@@ -17,6 +17,8 @@ namespace Landing.World
         private Vector4 _lastStance;
         private Transform _observer;
         private Vector4 _lastFooting;
+        private Vector4 _lastCollar;
+        private float _extent;
 
         public DrawingShadow(ShadowBank bank, SpriteRenderer paint, DirectionalFrames views)
         {
@@ -68,6 +70,11 @@ namespace Landing.World
             {
                 switch (_key)
                 {
+                    case "AimFront":
+                    case "AimRifleFront":
+                        ankles = new Vector4(-.137f, .135f, halfSpan, .005f);
+                        break;
+
                     case "Ready":
                         ankles = new Vector4(-.139f, .145f, halfSpan, .006f);
                         break;
@@ -87,7 +94,7 @@ namespace Landing.World
         }
 
         public void Show(string pose, string[] row, Vector3 forward, bool isEnabled, Vector4 stride,
-            Vector4 stance, MilaFootwork walk)
+            Vector4 stance, MilaFootwork walk, Vector4 collar = default, float scale = 1)
         {
             if (isEnabled == false)
             {
@@ -105,7 +112,13 @@ namespace Landing.World
                 }
             }
 
-            if (stride != _lastStride || stance != _lastStance || stride.y > 0 && walk.IsPaceChanged)
+            if (stance.w <= 0)
+            {
+                stride = Vector4.zero;
+            }
+
+            if (stride != _lastStride || stance != _lastStance || stride.y > 0 && walk.IsPaceChanged ||
+                _lastCollar != collar)
             {
                 if (stride.y > 0)
                 {
@@ -114,6 +127,8 @@ namespace Landing.World
 
                 _motion.SetVector("_MilaStride", stride);
                 _motion.SetVector("_MilaStance", stance);
+                _motion.SetVector("_MilaCollar", collar);
+                _lastCollar = collar;
                 _lastStance = stance;
                 _caster.SetPropertyBlock(_motion);
                 _lastStride = stride;
@@ -156,7 +171,7 @@ namespace Landing.World
                 Bounds bounds = _shape.sharedMesh.bounds;
                 float width = Mathf.Max(Mathf.Abs(bounds.min.x), bounds.max.x);
                 float depth = Mathf.Max(Mathf.Abs(bounds.min.z), bounds.max.z);
-                Radius = Mathf.Sqrt(width * width + depth * depth);
+                _extent = Mathf.Sqrt(width * width + depth * depth);
                 _key = name;
             }
 
@@ -167,7 +182,8 @@ namespace Landing.World
             }
 
             _shape.transform.rotation = Quaternion.LookRotation(-forward, Vector3.up);
-            _shape.transform.localScale = new Vector3(mirror, 1, 1);
+            Radius = _extent * scale;
+            _shape.transform.localScale = new Vector3(mirror, 1, 1) * scale;
         }
 
         private Vector3 GetBearing()
@@ -188,12 +204,25 @@ namespace Landing.World
 
         private string[] GetDirections(string name)
         {
-            foreach (string[] phase in _views.Walking)
+            string[] set = FindStep(_views.Walking, name);
+            if (set == null)
             {
-                if (Array.IndexOf(phase, name) >= 0)
-                {
-                    return phase;
-                }
+                set = FindStep(_views.Running, name);
+            }
+
+            if (set == null)
+            {
+                set = FindStep(_views.Creeping, name);
+            }
+
+            if (set == null)
+            {
+                set = FindStep(_views.Landing, name);
+            }
+
+            if (set != null)
+            {
+                return set;
             }
 
             if (Array.IndexOf(_views.Standing, name) >= 0)
@@ -216,7 +245,30 @@ namespace Landing.World
                 return _views.Rifle;
             }
 
+            if (Array.IndexOf(_views.Sight, name) >= 0)
+            {
+                return _views.Sight;
+            }
+
+            if (Array.IndexOf(_views.SightRifle, name) >= 0)
+            {
+                return _views.SightRifle;
+            }
+
             throw new ArgumentException($"No shadow volume for {name}.");
+        }
+
+        private string[] FindStep(string[][] phases, string name)
+        {
+            foreach (string[] phase in phases)
+            {
+                if (Array.IndexOf(phase, name) >= 0)
+                {
+                    return phase;
+                }
+            }
+
+            return null;
         }
     }
 }

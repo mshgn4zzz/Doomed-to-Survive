@@ -58,12 +58,12 @@ namespace Landing.World
             Carry.Align();
             _layerTime += delta;
             var frame = new InkFrame(Actor.Ink, Poses, _layerTime, true);
-            _layers.Draw(frame, _rig.Camera.transform.position);
+            _layers.Draw(frame, _rig.Camera.transform.position, Carry.IsVisible);
         }
 
         public void Dispose()
         {
-            Poses.Parcel.Dispose();
+            Poses.Dispose();
             _layers.Dispose();
         }
 
@@ -188,7 +188,7 @@ namespace Landing.World
             {
                 _gait.Settle(dt);
             }
-            else if (_gait.Advance(travelled, Actor.Velocity.sqrMagnitude, IsCrouching))
+            else if (_gait.Advance(travelled, Actor.Velocity.sqrMagnitude, IsCrouching, dt))
             {
                 _voice.Step(Position, IsCrouching, _gait.IsFast);
             }
@@ -338,7 +338,7 @@ namespace Landing.World
 
             if (Actor.IsMoving)
             {
-                _gait.Show(Actor.Velocity, camera.position, _layers.IsEnabled);
+                _gait.Show(Actor.Velocity, camera.position);
                 return;
             }
 
@@ -356,7 +356,7 @@ namespace Landing.World
 
             if (_gait.IsFinishingStep() && Actor.Ink.Stance.w == 0 && (frame == "Idle" || frame == "Smile"))
             {
-                _gait.Show(Actor.Ink.Heading, camera.position, _layers.IsEnabled);
+                _gait.FinishStep(camera.position, Actor.Velocity.sqrMagnitude);
                 return;
             }
 

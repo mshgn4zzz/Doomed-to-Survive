@@ -15,12 +15,12 @@ namespace Landing.World
             float catchUp = Beat(.44f, .622f, .632f, .724f);
             float load = Beat(.625f, .711f, .714f, .807f);
             float height = .224f;
-            float width = .124f;
+            float width = .054f;
 
             if (item == Item.Scrap)
             {
                 height = .121f;
-                width = .114f;
+                width = .049f;
                 load *= 1.362f;
                 release = .454f;
                 dip = Beat(.261f, .394f, .416f, .456f);
@@ -43,7 +43,7 @@ namespace Landing.World
 
             float arc = 4 * flight * (1 - flight);
             var start = new Vector3(-width, .037f - .082f * dip + .052f * launch, -.262f);
-            var end = new Vector3(width - .043f * load, .051f + .047f * catchUp - .044f * load, -.247f);
+            var end = new Vector3(width - .022f * load, .051f + .047f * catchUp - .044f * load, -.247f);
             Vector3 point = start;
             if (flight >= 1)
             {
@@ -59,12 +59,12 @@ namespace Landing.World
 
             Vector3 source = Vector3.Lerp(Centre, start, across);
             Vector3 target = Vector3.Lerp(end, Centre, Step(.632f, .686f));
-            var open = new WristPose(GripDrawing.Spread, start + new Vector3(.031f, -.039f, 0), 16 + 47 * launch);
-            Right = new WristPose(GripDrawing.Cradle, source + new Vector3(-.018f, -.028f, 0), 27, .053f);
+            var open = new WristPose(GripDrawing.Spread, start + new Vector3(.027f, -.036f, 0), 16 + 47 * launch);
+            Right = new WristPose(GripDrawing.Cradle, source + new Vector3(-.007f, -.019f, 0), 27, .053f);
             Right = Right.MoveTo(open, Ramp(flight, 0, .141f) * (1 - Step(.667f, .815f)));
             var catchPoint = target + new Vector3(.01f, -.03f, 0);
             var catchHand = new WristPose(GripDrawing.Cradle, catchPoint, 20, .052f, .238f);
-            var wait = new WristPose(GripDrawing.Spread, end + new Vector3(.002f, -.044f, .035f), 21 + 11 * catchUp);
+            var wait = new WristPose(GripDrawing.Spread, end + new Vector3(.002f, -.043f, .03f), 21 + 11 * catchUp);
             Left = Left.MoveTo(wait.MoveTo(catchHand, Step(.572f, .626f)), _pull);
             var close = target + new Vector3(.003f, -.023f, -.014f);
             var clasp = new WristPose(GripDrawing.Pinch, close, 25, .063f, .136f);
@@ -91,9 +91,9 @@ namespace Landing.World
 
         private void OpenKit()
         {
-            float open = Beat(.176f, .316f, .483f, .601f);
+            float open = Beat(.176f, .316f, .478f, .622f);
             float check = Beat(.292f, .363f, .418f, .493f);
-            float shut = Beat(.521f, .598f, .607f, .682f);
+            float shut = Beat(.521f, .618f, .629f, .686f);
             float nod = Beat(.604f, .681f, .707f, .806f);
             var point = new Vector3(-.022f, .049f + open * .03f - .027f * shut, -.235f);
             Place(point, Quaternion.Euler(-14 + 31 * open, -15 + 21 * check, 3 * check));
@@ -118,7 +118,7 @@ namespace Landing.World
             float flip = Beat(.083f, .217f, .587f, .817f);
             float reach = Beat(.085f, .227f, .732f, .831f);
             float dip = .013f * Mathf.Sin(open * Mathf.PI);
-            var point = new Vector3(-.059f - .063f * open, .04f + .038f * flip + .036f * open, -.219f);
+            var point = new Vector3(-.048f - .032f * open, .04f + .038f * flip + .036f * open, -.219f);
             Quaternion angle = Quaternion.Euler(4 - 15 * check, 17 - 21 * flip, 18 + 64 * flip - 12 * check);
             Place(point, angle);
             Mechanism = open;
@@ -179,7 +179,7 @@ namespace Landing.World
 
             if (item == Item.PistolRounds)
             {
-                point += new Vector3(-.086f, -.13f, .135f) * roll;
+                point += new Vector3(-.086f, -.13f, .079f) * roll;
                 turn = Quaternion.Euler(-15, 24 + 36 * roll, 45 * roll);
             }
 
@@ -203,12 +203,12 @@ namespace Landing.World
             else if (item == Item.Shells)
             {
                 var hush = new WristPose(GripDrawing.Trace, new Vector3(0, .29f, -.119f), 79, .012f);
-                Left = Left.MoveTo(hush, Beat(.496f, .604f, .699f, .812f));
+                Left = Left.MoveTo(hush, Beat(.496f, .604f, .667f, .852f));
                 _attention *= 1 - Step(.486f, .629f);
             }
             else
             {
-                var pointDown = new WristPose(GripDrawing.Trace, new Vector3(-.113f, -.029f, -.164f), 7, .01f);
+                var pointDown = new WristPose(GripDrawing.Trace, new Vector3(-.113f, -.029f, -.22f), 7, .01f);
                 Left = Left.MoveTo(pointDown, roll);
                 Smile(Beat(.52f, .639f, .733f, .808f));
             }
@@ -222,12 +222,12 @@ namespace Landing.World
             float rattle = Beat(.138f, .279f, .426f, .499f);
             float listen = Beat(.437f, .537f, .642f, .76f);
             float shake = Mathf.Sin(54 * _time) * rattle;
-            var point = new Vector3(-.106f - .087f * rattle + .049f * listen,
+            var point = new Vector3(-.064f - .048f * rattle + .029f * listen,
                 .077f + .145f * rattle + .04f * shake, -.214f);
             Place(point, Quaternion.Euler(-12 + 38 * shake, 36 + 13 * shake, -29 * rattle));
             Right = new WristPose(GripDrawing.Fist, At(0, -.027f, -.014f), 52, .042f);
             var palm = new WristPose(GripDrawing.Brush, At(.019f, .047f, -.019f), 34, .042f);
-            Left = Left.MoveTo(palm, listen);
+            Left = Left.MoveTo(palm, Step(.437f, .556f));
             _tilt -= .139f * rattle;
             _lift += .008f * shake;
             Widen(.8f * listen);
@@ -260,7 +260,7 @@ namespace Landing.World
             float wave = Beat(.43f, .537f, .717f, .807f);
             float pass = Step(.539f, .679f);
             float belt = Step(.681f, .809f);
-            var point = new Vector3(-.114f + .081f * belt, .036f + .074f * raise, -.237f + .07f * belt);
+            var point = new Vector3(-.049f + .031f * belt, .036f + .074f * raise, -.237f + .07f * belt);
             Vector3 palm = new Vector3(.096f + .038f * pass, .194f + .036f * pass, -.11f);
             Quaternion study = Quaternion.Euler(12 - 38 * turn, 85 - 52 * turn, -9 * turn);
             Quaternion test = Quaternion.LookRotation(palm - point, Vector3.up);
@@ -270,7 +270,9 @@ namespace Landing.World
             var press = new WristPose(GripDrawing.Trace, At(0, .046f, .021f), 32, .014f);
             Left = Left.MoveTo(press, Beat(.17f, .359f, .485f, .59f));
             var check = new WristPose(GripDrawing.Spread, palm, 74 + 11 * pass, .017f);
-            Left = Left.MoveTo(check, Beat(.487f, .568f, .701f, .792f));
+            Left = Left.MoveTo(check, Step(.487f, .568f));
+            var relax = new WristPose(GripDrawing.Loose, new Vector3(.047f, .039f, -.163f), 31);
+            Left = Left.MoveTo(relax, Step(.706f, .845f));
             _wink = Beat(.492f, .537f, .643f, .699f);
             _tilt += .146f * turn - .089f * wave;
             _attention *= 1 - wave;

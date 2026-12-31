@@ -16,6 +16,18 @@ namespace Landing.World
 
         public void TakeMeal(ItemUse use, Vector3 direction)
         {
+            if (Parcel.IsExchanging && Parcel.Act.CanFinish(use))
+            {
+                EatFromHand(use);
+                return;
+            }
+
+            if (Craft.CanDrink(use))
+            {
+                DrinkAfterFiltering(use);
+                return;
+            }
+
             Begin(MilaMotion.Meal, _ink.Pivot.position + direction);
             float phase = use.Phase;
             float lift = Ramp(phase, .06f, .338f) * (1 - Ramp(phase, .766f, .957f));

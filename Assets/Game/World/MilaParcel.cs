@@ -1,116 +1,111 @@
-using System;
 using Landing.Application;
+using Landing.Combat;
 using UnityEngine;
 
 namespace Landing.World
 {
-    public class MilaParcel : IHandAction, IDisposable
+    public class MilaParcel : IHandAction
     {
-        private readonly Transform _frame;
-        private readonly Transform _stage;
+        private readonly InkHands _hands;
         private readonly ExchangeDisplay _show;
-        private GesturePage _page;
-        private InkLimb _right;
-        private InkLimb _left;
-        private PaperActor _ink;
+        private Transform _holstered;
+        private Transform _slung;
 
-        public MilaParcel(PropLibrary props, Transform rig)
+        public MilaParcel(PropLibrary props, InkHands hands)
         {
-            _frame = new GameObject("Mila • handover").transform;
-            _frame.SetParent(rig, false);
-            _stage = new GameObject("Mila • present").transform;
-            _stage.SetParent(_frame, false);
-            _show = new ExchangeDisplay(props, _stage, false);
-            _stage.gameObject.SetActive(false);
-            Hide();
+            _hands = hands;
+            _show = new ExchangeDisplay(props, hands.Stage);
         }
 
-        public bool IsVisible => _frame.gameObject.activeInHierarchy;
-        public bool IsExchanging { get; private set; }
+        public bool IsVisible => IsExchanging && _hands.Stage.gameObject.activeInHierarchy;
+        public bool IsExchanging => _hands.Gesture == Act;
         public ParcelAct Act { get; } = new ParcelAct();
-
-        public Transform Prop => _show.Current;
+        public Transform Prop => _show.Received;
         public Vector3 Centre { get; private set; }
         public Quaternion Rotation { get; private set; }
 
-        public void Exchange(Handover gift, PaperActor ink, Transform observer)
+        public void BindStowage(Transform holstered, Transform slung)
         {
-            PrepareStage(ink);
-            Vector3 centre = ink.GetPaintPoint(149, 337, 0, true);
-            Quaternion across = _frame.rotation * Quaternion.Euler(0, 180, 0);
-            _stage.SetPositionAndRotation(centre, across);
-            Vector3 eye = _stage.InverseTransformPoint(observer.position);
-            Act.Sample(gift, eye);
-            Centre = _stage.TransformPoint(Act.Centre);
-            Rotation = across * Act.Spin;
+            _holstered = holstered;
+            _slung = slung;
+        }
 
+        public void Exchange(Handover gift, Transform observer)
+        {
+            Vector3 eye = _hands.Align(Act, observer);
+            Act.Sample(gift, eye, GetStoragePose(gift));
             if (Act.IsPresent)
             {
                 _show.Present(gift, Act);
             }
-            else
+            else if (Act.IsStowed)
             {
                 _show.Hide();
             }
 
-            float height = ink.Pivot.lossyScale.y;
-            _right.Place(Act.Right, Pin(43, 139), Pin(42, 183), eye, height, Act.Spread, gift.Elapsed);
-            _left.Place(Act.Left, Pin(119, 144), Pin(122, 184), eye, height, Act.Spread, gift.Elapsed);
+            PlaceArms(gift.Elapsed);
+        }
+
+        public void ContinueMeal(ItemUse use, Transform observer, Vector3 mouth)
+        {
+            Vector3 eye = _hands.Align(Act, observer);
+            Act.TakeBite(use, eye, _hands.Stage.InverseTransformPoint(mouth));
+            _show.Serve(use.Item, Act);
+            PlaceArms(Act.MealSeconds);
+        }
+
+        public Transform Offer(Handover gift, Transform hand, Vector3 position, Quaternion spin, float size,
+            float sway)
+        {
+            return _show.Offer(gift, hand, position, spin, size, sway);
+        }
+
+        public void Withdraw()
+        {
+            _show.Withdraw();
         }
 
         public void Hide()
         {
-            _frame.gameObject.SetActive(false);
-            CloseStage();
-        }
-
-        public void Dispose()
-        {
-            _page?.Dispose();
-            _page = null;
-        }
-
-        private void PrepareStage(PaperActor ink)
-        {
+            _show.Hide();
             if (IsExchanging)
             {
-                return;
+                _hands.Hide();
             }
-
-            _ink = ink;
-            if (_page == null)
-            {
-                _page = new GesturePage();
-                _right = new InkLimb(_page, _stage, ink.Surface, -1);
-                _left = new InkLimb(_page, _stage, ink.Surface, 1);
-            }
-
-            _frame.gameObject.SetActive(true);
-            _stage.gameObject.SetActive(true);
-            IsExchanging = true;
-            _ink.SetHandsFree(true);
         }
 
-        private Vector3 Pin(float x, float y)
+        private Pose GetStoragePose(Handover gift)
         {
-            float ratio = _ink.Surface.sprite.rect.height / 500;
-            Vector3 point = _ink.GetPaintPoint(x * ratio, y * ratio, .013f, true);
-            return _stage.InverseTransformPoint(point);
-        }
-
-        private void CloseStage()
-        {
-            if (IsExchanging == false)
+            if (gift.IsWeapon == false)
             {
-                return;
+                return Pose.identity;
             }
 
-            _show.Hide();
-            _stage.gameObject.SetActive(false);
-            IsExchanging = false;
-            _right.Release();
-            _left.Release();
-            _ink.SetHandsFree(false);
+            Transform mount;
+            switch (gift.Weapon.Id)
+            {
+                case WeaponId.Pistol:
+                    mount = _holstered;
+                    break;
+
+                case WeaponId.Carbine:
+                    mount = _slung;
+                    break;
+
+                default:
+                    return Pose.identity;
+            }
+
+            Vector3 position = _hands.Stage.InverseTransformPoint(mount.position);
+            Quaternion rotation = Quaternion.Inverse(_hands.Stage.rotation) * mount.rotation;
+            return new Pose(position, rotation);
+        }
+
+        private void PlaceArms(float seconds)
+        {
+            Centre = _hands.Stage.TransformPoint(Act.Centre);
+            Rotation = _hands.Stage.rotation * Act.Spin;
+            _hands.Place(seconds);
         }
     }
 }

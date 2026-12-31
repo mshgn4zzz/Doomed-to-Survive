@@ -8,6 +8,9 @@ namespace Landing.PlayTests
 {
     public class MilaInkCheck
     {
+        private const string Stage = "Mila • interaction points/Mila • present/";
+        private readonly WristTrack _right = new WristTrack();
+        private readonly WristTrack _left = new WristTrack();
         private readonly ArtLibrary _art;
         private readonly SpriteRenderer _surface;
         private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
@@ -54,6 +57,56 @@ namespace Landing.PlayTests
                 string mesh = renderer.GetComponent<MeshFilter>().sharedMesh.name;
                 Assert.IsFalse(_hands.Contains(mesh), mesh);
             }
+        }
+
+        public void FollowHands()
+        {
+            Transform root = _surface.transform.parent;
+            _right.Follow(root.Find(Stage + "Right • ink"));
+            _left.Follow(root.Find(Stage + "Left • ink"));
+        }
+
+        public void CheckGrip(Transform eye, Vector3 contact, bool isRight)
+        {
+            CheckPose("Idle");
+            Assert.IsTrue(_surface.forceRenderingOff);
+            string arm = "Left • ink/";
+            if (isRight)
+            {
+                arm = "Right • ink/";
+            }
+
+            Transform hand = _surface.transform.parent.Find(Stage + arm + "Fingers");
+            Assert.IsNotNull(hand, arm);
+            Assert.IsTrue(hand.gameObject.activeInHierarchy);
+            var fingers = hand.GetComponent<SpriteRenderer>();
+            Assert.IsTrue(fingers.enabled);
+            Assert.IsNotNull(fingers.sprite);
+            Vector3 look = contact - eye.position;
+            Vector3 actual = hand.position - eye.position;
+            float distance = Vector3.Cross(look, actual.normalized).magnitude;
+            Assert.Less(distance, .025f, arm + contact.ToString("F4"));
+            Assert.Less(actual.magnitude, look.magnitude + .004f);
+        }
+
+        public Transform GetTool(string name)
+        {
+            Transform tool = _surface.transform.parent.Find("Mila • interaction points/Mila • field repairs/" + name);
+            Assert.IsNotNull(tool);
+            Assert.IsTrue(tool.gameObject.activeInHierarchy);
+            return tool;
+        }
+
+        public void CheckPour(Transform eye, bool isHolding = true)
+        {
+            Transform green = GetTool("PipeWater");
+            Transform clear = GetTool("WaterBottle");
+            if (isHolding)
+            {
+                CheckGrip(eye, green.TransformPoint(0, -.044f, 0), true);
+            }
+
+            CheckGrip(eye, clear.TransformPoint(0, .04f, 0), false);
         }
 
         public void CheckEnamel(bool isCup)

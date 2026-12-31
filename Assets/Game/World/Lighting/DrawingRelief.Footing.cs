@@ -59,7 +59,7 @@ namespace Landing.World
                 return new Vector4(20 / Rows, 1, ankle, .22f);
             }
 
-            if (IsRaisedWeapon())
+            if (NeedsNearAnkles())
             {
                 return new Vector4(42 / Rows, .785f, .024f, .37f);
             }
@@ -101,8 +101,7 @@ namespace Landing.World
             {
                 span = MilaFootwork.KneelingSpan;
             }
-            else if (row == Views.Pistol || row == Views.Rifle ||
-                IsRaisedWeapon() && (_steps != null || Views.Angle == 90 || Views.Angle == 270))
+            else if (row == Views.Pistol || row == Views.Rifle || row == Views.Sight || row == Views.SightRifle)
             {
                 span = MilaFootwork.GuardSpan;
             }
@@ -173,6 +172,18 @@ namespace Landing.World
 
                 case "LowBack":
                     return new Vector4(-.082f, .08f, .005f, .005f);
+
+                case "AimFront":
+                case "AimRifleFront":
+                    return new Vector4(-.137f, .135f, .005f, .005f);
+
+                case "AimBack":
+                case "AimRifleBack":
+                    return new Vector4(-.137f, .126f, .007f, .007f);
+
+                case "AimFar":
+                case "AimRifleFar":
+                    return new Vector4(-.125f, .099f, .02f, .006f);
 
                 case "Ready":
                     return new Vector4(-.143f, .147f, .005f, .005f);

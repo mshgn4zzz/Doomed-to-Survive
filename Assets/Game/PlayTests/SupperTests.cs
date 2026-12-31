@@ -89,7 +89,7 @@ namespace Landing.PlayTests
             Camera view = Scope.Resolve<FieldRig>().Camera;
             Vector3 water = view.WorldToViewportPoint(Mila.Assist.Cooking.Stream);
             Assert.That(water.y, Is.InRange(.17f, .864f));
-            Drawing.CheckPose("OfferAid");
+            CheckCups(Mila.Assist.Cooking);
             Assert.AreEqual(MilaMotion.Cook, Mila.Poses.Motion);
             yield return AwaitCondition(() => Session.Cooking.IsActive == false, 5, "Did not finish filtering");
             Assert.IsTrue(Session.Cooking.IsMade);
@@ -138,6 +138,17 @@ namespace Landing.PlayTests
             }
         }
 
+        private void CheckCups(PairCooking cooking)
+        {
+            Drawing.FollowHands();
+            Vector3 first = cooking.First.Cup.TransformPoint(-.077f, 0, 0);
+            Vector3 second = cooking.Second.Cup.TransformPoint(-.077f, 0, 0);
+            Drawing.CheckGrip(Sight.Eye, first, true);
+            Drawing.CheckGrip(Sight.Eye, second, false);
+            Vector3 across = Vector3.ProjectOnPlane(Sight.Eye.right, Vector3.up).normalized;
+            Assert.Greater(Vector3.Dot(second - first, across), .194f);
+        }
+
         private IEnumerator StandFacing(float distance)
         {
             _supplies = Scope.Resolve<SupplyActions>();
@@ -169,7 +180,7 @@ namespace Landing.PlayTests
                 Assert.IsTrue(_hands.IsActive);
                 Assert.IsNull(_hands.Prop);
                 Assert.IsTrue(rig.IsVisible);
-                Drawing.CheckPose("OfferAid");
+                CheckCups(rig);
                 Assert.AreEqual(MilaMotion.Cook, Mila.Poses.Motion);
                 int step = Mathf.FloorToInt(meal.Phase * 30);
                 if (step != last && (_isSeries || step == 10 || step == 18 || step == 24))

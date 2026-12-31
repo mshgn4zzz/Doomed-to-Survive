@@ -17,6 +17,7 @@ namespace Landing.Application
         public bool IsActive { get; private set; }
         public bool IsMade { get; private set; }
         public float Phase { get; private set; }
+        public float Elapsed => _elapsed;
 
         public void Begin(SharedRecipe plan, Survivor player, Survivor mila)
         {

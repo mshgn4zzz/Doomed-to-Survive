@@ -38,7 +38,7 @@ namespace Landing.PlayTests
         {
             var region = new FootprintRegion(BootSize);
             var gait = new MilaGait(subject);
-            var block = new MaterialPropertyBlock();
+            var hems = _scope.Resolve<ArtLibrary>().Hems;
             for (int kind = 1; kind <= 3; kind++)
             {
                 bool isLow = kind == 3;
@@ -67,15 +67,13 @@ namespace Landing.PlayTests
                     for (int angle = 0; angle < 360; angle += 30)
                     {
                         model.rotation = Quaternion.Euler(0, 180f - angle, 0);
-                        gait.Draw(model.forward, eye, step, isRun, isLow, true, pace, parts.IsEnabled);
+                        gait.Draw(model.forward, eye, step, isRun, isLow, true, pace);
                         parts.Draw(new InkFrame(subject, step, true), eye);
-                        subject.Surface.GetPropertyBlock(block);
                         int islands = region.MeasureIslands(_frame.ReadScene(camera, BootSize));
-                        int left = CountSole(camera, region, model, block.GetVector("_LeftAnkle"));
-                        int right = CountSole(camera, region, model, block.GetVector("_RightAnkle"));
-                        int gaps = CountGaps(camera, region, model, block.GetVector("_GaitRoot"));
-                        string pose = $"{subject.Current} at {angle}°, phase {step}, drive {drive}";
-                        Assert.Greater(Mathf.Min(left, right), 12, pose);
+                        Vector2Int feet = region.CountShoes(camera, subject.Surface);
+                        int gaps = region.CountWaistGaps(camera, subject.Surface, hems);
+                        string pose = $"{subject.Current} at {angle}°, phase {step}, drive {drive} • {feet}";
+                        Assert.Greater(Mathf.Min(feet.x, feet.y), 12, pose);
                         Assert.Less(islands, 36, pose);
                         Assert.LessOrEqual(gaps, 1, "Gap at the waist " + pose);
                     }

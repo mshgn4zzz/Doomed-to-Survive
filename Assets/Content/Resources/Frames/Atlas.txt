@@ -47,10 +47,6 @@ Stride Away1 161 1 165 508 1 85
 Stride Away2 521 0 166 509 1 75
 Stride Away3 871 5 171 504 1 72
 Stride Away4 1215 4 174 505 1 79
-DashInk Sprint1 35 447 371 433 1
-DashInk Sprint2 546 446 249 433 1
-DashInk Sprint3 905 450 375 428 1
-DashInk Sprint4 1429 446 255 427 1
 DashInk Sneak1 56 12 315 399 1
 DashInk Sneak2 539 9 244 399 1
 DashInk Sneak3 919 9 335 397 1
@@ -173,3 +169,57 @@ Kitchen Item16 0 0 256 256 0
 Kitchen Item17 256 0 256 256 0
 Kitchen Item18 512 0 256 256 0
 Kitchen Item19 768 0 256 256 0
+RushAxis RunFront1 113 535 206 481 1 110
+RushReturn RunFront2 489 526 217 486 1 106
+RushReturn RunFront3 136 534 218 482 1 102
+RushAxis RunFront4 470 526 211 485 1 113
+RushAxis RunBack1 123 10 219 494 1 104
+RushReturn RunBack2 468 9 214 494 1 113
+RushReturn RunBack3 114 9 216 497 1 110
+RushAxis RunBack4 485 9 201 492 1 99
+CrossRun RunNear1 181 36 515 832 1 247
+SprintForward RunNear2 659 672 349 636 1 179
+SprintForward RunNear3 58 42 415 601 1 236
+SprintForward RunNear4 667 5 358 637 1 175
+CrossRun RunFar1 1033 85 517 783 1 292
+SprintBack RunFar2 777 651 313 593 1 174
+SprintBack RunFar3 105 12 438 612 1 267
+SprintBack RunFar4 773 47 337 578 1 172
+RushSwing Sprint1 1028 37 570 834 1 314
+RunArc Sprint2 692 669 339 638 1 168
+RushSwing Sprint3 135 15 611 856 1 347
+DashInk Sprint4 546 446 249 433 1 125
+ProwlReturn ProwlFront1 184 641 333 600 1 185
+ProwlAxis ProwlFront2 751 643 327 593 1 152
+ProwlAxis ProwlFront3 166 641 346 600 1 161
+ProwlReturn ProwlFront4 753 642 318 597 1 173
+ProwlCross ProwlNear1 100 619 449 630 1 224
+ProwlCross ProwlNear2 741 622 377 627 1 159
+ProwlNear ProwlNear3 20 670 523 638 1 253
+ProwlNear ProwlNear4 677 670 449 638 1 177
+ProwlFar ProwlFar1 73 659 455 649 1 226
+ProwlFar ProwlFar2 709 676 377 632 1 145
+ProwlCross ProwlFar3 152 0 360 613 1 158
+ProwlFar ProwlFar4 725 6 364 644 1 135
+ProwlReturn ProwlBack1 175 11 313 604 1 140
+ProwlAxis ProwlBack2 769 16 323 599 1 180
+ProwlAxis ProwlBack3 183 13 318 602 1 179
+ProwlReturn ProwlBack4 767 16 320 599 1 149
+FootPlant LandFront1 113 524 166 491 1 67
+FootPlant LandNear1 412 524 170 490 1 72
+FootPlant LandSide1 690 524 170 490 1 65
+FootPlant LandFar1 975 526 168 489 1 64
+FootPlant LandBack1 1268 526 156 489 1 77
+FootPlant LandFront2 100 10 173 492 1 89
+FootPlant LandNear2 415 10 187 492 1 75
+FootPlant LandSide2 690 14 164 488 1 68
+FootPlant LandFar2 976 14 171 488 1 66
+FootPlant LandBack2 1267 12 157 490 1 79
+AimAngles AimFront 182 2 276 716 1 138
+AimAngles AimSide 656 2 329 716 1 100
+AimAngles AimFar 1188 2 307 716 1 125
+AimAngles AimBack 1729 6 261 712 1 133
+AimLine AimRifleFront 153 3 279 716 1 140
+AimLine AimRifleSide 638 1 387 718 1 104
+AimLine AimRifleFar 1186 0 375 718 1 126
+AimLine AimRifleBack 1736 4 269 716 1 133

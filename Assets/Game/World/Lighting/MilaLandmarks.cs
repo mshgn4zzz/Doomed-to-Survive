@@ -47,6 +47,14 @@ namespace Landing.World
                 case "Ready":
                     return new Vector4(192, 191.5f, 12.2f, 0);
 
+                case "AimSide":
+                case "AimRifleSide":
+                    return new Vector4(151, 168, 9.2f, 1);
+
+                case "AimFar":
+                case "AimRifleFar":
+                    return new Vector4(180, 161, 8.4f, 1);
+
                 case "PistolNear":
                     return new Vector4(83.4f, 95.7f, 6.18f, 0);
 
@@ -161,6 +169,24 @@ namespace Landing.World
                 case "WatchRifle":
                     return new Vector4(84, 93, 108, 93);
 
+                case "AimFront":
+                    return new Vector4(115.7f, 134f, 157f, 134f);
+
+                case "AimRifleFront":
+                    return new Vector4(118, 135, 159, 135);
+
+                case "AimSide":
+                    return new Vector4(145, 135, 145, 135);
+
+                case "AimRifleSide":
+                    return new Vector4(147, 136, 147, 136);
+
+                case "AimFar":
+                    return new Vector4(179, 136, 179, 136);
+
+                case "AimRifleFar":
+                    return new Vector4(182, 136, 182, 136);
+
                 case "PistolNear":
                     return new Vector4(72.5f, 80.4f, 93.6f, 80.1f);
 
@@ -212,6 +238,145 @@ namespace Landing.World
                 default:
                     return Vector4.zero;
             }
+        }
+
+        public Vector4 GetCollar(Sprite sprite, string pose)
+        {
+            switch (pose)
+            {
+                case "AimFront":
+                    return LocateCollar(sprite, 96, 123, .98f);
+
+                case "AimRifleFront":
+                    return LocateCollar(sprite, 96, 123, .954f);
+
+                case "PistolNear":
+                case "RifleNear":
+                    return LocateCollar(sprite, 74, 124, 1.058f);
+
+                case "PistolSide":
+                case "RifleSide":
+                    return LocateCollar(sprite, 64, 124, 1.078f);
+
+                case "PistolFar":
+                case "RifleFar":
+                    return LocateCollar(sprite, 63, 121, 1.076f);
+
+                case "AimFar":
+                    return LocateCollar(sprite, 92, 123, 1.037f);
+
+                case "AimBack":
+                    return LocateCollar(sprite, 92, 128, .968f);
+
+                case "AimRifleBack":
+                    return LocateCollar(sprite, 94, 128, .915f);
+
+                case "RunFront1":
+                    return LocateCollar(sprite, 112, 138, .953f);
+
+                case "RunFront2":
+                    return LocateCollar(sprite, 102, 144, .968f);
+
+                case "RunFront3":
+                    return LocateCollar(sprite, 99, 140, .930f);
+
+                case "RunFront4":
+                    return LocateCollar(sprite, 122, 136, .968f);
+
+                case "RunNear1":
+                    return LocateCollar(sprite, 200, 156, .878f);
+
+                case "RunNear2":
+                    return LocateCollar(sprite, 183, 162, .924f);
+
+                case "RunNear3":
+                    return LocateCollar(sprite, 248, 160, .880f);
+
+                case "RunNear4":
+                    return LocateCollar(sprite, 197, 149, .927f);
+
+                case "Sprint1":
+                    return LocateCollar(sprite, 222, 154, .916f);
+
+                case "Sprint3":
+                    return LocateCollar(sprite, 250, 150, .931f);
+
+                case "RunFar1":
+                    return LocateCollar(sprite, 208, 164, .836f);
+
+                case "Sprint4":
+                    return LocateCollar(sprite, 178, 150, .962f);
+
+                case "RunBack1":
+                    return LocateCollar(sprite, 103, 129, 1.019f);
+
+                case "RunBack2":
+                    return LocateCollar(sprite, 112, 130, .979f);
+
+                case "Blink":
+                    return LocateCollar(sprite, 83, 123, .927f);
+
+                case "Reload":
+                    return LocateCollar(sprite, 88, 128, .933f);
+
+                case "Uncap":
+                    return LocateCollar(sprite, 88, 136, .955f);
+
+                case "Raise":
+                    return LocateCollar(sprite, 79, 136, .945f);
+
+                case "Swallow":
+                    return LocateCollar(sprite, 92, 130, .874f);
+
+                case "StewOpen":
+                    return LocateCollar(sprite, 89, 134, .905f);
+
+                case "StewScoop":
+                    return LocateCollar(sprite, 91, 134, .894f);
+
+                case "StewEat":
+                    return LocateCollar(sprite, 91, 133, .908f);
+
+                case "MilkOpen":
+                    return LocateCollar(sprite, 84, 126, .909f);
+
+                case "MilkRaise":
+                    return LocateCollar(sprite, 74, 134, .906f);
+
+                case "MilkTaste":
+                    return LocateCollar(sprite, 91, 133, .895f);
+
+                case "CheckPills":
+                    return LocateCollar(sprite, 92, 136, .959f);
+
+                case "Dispense":
+                    return LocateCollar(sprite, 88, 137, .948f);
+
+                case "Dose":
+                    return LocateCollar(sprite, 83, 136, .917f);
+
+                case "PrepareAid":
+                    return LocateCollar(sprite, 90, 131, .923f);
+
+                case "OfferAid":
+                    return LocateCollar(sprite, 121, 155, .849f);
+
+                case "Bind":
+                    return LocateCollar(sprite, 131, 167, .844f);
+
+                case "Push":
+                    return LocateCollar(sprite, 201, 135, .908f);
+
+                default:
+                    return Vector4.zero;
+            }
+        }
+
+        private Vector4 LocateCollar(Sprite sprite, float x, float y, float scale)
+        {
+            float centre = x / 500 - sprite.pivot.x / sprite.pixelsPerUnit;
+            float neck = 1 - y / 500;
+            return new Vector4(centre, neck, scale - 1, neck - .097f);
         }
     }
 }

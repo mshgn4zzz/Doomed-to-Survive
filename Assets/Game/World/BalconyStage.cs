@@ -389,7 +389,7 @@ namespace Landing.World
             }
 
             _mila.Pivot.localPosition = Vector3.zero;
-            _gait.Show(movement.normalized, _camera.transform.position, _layers.IsEnabled);
+            _gait.Show(movement.normalized, _camera.transform.position);
         }
     }
 }

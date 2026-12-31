@@ -41,13 +41,13 @@ namespace Landing.World
             int perRow = reader.ReadUInt16();
             int count = reader.ReadUInt16();
 
-            if (columns < 2 || rows < 2 || count < 1 || perRow < 1 || count % perRow != 0)
+            if (columns < 2 || rows < 2 || count < 1 || perRow < 1)
             {
                 throw new InvalidDataException("Invalid control point layout in " + file);
             }
 
             int w = columns * perRow;
-            int h = rows * (count / perRow);
+            int h = rows * ((count + perRow - 1) / perRow);
 
             for (int i = 0; i < count; i++)
             {

@@ -46,6 +46,7 @@ namespace Landing.World
 
         public void Dispose()
         {
+            Poses.Dispose();
             _layers.Dispose();
             if (Transform != null)
             {
@@ -78,7 +79,7 @@ namespace Landing.World
                 case StudyMotion.Run:
                 case StudyMotion.Sneak:
                     _gait.Draw(forward, observer, playback.Phase, playback.Motion == StudyMotion.Run,
-                        playback.Motion == StudyMotion.Sneak, playback.Relief, isLayered: playback.IsLayered);
+                        playback.Motion == StudyMotion.Sneak, playback.Relief);
                     return;
 
                 case StudyMotion.Listen:

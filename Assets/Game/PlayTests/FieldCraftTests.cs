@@ -103,6 +103,118 @@ namespace Landing.PlayTests
             Assert.IsFalse(Mila.Poses.Craft.IsVisible);
         }
 
+        [UnityTest]
+        public IEnumerator CarryTheSameOpenBottleFromTheFirstFoldToTheLastSwallow()
+        {
+            yield return Meet();
+            Empty(Item.Water);
+            _mila.Pack.Add(Item.RawWater, 2);
+            _mila.Pack.Add(Item.Cloth, 1);
+            _mila.Pack.Add(Item.Scrap, 1);
+            _mila.Body.SpendNeeds(0, 24, 0);
+            yield return AwaitCondition(() => Session.Craft.IsActive, 1, "No filter");
+            Transform bottle = Drawing.GetTool("WaterBottle");
+            Transform funnel = Drawing.GetTool("DrinkingFilter");
+            Vector3 previous = bottle.position;
+            int samples = 0;
+            int sips = 0;
+            int pours = 0;
+            while (Session.Craft.IsActive || Session.MilaUse.IsActive)
+            {
+                samples++;
+                Drawing.FollowHands();
+                Assert.Less(samples, 443);
+                if (Session.MilaUse.IsActive && Session.MilaUse.Phase > .937f)
+                {
+                    yield return null;
+                    continue;
+                }
+
+                Assert.AreSame(bottle, Drawing.GetTool("WaterBottle"));
+                Assert.AreSame(Mila.Poses.Craft, Mila.Poses.Gesture);
+                Assert.IsFalse(Mila.Poses.Parcel.IsExchanging);
+                Drawing.CheckPose("Idle");
+                float travel = Vector3.Distance(previous, bottle.position);
+                Assert.Less(travel, .11f, $"Sample {samples} of the drink");
+                previous = bottle.position;
+                if (Session.Craft.IsActive)
+                {
+                    Assert.AreSame(funnel, Drawing.GetTool("DrinkingFilter"));
+                    Assert.Less(Vector3.Distance(bottle.TransformPoint(0, .135f, 0),
+                        funnel.TransformPoint(0, -.018f, 0)), .005f);
+                    if (Mila.Poses.Craft.IsPouring)
+                    {
+                        pours++;
+                    }
+                }
+                else if (Session.MilaUse.Phase > .157f && Session.MilaUse.Phase < .357f)
+                {
+                    Assert.AreSame(funnel, Drawing.GetTool("DrinkingFilter"));
+                    Drawing.CheckGrip(Sight.Eye, funnel.TransformPoint(-.111f, .026f, 0), true);
+                    if (Session.MilaUse.Phase > .226f)
+                    {
+                        Vector3 mouth = bottle.TransformPoint(0, .135f, 0);
+                        Assert.Greater(Vector3.Distance(mouth, funnel.TransformPoint(0, -.018f, 0)), .062f);
+                    }
+                }
+                else if (Session.MilaUse.Phase > .58f && Session.MilaUse.Phase < .675f)
+                {
+                    Assert.IsFalse(funnel.gameObject.activeInHierarchy);
+                    Assert.AreEqual(MilaMotion.Meal, Mila.Poses.Motion);
+                    Assert.AreEqual(Item.Water, Session.MilaUse.Item);
+                    Vector3 mouth = Mila.Actor.Ink.GetPaintPoint(149.5f, 182.3f, 0, true);
+                    Camera camera = Sight.Eye.GetComponent<Camera>();
+                    Drawing.CheckGrip(Sight.Eye, bottle.TransformPoint(.009f, -.029f, -.003f), false);
+                    Vector2 lips = camera.WorldToViewportPoint(mouth);
+                    Vector2 sip = camera.WorldToViewportPoint(bottle.TransformPoint(0, .136f, 0));
+                    Assert.Less(Vector2.Distance(lips, sip), .025f);
+                    sips++;
+                }
+
+                yield return null;
+            }
+
+            Assert.Greater(pours, 44);
+            Assert.Greater(sips, 6);
+            Assert.AreEqual(1, _mila.Pack.Count(Item.Water));
+            Assert.IsFalse(bottle.gameObject.activeInHierarchy);
+            Assert.IsFalse(Mila.Poses.IsRaised);
+            Assert.IsNull(Mila.Poses.Gesture);
+        }
+
+        [UnityTest]
+        public IEnumerator LetGoOfTheFreshWaterOnAHitBeforeAndAfterDrinking()
+        {
+            yield return Meet();
+            foreach (float phase in new[] { .267f, .813f })
+            {
+                Empty(Item.Water);
+                Empty(Item.RawWater);
+                _mila.Pack.Add(Item.RawWater, 2);
+                _mila.Pack.Add(Item.Filter, 1);
+                _mila.Body.SpendNeeds(0, 44, 0);
+                yield return AwaitCondition(() => Session.Craft.IsActive, 2, "No clean water");
+                Transform bottle = Drawing.GetTool("WaterBottle");
+                yield return AwaitCondition(() => Session.MilaUse.IsActive && Session.MilaUse.Phase > phase,
+                    5, "No drink");
+                Assert.AreSame(bottle, Drawing.GetTool("WaterBottle"));
+                int count = 2;
+                if (phase > .7f)
+                {
+                    count--;
+                }
+
+                Assert.AreEqual(count, _mila.Pack.Count(Item.Water));
+                _mila.Body.Hurt(7);
+                yield return null;
+                yield return null;
+                Assert.IsFalse(bottle.gameObject.activeInHierarchy);
+                Assert.IsNull(Mila.Poses.Gesture);
+                Assert.IsFalse(Session.MilaUse.IsActive);
+                Assert.AreEqual(count, _mila.Pack.Count(Item.Water));
+            }
+        }
+
         private IEnumerator Meet()
         {
             _isSeries = System.Environment.GetEnvironmentVariable("MILA_CONTACTS") == "1";
@@ -128,12 +240,31 @@ namespace Landing.PlayTests
                 Assert.IsTrue(model.IsVisible);
                 Assert.IsFalse(Mila.Poses.IsRaised);
                 Assert.AreEqual(MilaMotion.Craft, Mila.Poses.Motion);
-                isMaking |= Mila.Actor.Ink.Current == "OfferAid" || model.IsPouring;
-                isBinding |= Mila.Actor.Ink.Current == "Bind";
-                if (item == Item.Water)
+                if (item == Item.Bandage)
                 {
-                    Vector3 grip = Mila.Actor.Ink.GetPaintPoint(174, 193, .109f);
-                    Assert.Less(Vector3.Distance(model.Grip, grip), .05f);
+                    isMaking |= Mila.Actor.Ink.Current == "OfferAid";
+                    isBinding |= Mila.Actor.Ink.Current == "Bind";
+                }
+                else if (item == Item.Filter)
+                {
+                    Transform bottle = Drawing.GetTool("WaterBottle");
+                    Drawing.CheckGrip(Sight.Eye, bottle.TransformPoint(0, .04f, 0), false);
+                    if (craft.Phase < .71f)
+                    {
+                        Transform gauze = Drawing.GetTool("LooseBandage");
+                        Vector3 grip = gauze.TransformPoint(0, 0, .9f);
+                        Drawing.CheckGrip(Sight.Eye, grip, true);
+                        float gap = Vector3.Distance(grip, model.Funnel);
+                        isMaking |= gap > .131f;
+                        isBinding |= gap < .041f;
+                    }
+                }
+                else
+                {
+                    isMaking |= model.IsPouring;
+                    Drawing.CheckPour(Sight.Eye, craft.Phase > .129f && craft.Phase < .879f);
+                    Assert.Less(Vector3.Distance(model.Grip, Drawing.GetTool("PipeWater")
+                        .TransformPoint(0, -.044f, 0)), .003f);
                 }
 
                 if (model.IsPouring)

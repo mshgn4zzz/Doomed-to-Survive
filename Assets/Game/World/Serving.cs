@@ -14,7 +14,8 @@ namespace Landing.World
         public Serving(PropLibrary props, Transform frame, float side)
         {
             _side = side;
-            Cup = props.Add("MessMug", frame, FieldRig.PartnerLayer);
+            Cup = props.AddHeld("MessMug", frame);
+            Cup.localScale = Vector3.one * .825f;
             _broth = props.Add("SoupFill", Cup, FieldRig.PartnerLayer);
             _sweet = props.Add("MilkFill", Cup, FieldRig.PartnerLayer);
             _water = props.Add("WaterFill", Cup, FieldRig.PartnerLayer);
@@ -30,7 +31,7 @@ namespace Landing.World
         {
             Vector3 position = palm + Vector3.up * (.029f + lead * .008f);
             float tilt = (1 - lift) * 7;
-            Quaternion angle = Quaternion.Euler(2 - tilt, 163 + 37 * _side, tilt * _side);
+            Quaternion angle = Quaternion.Euler(2 - tilt, 90 + 56 * _side, tilt * _side);
             Cup.SetPositionAndRotation(position, Cup.parent.rotation * angle);
             Fill(result, amount);
         }

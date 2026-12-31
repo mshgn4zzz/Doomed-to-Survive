@@ -37,6 +37,33 @@ namespace Landing.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator RemoveTheOfferedItemIfInterruptedBeforeMilaArrives()
+        {
+            yield return MeetCompanion();
+            Motor.Warp(Mila.Position + Vector3.back * 3.28f);
+            yield return null;
+            LookAt(Mila.GetChest());
+            int stock = Session.Player.Pack.Count(Item.Water);
+            yield return OfferFromInventory(Item.Water);
+            var pair = Scope.Resolve<PaperHands>().Equipment;
+            yield return AwaitTransfer(() => pair.Prop != null && Mila.Actor.IsMoving, 1, "Did not approach");
+            Assert.IsFalse(Mila.Poses.Parcel.IsExchanging);
+            Transform bottle = pair.Prop;
+            Assert.AreEqual("WaterBottle", bottle.name);
+            Session.Player.Body.Hurt(3);
+            yield return null;
+            yield return null;
+            Assert.IsFalse(Session.Gift.IsActive);
+            Assert.AreEqual(stock + 1, Session.Player.Pack.Count(Item.Water));
+            Assert.IsFalse(bottle.gameObject.activeSelf);
+            yield return OfferFromInventory(Item.Tape);
+            yield return AwaitTransfer(() => Session.Gift.IsAccepted, 3, "Did not take the roll");
+            Assert.IsFalse(bottle.gameObject.activeInHierarchy);
+            Assert.AreEqual("Tape", Mila.Poses.Parcel.Prop.name);
+            yield return WatchStow();
+        }
+
+        [UnityTest]
         public IEnumerator FaceThePlayerDuringAShortStepBack()
         {
             yield return MeetCompanion();
@@ -65,6 +92,8 @@ namespace Landing.PlayTests
             Assert.IsTrue(Mila.Poses.Parcel.IsExchanging);
             Assert.AreEqual("PocketTorch", pair.Prop.name);
             Transform body = pair.Prop;
+            Material surface = body.GetComponentInChildren<MeshRenderer>().sharedMaterial;
+            Assert.AreNotEqual(Matrix4x4.zero, surface.GetMatrix("_ShadeRight"));
             Devices.Aim(false, true);
             yield return null;
             Devices.Aim(false, false);
@@ -77,6 +106,7 @@ namespace Landing.PlayTests
             Assert.IsFalse(Mila.Poses.Parcel.IsExchanging);
             Assert.IsNull(pair.Prop);
             Assert.IsFalse(Mila.IsLayered);
+            CheckClear(surface);
             yield return AwaitTransfer(() => Sight.Aim < .05f, 1, "Sight stayed raised");
             yield return OfferFromInventory(Item.Lamp);
             yield return AwaitTransfer(() => Session.Gift.Reaction > .566f, 2, "No inspection on retry");
@@ -92,6 +122,13 @@ namespace Landing.PlayTests
             Assert.IsNull(pair.Prop);
             Assert.AreEqual(stock + 1, bag.Count(Item.Lamp));
             Assert.AreEqual(lamps + 1, Session.Mila.Pack.Count(Item.Lamp));
+            CheckClear(surface);
+        }
+
+        private void CheckClear(Material surface)
+        {
+            Assert.AreEqual(Matrix4x4.zero, surface.GetMatrix("_ShadeRight"));
+            Assert.AreEqual(Matrix4x4.zero, surface.GetMatrix("_ShadeLeft"));
         }
 
         [UnityTest]

@@ -6,6 +6,7 @@ Shader "Landing/Contact"
         [PerRendererData] _Rect("UV", Vector) = (0,0,1,1)
         [PerRendererData] _MilaBend("Turn guides", 2D) = "gray" {}
         [PerRendererData] _MilaGrid("Control grid", Vector) = (0,0,0,0)
+        [PerRendererData] _SwapFoot("Switch support", Float) = 0
         [PerRendererData] _FootView("Bearing", Vector) = (0,0,0,0)
         [PerRendererData] _GaitRoot("Pelvis", Vector) = (0,0,0,0)
         [PerRendererData] _LeftAnkle("Left foot", Vector) = (0,0,0,0)
@@ -39,6 +40,7 @@ Shader "Landing/Contact"
             TEXTURE2D(_Steps);
             SAMPLER(sampler_MainTex);
             CBUFFER_START(UnityPerMaterial)
+                float _SwapFoot;
                 float4 _Rect, _MilaGrid, _FootView, _MilaStride, _Travel;
                 float _SoleWeight;
                 float4 _StepRect, _FootSpan, _Footing;
@@ -86,6 +88,7 @@ Shader "Landing/Contact"
                     return o;
                 }
                 float x = position.x * unity_SpriteProps.x;
+                if (_SwapFoot > .5) o.uv.x = 1 - o.uv.x;
                 UNITY_BRANCH if (_FootSpan.z != 0)
                     x += (_FootSpan.x + o.uv.x * _FootSpan.y) * sign(_FootSpan.w);
                 UNITY_BRANCH if (_MilaGrid.z > 0)

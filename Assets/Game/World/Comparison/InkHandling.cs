@@ -66,7 +66,7 @@ namespace Landing.World
                 _support = support.Offset;
             }
 
-            if (frame.IsArmed && (frame.IsMoving == false || name == "Aim" || name == "AimRifle"))
+            if (frame.IsArmed && (frame.IsMoving == false || name.StartsWith("Aim", System.StringComparison.Ordinal)))
             {
                 if (name == "ReloadRifle" || name == "Reload")
                 {
@@ -225,6 +225,18 @@ namespace Landing.World
                 _elbow = GetBlend(155, 188, 184, 150);
                 _shoulder = GetBlend(82, 195, 112, 147);
                 _barrel += new Vector3(-.0048f, .001f, .042f) * impulse;
+            }
+            else if (name == "AimRifleSide" || name == "AimRifleFar")
+            {
+                _elbow = GetBlend(118, 175, 176, 144);
+                _shoulder = GetBlend(63, 180, 119, 144);
+                _barrel += new Vector3(-.0043f, .001f, .045f) * impulse;
+            }
+            else if (name == "AimSide" || name == "AimFar")
+            {
+                _elbow = GetBlend(123, 150, 154, 138);
+                _shoulder = GetBlend(78, 157, 151, 145);
+                _barrel += new Vector3(-.0038f, .003f, .122f) * impulse;
             }
             else if (name == "Aim")
             {

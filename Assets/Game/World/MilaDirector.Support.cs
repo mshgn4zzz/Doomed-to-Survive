@@ -53,6 +53,19 @@ namespace Landing.World
                 return true;
             }
 
+            if (use.IsAutomatic && use.Phase < 1 && _session.Activity == Plan.Recover)
+            {
+                _nextCare = .47f;
+                _update = 0;
+                _mila.Show("Alarm", _motor.Position);
+                return true;
+            }
+
+            if (use.IsApplied && use.Phase >= 1 && (use.IsReceived || _mila.Poses.Craft.CanDrink(use)))
+            {
+                _parting = PartingLook + TurnTime;
+            }
+
             _update = 0;
             return false;
         }
@@ -250,13 +263,25 @@ namespace Landing.World
                     return false;
             }
 
-            if (IsNear(destination, .72f) || _enemy != null || _enemies.IsSafe() == false)
+            if (_enemy != null || _enemies.IsSafe() == false)
             {
                 _parting = 0;
                 return false;
             }
 
             Vector3 facing = Vector3.ProjectOnPlane(_motor.Position - _mila.Position, Vector3.up);
+            if (IsNear(destination, .72f))
+            {
+                if (_session.Activity == Plan.Guard && _orders.IsTogether())
+                {
+                    _mila.FaceRoute(facing);
+                    return true;
+                }
+
+                _parting = 0;
+                return false;
+            }
+
             if (_parting < TurnTime)
             {
                 facing = _mila.Actor.Ink.Heading;

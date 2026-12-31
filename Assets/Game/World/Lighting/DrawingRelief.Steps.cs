@@ -25,9 +25,8 @@ namespace Landing.World
                 _walk.Apply(_mark);
             }
 
-            bool isAiming = isEnabled && IsRaisedWeapon() && stance.w > 0 &&
-                (Views.Column == 1 || Views.Column == 3);
-            if (isWalking == false && isAiming == false)
+            bool isAiming = isEnabled && NeedsNearAnkles() && stance.w > 0 && Views.Column == 1;
+            if ((isWalking == false || stance.w <= 0) && isAiming == false)
             {
                 if (_steps != null)
                 {
@@ -62,14 +61,14 @@ namespace Landing.World
             _mark.SetTexture("_Steps", step.texture);
             if (isWalking)
             {
-                BindWalk(pose, step, stance.w > 0);
+                BindWalk(pose, step);
                 return;
             }
 
             BindFeet(GetWaist(pose.name), GetStepBand(step.name));
         }
 
-        private bool IsRaisedWeapon()
+        private bool NeedsNearAnkles()
         {
             return _frameName == "Aim" || _frameName == "AimRifle";
         }
@@ -130,6 +129,22 @@ namespace Landing.World
                 case "PistolBack":
                 case "RifleBack":
                     return new Vector4(.439f, 9, 111, 124);
+
+                case "AimFront":
+                case "AimRifleFront":
+                    return new Vector4(.438f, 50, 230, 270);
+
+                case "AimSide":
+                case "AimRifleSide":
+                    return new Vector4(.43f, 57, 162, 183);
+
+                case "AimFar":
+                case "AimRifleFar":
+                    return new Vector4(.42f, 43, 211, 249);
+
+                case "AimBack":
+                case "AimRifleBack":
+                    return new Vector4(.417f, 43, 225, 251);
 
                 case "Aim":
                     return new Vector4(.461f, 62, 268, 416);

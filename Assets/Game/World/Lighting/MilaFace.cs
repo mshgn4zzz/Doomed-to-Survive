@@ -125,7 +125,7 @@ namespace Landing.World
             _isApplied = true;
         }
 
-        public void SetReaction(ParcelAct act)
+        public void SetReaction(InkGesture act)
         {
             if (_gestures == null)
             {

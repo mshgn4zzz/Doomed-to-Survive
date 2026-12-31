@@ -13,7 +13,7 @@ namespace Landing.World
         private readonly Dictionary<Sprite, InkPiece[]> _separate = new Dictionary<Sprite, InkPiece[]>();
         private readonly Dictionary<Sprite, InkPiece[]> _cut = new Dictionary<Sprite, InkPiece[]>();
 
-        private InkPiece[] _exchange;
+        private InkPiece[] _sleeves;
 
         public InkPatterns()
         {
@@ -100,11 +100,11 @@ namespace Landing.World
             return result;
         }
 
-        public InkPiece[] GetExchange(Sprite idle)
+        public InkPiece[] GetSleeves(Sprite idle)
         {
-            if (_exchange != null)
+            if (_sleeves != null)
             {
-                return _exchange;
+                return _sleeves;
             }
 
             var parts = new List<InkSection>(_patterns["Idle"])
@@ -124,20 +124,20 @@ namespace Landing.World
                 })
             };
 
-            _exchange = _scissors.Cut(idle, parts, true);
-            return _exchange;
+            _sleeves = _scissors.Cut(idle, parts, true);
+            return _sleeves;
         }
 
         public void Dispose()
         {
-            if (_exchange != null)
+            if (_sleeves != null)
             {
-                foreach (InkPiece piece in _exchange)
+                foreach (InkPiece piece in _sleeves)
                 {
                     UnityEngine.Object.Destroy(piece.Drawing);
                 }
 
-                _exchange = null;
+                _sleeves = null;
             }
 
             Release(_cut);

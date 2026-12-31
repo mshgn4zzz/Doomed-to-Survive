@@ -114,10 +114,6 @@ namespace Landing.World
 
             IsWatching = _isWatching && IsLayered && CanWatch();
             Sample = Mathf.FloorToInt(_phase);
-            if (Motion == StudyMotion.Walk || Motion == StudyMotion.Run || Motion == StudyMotion.Sneak)
-            {
-                Sample = Mathf.FloorToInt(_phase + MilaGait.ArmLead) % 4;
-            }
 
             ListenYaw = 55f * (Ease(.52f, 1.16f) - Ease(1.86f, 2.64f));
             Expression = GetExpression();

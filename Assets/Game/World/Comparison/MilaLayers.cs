@@ -32,9 +32,10 @@ namespace Landing.World
             }
         }
 
-        public void Draw(InkFrame frame, Vector3 observer)
+        public void Draw(InkFrame frame, Vector3 observer, bool isCarrying = false)
         {
-            if (IsEnabled == false && frame.Exchange == null)
+            bool isCrossing = isCarrying && frame.IsMoving && frame.IsArmed == false;
+            if (IsEnabled == false && frame.Gesture == null && isCrossing == false)
             {
                 if (_isVisiting)
                 {
@@ -45,14 +46,14 @@ namespace Landing.World
                 return;
             }
 
-            _isVisiting = frame.Exchange != null;
+            _isVisiting = frame.Gesture != null || isCrossing;
 
             if (_puppet == null)
             {
                 _puppet = new InkPuppet(_ink, _art);
             }
 
-            _puppet.Show(frame, observer);
+            _puppet.Show(frame, observer, isCrossing, isCrossing && IsEnabled == false);
         }
 
         public void Dispose()

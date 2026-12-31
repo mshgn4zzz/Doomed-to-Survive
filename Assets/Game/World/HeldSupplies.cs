@@ -30,7 +30,6 @@ namespace Landing.World
             _library = library;
             _anchor = new GameObject("Equipment").transform;
             _anchor.SetParent(_view.transform, false);
-            _present = new ExchangeDisplay(library, _anchor, true);
             _leftArm = new PlayerSleeve(library, _anchor, true);
             _rightArm = new PlayerSleeve(library, _anchor, false);
             _anchor.gameObject.SetActive(false);
@@ -46,7 +45,7 @@ namespace Landing.World
             _clock += dt;
             if (session.Gift.IsActive == false)
             {
-                _present.Hide();
+                _partner.Withdraw();
             }
 
             ItemUse action = session.PlayerUse;

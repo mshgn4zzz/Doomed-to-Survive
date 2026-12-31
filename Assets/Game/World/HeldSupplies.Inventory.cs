@@ -60,7 +60,7 @@ namespace Landing.World
                     float depth = _projection.GetDepth(point.z);
                     point.z = Mathf.Clamp(depth, .345f, .596f);
                     float ratio = Mathf.Clamp(point.z / depth, .173f, 1.17f);
-                    size = Mathf.Lerp(1, ratio, extension);
+                    size = Mathf.Lerp(1, ratio, extension) * _partner.Act.Size;
                     target = _anchor.InverseTransformPoint(_view.ViewportToWorldPoint(point));
                     angle = Quaternion.Inverse(_anchor.rotation) * _partner.Rotation;
                 }
@@ -78,11 +78,10 @@ namespace Landing.World
 
             if (_gift.IsFromMila == _gift.IsAccepted)
             {
-                Prop = _present.Show(_gift, position, spin, size, 0, swell);
+                Prop = _partner.Offer(_gift, _anchor, position, spin, size, swell);
             }
             else
             {
-                _present.Hide();
                 Prop = null;
                 if (_phase > .917f)
                 {

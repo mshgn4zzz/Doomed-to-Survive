@@ -80,7 +80,7 @@ namespace Landing.PlayTests
                     }
 
                     var kit = Mila.Carry;
-                    kit.Align();
+                    Mila.AlignDrawing(0);
                     Assert.IsTrue(kit.IsVisible);
                     Assert.IsFalse(Mila.Poses.IsRaised);
                     Assert.Less(Vector3.Distance(kit.Pistol.position, kit.Holster.position), .0004f);
@@ -102,6 +102,48 @@ namespace Landing.PlayTests
             Mila.Actor.Ink.Show("Down");
             Mila.Carry.Align();
             Assert.IsFalse(Mila.Carry.IsVisible);
+        }
+
+        [UnityTest]
+        public IEnumerator KeepTheSlingAndPocketBehindTheMovingArmWithEitherDrawing()
+        {
+            Orders.Direct(Order.Hold);
+            Assert.IsTrue(Session.PartnerArms.TryTakeCarbine());
+            yield return null;
+            var ink = Mila.Actor.Ink;
+            var gait = new MilaGait(ink);
+            var properties = new MaterialPropertyBlock();
+            Transform camera = Sight.Eye;
+            camera.position = Mila.Position + Vector3.right * 2.71f + Vector3.up * 1.36f;
+            camera.LookAt(Mila.Position + Vector3.up * .86f);
+            for (int step = 0; step < 4; step++)
+            {
+                for (int kind = 1; kind <= 3; kind++)
+                {
+                    gait.Draw(Vector3.forward, camera.position, step + .18f, kind == 2, kind == 3, true);
+                    for (int mode = 0; mode < 2; mode++)
+                    {
+                        Mila.AlignDrawing(0);
+                        Assert.AreEqual(mode == 1, ink.Surface.forceRenderingOff);
+                        Transform arm = ink.Pivot.Find("Mila • layers/Arm");
+                        var sleeve = arm.GetComponent<SpriteRenderer>();
+                        Assert.IsTrue(sleeve.enabled && arm.gameObject.activeInHierarchy, ink.Current);
+                        Assert.AreSame(ink.Surface.sprite.texture, sleeve.sprite.texture);
+                        sleeve.GetPropertyBlock(properties);
+                        float separation = properties.GetVector("_MilaPiece").z;
+                        Vector3 view = Vector3.ProjectOnPlane(camera.position - Mila.Position, Vector3.up);
+                        Vector3 belt = Mila.Carry.Pistol.position - Mila.Position;
+                        float front = Vector3.Dot(view.normalized, belt);
+                        Assert.Greater(separation, front + .032f, ink.Current);
+                        Mila.ToggleLayers();
+                    }
+                }
+            }
+
+            ink.ShowDirection(ink.Views.Standing, Vector3.forward, camera.position);
+            Mila.AlignDrawing(0);
+            Assert.IsFalse(ink.Pivot.Find("Mila • layers").gameObject.activeSelf);
+            Assert.IsFalse(ink.Surface.forceRenderingOff);
         }
 
         [UnityTest]

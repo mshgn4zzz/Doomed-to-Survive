@@ -39,6 +39,8 @@ namespace Landing.World
                 case "Front3":
                 case "Front4":
                 case "LowFront":
+                case "AimFront":
+                case "AimRifleFront":
                 case "Ready":
                 case "WatchRifle":
                     return true;

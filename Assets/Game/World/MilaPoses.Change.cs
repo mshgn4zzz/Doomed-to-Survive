@@ -80,12 +80,12 @@ namespace Landing.World
             MilaPace pace = default)
         {
             string[] row = _ink.Views.Pistol;
-            string aim = "Aim";
+            string[] raised = _ink.Views.Sight;
             string kneel = "Kneel";
             if (Weapon.IsCarbine)
             {
                 row = _ink.Views.Rifle;
-                aim = "AimRifle";
+                raised = _ink.Views.SightRifle;
                 kneel = "KneelRifle";
             }
 
@@ -109,11 +109,9 @@ namespace Landing.World
                 scale = .719f;
             }
 
-            if (isAiming && _ink.Views.Column > 0 && _ink.Views.Column < 4)
+            if (isAiming)
             {
-                _ink.ShowPose(aim, _ink.Views.IsMirrored, scale, _frame.forward, stance, IsRelief,
-                    stride: stride, pace: pace);
-                return;
+                row = raised;
             }
 
             _ink.ShowDirection(row, _frame.forward, _observer.position, scale, isRelief: IsRelief,

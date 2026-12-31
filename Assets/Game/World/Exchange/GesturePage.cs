@@ -6,7 +6,7 @@ namespace Landing.World
 {
     public class GesturePage : IDisposable
     {
-        private const int GripCount = (int)GripDrawing.Trigger + 1;
+        private const int GripCount = (int)GripDrawing.Rest + 1;
         private const float Extent = 256;
         private readonly Texture2D _page;
         private readonly List<Sprite> _art = new List<Sprite>();
@@ -14,7 +14,7 @@ namespace Landing.World
         private readonly Sprite[] _rear = new Sprite[GripCount];
         private readonly Vector2[] _base = new Vector2[GripCount];
 
-        public GesturePage()
+        public GesturePage(Material paint = null)
         {
             _page = Resources.Load<Texture2D>("Paper/MilaGestures");
             if (_page == null)
@@ -22,10 +22,13 @@ namespace Landing.World
                 throw new MissingReferenceException("Missing Mila gesture atlas.");
             }
 
-            Upper = Cut("Upper arm", 0, 0, 64, 38, 6, 19);
-            Lower = Cut("Forearm", 66, 0, 82, 38, 80, 19);
-            Short = Cut("Short forearm", 151, 0, 51, 38, 166, 19);
-            Bend = Cut("Elbow", 204, 0, 32, 38, 220, 19);
+            if (paint != null)
+            {
+                Strokes = new Material(paint);
+                Strokes.EnableKeyword("MILA_ARM_CASTER");
+            }
+
+            Canvas = Cut("Gesture", 0, 0, 248, 248, 124, 124);
             Add(GripDrawing.Fist, 1, 0, 22, 5);
             Add(GripDrawing.Cradle, 3, 0, 20, 5);
             Add(GripDrawing.Trace, 0, 1, 39, 9);
@@ -34,16 +37,15 @@ namespace Landing.World
             Add(GripDrawing.Brush, 0, 2, 20, 3);
             Add(GripDrawing.Trigger, 1, 2, 23, 5);
             Add(GripDrawing.Loose, 2, 0, 20, 5);
+            Add(GripDrawing.Rest, 2, 3, 18.976f, 4.034f);
             _rear[(int)GripDrawing.Fist] = GetCell("Fingers about grip", 0, 0);
             _rear[(int)GripDrawing.Trigger] = _rear[(int)GripDrawing.Fist];
             _rear[(int)GripDrawing.Pinch] = GetCell("Opposed thumb", 2, 1);
             _rear[(int)GripDrawing.Cradle] = _front[(int)GripDrawing.Loose];
         }
 
-        public Sprite Upper { get; }
-        public Sprite Lower { get; }
-        public Sprite Short { get; }
-        public Sprite Bend { get; }
+        public Sprite Canvas { get; }
+        public Material Strokes { get; }
 
         public Sprite GetFront(GripDrawing grip)
         {
@@ -68,6 +70,10 @@ namespace Landing.World
             }
 
             _art.Clear();
+            if (Strokes != null)
+            {
+                UnityEngine.Object.Destroy(Strokes);
+            }
         }
 
         private void Add(GripDrawing grip, int column, int row, float x, float y)

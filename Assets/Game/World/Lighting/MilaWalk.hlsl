@@ -29,13 +29,6 @@ float SeatShoe(float4 foot, float3 ankle, WalkPaper paper)
     return clamp(min(heel, toe) - bottom, -.054 * ankle.z, .006 * ankle.z);
 }
 
-float SquatWeight(float2 axes)
-{
-    if (_MilaStride.y < 2.5 || _MilaStance.w > 0) return 0;
-    float facing = smoothstep(.687, .957, axes.x);
-    return facing * (1 - smoothstep(.02, .87, _GaitPace.x));
-}
-
 void SetTrack(float4 knee, float4 foot, WalkPaper paper, out float4 thigh, out float4 ankle)
 {
     float2 socket = paper.hip + float2(knee.w * .054 * paper.axes.x, 0);
@@ -54,46 +47,9 @@ void SetTrack(float4 knee, float4 foot, WalkPaper paper, out float4 thigh, out f
     float folded = _MilaStride.y > 2.5 ? 1 - _GaitPace.x : 0;
     joint.y = min(joint.y, socket.y + .019 + .068 * folded);
     joint.x = lerp(joint.x, (socket.x + shoe.x) * .5, headOn * .36);
-    float seated = SquatWeight(paper.axes);
-    float forward = smoothstep(.57, .993, paper.axes.x);
-    float2 kneel = float2(knee.w * .041, socket.y - .006);
-    kneel.x = lerp(joint.x, kneel.x, forward);
-    joint.xy = lerp(joint.xy, kneel, seated);
-    socket.x += knee.w * .014 * seated;
-    socket.y -= .066 * seated;
     float overlap = knee.w * (-paper.axes.y * .091) + paper.axes.x * (knee.z * .37 + foot.z * .22);
     thigh = float4(socket, joint.xy);
     ankle = float4(shoe, overlap);
-}
-
-float2 SetTorso(float2 local, float2 axes, float signX)
-{
-    float stride = _MilaStride.y;
-    float height = (1 - _MilaBelt.y) * _MilaBelt.z;
-    float crown = _StepBasis.y * signX;
-    float sprint = _GaitPace.y * _GaitPace.x;
-    float extension = lerp(.506, .454, sprint);
-    float forward = lerp(.012, .158, sprint);
-    if (stride > 2.5)
-    {
-        extension = .437;
-        forward = .147;
-    }
-    if (_MilaStance.w > 0)
-    {
-        float tuck = stride > 1.5 ? -.023 : 0;
-        local.y += tuck * smoothstep(.034, .349, local.y);
-        return local;
-    }
-
-    float body = max(.16, height - .111);
-    float tilt = clamp((forward * axes.y - crown) / body, -.36, .36);
-    float2 turn = float2(cos(tilt),sin(tilt));
-    float2 position = float2(dot(turn, local), dot(turn, local.yx * float2(1,-1)));
-    float head = body * turn.x - crown * turn.y + .111;
-    float shift = clamp(extension - head, -.08, .069);
-    position.y += shift * smoothstep(-.046, .245, local.y);
-    return position;
 }
 
 float2 FrameLimb(float2 uv, float4 leg, float4 ankle)
@@ -146,9 +102,9 @@ float3 PlaceTrack(float2 uv, float3 origin, float3 ray, float2 eye, float height
         float2 change = p * (_MilaJoint.w - 1) + float2(-p.y,p.x) * _MilaJoint.z + _MilaPiece.xy;
         local += change * float2(mirror, 1) * _MilaBelt.z;
     }
-    float2 position = SetTorso(local, paper.axes, mirror) + paper.hip;
-    float sit = SquatWeight(paper.axes);
-    position.y -= .011 * sit;
+    if (_MilaStride.y > 1.5)
+        local.y -= .023 * smoothstep(.034, .349, local.y);
+    float2 position = local + paper.hip;
     float2 shift = FlinchOffset(o.frameUV.y, _MilaPulse);
     position += shift * _MilaBelt.z;
     o.paper = float4(position, paper.axes);
@@ -288,10 +244,8 @@ WalkLayer TraceLeg(float2 p, float2 axes, float4 leg, float4 shoe, float pitch, 
     float profile = 1 - front;
     float lowSide = _MilaStride.y > 2.5 ? smoothstep(.67, .968, abs(axes.y)) : 0;
     float3 widths = float3(.051, .056 + profile*.005, .034) + float3(.012, .007, 0) * lowSide;
-    float seated = SquatWeight(axes);
-    widths += float3(-.002, -.009, .008) * seated;
     float3 top = BoneDistance(p,hip,joint,widths,.299);
-    float3 calfSize = float3(.034,.038,.0245) + float3(.004, .002, .004) * seated;
+    float3 calfSize = float3(.034,.038,.0245);
     float3 calf = BoneDistance(p,joint,cuff,calfSize*lerp(1,shoe.z,.53),.36);
     float blend = saturate(.5 + .5 * (top.x - calf.x) / .026);
     float distance = lerp(top.x,calf.x,blend) - .026 * blend * (1 - blend);
@@ -348,18 +302,6 @@ WalkLayer TraceLeg(float2 p, float2 axes, float4 leg, float4 shoe, float pitch, 
     normal = lerp(normal, clamp(normal * .578 + pad * .369, -.97,.97), headCap * fold);
     normal.y += clamp(ridge * 11,-.16,.16) * roll * fold;
     normal.y += hollow * rear * .138;
-    UNITY_BRANCH if (seated > .008 && _MilaStride.z < .5)
-    {
-        float2 shift = leg.zw - float2(isLeft ? .041 : -.041, .218);
-        float2 source = p - shift;
-        float artY = clamp(source.y / .646, .192, .371);
-        float2 at = float2(.493 + source.x / _MilaAspects.x / .646, artY);
-        float2 art = lerp(_SpriteRect.xy,_SpriteRect.zw, saturate(at));
-        half4 original = SAMPLE_TEXTURE2D_LOD(_FoldedKnees,sampler_MainTex,art,0);
-        float mask = smoothstep(.081,.138,source.y) * (1-smoothstep(.221,.244,source.y));
-        mask *= 1 - smoothstep(.097,.107,abs(source.x));
-        skin = lerp(skin, original.rgb, seated * mask * original.a);
-    }
 
     layer.paint = half4(lerp(skin,dark,stroke) * shadow, step(distance, 0));
     layer.edge = 1 - smoothstep(outline * .73,outline, -distance);
@@ -379,10 +321,10 @@ WalkLayer TraceLeg(float2 p, float2 axes, float4 leg, float4 shoe, float pitch, 
     float cap = .104;
     half4 toe = SAMPLE_TEXTURE2D_GRAD(_Steps, sampler_MainTex, _StepRect.xy + boot * _StepRect.zw,
         ddx(boot) * _StepRect.zw, ddy(boot) * _StepRect.zw);
-    if (boot.x >= _FootSpan.y && boot.x <= _FootSpan.z && boot.y >= 0 && boot.y <= cap && toe.a > .45)
+    float tucked = smoothstep(.49, .92, axes.x) * (1-smoothstep(.079,.15,joint.y-shoe.y));
+    bool behind = tucked > .12 && top.x < 0 && p.y > joint.y - .036;
+    if (!behind && boot.x >= _FootSpan.y && boot.x <= _FootSpan.z && boot.y >= 0 && boot.y <= cap && toe.a > .45)
     {
-        float tucked = smoothstep(.49, .92, axes.x) * (1-smoothstep(.079,.15,joint.y-shoe.y));
-        if (tucked > .12 && top.x < 0 && p.y > joint.y - .036) return layer;
         layer.paint = half4(toe.rgb * shadow, 1);
         layer.relief = SAMPLE_TEXTURE2D_GRAD(_StepSurface, sampler_Relief, boot, ddx(boot), ddy(boot));
         float2 n = RotateInk(layer.relief.xy * 2 - 1, rotation * float2(1,-1));
@@ -398,19 +340,14 @@ WalkLayer TraceLeg(float2 p, float2 axes, float4 leg, float4 shoe, float pitch, 
     return layer;
 }
 
-bool ReadShorts(float2 p, float2 axes, float2 knee, float outline, out WalkLayer cloth)
+bool ReadShorts(float2 p, float2 axes, float outline, out WalkLayer cloth)
 {
     float2 hip = float2(dot(_GaitRoot.xz, axes), _GaitRoot.y);
     float2 at = p - hip;
     at.x *= _FootSpan.w;
     float turn = smoothstep(.19, .77, abs(axes.y));
-    float lean = saturate((hip.y - knee.y) * 5);
-    float leanForward = 1 - lean;
     at.x -= turn * (.006 - at.y * .203);
-    bool isCrouched = _MilaStride.y > 2.5 && _MilaStance.w == 0 && _MilaStride.z < 1.5;
-    bool isFront = _MilaStride.y <= 2.5 && _MilaStance.w == 0 && _MilaStride.z < .5;
-    float halfWidth = isCrouched ? lerp(.119,.104,turn) : lerp(.101,.084,turn);
-    if (isFront) halfWidth = .109;
+    float halfWidth = lerp(.101,.084,turn);
     float diagonal = smoothstep(.25,.645,abs(axes.y)) * (1-smoothstep(.74,.97,abs(axes.y)));
     if (_MilaStride.y < 2.5)
     {
@@ -421,44 +358,18 @@ bool ReadShorts(float2 p, float2 axes, float2 knee, float outline, out WalkLayer
     float rise = arc * arc;
     float seam = lerp(.008, .041,turn);
     float edge = (at.x - seam) / halfWidth;
-    float dip = smoothstep(-.05, .06, edge) * turn;
-    float bottom = -.042 + .011 * rise - .011 * exp(-abs(edge) * 11);
-    bottom += turn * (leanForward * .022 * edge + .014 * dip);
-    if (!isCrouched)
-    {
-        float cuff = .011 * diagonal;
-        bottom = -.034 - cuff * (1 - rise * .49) + .008 * rise - .006 * exp(-abs(edge) * 11);
-        bottom += .014 * diagonal * at.x / halfWidth;
-    }
-    if (isFront)
-    {
-        float curve = abs(edge) * 2 - 1;
-        float kneeLift = lerp(_RightKnee.y, _LeftKnee.y, smoothstep(-.044,.044,at.x));
-        float hem = 1 - curve * curve;
-        float lift = smoothstep(.245,.39,kneeLift) * smoothstep(.002,.047,abs(at.x));
-        bottom = -.058 + .005 * hem + .014 * lift;
-        halfWidth -= .009 * smoothstep(-.036,.048,at.y);
-    }
-    float rounding = isFront ? .009 : lerp(.031,.041,turn);
-    float top = isCrouched ? .089 : .06;
+    float cuff = .011 * diagonal;
+    float bottom = -.034 - cuff * (1 - rise * .49) + .008 * rise - .006 * exp(-abs(edge) * 11);
+    bottom += .014 * diagonal * at.x / halfWidth;
+    float rounding = lerp(.031,.041,turn);
+    float top = .06;
     float2 q = float2(abs(at.x) - halfWidth + .012 * smoothstep(.01,.064,at.y),
         max(bottom-at.y, at.y - top + .021 * rise)) + rounding;
     float d = length(max(q,0)) + min(max(q.x,q.y),0) - rounding;
     cloth = (WalkLayer)0;
     if (d > 0) return false;
-    float sit = SquatWeight(axes);
-    if (sit > .001)
-    {
-        float2 delta = float2(abs(at.x), at.y);
-        float2 centre = float2(.046, -.159 + .116 * sit);
-        float2 span = float2(.0444, .078) * (.9 + .1 * sit);
-        float2 kneePoint = (delta - centre) / span;
-        if (dot(kneePoint,kneePoint) < 1) return false;
-    }
-
     float u = saturate(at.x / halfWidth * .5 + .5);
     float v = saturate((at.y - bottom) / (.088 - bottom));
-    if (isFront) v = saturate((at.y - bottom) / .062);
     if (_FootSpan.w < 0) u = 1-u;
     float2 tex = lerp(_ClothBand.xy, _ClothBand.zw, float2(u,v));
     half3 ink = SAMPLE_TEXTURE2D_LOD(_Underlay, sampler_MainTex, _Patch.xy + tex * _StepBasis.zw, 0).rgb;
@@ -480,47 +391,44 @@ WalkLayer ReadTrack(Varyings i, float outline)
     UNITY_BRANCH if (separate && _Highlight.a <= .01)
     {
         if (_MilaPiece.w < -2.5)
+            ReadShorts(i.paper.xy, i.paper.zw, outline, cloth);
+        else
         {
-            ReadShorts(i.paper.xy, i.paper.zw, first ? i.leftThigh.zw : i.rightThigh.zw, outline, cloth);
-            return cloth;
+            bool left = _MilaPiece.w > -1.5;
+            cloth = TraceLeg(i.paper.xy, i.paper.zw, left ? i.leftThigh : i.rightThigh,
+                left ? i.leftShoe : i.rightShoe, left ? _LeftAnkle.w : _RightAnkle.w, left == first ? 1 : .846, outline, left);
         }
-        bool left = _MilaPiece.w > -1.5;
-        return TraceLeg(i.paper.xy, i.paper.zw, left ? i.leftThigh : i.rightThigh,
-            left ? i.leftShoe : i.rightShoe, left ? _LeftAnkle.w : _RightAnkle.w, left == first ? 1 : .846, outline, left);
     }
-    if (abs(i.paper.y - _GaitRoot.y) < .104)
+    else
     {
-        covered = ReadShorts(i.paper.xy, i.paper.zw, first ? i.leftThigh.zw : i.rightThigh.zw, outline, cloth);
-        if (covered && !separate && (_Highlight.a <= .01 || cloth.edge <= .01)) return cloth;
-    }
-    WalkLayer nearLayer = TraceLeg(i.paper.xy, i.paper.zw, first ? i.leftThigh : i.rightThigh,
-        first ? i.leftShoe : i.rightShoe, first ? _LeftAnkle.w : _RightAnkle.w, 1, outline, first);
-    WalkLayer farLayer = TraceLeg(i.paper.xy, i.paper.zw, first ? i.rightThigh : i.leftThigh,
-        first ? i.rightShoe : i.leftShoe, first ? _RightAnkle.w : _LeftAnkle.w, .846, outline, !first);
-    if (separate)
-    {
-        if (_MilaPiece.w < -2.5)
+        if (abs(i.paper.y - _GaitRoot.y) < .104)
+            covered = ReadShorts(i.paper.xy, i.paper.zw, outline, cloth);
+        if (!covered || separate || (_Highlight.a > .01 && cloth.edge > .01))
         {
-            cloth.edge *= 1 - max(nearLayer.paint.a,farLayer.paint.a);
-            return cloth;
+            WalkLayer nearLayer = TraceLeg(i.paper.xy, i.paper.zw, first ? i.leftThigh : i.rightThigh,
+                first ? i.leftShoe : i.rightShoe, first ? _LeftAnkle.w : _RightAnkle.w, 1, outline, first);
+            WalkLayer farLayer = TraceLeg(i.paper.xy, i.paper.zw, first ? i.rightThigh : i.leftThigh,
+                first ? i.rightShoe : i.leftShoe, first ? _RightAnkle.w : _LeftAnkle.w, .846, outline, !first);
+            if ((separate && _MilaPiece.w < -2.5) || (!separate && covered))
+                cloth.edge *= 1 - max(nearLayer.paint.a,farLayer.paint.a);
+            else if (separate)
+            {
+                bool onTop = (_MilaPiece.w > -1.5) == first;
+                float other = onTop ? farLayer.paint.a : nearLayer.paint.a;
+                float occlusion = max(cloth.paint.a, other);
+                cloth = nearLayer;
+                if (!onTop) cloth = farLayer;
+                cloth.edge *= 1 - occlusion;
+            }
+            else if (nearLayer.paint.a > .5)
+            {
+                cloth = nearLayer;
+                cloth.edge *= 1 - farLayer.paint.a;
+            }
+            else
+                cloth = farLayer;
         }
-        bool onTop = (_MilaPiece.w > -1.5) == first;
-        WalkLayer result = nearLayer;
-        if (!onTop) result = farLayer;
-        float other = onTop ? farLayer.paint.a : nearLayer.paint.a;
-        result.edge *= 1 - max(cloth.paint.a, other);
-        return result;
     }
-    if (covered)
-    {
-        cloth.edge *= 1 - max(nearLayer.paint.a,farLayer.paint.a);
-        return cloth;
-    }
-    if (nearLayer.paint.a > .5)
-    {
-        nearLayer.edge *= 1 - farLayer.paint.a;
-        return nearLayer;
-    }
-    return farLayer;
+    return cloth;
 }
 #endif

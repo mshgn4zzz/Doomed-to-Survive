@@ -5,11 +5,10 @@ namespace Landing.World
     public class InkMotion
     {
         private readonly InkHandling _handling = new InkHandling();
-        private ParcelAct _exchange;
+        private InkGesture _gesture;
         private float _breath;
         private float _step;
         private float _bounce;
-        private float _swing;
         private float _tail;
         private float _arm;
         private float _farArm;
@@ -24,11 +23,10 @@ namespace Landing.World
         public void Sample(InkFrame frame, Vector4 stride, bool isFlipped, string name,
             InkPiece[] parts)
         {
-            _exchange = frame.Exchange;
+            _gesture = frame.Gesture;
             _breath = Mathf.Sin(frame.Seconds * Mathf.PI * .5f);
             _step = 0;
             _bounce = 0;
-            _swing = 0;
             _isSeparated = frame.IsSeparated;
             _isArmed = frame.IsArmed;
             if (stride.y > 0)
@@ -36,11 +34,10 @@ namespace Landing.World
                 float phase = stride.x * Mathf.PI * .5f;
                 _step = Mathf.Sin(phase - .3f);
                 _bounce = Mathf.Sin(2 * phase - .4f);
-                _swing = Mathf.Sin(phase);
+
                 if (isFlipped)
                 {
                     _step *= -1;
-                    _swing *= -1;
                 }
             }
 
@@ -54,7 +51,7 @@ namespace Landing.World
                 return;
             }
 
-            SetArms(frame, name);
+            SetArms(frame);
             _handling.Sample(frame, parts, name, _breath, _bounce);
         }
 
@@ -65,7 +62,7 @@ namespace Landing.World
                 return Vector4.zero;
             }
 
-            if (_exchange != null && name == "Head")
+            if (_gesture != null && name == "Head")
             {
                 return new Vector4(0, .254f, 0, -17f);
             }
@@ -81,15 +78,15 @@ namespace Landing.World
                 return GetOffset(piece);
             }
 
-            if (_exchange != null)
+            if (_gesture != null)
             {
                 switch (name)
                 {
                     case "Head":
-                        return _exchange.Head;
+                        return _gesture.Head;
 
                     case "Tail":
-                        return new Vector3(0, 0, _exchange.Tail);
+                        return new Vector3(0, 0, _gesture.Tail);
 
                     default:
                         return Vector3.zero;
@@ -124,27 +121,16 @@ namespace Landing.World
             }
         }
 
-        private void SetArms(InkFrame frame, string name)
+        private void SetArms(InkFrame frame)
         {
             _tail = -.089f * _step + .055f * _breath;
-            _arm = -.033f * _swing - .006f * _breath;
+            _arm = -.006f * _breath;
             _farArm = -_arm;
-            if (frame.IsCrouching)
+            if (frame.IsMoving)
             {
-                _arm *= .19f;
-                _farArm *= .19f;
-            }
-            else if (name == "Far1" && frame.IsRunning == false)
-            {
-                _arm = -.014f;
-                _farArm = -.103f + .118f * _swing;
-            }
-            else if (name == "Far2" || name == "Far4" || name == "Near2" || name == "Near4" ||
-                name == "Sprint2" || name == "Sprint4" || name == "Walk4" || name == "Walk2")
-            {
-                _tail *= .24f;
-                _arm *= .169f;
-                _farArm *= .169f;
+                _arm = 0;
+                _farArm = 0;
+                _tail *= .23f;
             }
         }
 

@@ -92,12 +92,15 @@ namespace Landing.PlayTests
             var caster = volume.GetComponent<MeshRenderer>();
             Assert.AreEqual(ShadowCastingMode.ShadowsOnly, caster.shadowCastingMode);
             Assert.IsTrue(caster.sharedMaterial.shader.isSupported);
-            Assert.AreEqual(50, art.Guides.Count);
-            Assert.AreEqual(105, art.Relief.FormCount);
+            Assert.AreEqual(102, art.Guides.Count);
+            Assert.AreEqual(155, art.Relief.FormCount);
             Assert.IsFalse(art.Guides.Grid.isReadable);
             var rows = new[] { _rows.Standing, _rows.Crouch, _rows.Pistol,
-                _rows.Rifle, _rows.Walking[0], _rows.Walking[1],
-                _rows.Walking[2], _rows.Walking[3] };
+                _rows.Rifle, _rows.Sight, _rows.SightRifle, _rows.Walking[0], _rows.Walking[1],
+                _rows.Walking[2], _rows.Walking[3],
+                _rows.Running[0], _rows.Running[1], _rows.Running[2], _rows.Running[3],
+                _rows.Creeping[0], _rows.Creeping[1], _rows.Creeping[2], _rows.Creeping[3],
+                _rows.Landing[0], _rows.Landing[1] };
             foreach (string[] row in rows)
             {
                 float step = 180f / (row.Length - 1);
@@ -464,7 +467,7 @@ namespace Landing.PlayTests
                 if (isWet)
                 {
                     MilaCraft model = _sprite.Poses.Craft;
-                    _drawing.CheckPose("PrepareAid");
+                    _drawing.CheckPour(_sight.Eye);
                     Assert.Less(Vector3.Distance(model.Outlet, model.Mouth), .001f);
                     Assert.Less(Vector3.Distance(model.End, model.Funnel), .001f);
                     Assert.Greater(model.Outlet.y, model.End.y);
@@ -503,7 +506,7 @@ namespace Landing.PlayTests
             var session = _scope.Resolve<Expedition>();
             yield return Press(Key.Digit2);
             var samples = new bool[4];
-            var arms = new[] { "Front1", "Front4", "Front3", "Front4" };
+            var arms = new[] { "Front1", "Front2", "Front3", "Front4" };
             for (int i = 0; i < 42; i++)
             {
                 int phase = _playback.Sample;
@@ -782,29 +785,9 @@ namespace Landing.PlayTests
             yield return Press(Key.Z);
             Camera camera = Camera.main;
             var volume = _sprite.Surface.GetComponentInChildren<MeshRenderer>();
-            var lamp = new GameObject("Overhead spot").AddComponent<Light>();
-            lamp.type = LightType.Spot;
-            lamp.range = 5;
-            lamp.spotAngle = 91;
-            lamp.innerSpotAngle = 76;
-            lamp.intensity = 24;
-            lamp.shadows = LightShadows.Hard;
-            lamp.shadowBias = .02f;
-            lamp.shadowNormalBias = .05f;
             Vector3 centre = _floor.Centre;
-            lamp.transform.position = centre + Vector3.up * 2.67f;
-            lamp.transform.rotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
             var active = new System.Collections.Generic.List<Light>();
-
-            foreach (Light light in Object.FindObjectsByType<Light>())
-            {
-                if (light.isActiveAndEnabled && light != lamp)
-                {
-                    active.Add(light);
-                    light.enabled = false;
-                }
-            }
-
+            Light lamp = LightTheFloor(active);
             try
             {
                 camera.transform.position = centre + new Vector3(.35f, 2.6f, -1.65f);
@@ -844,12 +827,7 @@ namespace Landing.PlayTests
                 _sprite.Surface.enabled = true;
                 volume.enabled = true;
 
-                foreach (Light light in active)
-                {
-                    light.enabled = true;
-                }
-
-                Object.Destroy(lamp.gameObject);
+                RestoreLights(active, lamp);
             }
         }
 
@@ -957,12 +935,11 @@ namespace Landing.PlayTests
                     Assert.AreEqual(rows[playback.Sample][side], _sprite.Surface.sprite.name);
                     var projected = new MaterialPropertyBlock();
                     volume.GetPropertyBlock(projected);
-                    MaterialPropertyBlock ink = Properties();
-                    Assert.AreEqual(ink.GetVector("_LeftAnkle"), projected.GetVector("_LeftAnkle"));
-                    Assert.AreEqual(ink.GetVector("_RightAnkle"), projected.GetVector("_RightAnkle"));
-                    Assert.AreEqual(ink.GetVector("_LeftKnee"), projected.GetVector("_LeftKnee"));
-                    Assert.AreEqual(ink.GetVector("_RightKnee"), projected.GetVector("_RightKnee"));
-                    Assert.AreNotEqual(ink.GetVector("_LeftAnkle"), ink.GetVector("_RightAnkle"));
+                    var art = _scope.Resolve<ArtLibrary>();
+                    Assert.AreSame(art.Shadows.Get(rows[playback.Sample][0]),
+                        volume.GetComponent<MeshFilter>().sharedMesh);
+                    Assert.AreEqual(Vector4.zero, projected.GetVector("_MilaStride"));
+                    Assert.AreEqual(Vector4.zero, Properties().GetVector("_StepCut"));
 
                     if (isStudy == false)
                     {

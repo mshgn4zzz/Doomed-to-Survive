@@ -84,6 +84,34 @@ namespace Landing.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator MoveTheCollarWithTheHeadWhenOnlyTheDrawingIsMirrored()
+        {
+            yield return OpenMap();
+            var point = new GameObject("Mila • looking either way");
+            try
+            {
+                var image = new PaperActor(_scope.Resolve<ArtLibrary>(), point.transform, 1.77f, "Idle", true);
+                var properties = new MaterialPropertyBlock();
+                image.Show("RunNear3");
+                image.Surface.GetPropertyBlock(properties);
+                Vector4 collar = properties.GetVector("_MilaCollar");
+                Assert.Greater(collar.x, .08f);
+                Assert.Less(collar.z, -.09f);
+                image.Show("RunNear3", true);
+                image.Surface.GetPropertyBlock(properties);
+                Vector4 reflected = new Vector4(-collar.x, collar.y, collar.z, collar.w);
+                Assert.AreEqual(reflected, properties.GetVector("_MilaCollar"));
+                image.Show("RunNear3");
+                image.Surface.GetPropertyBlock(properties);
+                Assert.AreEqual(collar, properties.GetVector("_MilaCollar"));
+            }
+            finally
+            {
+                Object.Destroy(point);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator UseTheDrawnAnklesWhenInspectingAnAimWithoutADirectionalRow()
         {
             yield return OpenMap();
@@ -157,6 +185,34 @@ namespace Landing.PlayTests
             }
         }
 
+        [UnityTest]
+        public IEnumerator SwitchTheContactShadowWithTheSupportingFootOnTheFirstFrame()
+        {
+            yield return OpenMap();
+            Transform model = _floor.Illustration;
+            Vector3 eye = model.position + Vector3.back * 2.6f + Vector3.up * 1.35f;
+            _sight.Eye.position = eye;
+            var properties = new MaterialPropertyBlock();
+            var contact = _sprite.Surface.transform.parent.Find("Contact").GetComponent<SpriteRenderer>();
+            foreach (int angle in new[] { 0, 180 })
+            {
+                model.rotation = Quaternion.Euler(0, angle, 0);
+                var view = new StudyPlayback();
+                view.Advance(new FieldInput { Selected = 2 }, 0);
+                _sprite.Reset();
+                for (int tick = 0; tick < 5; tick++)
+                {
+                    _sprite.Show(view, eye);
+                    string name = _sprite.Surface.sprite.name;
+                    contact.GetPropertyBlock(properties);
+                    bool isSwapped = name == "Front4" || name == "Away4";
+                    Assert.AreEqual(isSwapped, properties.GetFloat("_SwapFoot") > .5f, name);
+                    Assert.AreSame(_sprite.Surface.sprite, contact.sprite);
+                    view.Advance(default, .125f);
+                }
+            }
+        }
+
         private void ClearFacialDetails(SpriteRenderer layer)
         {
             var properties = new MaterialPropertyBlock();
@@ -204,6 +260,10 @@ namespace Landing.PlayTests
                     string context = $"{motion} {name} tick {tick}, bearing {90 * sign}";
                     Assert.Greater(region.AttachedCount, 1200, context);
                     Assert.Less(islands, 15, context);
+                    if (name == "AimSide" || name == "AimRifleSide")
+                    {
+                        Assert.Less(islands, 3, context);
+                    }
                 }
 
                 playback.Advance(default, 1f / 30f);
@@ -247,6 +307,7 @@ namespace Landing.PlayTests
             Transform model = _floor.Illustration;
             Vector3 centre = model.position;
             var block = new MaterialPropertyBlock();
+            var hems = _scope.Resolve<ArtLibrary>().Hems;
             playback.Advance(new FieldInput { Selected = (int)motion + 1 }, 0);
             _sprite.Reset();
             int increment = 20;
@@ -269,14 +330,31 @@ namespace Landing.PlayTests
                     Assert.AreEqual(playback.IsLayered, _sprite.Surface.forceRenderingOff, _sprite.Surface.sprite.name);
                     _sprite.Surface.GetPropertyBlock(block);
                     int islands = region.MeasureIslands(_frame.ReadScene(camera, BootSize));
-                    int left = CountSole(camera, region, model, block.GetVector("_LeftAnkle"));
-                    int right = CountSole(camera, region, model, block.GetVector("_RightAnkle"));
+                    int gaps;
+                    Vector2Int feet;
+                    if (motion == StudyMotion.Escort)
+                    {
+                        int left = CountSole(camera, region, model, block.GetVector("_LeftAnkle"));
+                        int right = CountSole(camera, region, model, block.GetVector("_RightAnkle"));
+                        feet = new Vector2Int(left, right);
+                        gaps = CountGaps(camera, region, model, block.GetVector("_GaitRoot"));
+                    }
+                    else
+                    {
+                        feet = region.CountShoes(camera, _sprite.Surface);
+                        gaps = region.CountWaistGaps(camera, _sprite.Surface, hems);
+                    }
+
                     string pose = _sprite.Surface.sprite.name;
-                    string check = $"{motion} {pose} {step}/16 at {angle}° with {left}, {right}, {islands}";
-                    Assert.Greater(Mathf.Min(left, right), 12, check);
+                    string check = $"{motion} {pose} {step}/16 at {angle}° with {feet}, {islands}";
+                    if (motion == StudyMotion.Run && (angle == 80 || angle == 100 || angle == 270))
+                    {
+                        float span = region.MeasureLowerSpan(camera, centre);
+                        Assert.That(span, Is.InRange(.191f, 1.216f), check);
+                    }
+
+                    Assert.Greater(Mathf.Min(feet.x, feet.y), 12, check);
                     Assert.Less(islands, 36, check);
-                    Vector4 hips = block.GetVector("_GaitRoot");
-                    int gaps = CountGaps(camera, region, model, hips);
                     Assert.LessOrEqual(gaps, 1, "Gap at the waist " + check);
                 }
 

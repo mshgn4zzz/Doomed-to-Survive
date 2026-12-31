@@ -42,7 +42,14 @@ namespace Landing.PlayTests
 
             Directory.CreateDirectory(directory);
             Camera camera = Camera.main;
-            RenderTexture target = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32);
+            int samples = 1;
+            if (camera.allowMSAA)
+            {
+                samples = Mathf.Max(1, QualitySettings.antiAliasing);
+            }
+
+            RenderTexture target = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32,
+                RenderTextureReadWrite.Default, samples);
             RenderTexture previous = RenderTexture.active;
             var canvases = UnityEngine.Object.FindObjectsByType<Canvas>();
             var overlays = new Dictionary<Canvas, float>();

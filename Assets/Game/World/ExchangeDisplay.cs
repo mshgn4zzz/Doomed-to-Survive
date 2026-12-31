@@ -3,6 +3,7 @@ using Landing.Application;
 using Landing.Combat;
 using Landing.Survival;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Landing.World
 {
@@ -10,9 +11,10 @@ namespace Landing.World
     {
         private readonly PropLibrary _props;
         private readonly Transform _mount;
-        private readonly int _layer;
-        private readonly bool _isHeld;
+        private readonly List<MeshRenderer> _parts = new List<MeshRenderer>();
+        private bool _isHeld;
         private readonly ParcelModel _item;
+        private readonly ServingSpoon _spoon;
         private readonly Dictionary<WeaponId, Transform> _weapons = new Dictionary<WeaponId, Transform>();
         private MarketBag _basket;
         private Transform _slide;
@@ -22,40 +24,57 @@ namespace Landing.World
         private Transform _button;
         private int _revision = -1;
 
-        public ExchangeDisplay(PropLibrary props, Transform mount, bool isHeld)
+        public ExchangeDisplay(PropLibrary props, Transform mount)
         {
             _props = props;
             _mount = mount;
-            _isHeld = isHeld;
-            _layer = FieldRig.PartnerLayer;
-            if (isHeld)
-            {
-                _layer = FieldRig.ModelLayer;
-            }
-
-            _item = new ParcelModel(props, mount, isHeld);
+            _item = new ParcelModel(props, mount, false);
+            _spoon = new ServingSpoon(props, mount);
         }
 
-        public Transform Current { get; private set; }
+        private Transform Current { get; set; }
+
+        public Transform Received
+        {
+            get
+            {
+                if (_isHeld)
+                {
+                    return null;
+                }
+
+                return Current;
+            }
+        }
 
         public void Present(Handover gift, ParcelAct act)
         {
-            Show(gift, act.Centre, act.Spin, act.Size, act.Mechanism, act.Sway);
+            Show(gift, _mount, act.Centre, act.Spin, act.Size, act.Mechanism, act.Sway);
             if (gift.IsWeapon == false && gift.IsBundle == false && gift.Item == Item.Bandage)
             {
                 Unwind(act);
             }
         }
 
-        public Transform Show(Handover gift, Vector3 position, Quaternion spin, float scale, float motion = 0,
-            float sway = 0)
+        public Transform Offer(Handover gift, Transform hand, Vector3 position, Quaternion spin, float scale,
+            float sway)
         {
+            Show(gift, hand, position, spin, scale, 0, sway);
+            return Current;
+        }
+
+        private void Show(Handover gift, Transform anchor, Vector3 position, Quaternion spin, float scale,
+            float motion, float sway)
+        {
+            bool isHeld = anchor != _mount;
+            bool isSwitching = Current == null || _isHeld != isHeld || _revision != gift.Revision;
             if (_revision != gift.Revision)
             {
                 Hide();
                 _revision = gift.Revision;
             }
 
+            _isHeld = isHeld;
             if (gift.IsWeapon)
             {
                 ShowWeapon(gift.Weapon.Id, motion);
@@ -64,21 +83,75 @@ namespace Landing.World
             {
                 if (_basket == null)
                 {
-                    _basket = new MarketBag(_props, _mount, _layer, _isHeld);
+                    _basket = new MarketBag(_props, _mount, FieldRig.PartnerLayer, false);
                 }
 
-                Current = _basket.Show(gift, spin, sway, motion);
+                Current = _basket.Show(gift, anchor, spin, sway, motion);
             }
             else
             {
                 Current = _item.Show(gift.Item, position, spin, scale);
                 Animate(gift.Item, motion);
-                return Current;
+            }
+
+            if (isSwitching)
+            {
+                MoveTo(anchor);
             }
 
             Current.SetLocalPositionAndRotation(position, spin);
             Current.localScale = Vector3.one * scale;
-            return Current;
+        }
+
+        private void MoveTo(Transform anchor)
+        {
+            Current.SetParent(anchor, false);
+            int layer = FieldRig.PartnerLayer;
+            var shadows = ShadowCastingMode.On;
+            if (_isHeld)
+            {
+                layer = FieldRig.ModelLayer;
+                shadows = ShadowCastingMode.Off;
+            }
+
+            Current.GetComponentsInChildren(true, _parts);
+            foreach (MeshRenderer piece in _parts)
+            {
+                piece.gameObject.layer = layer;
+                piece.sharedMaterial = _props.Passing;
+                piece.shadowCastingMode = shadows;
+                piece.receiveShadows = _isHeld == false;
+            }
+        }
+
+        public void Serve(Item meal, ParcelAct act)
+        {
+            if (act.IsStowed)
+            {
+                Hide();
+                return;
+            }
+
+            if (Current == null)
+            {
+                return;
+            }
+
+            Current.SetLocalPositionAndRotation(act.Centre, act.Spin);
+            if (meal == Item.Water || meal == Item.Stew)
+            {
+                _item.Lid.SetLocalPositionAndRotation(act.Lid.position, act.Lid.rotation);
+            }
+
+            _spoon.Show(meal, act);
+        }
+
+        public void Withdraw()
+        {
+            if (_isHeld)
+            {
+                Hide();
+            }
         }
 
         public void Hide()
@@ -104,6 +177,8 @@ namespace Landing.World
                 _slide = null;
             }
 
+            _spoon.Hide();
+            Current.SetParent(_mount, false);
             _item.Hide();
             _basket?.Hide();
             Current.gameObject.SetActive(false);
@@ -114,7 +189,7 @@ namespace Landing.World
         {
             if (_gauze == null)
             {
-                _gauze = _props.Add("LooseBandage", _mount, _layer);
+                _gauze = _props.Add("LooseBandage", _mount, FieldRig.PartnerLayer);
             }
 
             bool isUnrolling = act.Mechanism > .03f;
@@ -162,7 +237,7 @@ namespace Landing.World
         {
             if (_weapons.TryGetValue(id, out Transform weapon) == false)
             {
-                weapon = _props.Build(id, _mount, _layer, _isHeld);
+                weapon = _props.Build(id, _mount, FieldRig.PartnerLayer, false);
                 _weapons.Add(id, weapon);
                 if (id == WeaponId.Pump)
                 {

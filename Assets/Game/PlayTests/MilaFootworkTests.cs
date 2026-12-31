@@ -45,12 +45,12 @@ namespace Landing.PlayTests
         {
             var gait = new MilaGait(null);
             const float Speed = 4.6f;
-            gait.Advance(0, Speed * Speed, false);
+            gait.Advance(0, Speed * Speed, false, 0);
             Assert.AreEqual(0, gait.Contacts);
             float cycle = gait.Pace.Length;
             for (int i = 0; i < 24; i++)
             {
-                gait.Advance(cycle / 8, Speed * Speed, false);
+                gait.Advance(cycle / 8, Speed * Speed, false, cycle / (8 * Speed));
             }
 
             Assert.AreEqual(6, gait.Contacts);
@@ -100,7 +100,7 @@ namespace Landing.PlayTests
         private void CheckGround(float speed, bool isLow)
         {
             var gait = new MilaGait(null);
-            gait.Advance(0, speed * speed, isLow);
+            gait.Advance(0, speed * speed, isLow, 0);
             for (int angle = -180; angle < 180; angle += 15)
             {
                 Vector3 travel = Quaternion.Euler(0, angle, 0) * Vector3.forward;
@@ -125,7 +125,8 @@ namespace Landing.PlayTests
                         planted = point;
                     }
 
-                    Assert.Less(Vector3.Distance(planted, point), .001f);
+                    Assert.Less(Vector3.Distance(planted, point), .001f,
+                        $"speed {speed}, direction {angle}, step {phase}, low {isLow}");
                     Assert.AreEqual(.086f, ankle.y, .0001f);
                 }
 
@@ -136,7 +137,7 @@ namespace Landing.PlayTests
         private void CheckCycle(float speed, bool isLow)
         {
             var gait = new MilaGait(null);
-            gait.Advance(0, speed * speed, isLow);
+            gait.Advance(0, speed * speed, isLow, 0);
             Vector4 motion = gait.GetStride(Vector3.forward, Vector3.forward, isLow);
             for (int i = 0; i < 64; i++)
             {
@@ -161,7 +162,7 @@ namespace Landing.PlayTests
         private void ValidateLateralSteps(float speed, bool isLow)
         {
             var gait = new MilaGait(null);
-            gait.Advance(0, speed * speed, isLow);
+            gait.Advance(0, speed * speed, isLow, 0);
             for (int angle = -180; angle < 180; angle += 15)
             {
                 Vector3 travel = Quaternion.Euler(0, angle, 0) * Vector3.forward;

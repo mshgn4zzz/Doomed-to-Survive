@@ -14,12 +14,16 @@ namespace Landing.World
         private bool _isHot;
         private readonly Transform _handles;
         private readonly Transform _root;
+        private readonly MeshRenderer _lining;
+        private readonly MaterialPropertyBlock _folds = new MaterialPropertyBlock();
+        private readonly Vector4[] _shades = new Vector4[Capacity];
         private int _revision = -1;
         private int _visible;
 
         public MarketBag(PropLibrary library, Transform mount, int layer, bool isHeld)
         {
             _root = library.Add("StringBag", mount, layer, isHeld);
+            _lining = _root.GetComponent<MeshRenderer>();
             _handles = library.Add("BagLoops", _root, layer, isHeld);
             _handles.localPosition = Vector3.up * .076f;
             for (int i = 0; i < _slots.Length; i++)
@@ -28,7 +32,7 @@ namespace Landing.World
             }
         }
 
-        public Transform Show(Handover gift, Quaternion rotation, float sway, float catchUp)
+        public Transform Show(Handover gift, Transform anchor, Quaternion rotation, float sway, float catchUp)
         {
             _root.gameObject.SetActive(true);
             if (_revision != gift.Revision)
@@ -41,7 +45,7 @@ namespace Landing.World
             Quaternion level = Quaternion.identity;
             if (_isHot)
             {
-                Vector3 up = Quaternion.Inverse(rotation) * _root.parent.InverseTransformDirection(Vector3.up);
+                Vector3 up = Quaternion.Inverse(rotation) * anchor.InverseTransformDirection(Vector3.up);
                 level = Quaternion.FromToRotation(Vector3.up, up);
             }
 
@@ -69,12 +73,28 @@ namespace Landing.World
                     Quaternion.Euler(move * 7, move * 2, tilt + move * 4) * _rest[i]);
             }
 
+            ShadeLining();
             return _root;
         }
 
         public void Hide()
         {
             _root.gameObject.SetActive(false);
+        }
+
+        private void ShadeLining()
+        {
+            for (int i = 0; i < _visible; i++)
+            {
+                Transform part = _slots[i].Current;
+                Vector3 foot = _row[i].GetBase(part);
+                float radius = _row[i].Radius * part.localScale.x;
+                _shades[i] = new Vector4(foot.x, foot.y, foot.z, radius);
+            }
+
+            _folds.SetFloat("_LoadCount", _visible);
+            _folds.SetVectorArray("_LoadShades", _shades);
+            _lining.SetPropertyBlock(_folds);
         }
 
         private void Fill(Handover gift)

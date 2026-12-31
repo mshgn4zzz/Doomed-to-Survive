@@ -79,6 +79,8 @@ namespace Landing.World
             _relief.Shadow.ObserveFrom(eye);
         }
 
+        public float PoseScale => Pivot.localScale.y / _height;
+
         public void Show(string frame, bool isFlipped = false, float factor = 1)
         {
             ShowPose(frame, isFlipped, factor, Vector3.zero, Vector4.zero);
@@ -107,7 +109,7 @@ namespace Landing.World
             _relief.Shadow.SetHandsFree(isFree);
         }
 
-        public void ShowExchange(ParcelAct act, float mouth, float seconds)
+        public void ShowGesture(InkGesture act, float mouth, float seconds)
         {
             _face.Pose(act.Feeling, mouth, act.IsBlinking, seconds, false);
             _face.SetReaction(act);
@@ -147,6 +149,11 @@ namespace Landing.World
             {
                 frame = expression;
                 row = null;
+            }
+
+            if (stride.y > 0 && stance.w <= 0)
+            {
+                factor *= _art.Hems.GetBelt(frame).z;
             }
 
             SetFrame(frame, Views.IsMirrored, factor, stance.w > 0, false);
@@ -209,7 +216,10 @@ namespace Landing.World
             Sprite sprite = _paint.sprite;
             float altitude = 1 - y / sprite.rect.height;
             float side = (x - sprite.pivot.x) / sprite.pixelsPerUnit;
+            var pointOnPage = new Vector2(side, altitude);
+            Vector2 painted = _relief.FitPortrait(pointOnPage);
             float reach = side;
+            side = painted.x;
             if (_paint.flipX)
             {
                 side = -side;
@@ -223,7 +233,7 @@ namespace Landing.World
 
             Vector3 right = Vector3.Cross(view, Vector3.up);
             Vector2 bend = _bend.GetOffset(altitude);
-            Vector3 point = right * (side + bend.x) + Vector3.up * (altitude + bend.y);
+            Vector3 point = right * (side + bend.x) + Vector3.up * (painted.y + bend.y);
             if (Stride.y > 0 && Stance.w > 0)
             {
                 Vector4 belt = _art.Hems.GetBelt(_current);
@@ -278,6 +288,14 @@ namespace Landing.World
             }
 
             return Pivot.position + position + view * depth;
+        }
+
+        public Vector3 GetMuzzle(float x, float y, float depth)
+        {
+            Vector3 point = GetPaintPoint(x, y);
+            Vector3 toEye = _observer.position - point;
+            float range = Mathf.Max(.12f, Vector3.ProjectOnPlane(toEye, Vector3.up).magnitude);
+            return point + toEye * Mathf.Min(.41f, depth / range);
         }
 
         public Vector3 GetSightPoint()

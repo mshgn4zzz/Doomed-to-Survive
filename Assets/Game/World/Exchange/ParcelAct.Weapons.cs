@@ -6,6 +6,8 @@ namespace Landing.World
 {
     public partial class ParcelAct
     {
+        public float Sling => Ramp(_tuck, .173f, .927f);
+
         private void InspectWeapon(WeaponId id)
         {
             switch (id)
@@ -55,22 +57,22 @@ namespace Landing.World
             if (IsPistol)
             {
                 Mechanism = Beat(.346f, .412f, .424f, .45f);
-                point = new Vector3(-.117f + .029f * study, .041f + .082f * study, -.247f);
-                look = Quaternion.Euler(-26 - 18 * study + 21 * brace, 115 - 36 * study, -41 * study + 16 * brace);
+                point = new Vector3(-.036f - .003f * study, .043f + .092f * study, -.247f);
+                look = Quaternion.Euler(-26 - 18 * study + 21 * brace, 112 - 31 * study, -41 * study + 16 * brace);
                 magazine = new Vector3(.033f, -.019f, .03f);
                 pull = new Vector3(.004f, .115f, .068f - .049f * Mechanism);
-                aim = new Vector3(-.069f, .171f, -.307f);
+                aim = new Vector3(-.038f, .158f, -.271f);
                 muzzle = .104f;
                 lift = 14.7f;
             }
             else if (IsCarbine)
             {
                 Mechanism = Beat(.352f, .414f, .423f, .452f);
-                point = new Vector3(-.118f - .023f * study, .007f + .082f * study + .044f * brace, -.243f);
+                point = new Vector3(-.077f - .009f * study, .023f + .076f * study + .031f * brace, -.243f);
                 look = Quaternion.Euler(-13 + 19 * study, 92 + 6 * study, -22 * study - 47 * brace);
-                magazine = new Vector3(.003f, .038f, .262f);
-                pull = new Vector3(-.073f, .108f, .154f - .093f * Mechanism);
-                aim = new Vector3(-.114f, .124f, -depth);
+                magazine = new Vector3(.002f, .046f, .292f);
+                pull = new Vector3(-.056f, .078f, .154f - .093f * Mechanism);
+                aim = new Vector3(-.078f, .121f, -depth);
                 muzzle = .139f;
                 lift = 7.3f;
             }
@@ -78,16 +80,16 @@ namespace Landing.World
             {
                 Mechanism = Beat(.315f, .396f, .418f, .481f);
                 float draw = Step(.715f, .812f);
-                point = new Vector3(-.109f - .037f * draw, .023f - .055f * study + .035f * draw, -.24f);
+                point = new Vector3(-.094f - .022f * draw, .029f - .043f * study + .034f * draw, -.24f);
                 look = Quaternion.Euler(7 - 29 * study - 18 * brace, 82 + 17 * study, 38 * study - 13 * brace);
                 magazine = new Vector3(.006f, .039f, .267f);
-                pull = new Vector3(0, .051f, .325f - .133f * Mechanism);
-                aim = new Vector3(-.112f, .139f, -depth);
+                pull = new Vector3(0, .051f, .299f - .133f * Mechanism);
+                aim = new Vector3(-.074f, .123f, -depth);
                 muzzle = .116f;
                 lift = 11.6f;
             }
 
-            point += new Vector3(.033f, -.014f, .029f) * Mechanism;
+            point += new Vector3(.023f, -.011f, .028f) * Mechanism;
             point = Vector3.Lerp(point, aim, sight);
             point += new Vector3(-.014f, .017f, .054f) * tap;
             Quaternion target = Quaternion.LookRotation(_eye - point - Vector3.up * muzzle, Vector3.up);
@@ -126,12 +128,12 @@ namespace Landing.World
             }
 
             Vector3 socket = At(pull.x, pull.y, pull.z);
-            socket.y += .041f * Mathf.Sin(hand * Mathf.PI);
+            socket.y += .029f * Mathf.Sin(hand * Mathf.PI);
             var grip = new WristPose(GripDrawing.Fist, socket, 39 + 15 * brace, clear);
             Left = Left.MoveTo(grip, hand);
             if (IsPistol)
             {
-                var proud = new WristPose(GripDrawing.Brush, new Vector3(.105f, .055f, -.129f), 39, .012f);
+                var proud = new WristPose(GripDrawing.Brush, new Vector3(.061f, .068f, -.145f), 38, .012f);
                 Left = Left.MoveTo(proud, Beat(.459f, .566f, .762f, .88f));
             }
 
@@ -177,31 +179,39 @@ namespace Landing.World
         {
             float swing = Ramp(_tuck, 0, .53f);
             float loop = Ramp(_tuck, .598f, 1);
-            float pass = Ramp(_tuck, .496f, .753f);
+            float pass = Ramp(_tuck, .654f, .941f);
             float shift = Ramp(_tuck, .403f, 1);
-            var anchor = new Vector3(-.021f, -.003f, .288f);
+            var anchor = new Vector3(-.021f, -.194f, .448f);
             var axis = new Vector3(-.035f, -.995f, .092f);
+            Quaternion pocket = Quaternion.LookRotation(axis, Vector3.forward);
             if (IsCarbine)
             {
-                anchor = new Vector3(.081f, .048f, .178f);
-                axis = new Vector3(-.647f, -.808f, .132f);
+                anchor = _storage.position;
+                pocket = _storage.rotation;
             }
 
-            Quaternion pocket = Quaternion.LookRotation(axis, Vector3.forward);
             Quaternion side = Quaternion.LookRotation(new Vector3(.124f, -.956f, -.156f),
                 new Vector3(.736f, 0, .678f));
             Spin = Quaternion.Slerp(Spin, side, swing);
             Spin = Quaternion.Slerp(Spin, pocket, shift);
-            Size = Mathf.Lerp(Size, .839f, _tuck);
-            Vector3 path = Vector3.Lerp(Centre, new Vector3(-.312f, -.163f, -.108f), swing);
-            path.x = Mathf.Lerp(path.x, anchor.x, Ramp(_tuck, .562f, 1));
+            Vector3 path = Vector3.Lerp(Centre, new Vector3(-.39f, -.159f, -.177f), swing);
+            path.x = Mathf.Lerp(path.x, anchor.x, Ramp(_tuck, .718f, .971f));
+            path.y -= .081f * Mathf.Sin(Mathf.PI * swing);
             path.y = Mathf.Lerp(path.y, anchor.y, loop);
-            path.z = Mathf.Lerp(path.z, anchor.z, Ramp(_tuck, .304f, .806f));
+            path.z = Mathf.Lerp(path.z, anchor.z, Ramp(_tuck, .397f, .856f));
+            if (IsCarbine)
+            {
+                float liftOver = Ramp(_tuck, .653f, .814f) * (1 - Ramp(_tuck, .862f, .968f));
+                path.z += .041f * liftOver;
+                path.y += .059f * liftOver;
+            }
+
             Centre = path;
 
-            var turn = new WristPose(GripDrawing.Fist, At(0, .003f, 0), -117, .143f);
-            Right = Right.MoveTo(turn, Ramp(_tuck, 0, .185f));
-            var lift = new WristPose(GripDrawing.Brush, new Vector3(-.24f, -.166f, -.041f), -84);
+            float hold = .231f * Ramp(_tuck, .52f, .804f);
+            var turn = new WristPose(GripDrawing.Fist, At(0, .016f, hold), -93, .143f);
+            Right = Right.MoveTo(turn, Ramp(_tuck, 0, .124f));
+            var lift = new WristPose(GripDrawing.Brush, new Vector3(-.163f, -.239f, -.108f), -72);
             Right = Right.MoveTo(lift, pass);
             var slide = new WristPose(GripDrawing.Brush, new Vector3(.102f, -.081f, -.134f), -18, .042f);
             var relax = new WristPose(GripDrawing.Loose, new Vector3(.187f, -.197f, -.098f), -73);
@@ -219,15 +229,15 @@ namespace Landing.World
             float slide = Step(.344f, .582f);
             float watch = Beat(.54f, .64f, .746f, .866f);
             float nod = Beat(.718f, .758f, .767f, .821f);
-            var point = new Vector3(-.137f - .012f * trace, .04f + .024f * trace + .016f * shine, -.241f);
-            var angle = Quaternion.Euler(6 - 24 * shine, -39 * shine + 12 * trace, -6 - 60 * trace - 7 * shine);
-            angle *= Quaternion.AngleAxis(-48 * trace - 22 * shine - 16 * watch, Vector3.up);
+            var point = new Vector3(-.046f + .032f * trace, .057f + .003f * trace + .014f * shine, -.241f);
+            var angle = Quaternion.Euler(6 - 24 * shine, -39 * shine + 21 * trace, -6 - 34 * trace - 7 * shine);
+            angle *= Quaternion.AngleAxis(-61 * trace - 22 * shine - 16 * watch, Vector3.up);
             Place(point, angle);
             Right = new WristPose(GripDrawing.Fist, At(0, 0, 0), 46, .06f);
             Vector3 tip = At(-.011f, .11f + .202f * slide, -.012f);
             tip += Vector3.up * (.048f * Mathf.Sin(trace * Mathf.PI));
             var stroke = new WristPose(GripDrawing.Trace, tip, 21 + 36 * slide, .039f, .32f);
-            Left = new WristPose(GripDrawing.Loose, new Vector3(.151f, -.041f, -.149f), 36, .006f);
+            Left = new WristPose(GripDrawing.Loose, new Vector3(.042f, -.046f, -.102f), 36, .006f);
             Left = Left.MoveTo(stroke, trace);
             _tilt = -.048f + .138f * (slide - .51f) * trace + .082f * watch;
             _lift -= .01f * nod;
@@ -243,8 +253,8 @@ namespace Landing.World
             float heave = Beat(.529f, .673f, .692f, .757f);
             float drop = Beat(.672f, .744f, .759f, .828f);
             float polish = Mathf.Sin(44 * _time) * thumb;
-            var point = new Vector3(-.094f + .036f * heave,
-                -.037f - .048f * rotate + .062f * heave - .058f * drop, -.249f);
+            var point = new Vector3(-.069f + .036f * heave,
+                -.037f - .048f * rotate + .062f * heave - .058f * drop, -.277f);
             var angle = Quaternion.Euler(-13 + rotate * 27, -63 * rotate, -33 - rotate * 16 - 16 * heave);
             Place(point, angle);
             Right = new WristPose(GripDrawing.Fist, At(0, .031f, 0), 26 + 19 * heave, .031f);
@@ -264,12 +274,12 @@ namespace Landing.World
             float second = Beat(.492f, .61f, .624f, .712f);
             float tap = first + second;
             float tempo = Mathf.Sin(28.7f * (_time - .163f));
-            Vector3 point = new Vector3(-.107f + .042f * tempo * sweep, -.059f - .049f * tap, -.254f);
+            Vector3 point = new Vector3(-.078f + .041f * tempo * sweep, -.059f - .049f * tap, -.254f);
             Quaternion spin = Quaternion.Euler(-4, 17 + 27 * tempo * sweep, -39 - 46 * tap + (6 - 6 * tempo) * sweep);
             Place(point, spin);
             Right = new WristPose(GripDrawing.Fist, At(0, .064f, 0), 36 - 14 * tap, .04f);
             Left = new WristPose(GripDrawing.Cradle, At(0, .225f, 0), 37, .067f);
-            var drum = new WristPose(GripDrawing.Spread, new Vector3(.144f, -.032f - .012f * tap, -.222f), 17);
+            var drum = new WristPose(GripDrawing.Spread, new Vector3(.081f, -.018f - .006f * tap, -.211f), 23);
             Left = Left.MoveTo(drum, sweep);
             _tilt = .125f * tempo * sweep;
             _lift -= .012f * tap;

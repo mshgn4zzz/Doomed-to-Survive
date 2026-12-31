@@ -9,6 +9,8 @@ namespace Landing.World
     {
         private const int HeadLayer = 1;
         private const int BodyLayer = 2;
+        private const float SleeveClearance = .264f;
+        private const float TailDepth = -.17f;
 
         private readonly InkPatterns _patterns = new InkPatterns();
         private readonly Dictionary<string, SpriteRenderer> _layers = new Dictionary<string, SpriteRenderer>();
@@ -16,7 +18,6 @@ namespace Landing.World
         private readonly PaperActor _ink;
         private readonly InkGlance _glance;
         private readonly InkStrideParts _feet;
-        private readonly InkRunningArms _arms;
         private readonly InkPairs _pairs;
         private readonly InkEquipment _equipment = new InkEquipment();
         private readonly InkMotion _motion = new InkMotion();
@@ -24,19 +25,20 @@ namespace Landing.World
         private InkPiece[] _pieces;
         private Vector4 _label;
         private bool _isWalking;
+        private bool _isCovering;
+        private bool _isTrimmed;
 
         public InkPuppet(PaperActor ink, ArtLibrary art)
         {
             _ink = ink;
             _feet = new InkStrideParts(art);
             _glance = new InkGlance(art, _patterns);
-            _arms = new InkRunningArms(art, _patterns);
             _pairs = new InkPairs(art, _patterns);
             _root = new GameObject("Mila • layers").transform;
             _root.SetParent(_ink.Pivot, false);
         }
 
-        public void Show(InkFrame frame, Vector3 observer)
+        public void Show(InkFrame frame, Vector3 observer, bool isCovering = false, bool isTrimmed = false)
         {
             SpriteRenderer original = _ink.Surface;
             if (original.enabled == false)
@@ -45,16 +47,14 @@ namespace Landing.World
                 return;
             }
 
-            bool isRunning = _arms.CanReplace(frame.IsRunning, _ink);
-            bool isExact = frame.IsSeparated || isRunning;
             InkPiece[] drawing;
-            if (frame.Exchange != null)
+            if (frame.Gesture != null)
             {
-                drawing = _patterns.GetExchange(original.sprite);
+                drawing = _patterns.GetSleeves(original.sprite);
             }
             else
             {
-                drawing = _patterns.GetPieces(original.sprite, isExact);
+                drawing = _patterns.GetPieces(original.sprite, frame.IsSeparated);
             }
 
             if (drawing.Length == 0)
@@ -63,14 +63,15 @@ namespace Landing.World
                 return;
             }
 
-            original.forceRenderingOff = frame.IsRelief;
+            original.forceRenderingOff = frame.IsRelief && isTrimmed == false;
             if (frame.IsRelief == false)
             {
                 original.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
             }
 
-            bool isWalking = _ink.Stride.y > 0;
-            if (_pieces != drawing || _isWalking != isWalking)
+            bool isWalking = _ink.Stride.y > 0 && _ink.Stance.w > 0;
+            _isCovering = isCovering;
+            if (_pieces != drawing || _isWalking != isWalking || _isTrimmed != isTrimmed)
             {
                 foreach (SpriteRenderer renderer in _layers.Values)
                 {
@@ -79,6 +80,7 @@ namespace Landing.World
 
                 _pieces = drawing;
                 _isWalking = isWalking;
+                _isTrimmed = isTrimmed;
             }
 
             float sign = 1;
@@ -100,35 +102,33 @@ namespace Landing.World
                 ShowFootwork(frame.IsSeparated);
             }
 
-            bool isLooking = frame.IsLooking;
-            InkPiece back = null;
-            InkPiece front = null;
             InkPiece head = null;
             for (int i = 0; i < drawing.Length; i++)
             {
                 InkPiece piece = drawing[i];
-                if (frame.Exchange != null && (piece.Name == "Sleeve cut" || piece.Name == "Cuff cut"))
+                if (isTrimmed && IsFrontArm(piece.Name) == false)
                 {
                     continue;
                 }
 
-                if (isLooking && piece.Name == "Head")
+                if (frame.Gesture != null)
+                {
+                    bool isRaised = piece.Name == "Sleeve cut" && frame.Gesture.Reach > 0 ||
+                        piece.Name == "Cuff cut" && frame.Gesture.Support > 0;
+                    if (isRaised)
+                    {
+                        if (_layers.TryGetValue(piece.Name, out SpriteRenderer resting))
+                        {
+                            resting.enabled = false;
+                        }
+
+                        continue;
+                    }
+                }
+
+                if (frame.IsWatching && piece.Name == "Head")
                 {
                     head = piece;
-                    continue;
-                }
-
-                if (isRunning && (piece.Name == "Arm" || piece.Name == "FarArm"))
-                {
-                    if (_arms.IsRear(piece.Name))
-                    {
-                        back = piece;
-                    }
-                    else
-                    {
-                        front = piece;
-                    }
-
                     continue;
                 }
 
@@ -155,25 +155,35 @@ namespace Landing.World
                 }
                 else
                 {
-                    ShowLayer(piece.Name, piece.Drawing, piece.Offset, change, i + 1);
-                }
-            }
+                    string name = piece.Name;
+                    if (frame.IsMoving && frame.IsArmed == false)
+                    {
+                        if (name == "Leg")
+                        {
+                            name = "LeftLeg";
+                        }
+                        else if (name == "FarLeg")
+                        {
+                            name = "RightLeg";
+                        }
+                    }
 
-            if (front != null && back != null)
-            {
-                Sprite sleeve = _arms.Attach(_properties, true, frame.IsRelief);
-                Vector3 rear = _arms.GetChange(_motion.GetChange(back), true);
-                ShowLayer(back.Name, sleeve, back.Offset, rear, 1, true);
-                Sprite arm = _arms.Attach(_properties, false, frame.IsRelief);
-                Vector3 near = _arms.GetChange(_motion.GetChange(front), false);
-                ShowLayer(front.Name, arm, front.Offset, near, drawing.Length);
+                    ShowLayer(name, piece.Drawing, piece.Offset, change, i + 1);
+                }
             }
 
             if (head != null)
             {
                 _glance.Select(frame, _ink, observer);
                 Sprite portrait = _glance.Attach(_properties, original.flipX, frame.IsRelief, head);
-                ShowLayer(head.Name, portrait, head.Offset, _motion.GetChange(head), drawing.Length + 1);
+                _properties.SetVector("_MilaCollar", Vector4.zero);
+                Vector3 change = _motion.GetChange(head);
+                if (frame.IsRunning && frame.IsArmed == false)
+                {
+                    change.y -= .015f;
+                }
+
+                ShowLayer(head.Name, portrait, head.Offset, change, drawing.Length + 1);
             }
         }
 
@@ -208,6 +218,16 @@ namespace Landing.World
             {
                 UnityEngine.Object.Destroy(_root.gameObject);
             }
+        }
+
+        private bool IsFrontArm(string name)
+        {
+            if (_ink.Views.Column == 0)
+            {
+                return name == "Arm" || name == "FarArm";
+            }
+
+            return name == "Arm" && _ink.Views.Column < 4;
         }
 
         private void SetSource(SpriteRenderer original, Vector4 source, bool isSeparated)
@@ -275,6 +295,11 @@ namespace Landing.World
                 depth = .0035f;
             }
 
+            if (_isCovering && IsFrontArm(name))
+            {
+                depth = SleeveClearance;
+            }
+
             if (name == "Jersey")
             {
                 depth = -.008f;
@@ -283,6 +308,10 @@ namespace Landing.World
             if (isBehind)
             {
                 depth = -.021f;
+                if (name == "Tail")
+                {
+                    depth = TailDepth;
+                }
             }
 
             int role = order;

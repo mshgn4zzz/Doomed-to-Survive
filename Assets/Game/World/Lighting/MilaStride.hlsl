@@ -1,6 +1,13 @@
 #ifndef LANDING_MILA_STRIDE_INCLUDED
 #define LANDING_MILA_STRIDE_INCLUDED
 
+float3 PortraitPoint(float3 position, float4 collar)
+{
+    if (collar.z == 0 || position.y <= collar.w) return position;
+    float scale = collar.z * smoothstep(collar.w, collar.y, position.y);
+    return position + (position - float3(collar.xy,0)) * scale;
+}
+
 // Work in units of standing height. The same displacement drives the art,
 // the shoe contact on the floor and the mesh seen only by shadow cameras.
 float2 FlinchOffset(float y, float4 pulse)
