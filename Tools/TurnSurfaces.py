@@ -21,6 +21,8 @@ ROWS_OF_ART = [
     'WatchRifle RifleNear RifleSide RifleFar RifleBack'.split(),
     'AimFront Aim AimSide AimFar AimBack'.split(),
     'AimRifleFront AimRifle AimRifleSide AimRifleFar AimRifleBack'.split(),
+    'ReloadFront Reload ReloadSide ReloadFar ReloadBack'.split(),
+    'ReloadRifleFront ReloadRifle ReloadRifleSide ReloadRifleFar ReloadRifleBack'.split(),
     *[[f'Land{view}{i}' for view in ('Front', 'Near', 'Side', 'Far', 'Back')] for i in (1, 2)],
     *[[pose + str(step) for pose in series] for series in (
         ('Front', 'Near', 'Walk', 'Far', 'Away'),

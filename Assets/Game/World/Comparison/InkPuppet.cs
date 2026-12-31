@@ -295,6 +295,11 @@ namespace Landing.World
                 depth = .0035f;
             }
 
+            if (_ink.Current == "ReloadRifle" && name == "Sleeve")
+            {
+                depth = .035f;
+            }
+
             if (_isCovering && IsFrontArm(name))
             {
                 depth = SleeveClearance;

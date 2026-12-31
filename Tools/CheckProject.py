@@ -247,7 +247,7 @@ def check_mila_layers():
                 not 0 <= int(x0) < int(x1) <= atlas[lining] * 500 or not 0 <= int(y1) < int(y0) <= 500 or
                 any(not 0 < int(c) < atlas[lining] * 500 for c in centres)):
             raise ValueError(f"{shoe}: check shoe crop and leg samples")
-    for name in ("Reload", "ReloadRifle"):
+    for name in (stem + view for stem in ("Reload", "ReloadRifle") for view in ("", "Front", "Side", "Far")):
         if not {"Item", "Magazine", "Support", "Grip"} <= sections[name]:
             raise ValueError(f"{name}: reload needs distinct weapon, magazine and wrists")
     cuts = sum(map(len, sections.values()))
@@ -317,7 +317,7 @@ def character_drawings(root):
     atlas = {}
     for entry in (root / "Frames/Atlas.txt").read_text().splitlines():
         page, name, _, _, width, height, *_ = entry.split()
-        if page in {"Mila", "MilaTurn", "MilaLow", "MilaStride", "MilaPass", "MilaGuard", "AimAngles", "AimLine", "Talk", "Armed",
+        if page in {"Mila", "MilaTurn", "MilaLow", "MilaStride", "MilaPass", "MilaGuard", "AimAngles", "AimLine", "ReloadAngles", "ReloadLine", "Talk", "Armed",
                     "Step", "Stride", "DashInk", "Cover", "Partner", "Reflex", "Rations", "Remedies", "FirstAid",
                     "Passage", "Balustrade", "SprintForward", "RunArc", "SprintBack", "RushAxis",
                     "RushReturn", "RushSwing", "CrossRun", "ProwlCross", "ProwlNear", "ProwlFar", "ProwlReturn", "ProwlAxis", "FootPlant"}:
@@ -418,7 +418,7 @@ def check_shadow_volumes(is_threat=False):
         atlas.remove(turns[offset+1:offset+n+1].decode("ascii"))
         offset += n+1
     groups.update(prefix + str(n) for prefix in ("RunFront", "ProwlFront") for n in range(1, 5))
-    groups.update(("LandFront1", "LandFront2", "AimFront", "AimRifleFront"))
+    groups.update(("LandFront1", "LandFront2", "AimFront", "AimRifleFront", "ReloadFront", "ReloadRifleFront"))
     expected = atlas | groups
     if names != expected:
         raise ValueError(f"Unmatched shadows {names ^ expected}")

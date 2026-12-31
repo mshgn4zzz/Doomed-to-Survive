@@ -14,6 +14,7 @@ namespace Landing.World
         private float _utensil;
         private bool _isDrinking;
         private bool _isRaising;
+        private bool _isInserting;
 
         public void Sample(InkFrame frame, InkPiece[] parts, string name, float breath, float bounce)
         {
@@ -42,6 +43,7 @@ namespace Landing.World
                 }
             }
 
+            _isInserting = frame.IsChangingMagazine;
             _isDrinking = name == "Swallow";
             _isRaising = name == "Raise";
             _utensil = 0;
@@ -68,9 +70,9 @@ namespace Landing.World
 
             if (frame.IsArmed && (frame.IsMoving == false || name.StartsWith("Aim", System.StringComparison.Ordinal)))
             {
-                if (name == "ReloadRifle" || name == "Reload")
+                if (_isInserting)
                 {
-                    Exchange(frame.ReloadPhase, name == "Reload");
+                    Exchange(frame.ReloadPhase, name);
                 }
                 else
                 {
@@ -114,6 +116,11 @@ namespace Landing.World
 
         public Vector4 GetBend(string piece)
         {
+            if (_isInserting && piece == "Support" && _elbow.z > 0)
+            {
+                return Vector4.zero;
+            }
+
             switch (piece)
             {
                 case "Sleeve":
@@ -250,29 +257,69 @@ namespace Landing.World
             }
         }
 
-        private void Exchange(float phase, bool isPistol)
+        private void Exchange(float phase, string pose)
         {
             float draw = Ease(.253f, .421f, phase) - Ease(.487f, .647f, phase);
             float seat = Ease(.647f, .688f, phase) - Ease(.705f, .763f, phase);
-            float join = 1 - draw;
-            _barrel.z = .027f * draw - .013f * seat;
-            if (isPistol)
+            _barrel = Vector3.zero;
+            if (pose == "Reload")
             {
                 _elbow = GetBlend(131, 215, 153, 222);
-                _shoulder = GetBlend(82, 222, 127, 184);
-                _barrel.y -= .006f * join;
                 _magazine = Vector3.Lerp(new Vector3(-.011f, .022f, .018f), new Vector3(.003f, -.019f, -.062f), draw);
+            }
+            else if (pose == "ReloadRifle")
+            {
+                _elbow = GetBlend(117, 170, 142, 204);
+                _magazine = Vector3.Lerp(new Vector3(-.023f, .022f, .028f), new Vector3(.009f, -.019f, .079f), draw);
             }
             else
             {
-                _elbow = GetBlend(117, 170, 142, 204);
-                _shoulder = GetBlend(24, 199, 61, 190);
-                _barrel.x += .011f * join;
-                _barrel.y -= .006f * join;
-                _magazine = Vector3.Lerp(new Vector3(-.023f, .022f, .028f), new Vector3(.009f, -.019f, .079f), draw);
+                MoveClip(pose, draw);
             }
 
             _magazine.y += .004f * seat;
+        }
+
+        private void MoveClip(string pose, float draw)
+        {
+            switch (pose)
+            {
+                case "ReloadFront":
+                    _elbow = GetBlend(144, 186, 128, 191);
+                    _magazine = Vector3.Lerp(new Vector3(-.005f, .015f, -.026f),
+                        new Vector3(.004f, -.011f, -.024f), draw);
+                    break;
+
+                case "ReloadSide":
+                    _elbow = GetBlend(99, 208, 126, 201);
+                    _magazine = Vector3.Lerp(new Vector3(-.007f, .018f, -.088f),
+                        new Vector3(-.002f, -.007f, .023f), draw);
+                    break;
+
+                case "ReloadFar":
+                    _elbow = GetBlend(112, 213, 147, 205);
+                    _magazine = Vector3.Lerp(new Vector3(-.004f, .018f, -.036f),
+                        new Vector3(.002f, -.008f, -.011f), draw);
+                    break;
+
+                case "ReloadRifleFront":
+                    _elbow = GetBlend(155, 194, 139, 203);
+                    _magazine = Vector3.Lerp(new Vector3(-.008f, .011f, -.031f),
+                        new Vector3(.003f, -.009f, .015f), draw);
+                    break;
+
+                case "ReloadRifleSide":
+                    _elbow = GetBlend(100, 211, 131, 203);
+                    _magazine = Vector3.Lerp(new Vector3(-.011f, .014f, .029f),
+                        new Vector3(.006f, -.017f, .031f), draw);
+                    break;
+
+                case "ReloadRifleFar":
+                    _elbow = GetBlend(118, 206, 154, 216);
+                    _magazine = Vector3.Lerp(new Vector3(-.008f, .015f, .024f),
+                        new Vector3(.003f, -.008f, .031f), draw);
+                    break;
+            }
         }
 
         private Vector4 GetBlend(float startX, float startY, float endX, float endY)

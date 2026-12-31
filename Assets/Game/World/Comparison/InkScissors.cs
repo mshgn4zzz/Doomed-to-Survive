@@ -29,12 +29,13 @@ namespace Landing.World
                 }
             }
 
+            bool isReload = source.name.StartsWith("Reload", System.StringComparison.Ordinal);
             int previous = 0;
             foreach (int row in contours)
             {
                 if (row > previous)
                 {
-                    CutBand(parts, meshes, previous, row, width, isSeparated);
+                    CutBand(parts, meshes, previous, row, width, isSeparated, isReload);
                 }
 
                 previous = row;
@@ -50,7 +51,7 @@ namespace Landing.World
         }
 
         private void CutBand(IReadOnlyList<InkSection> parts, InkPieceMesh[] meshes, int top, int end, float width,
-            bool isSeparated)
+            bool isSeparated, bool isReload)
         {
             int count = 0;
             float mid = (top + end) * .5f;
@@ -93,6 +94,14 @@ namespace Landing.World
                 if (isSeparated)
                 {
                     overlap = .027f;
+                }
+                else if (isReload && top >= 129 && end <= 250)
+                {
+                    overlap = .29f;
+                    if (parts[index].Name == "Offhand" || parts[index].Name == "Support")
+                    {
+                        overlap = .77f;
+                    }
                 }
                 else if (index == 0)
                 {

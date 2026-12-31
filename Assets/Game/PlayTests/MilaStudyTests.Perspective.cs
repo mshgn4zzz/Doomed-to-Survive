@@ -183,7 +183,8 @@ namespace Landing.PlayTests
             CollectionAssert.IsSubsetOf(new[] { "Swallow", "StewEat", "Wrap2", "AidKit3", "Dose", "OfferAid",
                 "Bind", "Push", "Reload", "Blink", "RunFront1", "RunNear3", "Sprint4", "AimFront", "Aim",
                 "AimSide", "AimFar", "AimBack", "AimRifleFront", "AimRifle", "AimRifleSide", "AimRifleFar",
-                "AimRifleBack" }, checkedPoses);
+                "AimRifleBack", "ReloadFront", "ReloadSide", "ReloadFar", "ReloadBack", "ReloadRifleFront",
+                "ReloadRifle", "ReloadRifleSide", "ReloadRifleFar", "ReloadRifleBack" }, checkedPoses);
             Assert.IsEmpty(detail);
         }
 
@@ -195,7 +196,6 @@ namespace Landing.PlayTests
             }
 
             yield return (StudyMotion.Listen, 0, 8);
-            yield return (StudyMotion.Pistol, 0, 53);
             for (int yaw = 0; yaw <= 180; yaw += 45)
             {
                 if (yaw <= 90)
@@ -203,8 +203,8 @@ namespace Landing.PlayTests
                     yield return (StudyMotion.Run, yaw, 8);
                 }
 
-                yield return (StudyMotion.Pistol, yaw, 8);
-                yield return (StudyMotion.Carbine, yaw, 8);
+                yield return (StudyMotion.Pistol, yaw, 44);
+                yield return (StudyMotion.Carbine, yaw, 44);
             }
         }
 

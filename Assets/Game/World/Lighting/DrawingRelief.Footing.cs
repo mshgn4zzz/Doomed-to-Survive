@@ -101,7 +101,7 @@ namespace Landing.World
             {
                 span = MilaFootwork.KneelingSpan;
             }
-            else if (row == Views.Pistol || row == Views.Rifle || row == Views.Sight || row == Views.SightRifle)
+            else if (row == Views.Pistol || row == Views.Rifle || Views.IsGunLifted(row))
             {
                 span = MilaFootwork.GuardSpan;
             }
@@ -173,14 +173,26 @@ namespace Landing.World
                 case "LowBack":
                     return new Vector4(-.082f, .08f, .005f, .005f);
 
+                case "Reload":
+                    return new Vector4(-.131f, .083f, .007f, .019f);
+
+                case "ReloadRifle":
+                    return new Vector4(-.097f, .083f, .007f, .009f);
+
+                case "ReloadFront":
+                case "ReloadRifleFront":
                 case "AimFront":
                 case "AimRifleFront":
                     return new Vector4(-.137f, .135f, .005f, .005f);
 
+                case "ReloadBack":
+                case "ReloadRifleBack":
                 case "AimBack":
                 case "AimRifleBack":
                     return new Vector4(-.137f, .126f, .007f, .007f);
 
+                case "ReloadFar":
+                case "ReloadRifleFar":
                 case "AimFar":
                 case "AimRifleFar":
                     return new Vector4(-.125f, .099f, .02f, .006f);

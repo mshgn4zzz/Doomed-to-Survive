@@ -28,7 +28,7 @@ namespace Landing.World
             }
 
             float stride = Step;
-            if (top > InkScissors.Height * .78f)
+            if (top > InkScissors.Height * .78f || _section.Name == "Offhand")
             {
                 stride = ShoeStep;
             }

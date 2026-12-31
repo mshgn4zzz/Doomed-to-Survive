@@ -51,6 +51,11 @@ namespace Landing.World
                 return;
             }
 
+            if (frame.IsChangingMagazine)
+            {
+                _breath = 0;
+            }
+
             SetArms(frame);
             _handling.Sample(frame, parts, name, _breath, _bounce);
         }

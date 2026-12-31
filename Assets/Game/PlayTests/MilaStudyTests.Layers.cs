@@ -89,7 +89,7 @@ namespace Landing.PlayTests
             _devices.Aim(true, false);
             _playback.Advance(new FieldInput { Wheel = -12 }, 2.391f);
             yield return null;
-            Assert.AreEqual("ReloadRifle", _sprite.Surface.sprite.name);
+            Assert.AreEqual("ReloadRifleSide", _sprite.Surface.sprite.name);
             float time = _playback.Seconds;
             yield return Press(Key.M);
             Assert.AreNotSame(GetLayer("Item").sprite, GetLayer("Grip").sprite);

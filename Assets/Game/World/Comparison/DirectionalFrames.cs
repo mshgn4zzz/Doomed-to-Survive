@@ -26,6 +26,12 @@ namespace Landing.World
             new[] { "Front4", "Near4", "Walk4", "Far4", "Away4" }
         };
 
+        public string[] Reload { get; } = new[] { "ReloadFront", "Reload", "ReloadSide", "ReloadFar", "ReloadBack" };
+        public string[] ReloadRifle { get; } = new[]
+        {
+            "ReloadRifleFront", "ReloadRifle", "ReloadRifleSide", "ReloadRifleFar", "ReloadRifleBack"
+        };
+
         public string[][] Running { get; } = new[]
         {
             new[] { "RunFront1", "RunNear1", "Sprint1", "RunFar1", "RunBack1" },
@@ -54,6 +60,11 @@ namespace Landing.World
         public int Column { get; private set; }
         public float Angle { get; private set; }
         public float SectorsPerRadian { get; private set; }
+
+        public bool IsGunLifted(string[] row)
+        {
+            return row == Sight || row == SightRifle || row == Reload || row == ReloadRifle;
+        }
 
         public void Reset()
         {

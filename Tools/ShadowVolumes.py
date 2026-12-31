@@ -17,7 +17,7 @@ import openvdb as vdb
 from TurnSurfaces import ROOT, ROWS_OF_ART, STILL, STANDING
 
 
-SHEETS = set('Mila MilaTurn MilaLow MilaStride MilaPass MilaGuard AimAngles AimLine Talk Armed Step Stride DashInk Cover '
+SHEETS = set('Mila MilaTurn MilaLow MilaStride MilaPass MilaGuard AimAngles AimLine ReloadAngles ReloadLine Talk Armed Step Stride DashInk Cover '
              'Partner Reflex Rations Remedies FirstAid Passage Balustrade '
             'SprintForward RunArc SprintBack RushAxis RushReturn RushSwing CrossRun '
             'ProwlCross ProwlNear ProwlFar ProwlReturn ProwlAxis FootPlant'.split())
@@ -125,7 +125,7 @@ def fit_body(group, shapes, samples):
         d = max(d, .269)
     if is_walk:
         d = max(d, .334)
-    if is_still or pose in ('Ready', 'WatchRifle', 'AimFront', 'AimRifleFront'):
+    if is_still or pose in ('Ready', 'WatchRifle', 'AimFront', 'AimRifleFront', 'ReloadFront', 'ReloadRifleFront'):
         d = max(d, .166)
     x, y, z = axes(w, d, samples)
     correction = None

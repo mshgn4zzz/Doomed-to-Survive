@@ -223,3 +223,11 @@ AimLine AimRifleFront 153 3 279 716 1 140
 AimLine AimRifleSide 638 1 387 718 1 104
 AimLine AimRifleFar 1186 0 375 718 1 126
 AimLine AimRifleBack 1736 4 269 716 1 133
+ReloadAngles ReloadFront 182 3 276 716 1 138
+ReloadAngles ReloadSide 656 2 210 717 1 100
+ReloadAngles ReloadFar 1188 3 280 717 1 127
+ReloadAngles ReloadBack 1732 6 266 713 1 133
+ReloadLine ReloadRifleFront 152 3 280 719 1 140
+ReloadLine ReloadRifleSide 635 2 296 718 1 104
+ReloadLine ReloadRifleFar 1186 1 304 720 1 127
+ReloadLine ReloadRifleBack 1740 3 273 720 1 136

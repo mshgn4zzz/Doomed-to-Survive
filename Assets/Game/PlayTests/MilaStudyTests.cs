@@ -92,11 +92,12 @@ namespace Landing.PlayTests
             var caster = volume.GetComponent<MeshRenderer>();
             Assert.AreEqual(ShadowCastingMode.ShadowsOnly, caster.shadowCastingMode);
             Assert.IsTrue(caster.sharedMaterial.shader.isSupported);
-            Assert.AreEqual(102, art.Guides.Count);
-            Assert.AreEqual(155, art.Relief.FormCount);
+            Assert.AreEqual(112, art.Guides.Count);
+            Assert.AreEqual(163, art.Relief.FormCount);
             Assert.IsFalse(art.Guides.Grid.isReadable);
             var rows = new[] { _rows.Standing, _rows.Crouch, _rows.Pistol,
-                _rows.Rifle, _rows.Sight, _rows.SightRifle, _rows.Walking[0], _rows.Walking[1],
+                _rows.Rifle, _rows.Sight, _rows.SightRifle, _rows.Reload, _rows.ReloadRifle,
+                _rows.Walking[0], _rows.Walking[1],
                 _rows.Walking[2], _rows.Walking[3],
                 _rows.Running[0], _rows.Running[1], _rows.Running[2], _rows.Running[3],
                 _rows.Creeping[0], _rows.Creeping[1], _rows.Creeping[2], _rows.Creeping[3],
@@ -566,7 +567,7 @@ namespace Landing.PlayTests
             yield return new WaitForSeconds(.884f);
             _frame.Capture("Mila-Burst");
             yield return new WaitForSeconds(1.48f);
-            _drawing.CheckPose("ReloadRifle");
+            _drawing.CheckPose("ReloadRifleSide");
             Transform mag = _sprite.Poses.Weapon.Frame;
             _devices.Aim(true, false);
             yield return null;
@@ -583,7 +584,7 @@ namespace Landing.PlayTests
             Assert.AreEqual(Vector4.zero, Properties().GetVector("_MilaBody"));
             _devices.Aim(false, false);
             yield return new WaitForSeconds(.98f);
-            Assert.AreNotEqual("ReloadRifle", _sprite.Surface.sprite.name);
+            Assert.IsFalse(_sprite.Surface.sprite.name.StartsWith("ReloadRifle", System.StringComparison.Ordinal));
             yield return Press(Key.F9);
             Assert.IsTrue(_playback.Relief);
             Assert.IsFalse(_sprite.Poses.IsRaised);

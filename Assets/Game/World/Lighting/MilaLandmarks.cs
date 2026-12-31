@@ -244,6 +244,30 @@ namespace Landing.World
         {
             switch (pose)
             {
+                case "ReloadFront":
+                    return LocateCollar(sprite, 95, 127, .99f);
+
+                case "ReloadSide":
+                    return LocateCollar(sprite, 66, 126, .988f);
+
+                case "ReloadFar":
+                    return LocateCollar(sprite, 86, 126, 1.015f);
+
+                case "ReloadBack":
+                    return LocateCollar(sprite, 93, 128, .967f);
+
+                case "ReloadRifleFront":
+                    return LocateCollar(sprite, 93, 129, .958f);
+
+                case "ReloadRifleSide":
+                    return LocateCollar(sprite, 68, 127, .966f);
+
+                case "ReloadRifleFar":
+                    return LocateCollar(sprite, 86, 127, .997f);
+
+                case "ReloadRifleBack":
+                    return LocateCollar(sprite, 94, 128, .917f);
+
                 case "AimFront":
                     return LocateCollar(sprite, 96, 123, .98f);
 

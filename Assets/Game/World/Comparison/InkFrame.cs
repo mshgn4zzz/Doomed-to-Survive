@@ -7,6 +7,7 @@ namespace Landing.World
             : this(actor, seconds, isRelief, isSeparated, isWatching)
         {
             IsArmed = poses.IsRaised;
+            IsChangingMagazine = poses.IsRaised && actor.Current.StartsWith("Reload", System.StringComparison.Ordinal);
             if (poses.Gesture != null && actor.Current == "Idle")
             {
                 Gesture = poses.Gesture;
@@ -25,6 +26,7 @@ namespace Landing.World
             IsSeparated = isSeparated;
             IsWatching = isWatching;
             IsArmed = false;
+            IsChangingMagazine = false;
             IsMoving = actor.Stride.y > 0;
             IsRunning = actor.Stride.y == 2;
             IsCrouching = actor.Stride.y == 3;
@@ -38,6 +40,7 @@ namespace Landing.World
         public bool IsSeparated { get; }
         public bool IsWatching { get; }
         public bool IsArmed { get; }
+        public bool IsChangingMagazine { get; }
         public bool IsMoving { get; }
         public bool IsRunning { get; }
         public bool IsCrouching { get; }

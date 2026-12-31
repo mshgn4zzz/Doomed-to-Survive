@@ -70,6 +70,8 @@ namespace Landing.World
             {
                 switch (_key)
                 {
+                    case "ReloadFront":
+                    case "ReloadRifleFront":
                     case "AimFront":
                     case "AimRifleFront":
                         ankles = new Vector4(-.137f, .135f, halfSpan, .005f);
@@ -253,6 +255,16 @@ namespace Landing.World
             if (Array.IndexOf(_views.SightRifle, name) >= 0)
             {
                 return _views.SightRifle;
+            }
+
+            if (Array.IndexOf(_views.Reload, name) >= 0)
+            {
+                return _views.Reload;
+            }
+
+            if (Array.IndexOf(_views.ReloadRifle, name) >= 0)
+            {
+                return _views.ReloadRifle;
             }
 
             throw new ArgumentException($"No shadow volume for {name}.");

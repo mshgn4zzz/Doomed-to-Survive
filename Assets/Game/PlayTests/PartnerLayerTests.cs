@@ -86,7 +86,9 @@ namespace Landing.PlayTests
             }
 
             int reserve = Session.Mila.Pack.Count(weapon.Ammo);
-            yield return AwaitCondition(() => Mila.Actor.Ink.Current == "ReloadRifle", 2.45f, "No drawn reload");
+            yield return AwaitCondition(() => arms.IsReloading && arms.ReloadPhase > .18f, 2.45f,
+                "No drawn reload");
+            Assert.AreEqual("ReloadRifleFront", Mila.Actor.Ink.Current);
             yield return Tap(Key.L);
             Assert.IsTrue(Mila.IsLayered);
             SpriteRenderer gun = FindPart("Item");

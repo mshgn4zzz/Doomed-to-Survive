@@ -135,10 +135,10 @@ namespace Landing.PlayTests
             bool isSeries = System.Environment.GetEnvironmentVariable("MILA_CONTACTS") == "1";
             bool isObserved = false;
             bool isSeated = false;
-            string reload = "Reload";
+            string reload = "ReloadFront";
             if (arms.IsCarbineEquipped())
             {
-                reload = "ReloadRifle";
+                reload = "ReloadRifleFront";
             }
 
             bool isChanged = false;

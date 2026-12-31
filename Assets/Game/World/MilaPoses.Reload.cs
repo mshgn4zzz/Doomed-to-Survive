@@ -31,13 +31,13 @@ namespace Landing.World
             }
             else
             {
-                string pose = "Reload";
+                string[] row = _ink.Views.Reload;
                 if (isCarbine)
                 {
-                    pose = "ReloadRifle";
+                    row = _ink.Views.ReloadRifle;
                 }
 
-                Draw(pose, stance, 1, IsFacingLeft());
+                _ink.ShowDirection(row, _frame.forward, _observer.position, 1, isRelief: IsRelief, stance: stance);
             }
 
             AlignShot(target, isLow, 1 - tuck, 0);

@@ -63,6 +63,149 @@ namespace Landing.PlayTests
             }
         }
 
+        [UnityTest]
+        public IEnumerator HoldHerFacingAndHerFeetThroughTheChangeOfMagazine()
+        {
+            yield return OpenMap();
+            Transform model = _floor.Illustration;
+            SpriteRenderer ink = _sprite.Surface;
+            int layer = ink.gameObject.layer;
+            Camera camera = CreateSilhouetteCamera(ink.transform);
+            camera.fieldOfView = 34;
+            Vector3 target = model.position + model.forward * 10 + Vector3.up * 1.325f;
+            MilaPoses poses = _sprite.Poses;
+            var region = new FootprintRegion(LensSize);
+            try
+            {
+                foreach (bool isCarbine in new[] { false, true })
+                {
+                    _sprite.Reset();
+                    var directions = new HashSet<(Sprite, bool)>();
+                    var drawings = new HashSet<Sprite>();
+                    for (int angle = 0; angle < 360; angle += 45)
+                    {
+                        Vector3 heading = Quaternion.Euler(0, angle, 0) * model.forward;
+                        Vector3 eye = model.position + heading * 3.35f + Vector3.up * 1.37f;
+                        _sight.Eye.position = eye;
+                        _sight.Eye.LookAt(model.position + Vector3.up * .86f);
+                        camera.transform.position = eye;
+                        camera.transform.rotation = _sight.Eye.rotation;
+                        poses.Reload(target, false, isCarbine, .081f);
+                        Sprite ready = ink.sprite;
+                        bool isTurned = ink.flipX;
+                        poses.Reload(target, false, isCarbine, .445f);
+                        string context = $"{ink.sprite.name} at {angle} degrees";
+                        Assert.AreNotSame(ready, ink.sprite, context);
+                        Assert.AreEqual(isTurned, ink.flipX, context);
+                        directions.Add((ink.sprite, ink.flipX));
+                        drawings.Add(ink.sprite);
+                        Assert.Less(region.MeasureIslands(_frame.ReadScene(camera, LensSize)), 21, context);
+                        Sprite hold = ink.sprite;
+                        poses.Reload(target, false, isCarbine, .681f);
+                        Assert.AreSame(hold, ink.sprite, context);
+                        poses.Reload(target, false, isCarbine, .891f);
+                        Assert.AreSame(ready, ink.sprite, context);
+                    }
+
+                    Assert.AreEqual(5, drawings.Count);
+                    Assert.AreEqual(8, directions.Count);
+                    yield return null;
+                }
+            }
+            finally
+            {
+                ink.gameObject.layer = layer;
+                Object.Destroy(camera.gameObject);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator MoveTheSupportingHandWithTheMagazineWithoutLeavingFragmentsBehind()
+        {
+            yield return OpenMap();
+            Transform model = _floor.Illustration;
+            SpriteRenderer ink = _sprite.Surface;
+            int layer = ink.gameObject.layer;
+            Camera camera = CreateSilhouetteCamera(ink.transform);
+            const int Size = 724;
+            camera.fieldOfView = 25;
+            Vector3 eye = model.position + Vector3.back * 2.71f + Vector3.up * 1.37f;
+            camera.transform.position = eye;
+            camera.transform.LookAt(model.position + Vector3.up * 1.297f);
+            var region = new FootprintRegion(Size);
+            try
+            {
+                foreach (StudyMotion action in new[] { StudyMotion.Pistol, StudyMotion.Carbine })
+                {
+                    for (int angle = 0; angle < 360; angle += 45)
+                    {
+                        if (angle == 180)
+                        {
+                            continue;
+                        }
+
+                        _sprite.Reset();
+                        _sight.Eye.position = eye;
+                        model.rotation = Quaternion.Euler(0, 180f - angle, 0);
+                        CheckMagazineTravel(camera, region, action, angle, Size);
+                        yield return null;
+                    }
+                }
+            }
+            finally
+            {
+                ink.gameObject.layer = layer;
+                Object.Destroy(camera.gameObject);
+            }
+        }
+
+        private void CheckMagazineTravel(Camera camera, FootprintRegion region, StudyMotion action, int angle, int size)
+        {
+            float duration = 1.62f;
+            if (action == StudyMotion.Carbine)
+            {
+                duration = 2.13f;
+            }
+
+            var view = new StudyPlayback();
+            view.Advance(new FieldInput { Selected = (int)action + 1, IsMap = true }, 0);
+            view.Advance(default, 1.488f);
+            Vector4 closed = Vector4.zero;
+            float last = 0;
+            foreach (float phase in new[] { .253f, .34f, .432f, .569f, .687f })
+            {
+                view.Advance(default, (phase - last) * duration);
+                last = phase;
+                _sprite.Show(view, camera.transform.position);
+                string context = $"{action} at {angle} degrees, {phase:F3}";
+                Vector4 motion = GetLayerVector("Magazine");
+                Vector4 palm = GetLayerVector("Support");
+                Assert.Less(Vector2.Distance(motion, palm), .006f, context);
+                int loose = region.MeasureIslands(_frame.ReadScene(camera, size));
+                Assert.LessOrEqual(loose, 20, context);
+                if (angle == 0)
+                {
+                    Vector3 grip = _floor.Illustration.position + Vector3.right * .076f + Vector3.up * 1.102f;
+                    int holes = region.CountHoles(camera, grip, new Vector2(.066f, .038f));
+                    Assert.AreEqual(0, holes, context);
+                }
+
+                if (phase < .26f)
+                {
+                    closed = motion;
+                }
+                else if (phase > .42f && phase < .47f)
+                {
+                    Assert.Greater(Vector2.Distance(closed, motion), .018f, context);
+                    GetLayer("Offhand").enabled = false;
+                    GetLayer("Support").enabled = false;
+                    GetLayer("Magazine").enabled = false;
+                    int traces = region.MeasureIslands(_frame.ReadScene(camera, size));
+                    Assert.LessOrEqual(traces, 20, context);
+                }
+            }
+        }
+
         private void CheckSight(Camera camera, MilaFirearm gun, FootprintRegion region, int angle, string context)
         {
             Vector3 sight = gun.Flash.position;

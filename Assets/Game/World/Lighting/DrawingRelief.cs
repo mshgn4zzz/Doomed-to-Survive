@@ -135,7 +135,7 @@ namespace Landing.World
             if (_isMila)
             {
                 aspect.y = LensCorrection;
-                if (row == Views.Sight || row == Views.SightRifle)
+                if (Views.IsGunLifted(row))
                 {
                     aspect.w = 1;
                 }
