@@ -51,7 +51,7 @@ namespace Landing.World
                 return;
             }
 
-            if (frame.IsChangingMagazine)
+            if (frame.IsChangingMagazine || frame.IsBracing)
             {
                 _breath = 0;
             }
@@ -87,6 +87,15 @@ namespace Landing.World
             {
                 switch (name)
                 {
+                    case "Shoulder":
+                        float turn = .882f * _gesture.SleeveLift;
+                        if (_gesture.Reach > 0)
+                        {
+                            turn = -turn;
+                        }
+
+                        return new Vector3(-.007f * turn, 0, turn);
+
                     case "Head":
                         return _gesture.Head;
 

@@ -95,13 +95,15 @@ namespace Landing.PlayTests
             target.Actor.Warp(Mila.Position + Vector3.forward * 1.427f);
             yield return AwaitCondition(() => director.IsPushing, 1, "Did not brace against the incoming porter");
             Assert.Less(director.PushPhase, .187f);
-            Assert.AreNotEqual("Push", Mila.Actor.Ink.Current);
+            Assert.IsFalse(Mila.Actor.Ink.Current.StartsWith("Brace", System.StringComparison.Ordinal));
             Assert.AreEqual(target.Mind.Maximum, target.Mind.Health);
             Assert.AreEqual(8, Session.Ammunition);
             Frame.Capture("mila-brace");
             yield return AwaitCondition(() => target.Mind.State == Tactic.Stagger, .4f, "No contact");
             Assert.That(director.PushPhase, Is.InRange(.38f, .451f));
-            Drawing.CheckPose("Push");
+            StringAssert.StartsWith("Brace", Mila.Actor.Ink.Current);
+            Assert.AreEqual(Mila.Poses.Weapon.IsCarbine, Mila.Actor.Ink.Current.Contains("Rifle"));
+            Drawing.CheckPose(Mila.Actor.Ink.Current);
             Drawing.CheckBody();
             Frame.Capture("mila-defend");
             float health = target.Mind.Health;
@@ -117,7 +119,9 @@ namespace Landing.PlayTests
                 {
                     Mila.Poses.Defend(Mila.Position + Vector3.forward, weapon == 1, i / 30f);
                     Assert.AreEqual(MilaMotion.Push, Mila.Poses.Motion);
-                    Assert.AreEqual(i >= 6 && i <= 21, Mila.Actor.Ink.Current == "Push");
+                    bool isBracing = Mila.Actor.Ink.Current.StartsWith("Brace", System.StringComparison.Ordinal);
+                    Assert.AreEqual(i >= 6 && i <= 21, isBracing);
+                    Assert.AreEqual(weapon == 1, Mila.Actor.Ink.Current.Contains("Rifle"));
                     Assert.AreEqual(weapon == 1, Mila.Poses.Weapon.IsCarbine);
                     Drawing.CheckBody();
                     if (i % 3 == 0 && System.Environment.GetEnvironmentVariable("MILA_CONTACTS") == "1")

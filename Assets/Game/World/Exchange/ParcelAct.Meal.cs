@@ -29,6 +29,11 @@ namespace Landing.World
             _time = use.Phase;
             MealSeconds = _gift.Elapsed + use.Elapsed;
             float sip = Beat(.341f, .572f, .682f, .812f);
+            if (use.Item == Item.SweetDrink)
+            {
+                sip = Beat(.341f, .572f, .671f, .813f);
+            }
+
             float gulp = Beat(.583f, .623f, .657f, .705f);
             float ready = Step(0, .241f);
             _tilt = Mathf.Lerp(_tilt, -.072f + .122f * sip, ready);
@@ -39,6 +44,11 @@ namespace Landing.World
             IsBlinking = _time > .588f && _time < .697f;
             _lip = Vector3.MoveTowards(mouth + Vector3.up * (_lift - .004f), _eye, .076f);
             _tuck = Mathf.InverseLerp(.77f, .969f, _time);
+            if (use.Item == Item.SweetDrink)
+            {
+                _tuck = Mathf.InverseLerp(.731f, .978f, _time);
+            }
+
             _rest = Step(.946f, 1);
             IsStowed = _tuck >= .995f;
             IsPresent = IsStowed == false;
@@ -73,6 +83,11 @@ namespace Landing.World
             bool isBottle = meal == Item.Water;
             bool isMilk = meal == Item.Milk;
             var grip = new Vector3(-.051f, .061f, -.209f);
+            if (meal == Item.SweetDrink)
+            {
+                grip.x += .083f * Beat(.671f, .764f, .788f, .936f);
+            }
+
             var edge = new Vector3(0, .051f, .052f);
             Quaternion rest = Quaternion.Euler(4, -18, 3);
             float angle = 52;

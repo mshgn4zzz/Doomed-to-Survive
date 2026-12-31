@@ -86,7 +86,7 @@ namespace Landing.World
             }
             else if (_gift.IsWeapon == false)
             {
-                _tuck = Mathf.InverseLerp(.745f, .963f, _time);
+                _tuck = Mathf.InverseLerp(.709f, .976f, _time);
                 _rest = Step(.934f, 1);
             }
             else if (_gift.Weapon.IsMelee)

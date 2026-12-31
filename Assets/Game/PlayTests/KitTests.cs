@@ -162,19 +162,56 @@ namespace Landing.PlayTests
                 Sight.Eye.position = Mila.Position + side * 2.19f + Vector3.up * 1.41f;
                 Sight.Eye.LookAt(Mila.Position + Vector3.up * .885f);
                 Mila.Poses.Aim(target, false, true, 1);
-                if (Mila.Actor.Ink.Current == "AimRifle")
-                {
-                    widest = Mathf.Max(widest, MeasureBelt(83, 267, bearing, isSeries));
-                }
+                widest = Mathf.Max(widest, MeasureCarbineBelt(bearing, isSeries));
 
                 Mila.Poses.Reload(target, false, true, .41f);
-                widest = Mathf.Max(widest, MeasureBelt(85, 263, bearing, isSeries));
+                widest = Mathf.Max(widest, MeasureCarbineBelt(bearing, isSeries));
                 Mila.Poses.Aim(target, true, true, 1);
                 widest = Mathf.Max(widest, MeasureBelt(97, 250, bearing, isSeries));
             }
 
             Assert.Greater(widest, .136f);
             Assert.Less(widest, .228f, "The spare pistol detached from the shorts");
+        }
+
+        private float MeasureCarbineBelt(int bearing, bool isSeries)
+        {
+            switch (Mila.Actor.Ink.Current)
+            {
+                case "AimRifle":
+                    return MeasureBelt(83, 267, bearing, isSeries);
+
+                case "AimRifleFront":
+                    return MeasureBelt(140, 361, bearing, isSeries);
+
+                case "AimRifleSide":
+                    return MeasureBelt(104, 363, bearing, isSeries);
+
+                case "AimRifleFar":
+                    return MeasureBelt(127, 360, bearing, isSeries);
+
+                case "AimRifleBack":
+                    return MeasureBelt(133, 360, bearing, isSeries);
+
+                case "ReloadRifle":
+                    return MeasureBelt(85, 263, bearing, isSeries);
+
+                case "ReloadRifleFront":
+                    return MeasureBelt(138, 369, bearing, isSeries);
+
+                case "ReloadRifleSide":
+                    return MeasureBelt(104, 355, bearing, isSeries);
+
+                case "ReloadRifleFar":
+                    return MeasureBelt(127, 363, bearing, isSeries);
+
+                case "ReloadRifleBack":
+                    return MeasureBelt(136, 366, bearing, isSeries);
+
+                default:
+                    Assert.Fail(Mila.Actor.Ink.Current);
+                    return 0;
+            }
         }
 
         private float MeasureBelt(float x, float y, int bearing, bool isSeries)
@@ -193,7 +230,10 @@ namespace Landing.PlayTests
                 Frame.Capture("belt-" + Mila.Actor.Ink.Current + "-" + bearing, 1280, 720);
             }
 
-            return Mathf.Abs(pistol.x * centre.z / pistol.z - centre.x);
+            float span = Mathf.Abs(pistol.x * centre.z / pistol.z - centre.x);
+            float rise = Mathf.Abs(pistol.y * centre.z / pistol.z - centre.y);
+            Assert.Less(rise, .125f, Mila.Actor.Ink.Current);
+            return span;
         }
     }
 }

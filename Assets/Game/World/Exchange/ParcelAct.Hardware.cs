@@ -118,7 +118,7 @@ namespace Landing.World
             float flip = Beat(.083f, .217f, .587f, .817f);
             float reach = Beat(.085f, .227f, .732f, .831f);
             float dip = .013f * Mathf.Sin(open * Mathf.PI);
-            var point = new Vector3(-.048f - .032f * open, .04f + .038f * flip + .036f * open, -.219f);
+            var point = new Vector3(-.028f - .041f * open, .027f + .022f * flip + .009f * open, -.219f);
             Quaternion angle = Quaternion.Euler(4 - 15 * check, 17 - 21 * flip, 18 + 64 * flip - 12 * check);
             Place(point, angle);
             Mechanism = open;
@@ -142,10 +142,11 @@ namespace Landing.World
             float roll = Beat(.103f, .274f, .567f, .72f);
             float tug = Beat(.295f, .415f, .487f, .527f);
             float settle = Beat(.504f, .542f, .559f, .641f);
-            var point = new Vector3(-.063f - .031f * tug + .021f * settle, .038f + .088f * roll, -.188f);
+            var point = new Vector3(-.022f - .028f * tug + .024f * settle, .03f + .062f * roll, -.188f);
             Place(point, Quaternion.Euler(21, 64 - 97 * roll, 91 * roll - 31 * tug + 24 * settle));
             Right = new WristPose(GripDrawing.Fist, Centre + new Vector3(-.018f, -.008f, -.014f), 39);
-            Vector3 tab = Centre + new Vector3(.025f + .04f * tug, .016f + .014f * settle, -.019f);
+            Mechanism = Beat(.172f, .293f, .563f, .64f);
+            Vector3 tab = Centre + new Vector3(.026f + .077f * tug, .017f + .014f * settle, -.035f);
             Left = new WristPose(GripDrawing.Pinch, tab, 38, .013f);
             _tilt -= .11f * roll;
             _perk += .32f * settle;
@@ -158,7 +159,7 @@ namespace Landing.World
             float read = Beat(.135f, .344f, .635f, .779f);
             float search = Step(.319f, .578f);
             float turn = Beat(.42f, .518f, .594f, .685f);
-            var point = new Vector3(-.065f + .083f * search, .073f + .124f * read, -.186f - .04f * turn);
+            var point = new Vector3(-.032f + .061f * search, .061f + .13f * read, -.186f - .04f * turn);
             Place(point, Quaternion.Euler(-44 - 27 * read + 144 * turn, 15, 13 - read * 28));
             Right = new WristPose(GripDrawing.Pinch, At(-.032f, 0, -.024f), 61, .016f);
             Left = new WristPose(GripDrawing.Pinch, At(.031f, 0, -.023f), 48, .016f);

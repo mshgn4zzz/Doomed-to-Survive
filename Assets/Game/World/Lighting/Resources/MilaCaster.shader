@@ -2,7 +2,7 @@ Shader "Hidden/Landing/Mila Caster"
 {
     Properties
     {
-        [PerRendererData] _HandsFree("Exchange arms", Float) = 0
+        [PerRendererData] _HandsFree("Exchange arms", Vector) = (0,0,0,0)
         [PerRendererData] _MilaStride("Step", Vector) = (0,0,0,0)
         [PerRendererData] _GaitPace("Step intensity and run", Vector) = (1,0,0,0)
         [PerRendererData] _GaitRoot("Stride centre", Vector) = (0,0,0,1)
@@ -38,7 +38,7 @@ Shader "Hidden/Landing/Mila Caster"
                 float4 _GaitRoot, _GaitPace, _LeftAnkle, _RightAnkle, _LeftKnee, _RightKnee;
                 float4 _MilaCollar;
                 float4 _MilaStride, _MilaStance, _MilaPulse, _Footing;
-                float _HandsFree;
+                float4 _HandsFree;
             CBUFFER_END
             float3 _LightDirection;
             float3 _LightPosition;
@@ -105,11 +105,12 @@ Shader "Hidden/Landing/Mila Caster"
                 else
                 {
                     vertex = PortraitPoint(vertex, _MilaCollar);
-                    UNITY_BRANCH if (_HandsFree > .5)
+                    UNITY_BRANCH if (max(_HandsFree.x, _HandsFree.y) > .5)
                     {
                         float mask = smoothstep(.389,.48,vertex.y) * (1-smoothstep(.606,.646,vertex.y));
                         float width = .104 - .037 * smoothstep(.45,.56,vertex.y);
-                        vertex.x = lerp(vertex.x, clamp(vertex.x,-width,width), mask);
+                        float side = lerp(_HandsFree.x, _HandsFree.y, step(0, vertex.x));
+                        vertex.x = lerp(vertex.x, clamp(vertex.x,-width,width), side * mask);
                     }
                     UNITY_BRANCH if (_Footing.z > 0)
                     {

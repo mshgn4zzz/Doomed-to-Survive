@@ -24,7 +24,7 @@ namespace Landing.World
         public Transform Stage { get; }
         public InkGesture Gesture { get; private set; }
 
-        public Vector3 Align(InkGesture gesture, Transform observer)
+        public Vector3 Align(InkGesture gesture, Transform observer, bool isFacingShelf = false)
         {
             if (_page == null)
             {
@@ -38,11 +38,24 @@ namespace Landing.World
                 Hide();
                 Gesture = gesture;
                 Stage.gameObject.SetActive(true);
-                _ink.SetHandsFree(true);
             }
 
             Vector3 centre = _ink.GetPaintPoint(149, 337, 0, true);
             Quaternion across = Stage.parent.rotation * Quaternion.Euler(0, 180, 0);
+            if (isFacingShelf)
+            {
+                Vector3 line = Vector3.ProjectOnPlane(_ink.Pivot.position - observer.position, Vector3.up);
+                if (line.sqrMagnitude > .0001f)
+                {
+                    across = Quaternion.LookRotation(line);
+                }
+
+                if (_ink.Current == "Back")
+                {
+                    centre = _ink.GetPaintPoint(137, 337, 0, true);
+                }
+            }
+
             Stage.SetPositionAndRotation(centre, across);
             _eye = Stage.InverseTransformPoint(observer.position);
             return _eye;
@@ -51,8 +64,19 @@ namespace Landing.World
         public void Place(float seconds)
         {
             float height = _ink.Pivot.lossyScale.y;
-            _right.Place(Gesture, Pin(43, 140), Pin(42, 186), _eye, height, seconds);
-            _left.Place(Gesture, Pin(119, 144), Pin(123, 188), _eye, height, seconds);
+            _ink.SetHandsFree(Gesture.Reach > 0, Gesture.Support > 0);
+            float lift = Gesture.SleeveLift;
+            if (_ink.Current == "Back")
+            {
+                _right.Place(Gesture, Pin(33, 143), Pin(34, 190), _eye, height, seconds);
+                _left.Place(Gesture, Pin(108, 142), Pin(117 + 29 * lift, 184 - 23 * lift), _eye, height, seconds);
+            }
+            else
+            {
+                _right.Place(Gesture, Pin(43, 140), Pin(42 - 31 * lift, 186 - 21 * lift), _eye, height, seconds);
+                _left.Place(Gesture, Pin(119, 144), Pin(123, 188), _eye, height, seconds);
+            }
+
             _shade.SetTexture("_MilaPrint", _page.Canvas.texture);
             _shade.SetMatrix("_ShadeRight", _right.GetContactShade());
             _shade.SetMatrix("_ShadeLeft", _left.GetContactShade());
@@ -75,7 +99,7 @@ namespace Landing.World
 
             _right.Release();
             _left.Release();
-            _ink.SetHandsFree(false);
+            _ink.SetHandsFree(false, false);
         }
 
         public void Dispose()

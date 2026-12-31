@@ -32,6 +32,12 @@ namespace Landing.World
             "ReloadRifleFront", "ReloadRifle", "ReloadRifleSide", "ReloadRifleFar", "ReloadRifleBack"
         };
 
+        public string[] Brace { get; } = new[] { "BraceFront", "BraceNear", "BraceSide", "BraceFar", "BraceBack" };
+        public string[] BraceRifle { get; } = new[]
+        {
+            "BraceRifleFront", "BraceRifleNear", "BraceRifleSide", "BraceRifleFar", "BraceRifleBack"
+        };
+
         public string[][] Running { get; } = new[]
         {
             new[] { "RunFront1", "RunNear1", "Sprint1", "RunFar1", "RunBack1" },

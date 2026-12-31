@@ -32,8 +32,8 @@ namespace Landing.World
             float phase = use.Phase;
             float lift = Ramp(phase, .06f, .338f) * (1 - Ramp(phase, .766f, .957f));
             float sip = Ramp(phase, .408f, .573f) * (1 - Ramp(phase, .675f, .81f));
-            var stance = new Vector4(.008f + .023f * lift - .019f * sip, -.006f - .011f * lift + .012f * sip,
-                .009f + .022f * lift - .03f * sip, 2);
+            var stance = new Vector4(.004f + .009f * lift - .008f * sip, -.005f - .009f * lift + .011f * sip,
+                .003f + .004f * lift - .007f * sip, 2);
             int index = SelectStep(phase, .254f, .507f);
             if (phase >= .816f)
             {
@@ -61,8 +61,8 @@ namespace Landing.World
             float phase = use.Phase;
             float lift = Ramp(phase, .039f, .332f) * (1 - Ramp(phase, .718f, .98f));
             float pain = Ramp(phase, .642f, .736f) * (1 - Ramp(phase, .746f, .823f));
-            var stance = new Vector4(.012f + lift * .027f - .016f * pain,
-                -.015f - .01f * lift + .013f * pain, .007f + .019f * lift, 2);
+            var stance = new Vector4(.004f + lift * .011f - .006f * pain,
+                -.009f - .006f * lift + .007f * pain, .002f + .004f * lift, 2);
             int index = SelectStep(phase, .263f, .526f);
             string[] poses = _gauze;
             if (use.Item == Item.Tablets)

@@ -125,6 +125,13 @@ namespace Landing.PlayTests
             Assert.IsTrue(gift.IsActive, model);
             Assert.IsFalse(gift.IsBundle, model);
             Assert.AreEqual(amount, gift.Amount);
+            if (item == Item.Cloth && Session.PartnerArms.IsCarbineAvailable)
+            {
+                yield return AwaitTransfer(() => gift.Phase > .071f, .7f, "No handoff");
+                Assert.AreEqual(0, Mila.Poses.Parcel.Act.Reach);
+                CheckSlingOnCollar();
+            }
+
             yield return TrackContact(model);
             Assert.AreEqual(before - amount, sender.Count(item));
             Assert.AreEqual(original + amount, receiver.Count(item));
@@ -170,6 +177,12 @@ namespace Landing.PlayTests
             }
             else
             {
+                if (id == WeaponId.Carbine || id == WeaponId.Pump)
+                {
+                    yield return AwaitTransfer(() => gift.Reaction >= .201f, 2, "Did not lift the stock");
+                    Drawing.CheckElbows(14);
+                }
+
                 if (id == WeaponId.Carbine)
                 {
                     yield return AwaitTransfer(() => gift.Reaction >= .243f, 2, "No inspection");
@@ -308,6 +321,23 @@ namespace Landing.PlayTests
 
                 case Item.Water:
                     CheckShadeOnTheBottle(scene.Prop);
+                    break;
+
+                case Item.Dressing:
+                    Transform strap = scene.Prop.parent.Find("LooseBandage");
+                    Transform clip = scene.Prop.parent.Find("DressingClasp");
+                    Assert.IsNotNull(clip, "There is nothing to fasten the dressing with");
+                    Assert.IsTrue(clip.gameObject.activeInHierarchy);
+                    Assert.IsTrue(strap.gameObject.activeInHierarchy);
+                    Assert.Greater(strap.localScale.z, .052f);
+                    Assert.Greater(Vector3.Dot(clip.up, -clip.parent.forward), .85f);
+                    Vector3 pin = clip.TransformPoint(Vector3.forward * .0092f);
+                    Assert.Less(Vector3.Distance(strap.TransformPoint(Vector3.forward), pin), .002f);
+                    Vector3 grip = clip.parent.InverseTransformPoint(pin);
+                    Assert.Less(Vector3.Distance(grip, scene.Act.Left.Contact), .012f);
+                    yield return AwaitTransfer(() => gift.Reaction >= .67f, 1, "Did not let go of the buckle");
+                    Assert.IsFalse(strap.gameObject.activeSelf);
+                    Assert.IsFalse(clip.gameObject.activeSelf);
                     break;
 
                 case Item.Bandage:

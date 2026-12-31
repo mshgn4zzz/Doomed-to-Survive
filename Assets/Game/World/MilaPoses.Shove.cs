@@ -11,11 +11,17 @@ namespace Landing.World
             float rush = Ramp(phase, .181f, .385f) * (1 - Ramp(phase, .439f, .824f));
             float recoil = Ramp(phase, .411f, .57f) * (1 - Ramp(phase, .582f, .89f));
             float reach = rush - .352f * recoil;
-            var stance = new Vector4(.023f + .067f * reach - .045f * tuck, -.01f - .017f * rush,
-                .017f * reach, 1);
+            var stance = new Vector4(.006f + .014f * reach - .019f * tuck, -.003f - .006f * rush,
+                .002f * reach, 1);
             if (phase >= .187f && phase < .708f)
             {
-                Draw("Push", stance, 1, IsFacingLeft());
+                string[] row = _ink.Views.Brace;
+                if (isCarbine)
+                {
+                    row = _ink.Views.BraceRifle;
+                }
+
+                _ink.ShowDirection(row, _frame.forward, _observer.position, 1, isRelief: IsRelief, stance: stance);
             }
             else
             {

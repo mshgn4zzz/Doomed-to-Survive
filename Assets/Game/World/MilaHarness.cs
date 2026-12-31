@@ -80,7 +80,7 @@ namespace Landing.World
         {
             Vector3 shoulder = chest + new Vector3(-.115f, .07f, -.014f);
             Vector3 near = chest + new Vector3(-.074f, -.072f, .097f);
-            Vector3 far = hip + new Vector3(.113f, .184f, .103f);
+            Vector3 far = hip + new Vector3(.083f, .184f, .103f);
             if (isLow)
             {
                 near.y -= .024f;
@@ -88,7 +88,7 @@ namespace Landing.World
                 far.z = .124f;
             }
 
-            Vector3 back = hip + new Vector3(.128f, .189f, -.042f);
+            Vector3 back = hip + new Vector3(.096f, .189f, -.042f);
             Vector3 ring = carbine.TransformPoint(.01f, .074f, .254f);
             Vector3 swivel = carbine.TransformPoint(.006f, .014f, -.183f);
             Vector3 collar = _frame.TransformPoint(shoulder);

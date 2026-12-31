@@ -90,6 +90,11 @@ namespace Landing.PlayTests
             Vector3 water = view.WorldToViewportPoint(Mila.Assist.Cooking.Stream);
             Assert.That(water.y, Is.InRange(.17f, .864f));
             CheckCups(Mila.Assist.Cooking);
+            PaperActor ink = Mila.Actor.Ink;
+            Vector3 collar = ink.GetPaintPoint(149, 251, 0, true);
+            Vector3 waist = ink.GetPaintPoint(149, 477, 0, true);
+            Assert.Greater(collar.y - waist.y, .36f, "Her shoulders collapsed into the waist");
+            Drawing.CheckElbows(22);
             Assert.AreEqual(MilaMotion.Cook, Mila.Poses.Motion);
             yield return AwaitCondition(() => Session.Cooking.IsActive == false, 5, "Did not finish filtering");
             Assert.IsTrue(Session.Cooking.IsMade);

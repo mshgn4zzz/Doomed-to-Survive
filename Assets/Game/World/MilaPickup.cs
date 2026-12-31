@@ -29,6 +29,7 @@ namespace Landing.World
             Hide();
         }
 
+        public SupplyPoint Source => _point;
         public bool IsVisible => _frame.gameObject.activeInHierarchy;
         public bool IsCarrying => IsVisible && _model != null && _model.gameObject.activeInHierarchy;
         public Transform Model => _model;
@@ -85,6 +86,22 @@ namespace Landing.World
             Target = original.TransformPoint(mesh.bounds.center);
         }
 
+        public float GetRadius(Vector3 direction, float phase)
+        {
+            if (_isRifle)
+            {
+                return .128f;
+            }
+
+            float lift = RampAt(phase, .527f, .847f);
+            float stash = RampAt(phase, .811f, .997f);
+            Quaternion spin = GetOrientation(lift, stash);
+            Vector3 axis = Quaternion.Inverse(spin) * direction;
+            float radius = Mathf.Abs(axis.x) * _extent.x + Mathf.Abs(axis.y) * _extent.y +
+                Mathf.Abs(axis.z) * _extent.z;
+            return Mathf.Clamp(radius, .023f, .26f);
+        }
+
         public void PickUp(Vector3 palm, float phase, bool isLow)
         {
             _frame.gameObject.SetActive(true);
@@ -92,14 +109,6 @@ namespace Landing.World
             float rise = Ramp(.527f, .847f);
             float stash = Ramp(.811f, .997f);
             _model.gameObject.SetActive(_point.IsShowing == false);
-            float ratio = Mathf.Min(1, .143f / Mathf.Max(.017f, _extent.y));
-            Quaternion twist = _frame.rotation * Quaternion.Euler(0, 157 - 12 * stash, 6 + stash * 31);
-            if (_isRifle)
-            {
-                twist = _frame.rotation * Quaternion.Euler(-22, -66 - 11 * stash, -12);
-                ratio = .863f;
-            }
-
             Vector3 at = palm;
             if (isLow)
             {
@@ -109,15 +118,31 @@ namespace Landing.World
             Contact = palm;
             Centre = Vector3.Lerp(Target, at, Ramp(.507f, .621f));
             Centre += Vector3.up * (.013f * Mathf.Sin(rise * Mathf.PI));
-            Quaternion spin = Quaternion.Slerp(_rotation, twist, rise);
-            float size = Mathf.Lerp(1, ratio, rise);
-            _model.SetPositionAndRotation(Centre - spin * _offset * size, spin);
-            _model.localScale = _size * size;
+            Quaternion spin = GetOrientation(rise, stash);
+            _model.SetPositionAndRotation(Centre - spin * _offset, spin);
+            _model.localScale = _size;
+        }
+
+        private Quaternion GetOrientation(float rise, float stash)
+        {
+            float side = Mathf.Sign(Vector3.Dot(_frame.forward, _rotation * Vector3.right));
+            Quaternion twist = _rotation * Quaternion.Euler(-9, (31 - 17 * stash) * side, 6 + stash * 28);
+            if (_isRifle)
+            {
+                twist = _rotation * Quaternion.Euler(14 + stash * 19, -side * 27, 11 - 7 * stash);
+            }
+
+            return Quaternion.Slerp(_rotation, twist, rise);
         }
 
         private float Ramp(float from, float to)
         {
-            return Mathf.SmoothStep(0, 1, Mathf.InverseLerp(from, to, Phase));
+            return RampAt(Phase, from, to);
+        }
+
+        private float RampAt(float phase, float from, float to)
+        {
+            return Mathf.SmoothStep(0, 1, Mathf.InverseLerp(from, to, phase));
         }
     }
 }

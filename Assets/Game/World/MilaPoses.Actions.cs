@@ -99,10 +99,10 @@ namespace Landing.World
             float crouch = Mathf.Clamp(_frame.position.y + 1.5f - _observer.position.y, 0, .68f);
             stance.x *= .486f;
             stance.z *= .32f;
-            stance.y -= .211f * crouch;
+            stance.y -= .02f * crouch;
             Draw("Idle", stance);
             _hands.Align(_cups, _observer);
-            _cups.Hold(player.Cooking, meal, _hands.Stage, lift);
+            _cups.Hold(player.Cooking, meal, _hands.Stage, lift, crouch);
             _hands.Place(meal.Elapsed);
             _ink.ShowGesture(_cups, mouth, meal.Elapsed);
         }
@@ -119,10 +119,10 @@ namespace Landing.World
             Begin(MilaMotion.Craft, gaze, Craft);
             float phase = craft.Phase;
             float lift = Ramp(phase, 0, .296f) * (1 - Ramp(phase, .794f, 1));
-            var stance = new Vector4(.016f + lift * .027f, -.012f - lift * .013f, .014f * lift, 2);
             if (isTool)
             {
-                Draw("Idle", stance);
+                var toolStance = new Vector4(.016f + lift * .027f, -.012f - lift * .013f, .014f * lift, 2);
+                Draw("Idle", toolStance);
                 _hands.Align(Craft, _observer);
                 Craft.Show(craft, _hands.Stage);
                 _hands.Place(craft.Elapsed);
@@ -131,6 +131,7 @@ namespace Landing.World
             }
 
             _hands.Hide();
+            var stance = new Vector4(.005f + .009f * lift, -.006f - .008f * lift, .005f * lift, 2);
             if (phase < .274f || phase >= .752f)
             {
                 Draw("PrepareAid", stance);

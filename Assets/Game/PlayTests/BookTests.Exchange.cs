@@ -39,6 +39,12 @@ namespace Landing.PlayTests
                     CheckHerRestingHand("Left • ink", 259);
                 }
 
+                foreach (float at in new[] { .206f, .268f, .324f })
+                {
+                    yield return AwaitTransfer(() => gift.Phase >= at, .65f, "Did not return " + item);
+                    CheckReturningGrip(item, gift.Phase);
+                }
+
                 yield return AwaitTransfer(() => gift.IsActive == false, 2, "Did not pass " + item);
                 Assert.AreEqual(stock + count, Session.Player.Pack.Count(item));
                 Assert.IsFalse(Mila.Poses.Parcel.IsExchanging);

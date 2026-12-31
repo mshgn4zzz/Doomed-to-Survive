@@ -17,7 +17,7 @@ import openvdb as vdb
 from TurnSurfaces import ROOT, ROWS_OF_ART, STILL, STANDING
 
 
-SHEETS = set('Mila MilaTurn MilaLow MilaStride MilaPass MilaGuard AimAngles AimLine ReloadAngles ReloadLine Talk Armed Step Stride DashInk Cover '
+SHEETS = set('Mila MilaTurn MilaLow MilaStride MilaPass MilaGuard AimAngles AimLine ReloadAngles ReloadLine BraceAngles BraceLine Talk Armed Step Stride DashInk Cover '
              'Partner Reflex Rations Remedies FirstAid Passage Balustrade '
             'SprintForward RunArc SprintBack RushAxis RushReturn RushSwing CrossRun '
             'ProwlCross ProwlNear ProwlFar ProwlReturn ProwlAxis FootPlant'.split())

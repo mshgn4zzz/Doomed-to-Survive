@@ -66,6 +66,12 @@ namespace Landing.PlayTests
             _left.Follow(root.Find(Stage + "Left • ink"));
         }
 
+        public void CheckElbows(float minimum)
+        {
+            CheckBend("Right", minimum);
+            CheckBend("Left", minimum);
+        }
+
         public void CheckGrip(Transform eye, Vector3 contact, bool isRight)
         {
             CheckPose("Idle");
@@ -117,6 +123,19 @@ namespace Landing.PlayTests
             {
                 Assert.AreSame(_art.Get("Item16").texture, _properties.GetTexture("_MilaEnamel"));
             }
+        }
+
+        private void CheckBend(string side, float minimum)
+        {
+            Transform arm = _surface.transform.parent.Find(Stage + side + " • ink/Forearm");
+            var front = arm.GetComponent<SpriteRenderer>();
+            Assert.IsTrue(front.enabled && arm.gameObject.activeInHierarchy);
+            front.GetPropertyBlock(_properties);
+            Vector4 curve = _properties.GetVector("_InkHinge");
+            var toSleeve = new Vector2(curve.x, curve.y);
+            var toHand = new Vector2(curve.z, curve.w);
+            float fold = Vector2.Angle(toSleeve, toHand);
+            Assert.Greater(fold, minimum, side + " forearm hides the entire upper arm");
         }
     }
 }

@@ -5,9 +5,16 @@ namespace Landing.World
 {
     public partial class MilaPoses
     {
+        private const float MaximumStep = 1.067f;
+        private readonly ShelfGrip _grip = new ShelfGrip();
+
         public void TakeSupply(SupplyPoint point, float phase, bool isLow)
         {
-            const float MaximumStep = 1.067f;
+            if (_hands.Gesture == _grip && point != Pickup.Source)
+            {
+                _hands.Hide();
+            }
+
             Pickup.Prepare(point);
             _ink.SetFootOffset(Vector3.zero);
             Begin(MilaMotion.Collect, Pickup.Target, Pickup);
@@ -18,6 +25,13 @@ namespace Landing.World
             float lean = Ramp(phase, 0, .426f) * (1 - Ramp(phase, .569f, .941f));
             float step = Ramp(phase, 0, .407f) * (1 - Ramp(phase, .582f, .991f));
             float withdraw = Ramp(phase, .596f, .948f);
+            if (isLow == false && Mathf.Abs(depth) >= .879f)
+            {
+                TakeFromShelf(basePoint, phase, depth < 0, lean, step);
+                return;
+            }
+
+            _hands.Hide();
             Vector2 fingers;
             if (isLow)
             {
@@ -25,16 +39,11 @@ namespace Landing.World
                 Draw("Scavenge", new Vector4(.047f * lean, .01f * lean, .016f * lean, 3), .69f, IsFacingLeft());
                 depth *= .137f;
             }
-            else if (Mathf.Abs(depth) < .879f)
+            else
             {
                 fingers = new Vector2(349, 151);
                 DrawReach(shelf, lean, withdraw);
                 depth *= .349f - .147f * withdraw;
-            }
-            else
-            {
-                fingers = DrawFront(shelf, lean);
-                depth *= .351f - .163f * withdraw;
             }
 
             float touch = Ramp(phase, .113f, .384f) * (1 - Ramp(phase, .783f, .966f));
@@ -61,30 +70,46 @@ namespace Landing.World
 
         private void DrawReach(float shelf, float lean, float withdraw)
         {
-            float size = Mathf.Clamp((shelf + .037f) / 1.238f, .917f, 1.015f);
+            float size = Mathf.Clamp((shelf + .037f) / 1.238f, .967f, 1.005f);
             float lift = shelf / (1.77f * size) - .699f;
-            float rise = Mathf.Clamp(lift * .47f, -.062f, .058f);
-            float stretch = Mathf.Clamp(lift - rise, -.144f, .194f);
+            float rise = Mathf.Clamp(lift * .29f, -.039f, .033f);
+            float stretch = Mathf.Clamp(lift - rise, -.198f, .218f);
             float lower = Mathf.Lerp(.039f, .132f, Mathf.InverseLerp(.83f, 1.302f, shelf));
-            var stance = new Vector4(.064f * lean, rise * lean, stretch * lean - lower * withdraw, 4);
+            var stance = new Vector4(.039f * lean, rise * lean, stretch * lean - lower * withdraw, 4);
             Draw("Push", stance, size, IsFacingLeft());
             _ink.React(Mood.Listening, 0, lean);
         }
 
-        private Vector2 DrawFront(float shelf, float lean)
+        private void TakeFromShelf(Vector3 basePoint, float phase, bool isBack, float lean, float step)
         {
-            if (shelf > 1.456f)
+            float altitude = Pickup.Target.y - basePoint.y;
+            float up = Mathf.InverseLerp(.826f, 1.594f, altitude);
+            float side = .129f + .116f * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(1.236f, 1.571f, altitude));
+            Vector3 reach = _frame.right * side + _frame.forward * .381f;
+            Vector3 advance = Vector3.ProjectOnPlane(Pickup.Target - basePoint, Vector3.up) - reach;
+            _ink.SetFootOffset(Vector3.ClampMagnitude(advance, MaximumStep) * step);
+            _frame.position = _ink.Pivot.position;
+            var stance = new Vector4(.037f * lean, Mathf.Lerp(-.021f, .027f, up) * lean, -.009f * lean, 2);
+            if (isBack)
             {
-                float rise = Mathf.Clamp(shelf - 1.354f, -.146f, .296f) * lean;
-                var above = new Vector4(.038f * lean, rise / 1.77f, -.018f * lean, 2);
-                Draw("Hi", above, 1, IsFacingLeft() == false);
-                return new Vector2(42, 215);
+                Draw("Back", stance);
+            }
+            else
+            {
+                Draw("Idle", stance);
             }
 
-            float lift = Mathf.Clamp(shelf - 1.093f, -.19f, .288f) * lean;
-            var stance = new Vector4(.061f * lean, lift / 1.237f, -.014f * lean, 2);
-            Draw("Give", stance, 1, IsFacingLeft() == false);
-            return new Vector2(74, 194);
+            _hands.Align(_grip, _observer, true);
+            Vector3 target = _frame.position + reach + Vector3.up * altitude;
+            float radius = Pickup.GetRadius(_hands.Stage.forward, phase);
+            Vector3 palm = _grip.Take(_hands.Stage, target, phase, isBack, radius);
+            _hands.Place(phase);
+            if (isBack == false)
+            {
+                _ink.ShowGesture(_grip, 0, phase);
+            }
+
+            Pickup.PickUp(palm, phase, false);
         }
     }
 }

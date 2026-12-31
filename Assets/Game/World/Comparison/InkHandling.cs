@@ -74,7 +74,7 @@ namespace Landing.World
                 {
                     Exchange(frame.ReloadPhase, name);
                 }
-                else
+                else if (frame.IsBracing == false)
                 {
                     Recoil(frame.ShotAge, name);
                 }

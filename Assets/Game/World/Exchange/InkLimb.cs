@@ -77,7 +77,7 @@ namespace Landing.World
             Vector3 hint = -(spin * basePoint.normalized);
             float room = act.GetArmRoom(_side) * Mathf.SmoothStep(0, 1, reach);
             Vector3 hinge = _elbow.Solve(shoulder, seam, touch, _eye, _size, act.Spread, basePoint.magnitude,
-                hint, pose.Alignment, room, elapsed);
+                hint, pose.Alignment, room, elapsed, act.SleeveLift);
             Vector3 lower = centre - hinge;
             float facing = Mathf.Atan2(lower.y, -_side * lower.x) * Mathf.Rad2Deg;
             float preferred = Mathf.Atan2(hint.y, -_side * hint.x) * Mathf.Rad2Deg;
@@ -178,6 +178,11 @@ namespace Landing.World
         private float GetFrontDepth(Vector3 touch, float radius)
         {
             float near = touch.z - radius - .012f;
+            if (_source.sprite.name == "Back")
+            {
+                return Mathf.Max(.037f, near);
+            }
+
             return Mathf.Min(near, HarnessDepth);
         }
 

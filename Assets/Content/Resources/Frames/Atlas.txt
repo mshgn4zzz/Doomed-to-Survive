@@ -231,3 +231,13 @@ ReloadLine ReloadRifleFront 152 3 280 719 1 140
 ReloadLine ReloadRifleSide 635 2 296 718 1 104
 ReloadLine ReloadRifleFar 1186 1 304 720 1 127
 ReloadLine ReloadRifleBack 1740 3 273 720 1 136
+BraceAngles BraceFront 86 5 296 715 1 148
+BraceAngles BraceNear 456 5 387 717 1 164
+BraceAngles BraceSide 915 7 324 714 1 129
+BraceAngles BraceFar 1303 3 364 719 1 161
+BraceAngles BraceBack 1773 4 311 717 1 153
+BraceLine BraceRifleFront 113 5 290 715 1 144
+BraceLine BraceRifleNear 480 7 386 713 1 152
+BraceLine BraceRifleSide 894 4 355 717 1 155
+BraceLine BraceRifleFar 1332 5 365 714 1 159
+BraceLine BraceRifleBack 1779 4 292 715 1 145

@@ -27,7 +27,7 @@ InkContour TraceArm(float2 vertex)
     float2 fore = pixel - wrist * along + across * (.84 * flex * _InkCuff.x);
     float reach = saturate(lowerLength * .021);
     float inner = dot(up,across);
-    float span = 8.83 + 1.13 * at - .49 * arch;
+    float span = 8.83 + 1.13 * at - .49 * arch + 1.37 * at * at;
     float wide = 8.4 + 1.82 * smoothstep(.005,.374,along) * (.62 + .38 * reach);
     float end = 6.39 * _InkCuff.y;
     wide = lerp(wide, end, smoothstep(.218, .99, along));
@@ -43,6 +43,7 @@ InkContour TraceArm(float2 vertex)
     float distance = min(a,b) - .937 * max(0,1 - abs(a-b) * .194) * max(0,1 - abs(a-b) * .194);
     float2 normal = lerp(top/span, fore/wide, ramp);
     float exposed = dot(pixel - cuff, float2(.188 * _InkCuff.x, -1));
+    exposed = lerp(exposed, dot(cuff - pixel, up), 1 - smoothstep(.124,.639,up.y));
     float edge = smoothstep(-2.01,-.79,distance);
     float light = dot(normal, float2(-.37,.78));
     float shadow = 1 - smoothstep(-.545,-.426,light);
@@ -60,6 +61,7 @@ InkContour TraceArm(float2 vertex)
     float creaseLine = 1 - smoothstep(.21,1.02,seam);
     creaseLine *= smoothstep(1.43,6.8,lengthways) * smoothstep(.29,.689,fold);
     float sleeve = (1 - smoothstep(13,17 + 27 * fold,lengthways)) * creaseLine * occlusion;
+    sleeve *= smoothstep(.041,.186,abs(inner));
     half3 paper = half3(.993,.551,.393) * (1 + light * .042);
     half3 shade = half3(.827,.366,.247);
     paper = lerp(paper, shade, saturate(.59 * shadow + .88 * socket + accent + .62 * occlusion * (1 - ramp)));

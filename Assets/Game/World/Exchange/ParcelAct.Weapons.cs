@@ -68,9 +68,9 @@ namespace Landing.World
             else if (IsCarbine)
             {
                 Mechanism = Beat(.352f, .414f, .423f, .452f);
-                point = new Vector3(-.077f - .009f * study, .023f + .076f * study + .031f * brace, -.243f);
-                look = Quaternion.Euler(-13 + 19 * study, 92 + 6 * study, -22 * study - 47 * brace);
-                magazine = new Vector3(.002f, .046f, .292f);
+                point = new Vector3(-.078f - .009f * study, -.021f + .041f * study + .05f * brace, -.243f);
+                look = Quaternion.Euler(-15 + 12 * study, 92 + 7 * study, -17 * study - 47 * brace);
+                magazine = new Vector3(.002f, .051f, .246f);
                 pull = new Vector3(-.056f, .078f, .154f - .093f * Mechanism);
                 aim = new Vector3(-.078f, .121f, -depth);
                 muzzle = .139f;
@@ -80,10 +80,10 @@ namespace Landing.World
             {
                 Mechanism = Beat(.315f, .396f, .418f, .481f);
                 float draw = Step(.715f, .812f);
-                point = new Vector3(-.094f - .022f * draw, .029f - .043f * study + .034f * draw, -.24f);
+                point = new Vector3(-.093f - .017f * draw, -.016f - .021f * study + .036f * draw, -.24f);
                 look = Quaternion.Euler(7 - 29 * study - 18 * brace, 82 + 17 * study, 38 * study - 13 * brace);
-                magazine = new Vector3(.006f, .039f, .267f);
-                pull = new Vector3(0, .051f, .299f - .133f * Mechanism);
+                magazine = new Vector3(.006f, .039f, .258f);
+                pull = new Vector3(0, .049f, .267f - .128f * Mechanism);
                 aim = new Vector3(-.074f, .123f, -depth);
                 muzzle = .116f;
                 lift = 11.6f;
@@ -120,7 +120,14 @@ namespace Landing.World
                 magazine.z -= .052f * (1 - _pull);
             }
 
-            Left = new WristPose(GripDrawing.Cradle, At(magazine.x, magazine.y, magazine.z), 57 - 13 * sight, .059f);
+            float support = 0;
+            if (IsPistol == false)
+            {
+                support = .286f * (1 - sight);
+            }
+
+            Left = new WristPose(GripDrawing.Cradle, At(magazine.x, magazine.y, magazine.z),
+                51 - 7 * sight, .059f, support);
             float hand = Beat(.224f, .331f, .456f, .513f);
             if (id == WeaponId.Pump)
             {

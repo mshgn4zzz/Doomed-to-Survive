@@ -198,10 +198,10 @@ namespace Landing.World
                 sip = Beat(.412f, .534f, .575f, .649f);
             }
 
-            var cup = new Vector3(-.04f + .034f * raise, .03f + .173f * raise + .014f * scent,
+            var cup = new Vector3(-.023f + .043f * raise - .02f * sip, .027f + .176f * raise + .014f * scent,
                 -.214f + .063f * raise);
             Place(cup, Quaternion.Euler(-3 + 9 * sip, -27 + 22 * raise, -2 + 5 * sip));
-            Right = new WristPose(GripDrawing.Pinch, At(-.069f, .005f, -.016f), 54, .02f);
+            Right = new WristPose(GripDrawing.Pinch, At(-.069f, .005f, -.016f), 51, .02f, .104f);
             Left = new WristPose(GripDrawing.Cradle, At(.03f, -.043f, -.005f), 42 + 19 * raise, .049f);
             _tilt = -.047f - .046f * raise;
             _lift -= .009f * scent;
@@ -262,18 +262,18 @@ namespace Landing.World
             float feel = Beat(.256f, .361f, .635f, .705f);
             float brush = Mathf.Sin(42 * _time) * feel;
             float settle = Beat(.497f, .622f, .686f, .817f);
-            float y = .011f + .186f * lift;
-            float across = -.022f - .027f * lift;
+            float y = .011f + .179f * lift;
+            float across = -.023f - .007f * lift;
             float z = -.197f + .039f * lift;
             if (isBedroll)
             {
-                y -= .066f * lift;
+                y -= .12f * lift;
                 Spread = .754f;
-                Place(new Vector3(across + .046f * lift + .024f, y + .03f, z - .047f),
+                Place(new Vector3(across + .046f * lift + .024f, y + .02f, z - .047f),
                     Quaternion.Euler(38 * lift, 15, -16 * lift));
-                Right = new WristPose(GripDrawing.Cradle, At(-.103f, -.024f, -.077f), 32, .071f);
+                Right = new WristPose(GripDrawing.Cradle, At(-.089f, -.016f, -.077f), 32, .071f);
                 Left = new WristPose(GripDrawing.Brush,
-                    At(.11f - .044f * feel, .025f * brush, -.077f), 32, .068f);
+                    At(.081f - .025f * feel, .025f * brush, -.077f), 32, .068f);
             }
             else
             {

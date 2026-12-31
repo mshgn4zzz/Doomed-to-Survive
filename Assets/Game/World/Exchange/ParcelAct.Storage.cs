@@ -24,7 +24,7 @@ namespace Landing.World
                     float move = .74f * Ramp(_tuck, 0, .223f);
                     if (_gift.IsInventory == false && _gift.Item == Item.SweetDrink)
                     {
-                        move = .888f * Ramp(_time, .68f, .779f);
+                        move = .888f * Ramp(_time, .642f, .778f);
                     }
 
                     return move * (1 - Ramp(_tuck, .367f, .667f));
@@ -220,6 +220,30 @@ namespace Landing.World
             Centre = TuckToBelt(Vector3.Lerp(position, side, Ramp(_tuck, .8f, .984f)));
         }
 
+        private Vector3 GetHoldAtHip()
+        {
+            switch (_gift.Item)
+            {
+                case Item.Water:
+                case Item.RawWater:
+                    return new Vector3(.009f, .036f, -.012f);
+
+                case Item.Cloth:
+                case Item.Medkit:
+                    return new Vector3(.011f, .008f, -.017f);
+
+                case Item.Tablets:
+                case Item.Tape:
+                case Item.Dressing:
+                case Item.Bandage:
+                case Item.Scrap:
+                    return new Vector3(.004f, .002f, -.006f);
+
+                default:
+                    return new Vector3(.008f, .008f, -.013f);
+            }
+        }
+
         private void StowProvision()
         {
             float shift = Ramp(_tuck, .132f, .676f);
@@ -231,21 +255,23 @@ namespace Landing.World
             float lift = distance * pitch * 1.382f * Ramp(_tuck, .073f, .474f);
             Centre += Vector3.up * (lift - .097f * Ramp(_tuck, .638f, .827f));
             Quaternion angle = Quaternion.Euler(-9, -49, -19);
-            if (_gift.Item == Item.Broth || _gift.Item == Item.SweetDrink)
+            bool isCup = _gift.Item == Item.Broth || _gift.Item == Item.SweetDrink;
+            if (isCup)
             {
-                angle = Quaternion.Euler(2, 55, 2);
+                angle = Quaternion.Euler(2, -54, 2);
+                float carry = Ramp(_tuck, .117f, .461f) * (1 - Ramp(_tuck, .612f, .861f));
+                Centre += new Vector3(.039f, .049f, 0) * carry;
             }
 
             Spin = Quaternion.Slerp(Spin, angle, shift);
             Vector3 hold = Spin * socket;
-            var under = new Vector3(.039f, -.023f, -.018f);
-            if (_gift.IsInventory == false)
+            if (isCup == false)
             {
-                under += new Vector3(-.028f, .004f, -.018f) * (1 - Ramp(_tuck, .219f, .569f));
+                Vector3 support = GetHoldAtHip();
+                support += new Vector3(.012f, -.018f, -.003f) * (1 - Ramp(_tuck, .26f, .708f));
+                hold = Vector3.Lerp(hold, support, loosen);
             }
 
-            under += new Vector3(-.018f, .009f, 0) * Ramp(_tuck, .521f, .761f);
-            hold = Vector3.Lerp(hold, under, loosen);
             Vector3 finger = Centre + hold;
             if (_tuck > .778f)
             {
@@ -253,6 +279,11 @@ namespace Landing.World
             }
 
             var grip = new WristPose(Right.Drawing, finger, Right.Angle, Right.Radius);
+            if (_tuck > .167f && Right.Drawing == GripDrawing.Cradle)
+            {
+                grip = new WristPose(GripDrawing.Fist, finger, Right.Angle, Right.Radius);
+            }
+
             Right = GetPocketGrip(grip, -1, _tuck);
             var open = new WristPose(GripDrawing.Loose, new Vector3(.089f, -.101f, -.153f), 12, .02f);
             Left = Left.MoveTo(open, Ramp(_tuck, .026f, .643f));

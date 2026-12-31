@@ -51,15 +51,25 @@ namespace Landing.World
             _caster.SetPropertyBlock(_motion);
         }
 
-        public void SetHandsFree(bool isFree)
+        public void SetHandsFree(bool isRightFree, bool isLeftFree)
         {
-            float weight = 0;
-            if (isFree)
+            Vector4 weight = Vector4.zero;
+            if (isRightFree)
             {
-                weight = 1;
+                weight.x = 1;
             }
 
-            _motion.SetFloat("_HandsFree", weight);
+            if (isLeftFree)
+            {
+                weight.y = 1;
+            }
+
+            if (_motion.GetVector("_HandsFree") == weight)
+            {
+                return;
+            }
+
+            _motion.SetVector("_HandsFree", weight);
             _caster.SetPropertyBlock(_motion);
         }
 
@@ -265,6 +275,16 @@ namespace Landing.World
             if (Array.IndexOf(_views.ReloadRifle, name) >= 0)
             {
                 return _views.ReloadRifle;
+            }
+
+            if (Array.IndexOf(_views.Brace, name) >= 0)
+            {
+                return _views.Brace;
+            }
+
+            if (Array.IndexOf(_views.BraceRifle, name) >= 0)
+            {
+                return _views.BraceRifle;
             }
 
             throw new ArgumentException($"No shadow volume for {name}.");

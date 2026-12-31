@@ -244,6 +244,36 @@ namespace Landing.World
         {
             switch (pose)
             {
+                case "BraceFront":
+                    return LocateCollar(sprite, 106, 130, .97f);
+
+                case "BraceNear":
+                    return LocateCollar(sprite, 129, 133, .984f);
+
+                case "BraceSide":
+                    return LocateCollar(sprite, 93, 132, .992f);
+
+                case "BraceFar":
+                    return LocateCollar(sprite, 116, 132, .987f);
+
+                case "BraceBack":
+                    return LocateCollar(sprite, 106, 132, .955f);
+
+                case "BraceRifleFront":
+                    return LocateCollar(sprite, 105, 131, .896f);
+
+                case "BraceRifleNear":
+                    return LocateCollar(sprite, 126, 132, .923f);
+
+                case "BraceRifleSide":
+                    return LocateCollar(sprite, 118, 133, .962f);
+
+                case "BraceRifleFar":
+                    return LocateCollar(sprite, 128, 132, .955f);
+
+                case "BraceRifleBack":
+                    return LocateCollar(sprite, 102, 132, .898f);
+
                 case "ReloadFront":
                     return LocateCollar(sprite, 95, 127, .99f);
 

@@ -317,7 +317,7 @@ def character_drawings(root):
     atlas = {}
     for entry in (root / "Frames/Atlas.txt").read_text().splitlines():
         page, name, _, _, width, height, *_ = entry.split()
-        if page in {"Mila", "MilaTurn", "MilaLow", "MilaStride", "MilaPass", "MilaGuard", "AimAngles", "AimLine", "ReloadAngles", "ReloadLine", "Talk", "Armed",
+        if page in {"Mila", "MilaTurn", "MilaLow", "MilaStride", "MilaPass", "MilaGuard", "AimAngles", "AimLine", "ReloadAngles", "ReloadLine", "BraceAngles", "BraceLine", "Talk", "Armed",
                     "Step", "Stride", "DashInk", "Cover", "Partner", "Reflex", "Rations", "Remedies", "FirstAid",
                     "Passage", "Balustrade", "SprintForward", "RunArc", "SprintBack", "RushAxis",
                     "RushReturn", "RushSwing", "CrossRun", "ProwlCross", "ProwlNear", "ProwlFar", "ProwlReturn", "ProwlAxis", "FootPlant"}:
@@ -418,7 +418,7 @@ def check_shadow_volumes(is_threat=False):
         atlas.remove(turns[offset+1:offset+n+1].decode("ascii"))
         offset += n+1
     groups.update(prefix + str(n) for prefix in ("RunFront", "ProwlFront") for n in range(1, 5))
-    groups.update(("LandFront1", "LandFront2", "AimFront", "AimRifleFront", "ReloadFront", "ReloadRifleFront"))
+    groups.update(("LandFront1", "LandFront2", "AimFront", "AimRifleFront", "ReloadFront", "ReloadRifleFront", "BraceFront", "BraceRifleFront"))
     expected = atlas | groups
     if names != expected:
         raise ValueError(f"Unmatched shadows {names ^ expected}")
@@ -468,7 +468,7 @@ def check_hand_models():
                 "DiningSpoon", "SleepingRoll", "Cradle", "ThreadGrip", "Pinch", "OpenPalm", "Touch",
                 "Pistol", "Carbine", "Pump", "Knife", "Hatchet", "Pipe", "Sleeve",
                 "Pistol.Mag", "Pistol.Slide", "Carbine.Mag", "Carbine.Bolt", "Pump.Guard", "Pump.Shell",
-                "LooseBandage", "DressingRoll", "Fastener", "PocketTorch", "Switch", "Indicator", "Rattle",
+                "LooseBandage", "DressingRoll", "DressingClasp", "Fastener", "PocketTorch", "Switch", "Indicator", "Rattle",
                 "StewTin", "PullTop", "MilkTin", "MilkTop", "BrothCup", "SweetCup", "Blister", "RollStraps",
                 "Fist", "TriggerPalm", "MagazineGrip", "FeedShell", "Support", "PaperPalm", "PaperThumb",
                 "PistolBox", "RifleBox", "PumpBox", "SlingHook", "SlingStrip", "SidePocket",

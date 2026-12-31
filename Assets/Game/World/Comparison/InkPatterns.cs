@@ -12,8 +12,8 @@ namespace Landing.World
         private readonly Dictionary<string, List<InkSection>> _patterns = new Dictionary<string, List<InkSection>>();
         private readonly Dictionary<Sprite, InkPiece[]> _separate = new Dictionary<Sprite, InkPiece[]>();
         private readonly Dictionary<Sprite, InkPiece[]> _cut = new Dictionary<Sprite, InkPiece[]>();
-
-        private InkPiece[] _sleeves;
+        private readonly Dictionary<Sprite, InkPiece[]> _sleeves = new Dictionary<Sprite, InkPiece[]>();
+        private readonly Dictionary<Sprite, InkPiece[]> _reaching = new Dictionary<Sprite, InkPiece[]>();
 
         public InkPatterns()
         {
@@ -100,14 +100,49 @@ namespace Landing.World
             return result;
         }
 
-        public InkPiece[] GetSleeves(Sprite idle)
+        public InkPiece[] GetSleeves(Sprite drawing, bool isReaching)
         {
-            if (_sleeves != null)
+            Dictionary<Sprite, InkPiece[]> collection = _sleeves;
+            if (isReaching)
             {
-                return _sleeves;
+                collection = _reaching;
             }
 
-            var parts = new List<InkSection>(_patterns["Idle"])
+            if (collection.TryGetValue(drawing, out InkPiece[] pieces))
+            {
+                return pieces;
+            }
+
+            List<InkSection> parts;
+            if (drawing.name == "Back")
+            {
+                parts = GetBackSleeves();
+            }
+            else
+            {
+                parts = GetFrontSleeves();
+                if (isReaching)
+                {
+                    AddRaisedSleeve(parts);
+                }
+            }
+
+            pieces = _scissors.Cut(drawing, parts, true);
+            collection.Add(drawing, pieces);
+            return pieces;
+        }
+
+        public void Dispose()
+        {
+            Release(_sleeves);
+            Release(_reaching);
+            Release(_cut);
+            Release(_separate);
+        }
+
+        private List<InkSection> GetFrontSleeves()
+        {
+            return new List<InkSection>(_patterns["Idle"])
             {
                 new InkSection("Sleeve cut", new Vector2(41, 183), new Vector2[]
                 {
@@ -123,25 +158,50 @@ namespace Landing.World
                     new Vector2(131, 256), new Vector2(126, 234), new Vector2(116, 209)
                 })
             };
-
-            _sleeves = _scissors.Cut(idle, parts, true);
-            return _sleeves;
         }
 
-        public void Dispose()
+        private void AddRaisedSleeve(List<InkSection> parts)
         {
-            if (_sleeves != null)
+            parts.RemoveAll(part => part.Name == "Sleeve cut");
+            parts.Add(new InkSection("Sleeve cut", new Vector2(41, 183), new Vector2[]
             {
-                foreach (InkPiece piece in _sleeves)
-                {
-                    UnityEngine.Object.Destroy(piece.Drawing);
-                }
+                new Vector2(15, 151), new Vector2(34, 157), new Vector2(49, 162),
+                new Vector2(51, 175), new Vector2(54, 189), new Vector2(50, 201),
+                new Vector2(46, 218), new Vector2(35, 241), new Vector2(29, 264),
+                new Vector2(32, 301), new Vector2(3, 301), new Vector2(6, 259),
+                new Vector2(21, 223)
+            }));
+            parts.Add(new InkSection("Shoulder", new Vector2(44, 144), new Vector2[]
+            {
+                new Vector2(14, 131), new Vector2(36, 132), new Vector2(45, 136),
+                new Vector2(52, 148), new Vector2(51, 163), new Vector2(55, 189),
+                new Vector2(45, 188), new Vector2(32, 185), new Vector2(19, 181)
+            }));
+        }
 
-                _sleeves = null;
-            }
-
-            Release(_cut);
-            Release(_separate);
+        private List<InkSection> GetBackSleeves()
+        {
+            var parts = new List<InkSection>(_patterns["Back"]);
+            parts.RemoveAll(part => part.Name == "Jersey");
+            parts.Add(new InkSection("Sleeve cut", new Vector2(33, 187), new Vector2[]
+            {
+                new Vector2(15, 186), new Vector2(27, 191), new Vector2(45, 193),
+                new Vector2(41, 214), new Vector2(34, 235), new Vector2(25, 260),
+                new Vector2(19, 303), new Vector2(0, 303), new Vector2(0, 201)
+            }));
+            parts.Add(new InkSection("Cuff cut", new Vector2(117, 184), new Vector2[]
+            {
+                new Vector2(104, 190), new Vector2(108, 163), new Vector2(136, 155),
+                new Vector2(154, 189), new Vector2(154, 305), new Vector2(134, 305),
+                new Vector2(132, 266), new Vector2(121, 235), new Vector2(112, 214)
+            }));
+            parts.Add(new InkSection("Shoulder", new Vector2(112, 144), new Vector2[]
+            {
+                new Vector2(101, 190), new Vector2(108, 165), new Vector2(108, 150),
+                new Vector2(112, 139), new Vector2(121, 133), new Vector2(144, 132),
+                new Vector2(142, 179), new Vector2(130, 185), new Vector2(119, 188)
+            }));
+            return parts;
         }
 
         private void Release(Dictionary<Sprite, InkPiece[]> sprites)

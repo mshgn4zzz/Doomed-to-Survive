@@ -196,9 +196,9 @@ namespace Landing.PlayTests
             const int Size = 160;
             const int Centre = Size / 2;
             Mila.ReachFor(cache, .5f);
+            Mila.AlignDrawing(0);
             if (Mila.IsLayered)
             {
-                Mila.AlignDrawing(0);
                 Assert.IsTrue(Mila.Actor.Ink.Surface.forceRenderingOff);
                 string name = Mila.Actor.Ink.Current;
                 if (name == "Give" || name == "Scavenge")
@@ -236,8 +236,78 @@ namespace Landing.PlayTests
 
             string pose = Mila.Actor.Ink.Current;
             string detail = $"{cache.Item} at {cache.Position} from {bearing}°, pose {pose}";
+            CheckCompleteArm(camera, pixels, Size, detail);
+            CheckBackLength(detail);
             Assert.Less(Vector3.Distance(grip.Contact, grip.Target), .052f, detail);
             Assert.GreaterOrEqual(coloured, 2, detail);
+        }
+
+        private void CheckCompleteArm(Camera camera, Color32[] pixels, int size, string detail)
+        {
+            PaperActor ink = Mila.Actor.Ink;
+            if (Mila.Poses.Gesture == null)
+            {
+                return;
+            }
+
+            string name = "Right • ink";
+            if (ink.Current == "Back")
+            {
+                name = "Left • ink";
+            }
+
+            Transform stage = ink.Surface.transform.parent.Find("Mila • interaction points/Mila • present");
+            Transform arm = stage.Find(name);
+            var upper = arm.Find("From cuff").GetComponent<SpriteRenderer>();
+            var lower = arm.Find("Forearm").GetComponent<SpriteRenderer>();
+            Assert.IsTrue(upper.enabled && upper.gameObject.activeInHierarchy, detail);
+            Assert.IsTrue(lower.enabled && lower.gameObject.activeInHierarchy, detail);
+            var block = new MaterialPropertyBlock();
+            upper.GetPropertyBlock(block);
+            Vector4 curve = block.GetVector("_InkHinge");
+            Vector3 elbow = -new Vector3(curve.x, curve.y, 0) / 500;
+            Vector3 wrist = new Vector3(curve.z, curve.w, 0) / 500;
+            Assert.Less(elbow.magnitude, .121f, detail);
+            Assert.Less(wrist.magnitude, .183f, detail);
+            for (int step = 1; step <= 14; step++)
+            {
+                float fraction = step / 14f;
+                Vector3 first = upper.transform.TransformPoint(elbow * fraction);
+                Vector3 second = lower.transform.TransformPoint(wrist * fraction);
+                CheckInkLine(camera.WorldToViewportPoint(first), pixels, size, detail, step);
+                CheckInkLine(camera.WorldToViewportPoint(second), pixels, size, detail, step);
+            }
+        }
+
+        private void CheckInkLine(Vector3 point, Color32[] pixels, int size, string detail, int step)
+        {
+            int x = Mathf.FloorToInt(point.x * size);
+            int y = Mathf.FloorToInt(point.y * size);
+            if (x < 0 || y < 0 || x >= size || y >= size)
+            {
+                return;
+            }
+
+            Color32 paint = pixels[y * size + x];
+            bool isBlank = paint.r >= 177 && paint.g <= 90 && paint.b >= 177;
+            Assert.IsFalse(isBlank, $"{detail} gap at {x},{y} along segment {step}");
+        }
+
+        private void CheckBackLength(string detail)
+        {
+            PaperActor ink = Mila.Actor.Ink;
+            if (ink.Current == "Scavenge")
+            {
+                return;
+            }
+
+            Rect size = ink.Surface.sprite.rect;
+            float centre = size.width * .5f;
+            Vector3 collar = ink.GetPaintPoint(centre, size.height * .25f, 0, true);
+            Vector3 belt = ink.GetPaintPoint(centre, size.height * .5f, 0, true);
+            float spine = Vector3.Distance(collar, belt);
+            Assert.Greater(spine, .323f, detail);
+            Assert.Less(spine, .578f, detail);
         }
 
         private void CheckPickUp(SupplyPoint point, int index)
@@ -270,6 +340,18 @@ namespace Landing.PlayTests
                     Assert.Less(Vector3.Distance(grip.Contact, grip.Target), .155f, anchor);
                     Drawing.CheckBody();
                     peak = Vector3.Distance(grip.Contact, grip.Target);
+                }
+
+                if (grip.IsCarrying)
+                {
+                    Vector3 size = point.Visual.transform.lossyScale;
+                    Assert.Less(Vector3.Distance(size, grip.Model.lossyScale), .001f, point.Item.ToString());
+                }
+
+                if (grip.IsHoldingRifle)
+                {
+                    float turn = Quaternion.Angle(point.Target.transform.rotation, grip.Model.rotation);
+                    Assert.LessOrEqual(turn, 63, "The carbine is flipping in her hand at step " + step);
                 }
 
                 if (step >= 26)

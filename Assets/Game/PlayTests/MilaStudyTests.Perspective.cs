@@ -181,10 +181,12 @@ namespace Landing.PlayTests
             }
 
             CollectionAssert.IsSubsetOf(new[] { "Swallow", "StewEat", "Wrap2", "AidKit3", "Dose", "OfferAid",
-                "Bind", "Push", "Reload", "Blink", "RunFront1", "RunNear3", "Sprint4", "AimFront", "Aim",
+                "Bind", "Reload", "Blink", "RunFront1", "RunNear3", "Sprint4", "AimFront", "Aim",
                 "AimSide", "AimFar", "AimBack", "AimRifleFront", "AimRifle", "AimRifleSide", "AimRifleFar",
                 "AimRifleBack", "ReloadFront", "ReloadSide", "ReloadFar", "ReloadBack", "ReloadRifleFront",
-                "ReloadRifle", "ReloadRifleSide", "ReloadRifleFar", "ReloadRifleBack" }, checkedPoses);
+                "ReloadRifle", "ReloadRifleSide", "ReloadRifleFar", "ReloadRifleBack",
+                "BraceRifleFront", "BraceRifleNear", "BraceRifleSide", "BraceRifleFar", "BraceRifleBack" },
+                checkedPoses);
             Assert.IsEmpty(detail);
         }
 
@@ -205,7 +207,73 @@ namespace Landing.PlayTests
 
                 yield return (StudyMotion.Pistol, yaw, 44);
                 yield return (StudyMotion.Carbine, yaw, 44);
+                yield return (StudyMotion.Defend, yaw, 15);
             }
+        }
+
+        [UnityTest]
+        public IEnumerator KeepTheHeadOverTheBodyWhileCirclingACrafterOrPatient()
+        {
+            yield return OpenMap();
+            Transform model = _floor.Illustration;
+            SpriteRenderer ink = _sprite.Surface;
+            int layer = ink.gameObject.layer;
+            Camera camera = CreateSilhouetteCamera(ink.transform);
+            Vector3 eye = model.position + Vector3.back * 2.92f + Vector3.up * 1.37f;
+            camera.fieldOfView = 42;
+            camera.transform.position = eye;
+            camera.transform.LookAt(model.position + Vector3.up * .94f);
+            var region = new FootprintRegion(LensSize);
+            string failures = "";
+            try
+            {
+                using (var patterns = new InkPatterns())
+                {
+                    for (StudyMotion action = StudyMotion.Drink; action <= StudyMotion.Roll; action++)
+                    {
+                        foreach (float time in new[] { .284f, .681f, 1.244f })
+                        {
+                            _sprite.Reset();
+                            var view = new StudyPlayback();
+                            int slot = (int)action - (int)StudyMotion.Talk + 1;
+                            view.Advance(new FieldInput { Selected = slot, IsPack = true }, 0);
+                            view.Advance(default, time);
+                            float facing = 0;
+                            foreach (int angle in new[] { 0, 90, 180, 270 })
+                            {
+                                model.rotation = Quaternion.Euler(0, 180 - angle, 0);
+                                _sight.Eye.position = eye;
+                                _sprite.Show(view, eye);
+                                InkPiece[] parts = patterns.GetPieces(ink.sprite);
+                                InkPiece head = System.Array.Find(parts, part => part.Name == "Head");
+                                float neck = head.Offset.y * ink.transform.lossyScale.y;
+                                Vector3 face = model.position + Vector3.up * (neck + .156f);
+                                region.MeasureIslands(_frame.ReadScene(camera, LensSize));
+                                float column = region.GetCentreAtHeight(camera, face, .09f);
+                                if (angle == 0)
+                                {
+                                    facing = column;
+                                }
+
+                                float drift = Mathf.Abs(column - facing);
+                                if (drift > .044f)
+                                {
+                                    failures += $"{ink.sprite.name} at {angle}° moves sideways by {drift:F3}m. ";
+                                }
+                            }
+                        }
+
+                        yield return null;
+                    }
+                }
+            }
+            finally
+            {
+                ink.gameObject.layer = layer;
+                Object.Destroy(camera.gameObject);
+            }
+
+            Assert.IsEmpty(failures);
         }
 
         [UnityTest]

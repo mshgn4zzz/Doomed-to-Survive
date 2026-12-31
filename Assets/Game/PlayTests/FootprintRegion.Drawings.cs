@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using Landing.World;
+using NUnit.Framework;
 using UnityEngine;
 
 namespace Landing.PlayTests
@@ -124,6 +125,32 @@ namespace Landing.PlayTests
             Vector3 left = FindDrawingPoint(camera, ink, point.x / 500, 1 - point.y / 500);
             Vector3 right = FindDrawingPoint(camera, ink, point.z / 500, 1 - point.w / 500);
             return new Vector2Int(CountAttached(camera, left), CountAttached(camera, right));
+        }
+
+        public float GetCentreAtHeight(Camera lens, Vector3 line, float halfSpan)
+        {
+            Vector3 above = Vector3.up * halfSpan;
+            int first = Mathf.CeilToInt(lens.WorldToViewportPoint(line - above).y * _size);
+            int last = Mathf.FloorToInt(lens.WorldToViewportPoint(line + above).y * _size);
+            int count = 0;
+            int sum = 0;
+            for (int row = first; row <= last; row++)
+            {
+                for (int x = 0; x < _size; x++)
+                {
+                    if (_regions[row * _size + x] == _body)
+                    {
+                        sum += x;
+                        count++;
+                    }
+                }
+            }
+
+            Vector3 across = lens.transform.right;
+            float centre = lens.WorldToViewportPoint(line).x;
+            float unit = lens.WorldToViewportPoint(line + across).x - centre;
+            Assert.Greater(count, _size);
+            return ((float)sum / count / _size - centre) / unit;
         }
 
         public float MeasureLowerSpan(Camera camera, Vector3 floor)

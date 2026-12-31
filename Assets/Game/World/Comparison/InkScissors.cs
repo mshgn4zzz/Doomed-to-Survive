@@ -64,7 +64,7 @@ namespace Landing.World
             Vector2 left = Vector2.zero;
             int mask = 1;
             int last = parts.Count - 1;
-            bool isLined = parts[last].Name == "Jersey";
+            bool isLined = parts[last].Name == "Jersey" || parts[last].Name == "Shoulder";
             for (int i = 0; i <= count; i++)
             {
                 Vector2 right = limit;

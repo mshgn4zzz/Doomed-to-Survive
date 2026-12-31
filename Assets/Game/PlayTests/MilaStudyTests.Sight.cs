@@ -66,6 +66,17 @@ namespace Landing.PlayTests
         [UnityTest]
         public IEnumerator HoldHerFacingAndHerFeetThroughTheChangeOfMagazine()
         {
+            yield return CheckFacingDuringCombat(false);
+        }
+
+        [UnityTest]
+        public IEnumerator KeepTheWeaponAndTheSameFacingWhenBracingForContact()
+        {
+            yield return CheckFacingDuringCombat(true);
+        }
+
+        private IEnumerator CheckFacingDuringCombat(bool isBracing)
+        {
             yield return OpenMap();
             Transform model = _floor.Illustration;
             SpriteRenderer ink = _sprite.Surface;
@@ -82,6 +93,12 @@ namespace Landing.PlayTests
                     _sprite.Reset();
                     var directions = new HashSet<(Sprite, bool)>();
                     var drawings = new HashSet<Sprite>();
+                    System.Action<float> play = phase => poses.Reload(target, false, isCarbine, phase);
+                    if (isBracing)
+                    {
+                        play = phase => poses.Defend(target, isCarbine, phase);
+                    }
+
                     for (int angle = 0; angle < 360; angle += 45)
                     {
                         Vector3 heading = Quaternion.Euler(0, angle, 0) * model.forward;
@@ -90,20 +107,36 @@ namespace Landing.PlayTests
                         _sight.Eye.LookAt(model.position + Vector3.up * .86f);
                         camera.transform.position = eye;
                         camera.transform.rotation = _sight.Eye.rotation;
-                        poses.Reload(target, false, isCarbine, .081f);
+                        play(.081f);
                         Sprite ready = ink.sprite;
                         bool isTurned = ink.flipX;
-                        poses.Reload(target, false, isCarbine, .445f);
+                        play(.445f);
                         string context = $"{ink.sprite.name} at {angle} degrees";
                         Assert.AreNotSame(ready, ink.sprite, context);
+                        if (isBracing)
+                        {
+                            StringAssert.StartsWith("Brace", ink.sprite.name, context);
+                            Assert.AreEqual(isCarbine, ink.sprite.name.Contains("Rifle"), context);
+                        }
+
                         Assert.AreEqual(isTurned, ink.flipX, context);
                         directions.Add((ink.sprite, ink.flipX));
                         drawings.Add(ink.sprite);
                         Assert.Less(region.MeasureIslands(_frame.ReadScene(camera, LensSize)), 21, context);
+                        if (isBracing)
+                        {
+                            Vector3 chest = model.position + Vector3.up * 1.24f;
+                            float centre = region.GetCentreAtHeight(camera, chest, .136f);
+                            play(.207f);
+                            Assert.Less(region.MeasureIslands(_frame.ReadScene(camera, LensSize)), 21, context);
+                            float start = region.GetCentreAtHeight(camera, chest, .136f);
+                            Assert.Less(Mathf.Abs(centre - start), .074f, context);
+                        }
+
                         Sprite hold = ink.sprite;
-                        poses.Reload(target, false, isCarbine, .681f);
+                        play(.681f);
                         Assert.AreSame(hold, ink.sprite, context);
-                        poses.Reload(target, false, isCarbine, .891f);
+                        play(.891f);
                         Assert.AreSame(ready, ink.sprite, context);
                     }
 

@@ -62,7 +62,7 @@
 
 ### Как добавить кадр
 
-[Atlas.txt](../Assets/Content/Resources/Frames/Atlas.txt) описывает 233 кадра на 51 листе. [ArtLibrary](../Assets/Game/World/ArtLibrary.cs) читает их при загрузке. Поля через пробел имеют следующий порядок.
+[Atlas.txt](../Assets/Content/Resources/Frames/Atlas.txt) описывает 243 кадра на 53 листах. [ArtLibrary](../Assets/Game/World/ArtLibrary.cs) читает их при загрузке. Поля через пробел имеют следующий порядок.
 
 ```text
 лист ключ x y ширина высота опора [центрX [высотаУязвимойЗоны]]

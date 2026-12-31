@@ -9,7 +9,7 @@ from PIL import Image
 from TurnSurfaces import ROOT, STILL, smooth, limit_span
 
 COLS, ROWS, ACROSS = 81, 185, 14
-PAGES = set('Mila MilaTurn MilaLow MilaStride MilaPass MilaGuard AimAngles AimLine ReloadAngles ReloadLine Talk Armed Step Stride DashInk Cover '
+PAGES = set('Mila MilaTurn MilaLow MilaStride MilaPass MilaGuard AimAngles AimLine ReloadAngles ReloadLine BraceAngles BraceLine Talk Armed Step Stride DashInk Cover '
             'Partner Reflex Rations Remedies FirstAid Passage Balustrade '
             'SprintForward RunArc SprintBack RushAxis RushReturn RushSwing CrossRun '
             'ProwlCross ProwlNear ProwlFar ProwlReturn ProwlAxis FootPlant'.split())
@@ -163,6 +163,16 @@ PORTRAITS = {
     'RifleFar': (65, 58, 103, 92, 125),
     'RifleBack': (71, 64, None, 94, 130),
     'Ready': (108, 66, 110, 88, 122),
+    'BraceFront': (106, 70, 95, 89, 131),
+    'BraceNear': (148, 68, 95, 92, 131),
+    'BraceSide': (111, 69, 94, 93, 131),
+    'BraceFar': (124, 70, 96, 89, 131),
+    'BraceBack': (105, 69, 97, 90, 133),
+    'BraceRifleFront': (102, 70, 98, 93, 129),
+    'BraceRifleNear': (139, 68, 94, 91, 132),
+    'BraceRifleSide': (131, 68, 93, 93, 132),
+    'BraceRifleFar': (128, 70, 98, 90, 130),
+    'BraceRifleBack': (102, 69, 99, 91, 133),
     'ReloadFront': (95, 65, 95, 93, 128),
     'ReloadSide': (65, 63, 93, 93, 127),
     'ReloadFar': (88, 63, 118, 94, 129),

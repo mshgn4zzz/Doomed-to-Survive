@@ -15,6 +15,7 @@ namespace Landing.World
         public float Tail { get; protected set; }
         public Mood Feeling { get; protected set; }
         public bool IsBlinking { get; protected set; }
+        public virtual float SleeveLift => 0;
         public virtual float Reach => 1;
         public virtual float Support => 1;
 

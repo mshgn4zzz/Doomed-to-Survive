@@ -50,7 +50,7 @@ namespace Landing.World
             InkPiece[] drawing;
             if (frame.Gesture != null)
             {
-                drawing = _patterns.GetSleeves(original.sprite);
+                drawing = _patterns.GetSleeves(original.sprite, frame.Gesture is ShelfGrip);
             }
             else
             {

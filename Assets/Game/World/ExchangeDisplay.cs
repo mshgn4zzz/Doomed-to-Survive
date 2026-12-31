@@ -21,6 +21,7 @@ namespace Landing.World
         private float _travel;
         private Light _beam;
         private Transform _gauze;
+        private Transform _clasp;
         private Transform _button;
         private int _revision = -1;
 
@@ -50,9 +51,10 @@ namespace Landing.World
         public void Present(Handover gift, ParcelAct act)
         {
             Show(gift, _mount, act.Centre, act.Spin, act.Size, act.Mechanism, act.Sway);
-            if (gift.IsWeapon == false && gift.IsBundle == false && gift.Item == Item.Bandage)
+            if (gift.IsWeapon == false && gift.IsBundle == false &&
+                (gift.Item == Item.Bandage || gift.Item == Item.Dressing))
             {
-                Unwind(act);
+                Unwind(act, gift.Item == Item.Dressing);
             }
         }
 
@@ -166,6 +168,11 @@ namespace Landing.World
                 _gauze.gameObject.SetActive(false);
             }
 
+            if (_clasp != null)
+            {
+                _clasp.gameObject.SetActive(false);
+            }
+
             if (_beam != null)
             {
                 _beam.enabled = false;
@@ -185,22 +192,54 @@ namespace Landing.World
             Current = null;
         }
 
-        private void Unwind(ParcelAct act)
+        private void Unwind(ParcelAct act, bool isDressing)
         {
             if (_gauze == null)
             {
-                _gauze = _props.Add("LooseBandage", _mount, FieldRig.PartnerLayer);
+                _gauze = _props.AddHeld("LooseBandage", _mount);
             }
 
             bool isUnrolling = act.Mechanism > .03f;
             _gauze.gameObject.SetActive(isUnrolling);
-            if (isUnrolling)
+            if (isDressing)
             {
-                Vector3 start = act.Centre + new Vector3(0, .017f, -.026f);
-                Vector3 span = act.Left.Contact - start;
-                Quaternion face = Quaternion.LookRotation(span, Vector3.back) * Quaternion.Euler(0, 0, 180);
-                _gauze.SetLocalPositionAndRotation(start, face);
-                _gauze.localScale = new Vector3(.977f, 1, span.magnitude);
+                if (_clasp == null)
+                {
+                    _clasp = _props.AddHeld("DressingClasp", _mount);
+                }
+
+                _clasp.gameObject.SetActive(isUnrolling);
+            }
+
+            if (isUnrolling == false)
+            {
+                return;
+            }
+
+            float width = .977f;
+            Vector3 start = act.Centre + new Vector3(0, .017f, -.026f);
+            Vector3 end = act.Left.Contact;
+            if (isDressing)
+            {
+                width = .407f;
+                start = act.Centre + new Vector3(.013f, .012f, -.022f);
+                end = Vector3.Lerp(start, end - new Vector3(.009f, 0, -.004f), act.Mechanism);
+            }
+
+            Vector3 span = end - start;
+            Quaternion face = Quaternion.LookRotation(span, Vector3.back);
+            if (isDressing == false)
+            {
+                face *= Quaternion.Euler(0, 0, 180);
+            }
+
+            _gauze.SetLocalPositionAndRotation(start, face);
+            _gauze.localScale = new Vector3(width, 1, span.magnitude);
+            if (isDressing)
+            {
+                Vector3 anchor = end - span.normalized * Mathf.Min(.011f, span.magnitude * .5f);
+                _clasp.SetLocalPositionAndRotation(anchor, face);
+                _clasp.localScale = Vector3.one * 1.137f;
             }
         }
 

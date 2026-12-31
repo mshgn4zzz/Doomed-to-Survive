@@ -21,6 +21,7 @@ namespace Landing.World
         private const float DirectionWeight = 1082;
         private const float OutwardWeight = 2754;
         private const float FoldWeight = 3864;
+        private const float CoverWeight = 3.2f;
         private const float HistoryWeight = 1.43f;
         private const float ElbowSpeed = 294;
         private readonly float _side;
@@ -48,7 +49,8 @@ namespace Landing.World
         }
 
         public Vector3 Solve(Vector3 shoulder, Vector3 seam, Vector3 centre, Vector3 viewer, float height,
-            float spread, float reach, Vector3 hint, float bias, float room, float elapsed)
+            float spread, float reach, Vector3 hint, float bias, float room, float elapsed,
+            float overhead)
         {
             float scale = Unit * height;
             Vector3 start = Project(seam, viewer);
@@ -81,7 +83,8 @@ namespace Landing.World
             float outside = Mathf.InverseLerp(-18, -38, goal.x) * Mathf.InverseLerp(-18, -53, goal.y);
             natural = Vector2.Lerp(natural, new Vector2(-14, -32), outside);
             natural = Vector2.Lerp(natural, new Vector2(-32, -25), room);
-            Vector2 elbow = ChooseElbow(goal, natural, Turn(hint), spread, extension, wave, relax, bias, follow);
+            Vector2 elbow = ChooseElbow(goal, natural, Turn(hint), spread, extension, wave, relax, bias, follow,
+                overhead);
             elbow.x = Mathf.Lerp(elbow.x, Mathf.Min(-ChestClearance, elbow.x), room);
             if (follow > 0)
             {
@@ -110,28 +113,30 @@ namespace Landing.World
         private Vector2 GetRest(Vector2 goal, Vector2 pole, float spread, float relax, float wave, float down)
         {
             float open = Mathf.Clamp01(1 - goal.x / 47);
-            Vector2 natural = new Vector2(-5 - 17 * open * down - 7 * spread, -32 + 11 * wave);
+            Vector2 natural = new Vector2(-5 - 17 * open * down - 7 * spread, -34 + 13 * wave);
             natural += new Vector2(Mathf.Clamp(goal.x * .119f, -4, 10), 0);
             natural = Vector2.Lerp(natural, pole, .18f);
             return Vector2.Lerp(natural, new Vector2(-6, -31), relax);
         }
 
         private Vector2 ChooseElbow(Vector2 goal, Vector2 natural, Vector2 heading, float spread, float reach,
-            float wave, float relax, float bias, float follow)
+            float wave, float relax, float bias, float follow, float overhead)
         {
             float outer = Mathf.InverseLerp(6, -26, goal.x);
-            float desired = Mathf.Lerp(23, 14, outer);
-            desired = Mathf.Lerp(desired, 18, relax);
+            float desired = Mathf.Lerp(26.5f, 19.5f, outer);
+            desired = Mathf.Lerp(desired, 19, relax);
             float low = reach * .957f + desired;
             float high = reach + 59 - 4 * bias;
-            float widest = -34 - 4 * spread;
-            float highest = 18 - 6 * wave;
+            float widest = -35 - 4 * spread - 9 * overhead;
+            float highest = 18 - 6 * wave - 47 * overhead;
+            natural = Vector2.Lerp(natural, new Vector2(-25, 30), overhead);
             float lift = Mathf.InverseLerp(-61, -22, goal.y);
             float forward = Mathf.Lerp(-.63f, .134f, lift);
             float outward = 1 - Mathf.InverseLerp(-23, -44, goal.x);
             float flex = Mathf.Lerp(5.61f, 1.94f, outer);
             float align = Mathf.Lerp(48, 3904, bias);
             float turnWeight = Mathf.Lerp(83, 664, bias);
+            float exposure = Mathf.Min(12.5f, goal.magnitude * .646f);
             float best = float.MaxValue;
             Vector2 elbow = natural;
             Vector2 offset = goal - natural;
@@ -141,7 +146,7 @@ namespace Landing.World
                 float extent = Vector2.Dot(offset, axis);
                 float length = Mathf.Clamp(extent, low, high);
                 Vector2 proposed = goal - axis * length;
-                float width = Mathf.Clamp(proposed.x, widest, 14);
+                float width = Mathf.Clamp(proposed.x, widest, 14 - 32 * overhead);
                 float limit = 38.6f - width * width * .0079f;
                 float rise = Mathf.Clamp(-proposed.y, highest, limit);
                 Vector2 candidate = new Vector2(width, -rise);
@@ -156,6 +161,9 @@ namespace Landing.World
                 float facing = Vector2.Dot(direction, heading);
                 float turn = Mathf.Max(0, HandTurnCosine - facing);
                 float crossing = Mathf.Max(0, Vector2.Dot(direction, -candidate.normalized) - MaxFoldCosine);
+                Vector2 inside = -.66f * candidate;
+                float point = Mathf.Clamp(Vector2.Dot(inside, direction), 0, distance);
+                float hidden = Mathf.Max(0, exposure - (inside - direction * point).magnitude);
 
                 float cost = Vector2.SqrMagnitude(candidate - natural) * RestWeight + over * BoundWeight;
                 cost += flex * reachError * reachError + DropWeight * pinch * pinch;
@@ -163,6 +171,7 @@ namespace Landing.World
                 cost += turnWeight * turn * turn;
                 cost += DirectionWeight * follow * (1 - Vector2.Dot(direction, _tangent));
                 cost += OutwardWeight * shortfall * shortfall + FoldWeight * crossing * crossing;
+                cost += CoverWeight * hidden * hidden;
                 cost += HistoryWeight * follow * Vector2.SqrMagnitude(candidate - _previous);
 
                 if (cost < best)

@@ -104,9 +104,9 @@ namespace Landing.World
             _face.Pose(mood, mouth, isBlinking, seconds, isListening);
         }
 
-        public void SetHandsFree(bool isFree)
+        public void SetHandsFree(bool isRightFree, bool isLeftFree)
         {
-            _relief.Shadow.SetHandsFree(isFree);
+            _relief.Shadow.SetHandsFree(isRightFree, isLeftFree);
         }
 
         public void ShowGesture(InkGesture act, float mouth, float seconds)

@@ -92,12 +92,12 @@ namespace Landing.PlayTests
             var caster = volume.GetComponent<MeshRenderer>();
             Assert.AreEqual(ShadowCastingMode.ShadowsOnly, caster.shadowCastingMode);
             Assert.IsTrue(caster.sharedMaterial.shader.isSupported);
-            Assert.AreEqual(112, art.Guides.Count);
-            Assert.AreEqual(163, art.Relief.FormCount);
+            Assert.AreEqual(122, art.Guides.Count);
+            Assert.AreEqual(173, art.Relief.FormCount);
             Assert.IsFalse(art.Guides.Grid.isReadable);
             var rows = new[] { _rows.Standing, _rows.Crouch, _rows.Pistol,
                 _rows.Rifle, _rows.Sight, _rows.SightRifle, _rows.Reload, _rows.ReloadRifle,
-                _rows.Walking[0], _rows.Walking[1],
+                _rows.Brace, _rows.BraceRifle, _rows.Walking[0], _rows.Walking[1],
                 _rows.Walking[2], _rows.Walking[3],
                 _rows.Running[0], _rows.Running[1], _rows.Running[2], _rows.Running[3],
                 _rows.Creeping[0], _rows.Creeping[1], _rows.Creeping[2], _rows.Creeping[3],

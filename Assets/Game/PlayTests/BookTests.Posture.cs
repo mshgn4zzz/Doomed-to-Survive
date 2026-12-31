@@ -50,6 +50,39 @@ namespace Landing.PlayTests
             }
 
             Assert.Zero(missing, "The sling ends inside her shoulder");
+            if (Mila.Poses.Parcel.Act.Reach == 0)
+            {
+                CheckBuckleOutsideElbow(eye, worn, bare, Height);
+            }
+        }
+
+        private void CheckBuckleOutsideElbow(Camera eye, Color32[] worn, Color32[] bare, int size)
+        {
+            int dark = 0;
+            int samples = 0;
+            PaperActor ink = Mila.Actor.Ink;
+            for (int level = 354; level < 419; level += 2)
+            {
+                float elbow = 75 - .291f * (level - 354);
+                for (int side = -9; side <= 9; side += 2)
+                {
+                    Vector3 pixel = eye.WorldToViewportPoint(ink.GetPaintPoint(elbow + side, level, 0, true));
+                    int y = Mathf.RoundToInt(pixel.y * size);
+                    int x = Mathf.RoundToInt(((pixel.x - .5f) * eye.aspect + .5f) * size);
+                    int index = y * size + x;
+                    if (bare[index].r > 73)
+                    {
+                        samples++;
+                        if (bare[index].r - worn[index].r > 34)
+                        {
+                            dark++;
+                        }
+                    }
+                }
+            }
+
+            Assert.Greater(samples, 227);
+            Assert.Less(dark, 6, "The carbine sling crosses her arm");
         }
 
         private void CheckElbowOutline(Transform stage)
@@ -377,6 +410,7 @@ namespace Landing.PlayTests
             Transform stage = scene.Prop.parent;
             var eye = Sight.Eye.GetComponent<Camera>();
             CheckRim(scene);
+            CheckCupHandle(scene);
             CheckStowage(scene);
             CheckWrist(eye, stage.Find("Right • ink"), scene.Act.Right, scene.Act.Reach, _rightArm);
             CheckWrist(eye, stage.Find("Left • ink"), scene.Act.Left, scene.Act.Support, _leftArm);
