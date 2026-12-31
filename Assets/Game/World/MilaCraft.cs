@@ -26,6 +26,8 @@ namespace Landing.World
             _bottle = props.AddHeld("WaterBottle", _frame);
             _filter = props.AddHeld("DrinkingFilter", _frame);
             _gauze = props.AddHeld("LooseBandage", _frame);
+            _roll = props.AddHeld("BandageRoll", _frame);
+            _wrap = props.AddHeld("Wrap", _frame);
             _pour = props.Add("PourStream", _frame, FieldRig.PartnerLayer);
             Hide();
         }
@@ -43,6 +45,8 @@ namespace Landing.World
         {
             _frame.gameObject.SetActive(false);
             _isReadyToDrink = false;
+            _isRolled = false;
+            IsBinding = false;
         }
 
         public void Show(FieldCraft craft, Transform stage)
@@ -53,19 +57,25 @@ namespace Landing.World
             _leftTuck = 0;
             bool isWater = craft.Plan.Result == Item.Water;
             bool isFilter = craft.Plan.Result == Item.Filter;
+            bool isCloth = craft.Plan.Result == Item.Bandage;
+            IsBinding = false;
+            _isRolled = isCloth && craft.IsMade;
+            _wrap.gameObject.SetActive(false);
+            _roll.gameObject.SetActive(isCloth);
             _isReadyToDrink = isWater && _phase >= .76f;
             _frame.gameObject.SetActive(true);
             _bottle.gameObject.SetActive(isWater || isFilter);
             _raw.gameObject.SetActive(isWater);
             _filter.gameObject.SetActive(isWater || isFilter);
-            _gauze.gameObject.SetActive(isFilter && _phase < .719f);
+            _gauze.gameObject.SetActive(isCloth || isFilter && _phase < .719f);
             _pour.gameObject.SetActive(false);
-            if (isWater == false && isFilter == false)
+            _frame.SetPositionAndRotation(stage.position, stage.rotation);
+            if (isCloth)
             {
+                RollCloth();
                 return;
             }
 
-            _frame.SetPositionAndRotation(stage.position, stage.rotation);
             float lift = Step(.014f, .241f) * (1 - Step(.844f, .998f));
             if (isWater)
             {

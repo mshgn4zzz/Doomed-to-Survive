@@ -23,6 +23,7 @@ namespace Landing.World
         private float _phase;
         private Vector3 _elbow;
         private Vector3 _wrist;
+        private Vector3 _ready;
         private bool _isPatient;
 
         public PairTreatment(PropLibrary props, Transform rig, Transform eye)
@@ -34,14 +35,14 @@ namespace Landing.World
             _toolGrip = props.Add("Pinch", _frame, FieldRig.PartnerLayer);
             _support = new PlayerSleeve(props, _frame, eye, true);
             _working = new PlayerSleeve(props, _frame, eye, false);
-            _wrap = props.Add("Wrap", _frame, FieldRig.PartnerLayer);
-            _lock = props.Add("Fastener", _frame, FieldRig.PartnerLayer);
-            _ribbon = props.Add("LooseBandage", _frame, FieldRig.PartnerLayer);
-            _roll = props.Add("BandageRoll", _frame, FieldRig.PartnerLayer);
-            _dressing = props.Add("DressingRoll", _frame, FieldRig.PartnerLayer);
-            _vial = props.Add("MedicineVial", _frame, FieldRig.PartnerLayer);
-            _case = props.Add("Blister", _frame, FieldRig.PartnerLayer);
-            _tablet = props.Add("Tablet", _frame, FieldRig.PartnerLayer);
+            _wrap = props.AddHeld("Wrap", _frame);
+            _lock = props.AddHeld("Fastener", _frame);
+            _ribbon = props.AddHeld("LooseBandage", _frame);
+            _roll = props.AddHeld("BandageRoll", _frame);
+            _dressing = props.AddHeld("DressingRoll", _frame);
+            _vial = props.AddHeld("MedicineVial", _frame);
+            _case = props.AddHeld("Blister", _frame);
+            _tablet = props.AddHeld("Tablet", _frame);
             Hide();
         }
 
@@ -62,7 +63,26 @@ namespace Landing.World
             }
         }
 
-        public void Show(ItemUse use, bool isPatient, Vector3 wrist, Vector3 elbow)
+        public void Present(ItemUse use, Vector3 wrist, Vector3 ready)
+        {
+            _ready = ready;
+            Show(use, false, wrist, Vector3.zero);
+        }
+
+        public void Apply(ItemUse use, Vector3 wrist, Vector3 elbow)
+        {
+            Show(use, true, wrist, elbow);
+        }
+
+        public void GiveTablet(ItemUse use, Transform stage, Vector3 palm, Vector3 tablet)
+        {
+            _ready = stage.TransformPoint(tablet);
+            Vector3 wrist = stage.TransformPoint(palm + new Vector3(.071f, -.011f, .029f));
+            Vector3 elbow = wrist + stage.TransformDirection(.207f, -.053f, .113f);
+            Show(use, true, wrist, elbow);
+        }
+
+        private void Show(ItemUse use, bool isPatient, Vector3 wrist, Vector3 elbow)
         {
             _frame.gameObject.SetActive(true);
             _phase = use.Phase;
@@ -79,6 +99,11 @@ namespace Landing.World
 
             if (isPatient)
             {
+                if (use.Item == Item.Tablets)
+                {
+                    lift *= 1 - Ramp(.371f, .614f);
+                }
+
                 SupportWrist(lift);
             }
             else
@@ -87,29 +112,38 @@ namespace Landing.World
             }
 
             SetTool(use.Item);
-            if (isPatient && isExtended == false)
+            if (isExtended == false)
             {
-                Tool.gameObject.SetActive(false);
+                _wrap.gameObject.SetActive(false);
+                _lock.gameObject.SetActive(false);
+                _ribbon.gameObject.SetActive(false);
+                _tablet.gameObject.SetActive(false);
+                if (isPatient)
+                {
+                    Tool.gameObject.SetActive(false);
+                }
             }
         }
 
         private void SupportWrist(float lift)
         {
-            Vector3 help = _wrist + _frame.TransformDirection(.111f, -.095f - .096f * (1 - lift), .064f);
-            Quaternion spin = _frame.rotation * Quaternion.Euler(-4, 213, 139);
+            Vector3 help = _wrist + _frame.TransformDirection(.162f, -.103f - .166f * (1 - lift), .034f);
+            Vector3 direction = _frame.TransformDirection(-.777f, .156f, -.613f);
+            Quaternion spin = Quaternion.LookRotation(direction, Vector3.down);
             _glove.SetPositionAndRotation(help, spin);
-            _support.Reach(_glove, Vector3.zero, .86f);
+            _support.OfferWrist(_glove);
         }
 
         private void PresentArm(float lift)
         {
             _elbow = _eye.position + _frame.TransformDirection(.243f, -.417f, -.06f);
             _wrist = Vector3.Lerp(_elbow - _frame.forward * .247f, _wrist, lift);
-            Quaternion forearm = Quaternion.LookRotation(_wrist - _elbow);
-            _glove.SetPositionAndRotation(_wrist, forearm * Quaternion.Euler(7, -13, -31));
-            _support.Reach(_glove, Vector3.zero, .89f);
+            _glove.SetPositionAndRotation(_wrist, Quaternion.identity);
+            _support.OfferWrist(_glove);
             _wrist = _glove.position;
             _elbow = _support.Elbow;
+            Quaternion forearm = Quaternion.LookRotation(_wrist - _elbow);
+            _glove.rotation = forearm * Quaternion.Euler(12, 21, 153);
         }
 
         private float Ramp(float from, float to)

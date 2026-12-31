@@ -55,7 +55,7 @@ namespace Landing.World
             if (isCrafting)
             {
                 _craft.Advance(dt, true);
-                _poses.Improvise(_craft, heading, 0);
+                _poses.Improvise(_craft, 0);
                 return;
             }
 

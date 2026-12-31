@@ -216,8 +216,8 @@ namespace Landing.World
                 Stow();
             }
 
-            var firstRest = new WristPose(GripDrawing.Rest, new Vector3(-.207f, -.298f, 0), -88, .003f);
-            var secondRest = new WristPose(GripDrawing.Rest, new Vector3(.211f, -.298f, 0), -88, .003f);
+            WristPose firstRest = GetRest(-1);
+            WristPose secondRest = GetRest(1);
             if (_gift.IsFromMila == false)
             {
                 float grip = 1 - Ramp(_gift.Phase, .426f, .591f);

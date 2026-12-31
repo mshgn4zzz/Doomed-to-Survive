@@ -95,6 +95,8 @@ namespace Landing.PlayTests
             Vector3 waist = ink.GetPaintPoint(149, 477, 0, true);
             Assert.Greater(collar.y - waist.y, .36f, "Her shoulders collapsed into the waist");
             Drawing.CheckElbows(22);
+            Drawing.CheckSleeve(Frame, Sight.Eye, "Left", "Cups");
+            Drawing.CheckSleeve(Frame, Sight.Eye, "Right", "Cups");
             Assert.AreEqual(MilaMotion.Cook, Mila.Poses.Motion);
             yield return AwaitCondition(() => Session.Cooking.IsActive == false, 5, "Did not finish filtering");
             Assert.IsTrue(Session.Cooking.IsMade);

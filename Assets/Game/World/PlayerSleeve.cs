@@ -52,6 +52,15 @@ namespace Landing.World
             Bend(shoulder, glove.TransformPoint(socket), .859f * fit, Vector3.zero);
         }
 
+        public void OfferWrist(Transform hand)
+        {
+            Vector3 shoulder = _eye.TransformPoint(_side * .186f, -.243f, .157f);
+            Vector3 turn = _eye.TransformDirection(_side * .84f, -.773f, -.17f);
+            hand.localScale = Vector3.one * .71f;
+            hand.position = Project(hand.position, shoulder);
+            Bend(shoulder, hand.position, .614f, turn);
+        }
+
         public void Hold(Vector3 position, float width, Vector3 guide = default)
         {
             Vector3 shoulder = _eye.TransformPoint(_side * .178f, -.234f, -.044f);

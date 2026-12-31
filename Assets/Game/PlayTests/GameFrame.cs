@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Landing.PlayTests
 {
-    public class GameFrame
+    public partial class GameFrame
     {
         public Color32[] ReadScene(Camera camera, int size = 384)
         {

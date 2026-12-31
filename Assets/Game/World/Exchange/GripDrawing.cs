@@ -10,6 +10,7 @@ namespace Landing.World
         Pinch,
         Brush,
         Trigger,
+        Dose,
         Rest
     }
 }

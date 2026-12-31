@@ -150,6 +150,15 @@ namespace Landing.PlayTests
                         {
                             _sprite.Show(view, eye);
                             string name = ink.sprite.name;
+                            if (action == StudyMotion.Roll)
+                            {
+                                Assert.AreEqual("Idle", name);
+                                Assert.AreSame(_sprite.Poses.Craft, _sprite.Poses.Gesture);
+                                Transform roll = _sprite.Transform.Find(
+                                    "Mila • interaction points/Mila • field repairs/BandageRoll");
+                                Assert.IsTrue(roll.gameObject.activeInHierarchy);
+                            }
+
                             if (checkedPoses.Add(name))
                             {
                                 InkPiece[] parts = patterns.GetPieces(ink.sprite);
@@ -180,8 +189,8 @@ namespace Landing.PlayTests
                 Object.Destroy(camera.gameObject);
             }
 
-            CollectionAssert.IsSubsetOf(new[] { "Swallow", "StewEat", "Wrap2", "AidKit3", "Dose", "OfferAid",
-                "Bind", "Reload", "Blink", "RunFront1", "RunNear3", "Sprint4", "AimFront", "Aim",
+            CollectionAssert.IsSubsetOf(new[] { "Swallow", "StewEat", "Wrap2", "AidKit3", "Dose", "Idle",
+                "Reload", "Blink", "RunFront1", "RunNear3", "Sprint4", "AimFront", "Aim",
                 "AimSide", "AimFar", "AimBack", "AimRifleFront", "AimRifle", "AimRifleSide", "AimRifleFar",
                 "AimRifleBack", "ReloadFront", "ReloadSide", "ReloadFar", "ReloadBack", "ReloadRifleFront",
                 "ReloadRifle", "ReloadRifleSide", "ReloadRifleFar", "ReloadRifleBack",

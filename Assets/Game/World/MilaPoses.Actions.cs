@@ -107,46 +107,30 @@ namespace Landing.World
             _ink.ShowGesture(_cups, mouth, meal.Elapsed);
         }
 
-        public void Improvise(FieldCraft craft, Vector3 direction, float opening)
+        public void Improvise(FieldCraft craft, float opening)
         {
-            bool isTool = craft.Plan.Result == Item.Water || craft.Plan.Result == Item.Filter;
-            Vector3 gaze = _ink.Pivot.position + direction;
-            if (isTool)
-            {
-                gaze = _observer.position;
-            }
-
-            Begin(MilaMotion.Craft, gaze, Craft);
+            Begin(MilaMotion.Craft, _observer.position, Craft);
             float phase = craft.Phase;
             float lift = Ramp(phase, 0, .296f) * (1 - Ramp(phase, .794f, 1));
-            if (isTool)
-            {
-                var toolStance = new Vector4(.016f + lift * .027f, -.012f - lift * .013f, .014f * lift, 2);
-                Draw("Idle", toolStance);
-                _hands.Align(Craft, _observer);
-                Craft.Show(craft, _hands.Stage);
-                _hands.Place(craft.Elapsed);
-                _ink.ShowGesture(Craft, opening, craft.Elapsed);
-                return;
-            }
-
-            _hands.Hide();
-            var stance = new Vector4(.005f + .009f * lift, -.006f - .008f * lift, .005f * lift, 2);
-            if (phase < .274f || phase >= .752f)
-            {
-                Draw("PrepareAid", stance);
-            }
-            else if (phase < .481f)
-            {
-                Draw("OfferAid", stance, .949f);
-            }
-            else
-            {
-                Draw("Bind", stance, .888f);
-            }
-
+            var stance = new Vector4(.016f + lift * .027f, -.012f - lift * .013f, .014f * lift, 2);
+            Draw("Idle", stance);
+            _hands.Align(Craft, _observer);
             Craft.Show(craft, _hands.Stage);
-            _ink.React(Mood.Listening, opening, phase * 2.163f, phase > .735f && phase < .781f);
+            _hands.Place(craft.Elapsed);
+            _ink.ShowGesture(Craft, opening, craft.Elapsed);
+        }
+
+        private void DressAfterCrafting(ItemUse use, float opening)
+        {
+            Begin(MilaMotion.Treat, _observer.position, Craft);
+            float lift = Ramp(use.Phase, .026f, .225f) * (1 - Ramp(use.Phase, .813f, .966f));
+            var stance = new Vector4(.016f + lift * .021f, -.012f - lift * .021f, .013f * lift, 2);
+            Draw("Idle", stance);
+            _hands.Align(Craft, _observer);
+            Craft.Bind(use, _hands.Stage);
+            float time = Craft.Seconds + use.Elapsed;
+            _hands.Place(time);
+            _ink.ShowGesture(Craft, opening, time);
         }
 
         private void DrinkAfterFiltering(ItemUse use)

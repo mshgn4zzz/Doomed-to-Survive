@@ -181,6 +181,8 @@ namespace Landing.PlayTests
                 {
                     yield return AwaitTransfer(() => gift.Reaction >= .201f, 2, "Did not lift the stock");
                     Drawing.CheckElbows(14);
+                    Drawing.CheckSleeve(Frame, Sight.Eye, "Left", id.ToString());
+                    Drawing.CheckSleeve(Frame, Sight.Eye, "Right", id.ToString());
                 }
 
                 if (id == WeaponId.Carbine)
@@ -302,6 +304,8 @@ namespace Landing.PlayTests
             }
 
             yield return AwaitTransfer(() => gift.Reaction >= .462f, 2, "No response");
+            Drawing.CheckSleeve(Frame, Sight.Eye, "Left", item.ToString());
+            Drawing.CheckSleeve(Frame, Sight.Eye, "Right", item.ToString());
             switch (item)
             {
                 case Item.Medkit:

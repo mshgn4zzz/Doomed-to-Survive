@@ -12,7 +12,7 @@ namespace Landing.World
         private readonly string[] _dose = { "CheckPills", "Dispense", "Dose" };
         private readonly string[] _gauze = { "Wrap1", "Wrap2", "Wrap3" };
         private readonly string[] _medicine = { "AidKit1", "AidKit2", "AidKit3" };
-        private readonly string[] _help = { "PrepareAid", "OfferAid", "Bind" };
+        private readonly MilaCare _care = new MilaCare();
 
         public void TakeMeal(ItemUse use, Vector3 direction)
         {
@@ -57,6 +57,12 @@ namespace Landing.World
 
         public void TreatSelf(ItemUse use, Vector3 direction, float opening)
         {
+            if (Craft.CanBind(use))
+            {
+                DressAfterCrafting(use, opening);
+                return;
+            }
+
             Begin(MilaMotion.Treat, _ink.Pivot.position + direction);
             float phase = use.Phase;
             float lift = Ramp(phase, .039f, .332f) * (1 - Ramp(phase, .718f, .98f));
@@ -86,46 +92,34 @@ namespace Landing.World
         {
             BeginPair(MilaMotion.Bandage, player.Care, player);
             float lift = Ramp(use.Phase, .025f, .29f) * (1 - Ramp(use.Phase, .781f, .969f));
+            float crouch = Mathf.Clamp(_frame.position.y + 1.5f - _observer.position.y, 0, .68f);
             Vector4 stance = GetReach(step, lift);
-            Vector3 wrist;
-            Vector3 elbow;
-            if (isPatient)
+            stance.x *= .486f;
+            stance.z *= .32f;
+            stance.y -= .02f * crouch;
+            Draw("Idle", stance);
+            Vector3 eye = _hands.Align(_care, _observer);
+            if (isPatient && use.Item == Item.Tablets)
             {
-                Draw("Wrap1", stance);
-                wrist = _ink.GetPaintPoint(174, 274, .062f);
-                elbow = _ink.GetPaintPoint(144, 220, .062f);
+                Transform stage = _hands.Stage;
+                Vector3 lips = stage.InverseTransformPoint(_ink.GetPaintPoint(149.5f, 182.3f, 0, true));
+                Vector3 hand = _care.TakeTablet(use, crouch, eye, lips);
+                _hands.Place(use.Elapsed);
+                player.Care.GiveTablet(use, stage, hand, _care.Left.Contact);
+            }
+            else if (isPatient)
+            {
+                _care.OfferArm(use, crouch);
+                _hands.Place(use.Elapsed);
+                player.Care.Apply(use, _hands.LeftWrist, _hands.LeftElbow);
             }
             else
             {
-                int index = SelectStep(use.Phase, .21f, .434f);
-                if (use.Item == Item.Tablets)
-                {
-                    Draw("Give", stance);
-                    wrist = _ink.GetPaintPoint(74, 206, .168f);
-                }
-                else
-                {
-                    float height = 1 - index * .057f;
-                    Draw(_help[index], stance, height);
-                    wrist = GetPatientPoint(index);
-                }
-
-                elbow = _observer.position;
+                _care.Assist(player.Care, use, _hands.Stage, crouch);
+                _hands.Place(use.Elapsed);
             }
 
-            player.Care.Show(use, isPatient, wrist, elbow);
-            Mood mood = Mood.Worried;
-            if (isPatient)
-            {
-                mood = Mood.Exhausted;
-            }
-
-            if (use.IsApplied)
-            {
-                mood = Mood.Relieved;
-            }
-
-            _ink.React(mood, mouth, use.Phase * 2.8f);
+            _ink.ShowGesture(_care, mouth, use.Elapsed);
         }
 
         private int SelectStep(float phase, float lift, float apply)
@@ -141,21 +135,6 @@ namespace Landing.World
             }
 
             return 0;
-        }
-
-        private Vector3 GetPatientPoint(int step)
-        {
-            switch (step)
-            {
-                case 0:
-                    return _ink.GetPaintPoint(116, 241, .198f);
-
-                case 1:
-                    return _ink.GetPaintPoint(123, 273, .191f);
-
-                default:
-                    return _ink.GetPaintPoint(164, 276, .154f);
-            }
         }
     }
 }

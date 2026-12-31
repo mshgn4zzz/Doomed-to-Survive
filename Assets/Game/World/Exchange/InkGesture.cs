@@ -29,6 +29,17 @@ namespace Landing.World
             return 0;
         }
 
+        protected WristPose GetRest(float side)
+        {
+            float x = .211f;
+            if (side < 0)
+            {
+                x = -.207f;
+            }
+
+            return new WristPose(GripDrawing.Rest, new Vector3(x, -.298f, 0), -88, .003f);
+        }
+
         protected Vector3 GetPocketPosition(Vector3 start, float side, float time)
         {
             float shift = Ramp(time, .123f, .673f);

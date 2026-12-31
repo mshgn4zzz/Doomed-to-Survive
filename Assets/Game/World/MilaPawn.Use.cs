@@ -80,15 +80,10 @@ namespace Landing.World
 
         public void Improvise(FieldCraft craft, float opening)
         {
-            if (Poses.Craft.IsVisible == false || _restFacing == Vector3.zero)
-            {
-                Vector3 look = _rig.Camera.transform.position - Position;
-                _restFacing = Vector3.ProjectOnPlane(look, Vector3.up).normalized;
-            }
-
+            _restFacing = Vector3.zero;
             IsCrouching = false;
             Actor.SetHeight(1.75f);
-            Poses.Improvise(craft, _restFacing, opening);
+            Poses.Improvise(craft, opening);
         }
 
         public void ShowUse(ItemUse use, bool isPatient = false, float mouth = 0)

@@ -6,6 +6,7 @@ using Landing.World;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using VContainer;
 
 namespace Landing.PlayTests
 {
@@ -13,6 +14,185 @@ namespace Landing.PlayTests
     {
         private bool _isSeries;
         private Survivor _mila;
+
+        [UnityTest]
+        public IEnumerator LetMilaFoldTheSameClothThatSheWindsRoundHerOwnArm()
+        {
+            yield return Meet();
+            Empty(Item.Bandage);
+            _mila.Pack.Add(Item.Cloth, 2);
+            _mila.Body.Hurt(17, 0, 0, 21);
+            yield return AwaitCondition(() => Session.Craft.IsActive, 1, "No gauze");
+
+            Transform roll = Drawing.GetTool("BandageRoll");
+            Transform gauze = null;
+            float widest = 0;
+            float narrowest = float.MaxValue;
+            float revolutions = 0;
+            Quaternion angle = roll.localRotation;
+            float travel = 0;
+            Vector3 last = roll.position;
+            bool isSeen = false;
+            int tick = 0;
+            while (Session.Craft.IsActive)
+            {
+                Assert.AreSame(roll, Drawing.GetTool("BandageRoll"));
+                float phase = Session.Craft.Phase;
+                if (phase > .172f && phase < .763f)
+                {
+                    if (gauze == null)
+                    {
+                        gauze = Drawing.GetTool("LooseBandage");
+                    }
+
+                    Assert.AreSame(gauze, Drawing.GetTool("LooseBandage"));
+                    Vector3 grip = gauze.TransformPoint(0, 0, .98f);
+                    Drawing.CheckGrip(Sight.Eye, grip, false);
+                    float length = Vector3.Distance(gauze.position, grip);
+                    widest = Mathf.Max(widest, length);
+                    narrowest = Mathf.Min(narrowest, length);
+                }
+
+                Drawing.CheckGrip(Sight.Eye, roll.position, true);
+                Drawing.FollowHands();
+                if (phase > .29f && phase < .86f)
+                {
+                    Drawing.CheckElbows(16);
+                    isSeen = true;
+                }
+
+                revolutions += Quaternion.Angle(angle, roll.localRotation);
+                angle = roll.localRotation;
+                travel = Mathf.Max(travel, Vector3.Distance(last, roll.position));
+                last = roll.position;
+                if (_isSeries)
+                {
+                    Frame.Capture($"mila-gauze-{tick:D3}");
+                    tick++;
+                }
+
+                yield return null;
+            }
+
+            Assert.Greater(widest, .196f);
+            Assert.Less(narrowest, .084f);
+            Assert.Greater(revolutions, 303);
+            Assert.IsTrue(isSeen);
+            Assert.AreEqual(0, _mila.Pack.Count(Item.Cloth));
+            yield return AwaitCondition(() => Session.MilaUse.IsActive, .38f, "Did not dress wound");
+            Assert.AreEqual(Item.Bandage, Session.MilaUse.Item);
+            int covered = 0;
+            bool isDressed = false;
+            while (Session.MilaUse.IsActive)
+            {
+                float phase = Session.MilaUse.Phase;
+                if (phase < .72f)
+                {
+                    Assert.AreSame(roll, Drawing.GetTool("BandageRoll"));
+                    Drawing.CheckGrip(Sight.Eye, roll.position, true);
+                    travel = Mathf.Max(travel, Vector3.Distance(last, roll.position));
+                    last = roll.position;
+                }
+
+                Drawing.CheckElbows(16);
+                Drawing.FollowHands();
+                if (phase > .854f && isDressed == false)
+                {
+                    Drawing.CheckSleeve(Frame, Sight.Eye, "Left", "Self");
+                    Drawing.CheckSleeve(Frame, Sight.Eye, "Right", "Self");
+                    Transform wrap = Drawing.GetTool("Wrap");
+                    float shown = Frame.MeasureVisibility(Scope.Resolve<FieldRig>().Camera, wrap);
+                    Assert.Greater(shown, .627f, "Gauze disappeared inside her forearm");
+                    isDressed = true;
+                }
+
+                if (phase > .34f && phase < .694f)
+                {
+                    Transform wrap = Drawing.GetTool("Wrap");
+                    Assert.AreSame(gauze, Drawing.GetTool("LooseBandage"));
+                    Assert.Less(Vector3.Distance(roll.position, gauze.TransformPoint(0, 0, 1)), .037f);
+                    Assert.Less(Vector3.Distance(wrap.position, gauze.position), .138f);
+                    covered++;
+                }
+
+                if (_isSeries)
+                {
+                    Frame.Capture($"mila-gauze-{tick:D3}");
+                    tick++;
+                }
+
+                yield return null;
+            }
+
+            Assert.IsTrue(isDressed);
+            Assert.Greater(covered, 3);
+            Assert.Less(travel, .114f);
+            Assert.IsFalse(roll.gameObject.activeInHierarchy);
+            Assert.IsFalse(gauze.gameObject.activeInHierarchy);
+            Assert.AreEqual(0, _mila.Body.Bleeding);
+            Assert.AreEqual(0, _mila.Pack.Count(Item.Bandage));
+        }
+
+        [UnityTest]
+        public IEnumerator LetGoOfTheRollOnDamageAtEveryStepOfBandaging()
+        {
+            yield return Meet();
+            Empty(Item.Bandage);
+            foreach (int stage in new[] { 0, 1, 2, 3 })
+            {
+                _mila.Body.Restore();
+                Empty(Item.Bandage);
+                Empty(Item.Cloth);
+                _mila.Pack.Add(Item.Cloth, 2);
+                _mila.Body.Hurt(17, 0, 0, 21);
+                yield return AwaitCondition(() => Session.Craft.IsActive, 3f, "Did not make a bandage");
+                Transform roll = Drawing.GetTool("BandageRoll");
+                yield return AwaitCondition(() => Session.Craft.Phase > .224f, .55f, "Did not open the cloth");
+                Transform cloth = Drawing.GetTool("LooseBandage");
+                if (stage < 2)
+                {
+                    float time = .257f + stage * .568f;
+                    yield return AwaitCondition(() => Session.Craft.Phase > time, 2, "Did not roll");
+                }
+                else
+                {
+                    bool isApplied = stage == 3;
+                    yield return AwaitCondition(() => Session.MilaUse.IsActive &&
+                        Session.MilaUse.Phase > .343f && Session.MilaUse.IsApplied == isApplied,
+                        4, "Missing treatment");
+                    if (isApplied == false)
+                    {
+                        Assert.AreSame(roll, Drawing.GetTool("BandageRoll"));
+                    }
+
+                    Drawing.GetTool("Wrap");
+                }
+
+                _mila.Body.Hurt(7);
+                yield return null;
+                yield return null;
+                Assert.IsFalse(roll.gameObject.activeInHierarchy,
+                    $"stage {stage} craft {Session.Craft.IsActive} use {Session.MilaUse.IsActive} {Session.Activity}");
+                Assert.IsFalse(cloth.gameObject.activeInHierarchy);
+                Assert.IsFalse(Session.Craft.IsActive || Session.MilaUse.IsActive);
+                Assert.IsFalse(Mila.Poses.Craft.IsVisible);
+                Assert.IsNull(Mila.Poses.Gesture);
+                int supplies = 0;
+                if (stage == 0)
+                {
+                    supplies = 2;
+                }
+
+                int bandages = 0;
+                if (stage == 1 || stage == 2)
+                {
+                    bandages = 1;
+                }
+
+                Assert.AreEqual(supplies, _mila.Pack.Count(Item.Cloth));
+                Assert.AreEqual(bandages, _mila.Pack.Count(Item.Bandage));
+            }
+        }
 
         [UnityTest]
         public IEnumerator SeeMilaTwistABandageAndWrapHerOwnWoundFromTheSameRoll()
@@ -29,7 +209,8 @@ namespace Landing.PlayTests
             yield return new WaitForSeconds(.91f);
             Frame.Capture("improvised-aid");
             Assert.AreEqual(MilaMotion.Treat, Mila.Poses.Motion);
-            Assert.IsFalse(Mila.Poses.Craft.IsVisible);
+            Assert.IsTrue(Mila.Poses.Craft.IsBinding);
+            Drawing.GetTool("Wrap");
             yield return AwaitCondition(() => Session.MilaUse.IsActive == false, 3, "Did not finish dressing");
             Assert.AreEqual(0, _mila.Body.Bleeding);
             Assert.AreEqual(0, _mila.Pack.Count(Item.Bandage));
@@ -242,8 +423,10 @@ namespace Landing.PlayTests
                 Assert.AreEqual(MilaMotion.Craft, Mila.Poses.Motion);
                 if (item == Item.Bandage)
                 {
-                    isMaking |= Mila.Actor.Ink.Current == "OfferAid";
-                    isBinding |= Mila.Actor.Ink.Current == "Bind";
+                    Transform roll = Drawing.GetTool("BandageRoll");
+                    Assert.AreEqual("Idle", Mila.Actor.Ink.Current);
+                    isMaking |= roll.localScale.y < .45f;
+                    isBinding |= roll.localScale.y > .99f;
                 }
                 else if (item == Item.Filter)
                 {

@@ -22,6 +22,8 @@ namespace Landing.World
         }
 
         public Transform Stage { get; }
+        public Vector3 LeftElbow => Stage.TransformPoint(_left.Elbow);
+        public Vector3 LeftWrist => Stage.TransformPoint(_left.Wrist);
         public InkGesture Gesture { get; private set; }
 
         public Vector3 Align(InkGesture gesture, Transform observer, bool isFacingShelf = false)
@@ -96,8 +98,13 @@ namespace Landing.World
             }
             else
             {
-                _right.Place(Gesture, Pin(43, 140), Pin(42 - 31 * lift, 186 - 21 * lift), _eye, height, seconds);
                 _left.Place(Gesture, Pin(119, 144), Pin(123, 188), _eye, height, seconds);
+                if (Gesture is MilaCraft craft && craft.IsBinding)
+                {
+                    craft.WindAround(_left.Wrist, _left.Elbow);
+                }
+
+                _right.Place(Gesture, Pin(43, 140), Pin(42 - 31 * lift, 186 - 21 * lift), _eye, height, seconds);
             }
 
             _shade.SetTexture("_MilaPrint", _page.Canvas.texture);

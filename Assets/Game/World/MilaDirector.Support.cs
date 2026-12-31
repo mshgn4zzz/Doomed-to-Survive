@@ -61,7 +61,8 @@ namespace Landing.World
                 return true;
             }
 
-            if (use.IsApplied && use.Phase >= 1 && (use.IsReceived || _mila.Poses.Craft.CanDrink(use)))
+            MilaCraft craft = _mila.Poses.Craft;
+            if (use.IsApplied && use.Phase >= 1 && (use.IsReceived || craft.CanDrink(use) || craft.CanBind(use)))
             {
                 _parting = PartingLook + TurnTime;
             }
@@ -116,6 +117,7 @@ namespace Landing.World
             if (result == UseStep.Interrupted)
             {
                 _nextCraft = CraftDelay;
+                _nextCare = .47f;
             }
 
             if (craft.IsActive == false)

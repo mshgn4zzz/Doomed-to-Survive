@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 
 namespace Landing.PlayTests
 {
-    public class MilaInkCheck
+    public partial class MilaInkCheck
     {
         private const string Stage = "Mila • interaction points/Mila • present/";
         private readonly WristTrack _right = new WristTrack();

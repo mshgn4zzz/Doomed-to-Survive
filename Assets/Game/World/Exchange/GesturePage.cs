@@ -37,6 +37,7 @@ namespace Landing.World
             Add(GripDrawing.Brush, 0, 2, 20, 3);
             Add(GripDrawing.Trigger, 1, 2, 23, 5);
             Add(GripDrawing.Loose, 2, 0, 20, 5);
+            Add(GripDrawing.Dose, 3, 3, 33, 5);
             Add(GripDrawing.Rest, 2, 3, 18.976f, 4.034f);
             _rear[(int)GripDrawing.Fist] = GetCell("Fingers about grip", 0, 0);
             _rear[(int)GripDrawing.Trigger] = _rear[(int)GripDrawing.Fist];
@@ -95,6 +96,11 @@ namespace Landing.World
             else if (row == 1 && column == 1)
             {
                 anchor = 95;
+            }
+
+            if (row == 3 && column == 3)
+            {
+                anchor = 232;
             }
 
             if (row == 2)

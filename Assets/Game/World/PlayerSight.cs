@@ -217,7 +217,7 @@ namespace Landing.World
             Vector3 point = partner + Vector3.up * 1.228f;
             Vector3 toward = point - Eye.position;
             float alignment = Vector3.Dot(Eye.forward, toward.normalized);
-            if (_expedition.Cooking.IsActive)
+            if (isHelping || _expedition.Cooking.IsActive)
             {
                 alignment = Vector3.Dot(Vector3.ProjectOnPlane(Eye.forward, Vector3.up).normalized,
                     Vector3.ProjectOnPlane(toward, Vector3.up).normalized);
@@ -254,7 +254,7 @@ namespace Landing.World
             else if (_expedition.IsBeingTreated())
             {
                 phase = _expedition.MilaUse.Phase;
-                toward.y -= .234f;
+                toward.y += .014f;
             }
             else if (isHelping)
             {
@@ -277,6 +277,10 @@ namespace Landing.World
                 toward.y -= Mathf.Min(.112f, height * .27f);
                 acquire = .185f;
             }
+            else if (isHelping)
+            {
+                acquire = .157f;
+            }
 
             _watch = Mathf.SmoothStep(0, 1, phase / acquire) *
                 (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.745f, .998f, phase)));
@@ -284,6 +288,13 @@ namespace Landing.World
             if (isTrading)
             {
                 lean *= .39f * (1 - tight);
+            }
+
+            if (isHelping)
+            {
+                float crouch = Mathf.Clamp(partner.y + 1.5f - Eye.position.y, 0, .68f);
+                toward.y += .012f * tight - .164f * crouch;
+                lean *= .576f - .113f * tight;
             }
 
             float dip = Mathf.Clamp((_motor.EyeHeight - 1.26f) * .418f, 0, .156f);

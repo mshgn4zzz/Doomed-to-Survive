@@ -169,7 +169,9 @@ namespace Landing.World
                         }
                     }
 
-                    ShowLayer(name, piece.Drawing, piece.Offset, change, i + 1);
+                    bool isSleeve = frame.Gesture != null && frame.Gesture is ShelfGrip == false &&
+                        (name == "Arm" || name == "FarArm");
+                    ShowLayer(name, piece.Drawing, piece.Offset, change, i + 1, isSleeve: isSleeve);
                 }
             }
 
@@ -261,7 +263,7 @@ namespace Landing.World
         }
 
         private void ShowLayer(string name, Sprite drawing, Vector2 offset, Vector3 change, int order,
-            bool isBehind = false)
+            bool isBehind = false, bool isSleeve = false)
         {
             if (_layers.TryGetValue(name, out SpriteRenderer layer) == false)
             {
@@ -299,6 +301,11 @@ namespace Landing.World
             if (_ink.Current == "ReloadRifle" && name == "Sleeve")
             {
                 depth = .035f;
+            }
+
+            if (isSleeve)
+            {
+                depth = .057f;
             }
 
             if (_isCovering && IsFrontArm(name))

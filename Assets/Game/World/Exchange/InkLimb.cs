@@ -46,6 +46,9 @@ namespace Landing.World
             _fingers = Create("Fingers", 1);
         }
 
+        public Vector3 Wrist { get; private set; }
+        public Vector3 Elbow => _forearm.transform.localPosition;
+
         public void Place(InkGesture act, Vector3 shoulder, Vector3 seam, Vector3 viewer,
             float height, float elapsed)
         {
@@ -99,7 +102,12 @@ namespace Landing.World
             float room = act.GetArmRoom(_side) * Mathf.SmoothStep(0, 1, reach);
             Vector3 hinge;
             float depth;
-            float underSleeve = .031f;
+            float underSleeve = -.024f;
+            if (act is ShelfGrip)
+            {
+                underSleeve = .031f;
+            }
+
             if (act is ShelfGrip shelf && shelf.IsProfile)
             {
                 underSleeve = -.033f;
@@ -155,6 +163,7 @@ namespace Landing.World
                 plane = Mathf.Max(.074f, plane);
             }
 
+            Wrist = Project(wrist, plane);
             float width = handScale / height;
             float knuckle = 10.1f;
             float extension = .17f;
