@@ -69,7 +69,20 @@ namespace Landing.World
         public void Place(float seconds)
         {
             float height = _ink.Pivot.lossyScale.y;
-            _ink.SetHandsFree(Gesture.Reach > 0, Gesture.Support > 0);
+            if (Gesture is ShelfGrip low && low.IsGathering)
+            {
+                height *= 1.107f / _ink.PoseScale;
+            }
+
+            if (Gesture is ShelfGrip)
+            {
+                _ink.SetHandsFree(Gesture.Reach > 0 || Gesture.Support > 0, false);
+            }
+            else
+            {
+                _ink.SetHandsFree(Gesture.Reach > 0, Gesture.Support > 0);
+            }
+
             float lift = Gesture.SleeveLift;
             if (Gesture is ShelfGrip shelf && shelf.IsProfile)
             {

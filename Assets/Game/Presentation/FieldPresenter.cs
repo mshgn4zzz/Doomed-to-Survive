@@ -491,7 +491,8 @@ namespace Landing.Presentation
                 log = "Поднимаете Милу   ·   держите F";
             }
 
-            bool isLow = _use.IsMila && (_session.MilaUse.IsCamping || _session.Mila.Body.IsDown);
+            bool isLow = _use.IsMila && (_session.MilaUse.IsCamping || _session.Mila.Body.IsDown ||
+                _mila.IsCrouching && _mila.Poses.Pickup.IsVisible);
             _view.Notify(log, speech, _use.Prompt, _use.CanRequestSupply(), isLow);
         }
 

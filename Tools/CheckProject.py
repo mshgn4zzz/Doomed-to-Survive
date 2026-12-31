@@ -177,6 +177,7 @@ def check_mila_layers():
         ("MilaEquipment", "384 384", (1536, 1536)),
         ("MilaGestures", "256 256", (1536, 1536)),
         ("MilaLining", "480 416", (1920, 1664)),
+        ("MilaKnee", "576 512", (1728, 1536)),
     ):
         gear = profile / f"{name}.png"
         with gear.open("rb") as file:

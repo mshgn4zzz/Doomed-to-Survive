@@ -5,9 +5,11 @@ namespace Landing.World
     public partial class MilaDirector
     {
         private const float GripMoment = .511f;
+        private const float HalfStep = .112f;
         private const float CollectTime = .974f;
         private SupplyPoint _grasp;
         private float _carryTime;
+        private bool _isOnFloor;
 
         private bool TryGrasp(SupplyPoint target, Vector3 approach, float speed)
         {
@@ -31,10 +33,23 @@ namespace Landing.World
             if (_isReserved == false)
             {
                 _isReserved = true;
+                _isOnFloor = target.Position.y - _mila.Position.y < .82f;
                 _action = 0;
             }
 
-            float phase = Mathf.Min(GripMoment, _action / CollectTime);
+            float time = _action;
+            if (_isOnFloor)
+            {
+                if (time < HalfStep)
+                {
+                    _mila.SettleAt(target.Position);
+                    return false;
+                }
+
+                time -= HalfStep;
+            }
+
+            float phase = Mathf.Min(GripMoment, time / CollectTime);
             _mila.ReachFor(target, phase);
             return phase >= GripMoment;
         }
@@ -59,8 +74,14 @@ namespace Landing.World
             bool isBusy = _conversation.IsActive || _session.MilaUse.IsActive || _session.IsOccupiedTogether() ||
                 _session.PlayerUse.IsHelping && _session.PlayerUse.IsActive;
             bool isHurt = _session.Mila.Body.IsDown || _session.Mila.Body.Stun > 0;
+            float finish = CollectTime;
+            if (_isOnFloor)
+            {
+                finish += HalfStep;
+            }
+
             if (isBusy || isHurt || _grasp == null || _grasp.IsShowing || _session.Player.Body.IsDown ||
-                _carryTime >= CollectTime || _revision != _orders.Revision)
+                _carryTime >= finish || _revision != _orders.Revision)
             {
                 ReleaseGrip();
                 _update = 0;
@@ -68,6 +89,12 @@ namespace Landing.World
             }
 
             _mila.Actor.Stop();
+            if (_carryTime >= CollectTime)
+            {
+                _mila.SettleAt(_mila.Poses.Pickup.Aim);
+                return true;
+            }
+
             _mila.ReachFor(_grasp, _carryTime / CollectTime);
             return true;
         }

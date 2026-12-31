@@ -31,12 +31,12 @@ namespace Landing.World
         public Vector3 Shoulder { get; private set; }
         public float ElbowDepth { get; private set; }
 
-        public void SetView(float depth, bool isFlipped)
+        public void SetView(int column, bool isFlipped)
         {
-            float angle = Mathf.Acos(Mathf.Clamp(depth, -1, 1)) * Mathf.Rad2Deg;
-            int index = Mathf.RoundToInt(angle / 30) - 1;
+            int index = column - 1;
             View = default;
             IsFar = false;
+            IsGathering = false;
             if (index >= 0 && index < _views.Length)
             {
                 View = _views[index];

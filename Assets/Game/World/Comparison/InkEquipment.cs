@@ -11,6 +11,7 @@ namespace Landing.World
         private const float PageWidth = 384;
         private readonly Texture2D _page;
         private readonly List<Sprite> _art = new List<Sprite>();
+        private readonly Dictionary<string, InkAttachment> _knees = new Dictionary<string, InkAttachment>();
         private Sprite _sleeve;
         private readonly Dictionary<string, InkAttachment> _lining = new Dictionary<string, InkAttachment>();
         private readonly Dictionary<string, InkAttachment> _tools = new Dictionary<string, InkAttachment>();
@@ -105,6 +106,11 @@ namespace Landing.World
 
                 case "Lining":
                     table = _lining;
+                    if (properties.GetVector("_MilaSource").x < 0 && _knees.ContainsKey(source.name))
+                    {
+                        table = _knees;
+                    }
+
                     break;
 
                 case "Utensil":
@@ -138,6 +144,41 @@ namespace Landing.World
             _art.Clear();
         }
 
+        private void RegisterKnees()
+        {
+            Texture2D sheet = Resources.Load<Texture2D>("Paper/MilaKnee");
+            if (sheet == null)
+            {
+                throw new MissingReferenceException("Missing the patches behind Mila's kneeling arm.");
+            }
+
+            string[] names = { "LowFront", "LowNear", "LowSide", "LowFar", "LowBack", "LowFar", "LowSide", "LowNear" };
+            for (int i = 0; i < names.Length; i++)
+            {
+                if (i == 5)
+                {
+                    continue;
+                }
+
+                float unit = sheet.width / 576f;
+                Vector2 slot = new Vector2(i % 2 * 288, (3 - i / 2) * 128);
+                var rect = new Rect(slot * unit, new Vector2(288, 128) * unit);
+                Sprite strip = Sprite.Create(sheet, rect, Vector2.up, unit * DrawingHeight, 0,
+                    SpriteMeshType.FullRect);
+                strip.name = names[i] + " • knee";
+                var grid = new InkGrid(32, 18);
+                grid.Apply(strip);
+                _art.Add(strip);
+                var table = _lining;
+                if (i > 4)
+                {
+                    table = _knees;
+                }
+
+                table.Add(names[i], new InkAttachment(strip, 0, 235, 0, 1));
+            }
+        }
+
         private void RegisterLining()
         {
             Texture2D sheet = Resources.Load<Texture2D>("Paper/MilaLining");
@@ -147,6 +188,7 @@ namespace Landing.World
             }
 
             RegisterSleeve(sheet);
+            RegisterKnees();
             string[] names = { "Turn30", "Turn60", "Side", "Turn120", "Turn150" };
             for (int i = 0; i < names.Length; i++)
             {

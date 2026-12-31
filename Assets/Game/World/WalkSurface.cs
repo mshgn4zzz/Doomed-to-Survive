@@ -98,7 +98,7 @@ namespace Landing.World
                 float standOff = .625f;
                 if (height < .723f)
                 {
-                    standOff = .521f;
+                    standOff = .278f;
                 }
 
                 Vector3 end = item + side * standOff;

@@ -20,6 +20,10 @@ namespace Landing.World
         private float _size;
         private float _direction;
         private float _elapsed = -1;
+        private Color _outline;
+        private Vector4 _sheet;
+        private Vector4 _print;
+        private Texture _relief;
 
         public InkLimb(GesturePage page, Transform stage, SpriteRenderer source, float side)
         {
@@ -61,6 +65,23 @@ namespace Landing.World
             }
 
             _stage.gameObject.SetActive(true);
+            _source.GetPropertyBlock(_properties);
+            _outline = _properties.GetColor("_Highlight");
+            if (_outline.a > 0)
+            {
+                Sprite body = _source.sprite;
+                _relief = _properties.GetTexture("_Relief");
+                _sheet = _source.transform.position;
+                _sheet.w = _source.transform.lossyScale.y;
+                _print.x = body.rect.height / body.rect.width;
+                if (_source.flipX)
+                {
+                    _print.x = -_print.x;
+                }
+
+                _print.y = body.pivot.x / body.rect.width;
+            }
+
             _size = height;
             _eye = viewer;
             Vector3 touch = pose.Contact;
@@ -82,7 +103,12 @@ namespace Landing.World
             if (act is ShelfGrip shelf && shelf.IsProfile)
             {
                 underSleeve = -.033f;
-                if (shelf.IsFar)
+                if (shelf.IsGathering)
+                {
+                    underSleeve = -.106f;
+                }
+
+                if (shelf.IsFar || shelf.View.Drawing == "LowBack")
                 {
                     underSleeve = .123f;
                 }
@@ -124,7 +150,7 @@ namespace Landing.World
             Vector3 palm = centre + spin * (offset * (.002f * handScale));
             Vector3 cuff = Project(seam, 0);
             float plane = near + .0021f;
-            if (act is ShelfGrip reaching && reaching.IsFar)
+            if (act is ShelfGrip reaching && (reaching.IsFar || reaching.View.Drawing == "LowBack"))
             {
                 plane = Mathf.Max(.074f, plane);
             }
@@ -157,10 +183,10 @@ namespace Landing.World
             _palm.enabled = rear != null;
             if (rear != null)
             {
-                DrawHand(_palm, rear, palm, spin, far, handScale);
+                DrawHand(_palm, rear, palm, spin, far, handScale, wrist);
             }
 
-            DrawHand(_fingers, _page.GetFront(pose.Drawing), palm, spin, near, handScale);
+            DrawHand(_fingers, _page.GetFront(pose.Drawing), palm, spin, near, handScale, wrist);
             _fingers.GetPropertyBlock(_properties);
             Cast(_fingers, hand, tip);
         }
@@ -203,7 +229,8 @@ namespace Landing.World
         private float GetFrontDepth(Vector3 touch, float radius)
         {
             float near = touch.z - radius - .012f;
-            if (_source.sprite.name == "Back" ||
+            if (_source.sprite.name == "LowBack" || _source.sprite.name == "LowFar" && touch.z > .044f ||
+                _source.sprite.name == "Back" ||
                 touch.z > .037f && (_source.sprite.name == "Turn120" || _source.sprite.name == "Turn150"))
             {
                 return Mathf.Max(.037f, near);
@@ -273,11 +300,28 @@ namespace Landing.World
             _properties.SetVector("_InkHinge", new Vector4(top.x, top.y, fore.x, fore.y));
             _properties.SetFloat("_InkWrap", wrap);
             _properties.SetVector("_InkCuff", new Vector4(_side, width, top.magnitude, fore.magnitude));
+            SetEdge();
             Cast(layer, start, end);
         }
 
+        private void SetEdge()
+        {
+            _properties.SetColor("_Highlight", _outline);
+            if (_outline.a <= 0)
+            {
+                return;
+            }
+
+            _properties.SetVector("_InkSheet", _sheet);
+            _properties.SetVector("_InkPrint", _print);
+            if (_relief != null)
+            {
+                _properties.SetTexture("_Relief", _relief);
+            }
+        }
+
         private void DrawHand(SpriteRenderer layer, Sprite drawing, Vector3 position, Quaternion spin,
-            float depth, float width)
+            float depth, float width, Vector3 wrist)
         {
             if (layer.sprite != drawing)
             {
@@ -288,6 +332,16 @@ namespace Landing.World
             layer.color = _source.color;
             layer.transform.SetLocalPositionAndRotation(Project(position, depth), spin);
             layer.transform.localScale = new Vector3(-_side * scale, scale, 1);
+            layer.GetPropertyBlock(_properties);
+            if (_outline.a > 0)
+            {
+                Vector3 root = Quaternion.Inverse(spin) * (wrist - position);
+                _print.z = -_side * root.x * 500 / width;
+                _print.w = root.y * 500 / width;
+            }
+
+            SetEdge();
+            layer.SetPropertyBlock(_properties);
         }
     }
 }

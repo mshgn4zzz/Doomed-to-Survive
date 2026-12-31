@@ -1,4 +1,5 @@
 using Landing.Combat;
+using Landing.Survival;
 using UnityEngine;
 
 namespace Landing.World
@@ -11,6 +12,7 @@ namespace Landing.World
         private readonly MeshRenderer _skin;
         private SupplyPoint _point;
         private Transform _model;
+        private Vector3 _hold;
         private Vector3 _offset;
         private Vector3 _extent;
         private Vector3 _size;
@@ -36,6 +38,7 @@ namespace Landing.World
         public bool IsHoldingRifle => IsCarrying && _model == _carbine;
         public Vector3 Centre { get; private set; }
         public Vector3 Target { get; private set; }
+        public Vector3 Aim { get; private set; }
         public Vector3 Contact { get; private set; }
         public float Phase { get; private set; }
 
@@ -45,7 +48,7 @@ namespace Landing.World
             _point = null;
         }
 
-        public void Prepare(SupplyPoint point)
+        public void Prepare(SupplyPoint point, bool isLow, Vector3 feet)
         {
             if (_point == point && point.IsShowing == false)
             {
@@ -73,7 +76,9 @@ namespace Landing.World
                 _rotation = point.Target.transform.rotation;
                 _extent = new Vector3(.057f, .059f, .234f);
                 _offset = Vector3.zero;
-                Target = point.Position;
+                _hold = Vector3.zero;
+                Aim = point.Position;
+                Target = Aim;
                 return;
             }
 
@@ -83,7 +88,14 @@ namespace Landing.World
             _rotation = original.rotation;
             _extent = Vector3.Scale(mesh.bounds.extents, _size);
             _offset = Vector3.Scale(mesh.bounds.center, _size);
-            Target = original.TransformPoint(mesh.bounds.center);
+            Aim = original.TransformPoint(mesh.bounds.center);
+            _hold = Vector3.zero;
+            if (isLow)
+            {
+                _hold = FindTopGrip(feet, point.Item);
+            }
+
+            Target = Aim + _rotation * _hold;
         }
 
         public float GetRadius(Vector3 direction, float phase)
@@ -102,25 +114,54 @@ namespace Landing.World
             return Mathf.Clamp(radius, .023f, .26f);
         }
 
-        public void PickUp(Vector3 palm, float phase, bool isLow)
+        public void PickUp(Vector3 palm, float phase)
         {
             _frame.gameObject.SetActive(true);
             Phase = phase;
             float rise = Ramp(.527f, .847f);
             float stash = Ramp(.811f, .997f);
             _model.gameObject.SetActive(_point.IsShowing == false);
-            Vector3 at = palm;
-            if (isLow)
-            {
-                at.y += Mathf.Max(0, _extent.y - .062f);
-            }
-
-            Contact = palm;
-            Centre = Vector3.Lerp(Target, at, Ramp(.507f, .621f));
-            Centre += Vector3.up * (.013f * Mathf.Sin(rise * Mathf.PI));
             Quaternion spin = GetOrientation(rise, stash);
+            Contact = palm;
+            Centre = Vector3.Lerp(Target, palm, Ramp(.507f, .621f)) - spin * _hold;
+            Centre += Vector3.up * (.013f * Mathf.Sin(rise * Mathf.PI));
             _model.SetPositionAndRotation(Centre - spin * _offset, spin);
             _model.localScale = _size;
+        }
+
+        private Vector3 FindTopGrip(Vector3 feet, Item item)
+        {
+            float height = Mathf.Min(.096f, Mathf.Max(0, _extent.y - .017f));
+            var hold = Vector3.up * height;
+            if (item == Item.Water || item == Item.Bandage)
+            {
+                return hold;
+            }
+
+            Vector3 line = Vector3.ProjectOnPlane(Aim - feet, Vector3.up).normalized;
+            Vector3 inside = Vector3.Cross(line, Vector3.up);
+            Vector3 direction = Quaternion.Inverse(_rotation) * (inside * .8f - line * .6f);
+            if (item == Item.Stew || item == Item.Tape)
+            {
+                float distance = .795f;
+                if (item == Item.Tape)
+                {
+                    distance = .556f;
+                }
+
+                return hold + direction * (distance * Mathf.Min(_extent.x, _extent.z));
+            }
+
+            if (_extent.z < _extent.x)
+            {
+                hold.z = Mathf.Sign(direction.z) * (.832f * _extent.z);
+            }
+            else
+            {
+                hold.x = Mathf.Sign(direction.x) * (.832f * _extent.x);
+            }
+
+            return hold;
         }
 
         private Quaternion GetOrientation(float rise, float stash)

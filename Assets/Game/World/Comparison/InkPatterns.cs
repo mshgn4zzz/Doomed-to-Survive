@@ -119,7 +119,11 @@ namespace Landing.World
             }
 
             List<InkSection> parts;
-            if (pickup != null && pickup.IsFar)
+            if (pickup != null && pickup.IsGathering)
+            {
+                parts = pickup.Kneeling.Cut();
+            }
+            else if (pickup != null && pickup.IsFar)
             {
                 parts = pickup.View.CutFarArm();
             }

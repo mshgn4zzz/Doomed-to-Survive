@@ -11,7 +11,7 @@ using VContainer;
 
 namespace Landing.PlayTests
 {
-    public class SalvageTests : LiveRun
+    public partial class SalvageTests : LiveRun
     {
         private bool _isSeries;
         private float _farthest;
@@ -191,6 +191,149 @@ namespace Landing.PlayTests
             Assert.AreEqual(12, views.Count);
         }
 
+        [UnityTest]
+        public IEnumerator LetHerKneelAndGatherASupplyWithoutTurningHerFeetWithTheObserver()
+        {
+            Orders.Direct(Order.Hold);
+            var floor = Scope.Resolve<WalkSurface>();
+            var stock = Scope.Resolve<LootYard>();
+            yield return null;
+            Vector3 start = Mila.Position;
+            int samples = 0;
+            foreach (SupplyPoint cache in stock.Points)
+            {
+                if (Orders.CanRequest(cache) == false)
+                {
+                    continue;
+                }
+
+                Assert.IsTrue(floor.TryApproach(start, Motor.Position, cache.Position, out Vector3 step));
+                if (cache.Position.y - step.y >= .82f)
+                {
+                    continue;
+                }
+
+                Mila.Actor.Warp(step);
+                Vector3 flat = Vector3.ProjectOnPlane(cache.Position - step, Vector3.up).normalized;
+                var views = new HashSet<string>();
+                foreach (float phase in new[] { .27f, .5f, .79f })
+                {
+                    Vector3 feet = Vector3.zero;
+                    Vector3 supply = Vector3.zero;
+                    for (int angle = 0; angle < 360; angle += 45)
+                    {
+                        Vector3 side = Quaternion.AngleAxis(angle - 63, Vector3.up) * flat;
+                        Sight.Eye.position = step + side * 2.25f + Vector3.up * 1.49f;
+                        Sight.Eye.LookAt(step + Vector3.up * .74f);
+                        Mila.ReachFor(cache, phase);
+                        Mila.AlignDrawing(0);
+                        var ink = Mila.Actor.Ink;
+                        var grip = Mila.Poses.Pickup;
+                        string detail = cache.Item + " at " + angle + " from " + ink.Current;
+                        if (angle == 0)
+                        {
+                            feet = ink.Pivot.position;
+                            supply = grip.Centre;
+                        }
+
+                        Assert.IsTrue(Mila.IsCrouching, detail);
+                        Assert.Less(Vector3.Distance(ink.Pivot.position, step), .095f, detail);
+                        CheckTheGripOnTheModel(cache, detail);
+                        Assert.Less(Vector3.Distance(ink.Pivot.position, feet), .005f, detail);
+                        Assert.Less(Vector3.Distance(grip.Centre, supply), .005f, detail);
+                        if (phase == .5f)
+                        {
+                            Assert.Less(Vector3.Distance(grip.Contact, grip.Target), .052f, detail);
+                            views.Add(ink.Current + ink.Surface.flipX);
+                        }
+                    }
+                }
+
+                Assert.AreEqual(8, views.Count, cache.Item.ToString());
+                samples++;
+            }
+
+            Assert.GreaterOrEqual(samples, 8);
+        }
+
+        [UnityTest]
+        public IEnumerator LetHerSettleAndRiseWhenSentToABottleWithG()
+        {
+            Orders.Direct(Order.Hold);
+            SupplyPoint bottle = FindWater(true);
+            var use = Scope.Resolve<FieldInteraction>();
+            Vector3 spot = bottle.Position;
+            Motor.Warp(spot + Vector3.back * 2.26f);
+            yield return null;
+            LookAt(spot);
+            yield return null;
+            Assert.AreSame(bottle, use.Focus);
+            int before = Session.Mila.Pack.Count(Item.Water);
+            yield return Tap(Key.G);
+            Assert.AreSame(bottle, Orders.Request);
+            LookAt(Orders.Approach + Vector3.up * .74f);
+            PaperActor ink = Mila.Actor.Ink;
+            var grip = Mila.Poses.Pickup;
+            float last = ink.PoseScale;
+            float drop = 0;
+            float rise = 0;
+            float travel = 0;
+            bool isSeen = false;
+            bool isCarrying = false;
+            bool isStanding = false;
+            bool isVisible = false;
+            for (float time = 0; time < 9; time += Time.deltaTime)
+            {
+                yield return null;
+                if (grip.IsVisible)
+                {
+                    isSeen = true;
+                    isCarrying |= grip.IsCarrying;
+                    travel = Mathf.Max(travel, ink.Pivot.localPosition.magnitude);
+                    if (use.IsMila && grip.Phase > .21f && grip.Phase < .89f)
+                    {
+                        var hint = GameObject.Find("Inspect");
+                        if (hint != null)
+                        {
+                            isVisible |= hint.GetComponent<RectTransform>().anchoredPosition.y > 0;
+                        }
+                    }
+                }
+
+                drop = Mathf.Max(drop, last - ink.PoseScale);
+                rise = Mathf.Max(rise, ink.PoseScale - last);
+                last = ink.PoseScale;
+                if (isSeen && grip.IsVisible == false && ink.PoseScale > .95f)
+                {
+                    isStanding = true;
+                    break;
+                }
+            }
+
+            Assert.IsTrue(isCarrying && isStanding);
+            Assert.AreEqual(before + bottle.Amount, Session.Mila.Pack.Count(Item.Water));
+            Assert.Less(drop, .267f, "She falls straight from standing to her knees");
+            Assert.Less(rise, .267f, "She skips the step between kneeling and standing");
+            Assert.Less(travel, .114f, "Her feet slide towards the bottle");
+            Assert.IsTrue(isVisible, "The talk prompt obscures her hands");
+        }
+
+        private void CheckTheGripOnTheModel(SupplyPoint cache, string detail)
+        {
+            MilaPickup grip = Mila.Poses.Pickup;
+            Transform model = cache.Visual.transform;
+            Bounds box = cache.Visual.sharedMesh.bounds;
+            Vector3 local = model.InverseTransformPoint(grip.Target);
+            Assert.Less(box.SqrDistance(local), .00001f, detail);
+            Assert.Greater(local.y, box.center.y, detail);
+            Assert.Less(Vector3.Distance(model.TransformPoint(box.center), grip.Aim), .001f, detail);
+            if (grip.Phase < .51f)
+            {
+                Assert.Less(Vector3.Distance(grip.Centre, grip.Aim), .002f, detail);
+                Assert.IsFalse(grip.IsCarrying, detail);
+            }
+        }
+
         private IEnumerator CheckContacts(bool isLayered)
         {
             const int InkLayer = 30;
@@ -243,9 +386,9 @@ namespace Landing.PlayTests
 
                 Assert.GreaterOrEqual(checks, 32 * bearings.Length);
                 ink.Show("Hi");
-                var block = new MaterialPropertyBlock();
-                ink.Surface.GetPropertyBlock(block);
-                Assert.AreEqual(Vector4.zero, block.GetVector("_MilaReach"));
+                Drawing.CheckBody();
+                Assert.IsNull(Mila.Poses.Gesture);
+                Assert.IsFalse(Mila.Poses.Pickup.IsVisible);
             }
             finally
             {
@@ -337,7 +480,12 @@ namespace Landing.PlayTests
             Vector3 wrist = new Vector3(curve.z, curve.w, 0) / 500;
             Assert.Less(elbow.magnitude, .121f, detail);
             Assert.Less(wrist.magnitude, .183f, detail);
-            if (Mila.Poses.Gesture is ShelfGrip shelf && shelf.IsProfile)
+            if (Mila.Poses.Gesture is ShelfGrip low && low.IsGathering)
+            {
+                CheckInkLine(camera.WorldToViewportPoint(upper.transform.position), pixels, size, detail, 0);
+                Assert.Greater(elbow.magnitude, .027f, detail);
+            }
+            else if (Mila.Poses.Gesture is ShelfGrip shelf && shelf.IsProfile)
             {
                 string joint = "Shoulder";
                 if (shelf.IsFar)
@@ -390,16 +538,22 @@ namespace Landing.PlayTests
         private void CheckBackLength(string detail)
         {
             PaperActor ink = Mila.Actor.Ink;
-            if (ink.Current == "Scavenge")
+            if (Mila.Poses.Gesture is ShelfGrip shelf && shelf.IsGathering)
             {
-                return;
+                Assert.AreEqual(.646f, ink.PoseScale, .002f, detail);
             }
 
             Rect size = ink.Surface.sprite.rect;
             float centre = size.width * .5f;
             Vector3 collar = ink.GetPaintPoint(centre, size.height * .25f, 0, true);
             Vector3 belt = ink.GetPaintPoint(centre, size.height * .5f, 0, true);
-            float spine = Vector3.Distance(collar, belt);
+            Transform caster = ink.Pivot.Find("Mila • shadows only");
+            Assert.IsNotNull(caster, detail);
+            Assert.Greater(Vector3.Dot(caster.forward, -ink.Heading), .999f, detail);
+            var shadows = new MaterialPropertyBlock();
+            caster.GetComponent<MeshRenderer>().GetPropertyBlock(shadows);
+            Assert.AreEqual(new Vector4(1, 0, 0, 0), shadows.GetVector("_HandsFree"), detail);
+            float spine = Vector3.Distance(collar, belt) / ink.PoseScale;
             Assert.Greater(spine, .323f, detail);
             Assert.Less(spine, .578f, detail);
         }

@@ -18,6 +18,19 @@ namespace Landing.World
             Poses.Lift(Assist, isLiftingPlayer, phase, mouth);
         }
 
+        public void SettleAt(Vector3 target)
+        {
+            IsCrouching = true;
+            _restFacing = Vector3.zero;
+            Actor.SetHeight(1.534f);
+            PaperActor ink = Actor.Ink;
+            ink.SetFootOffset(Vector3.zero);
+            Vector3 look = Vector3.ProjectOnPlane(target - Position, Vector3.up);
+            Vector3 facing = Quaternion.Euler(0, -37, 0) * look.normalized;
+            var step = new Vector4(0, 1, 0, 0);
+            ink.ShowDirection(ink.Views.Landing[0], facing, _rig.Camera.transform.position, .951f, stride: step);
+        }
+
         public void ReachFor(SupplyPoint point, float phase)
         {
             _restFacing = Vector3.zero;

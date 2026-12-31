@@ -25,7 +25,7 @@ namespace Landing.World
             if (paint != null)
             {
                 Strokes = new Material(paint);
-                Strokes.EnableKeyword("MILA_ARM_CASTER");
+                Strokes.EnableKeyword("MILA_HAND_INK");
             }
 
             Canvas = Cut("Gesture", 0, 0, 248, 248, 124, 124);

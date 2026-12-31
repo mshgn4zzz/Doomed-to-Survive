@@ -5,7 +5,44 @@ struct InkContour
 {
     half4 pigment;
     half4 relief;
+    float edge;
 };
+
+bool IsOutsideBody(Varyings i, float2 rim)
+{
+    float3 right = i.rightAndFrame.xyz;
+    float3 normal = float3(-right.z, 0, right.x);
+    float3 ray = i.world - GetCameraPositionWS();
+    float3 from = GetCameraPositionWS() - _InkSheet.xyz;
+    float3 at = from - ray * (dot(from,normal) / max(.001, dot(ray,normal)));
+    float2 p = float2(dot(at,right), at.y) / max(.01, _InkSheet.w) + rim * .013;
+    float2 uv = float2(p.x * _InkPrint.x + _InkPrint.y, p.y);
+    if (any(uv < 0) || any(uv > 1)) return true;
+    return SAMPLE_TEXTURE2D_LOD(_Relief, sampler_Relief, uv, 0).a < .459;
+}
+
+half4 HandRelief(Varyings i)
+{
+    if (_CasterOptions.x == 0) return half4(.5, .5, 1, 0);
+    float2 at = i.frameUV - _MilaJoint.xy;
+    float2 bend = clamp(at * _MilaJoint.zw, -1, 1) * float2(.29,.64);
+    float3 world = TransformObjectToWorldDir(float3(bend,0), false);
+    world *= length(bend) * rsqrt(max(dot(world,world),.00001));
+    half2 slope = half2(dot(i.rightAndFrame.xyz, world), world.y);
+    return half4(slope * .5 + .5, .49, .928);
+}
+
+bool IsHandRim(Varyings i, half alpha)
+{
+    float2 right = ddx(i.uv) * 1.945;
+    float2 up = ddy(i.uv) * 1.945;
+    if (length(_InkPrint.zw-i.frameUV) < 6.7) return false;
+    half border = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, i.uv + right, 0).a;
+    border = min(border, SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, i.uv - right, 0).a);
+    border = min(border, SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, i.uv + up, 0).a);
+    border = min(border, SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, i.uv - up, 0).a);
+    return border < alpha && IsOutsideBody(i,0);
+}
 
 InkContour TraceArm(float2 vertex)
 {
@@ -75,6 +112,8 @@ InkContour TraceArm(float2 vertex)
     if (!behind && b > 1.48 && (a > 1.48 || exposed < behindLoad)) result.pigment.a = 0;
     float join = smoothstep(-.49, .19, dot(pixel-wrist,outwards)/max(1,end));
     result.pigment.rgb = lerp(result.pigment.rgb,paper,join*(1-smoothstep(.57,.98,abs(dot(pixel-wrist,across))/end)));
+    float cap = smoothstep(.47, .83, length(pixel - wrist) / max(end, 1.0));
+    result.edge = distance - 4.0 * (1 - cap);
     result.relief = half4(.5 + normal * .294,.49,.966 - .135 * socket);
     return result;
 }

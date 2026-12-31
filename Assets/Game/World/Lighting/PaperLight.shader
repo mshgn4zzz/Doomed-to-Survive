@@ -32,7 +32,6 @@ Shader "Evening/Paper Light"
         [PerRendererData] _MilaEnamel("Mess cup", 2D) = "white" {}
         [PerRendererData] _MilaCup("Enamel label", Vector) = (0,0,0,0)
         [PerRendererData] _Parcel("Exchange drawing", Vector) = (0,0,0,0)
-        [PerRendererData] _MilaReach("Pickup depth and height", Vector) = (0,0,0,0)
         [PerRendererData] _MilaCollar("Portrait registration", Vector) = (0,0,0,0)
         [PerRendererData] _MilaStance("Brace", Vector) = (0,0,0,0)
         [PerRendererData] _MilaPulse("Hit response", Vector) = (0,0,0,0)
@@ -57,6 +56,8 @@ Shader "Evening/Paper Light"
         [PerRendererData] _InkHinge("Cuff and wrist", Vector) = (0,0,0,0)
         [PerRendererData] _CastRoot("Ink shadow start", Vector) = (0,0,0,0)
         [PerRendererData] _CastTip("Ink shadow end", Vector) = (0,0,0,0)
+        [PerRendererData] _InkSheet("Body plane", Vector) = (0,0,0,0)
+        [PerRendererData] _InkPrint("Frame and cuff", Vector) = (0,0,0,0)
         [PerRendererData] _InkWrap("Reaching around a load", Float) = 0
         [PerRendererData] _InkCuff("Projected arm", Vector) = (0,0,0,0)
         [PerRendererData] _MilaSource("Layer facing and frame pivot", Vector) = (0,0,0,0)
@@ -120,10 +121,10 @@ Shader "Evening/Paper Light"
             float4 _MilaPupils, _MilaGlance, _MilaSpeechPlane, _MilaIntent;
             float _MilaSectors, _MilaRadius, _MilaInkArm;
             float4 _MilaPiece, _MilaJoint, _MilaSource, _MilaSocket, _MilaArm;
-            float4 _InkHinge, _InkCuff;
+            float4 _InkHinge, _InkCuff, _InkSheet, _InkPrint;
             float4 _CastRoot, _CastTip;
             float _InkWrap;
-            float4 _MilaAspects, _MilaGrid, _MilaStride, _MilaReach;
+            float4 _MilaAspects, _MilaGrid, _MilaStride;
             float4 _StepRect, _StepFit, _StepCut, _StepBasis, _FootSpan;
             float4 _Footing, _Ankles, _LegFit;
             float4 _Patch, _LegPaint, _ClothBand;
@@ -221,21 +222,6 @@ Shader "Evening/Paper Light"
                 uv = float2(x, uv.y * scale);
             }
             return uv;
-        }
-
-        float ReachWeight(float2 uv)
-        {
-            if (_MilaStance.w > 3.5)
-                return smoothstep(.468,.785,uv.x) * smoothstep(.44,.636,uv.y);
-            if (_Parcel.z > 1.5)
-                return smoothstep(.562,.826,uv.x) * (1 - smoothstep(.154,.424,uv.y));
-            if (_Parcel.z > .5)
-            {
-                float2 delta = (uv - float2(.39,.622)) * float2(_MilaAspects.x,1);
-                float forearm = (1 - smoothstep(.045,.157,length(delta))) * (1 - smoothstep(.65,.711,uv.y));
-                return forearm * (1 - smoothstep(.49,.665,uv.x));
-            }
-            return (1 - smoothstep(.174,.394,uv.x)) * smoothstep(.534,.724,uv.y);
         }
 
         float2 MountedPoint(float2 uv)
@@ -417,12 +403,6 @@ Shader "Evening/Paper Light"
                         o.world += compensate * (.861*close*head*delta / max(distance-plane,.193));
                     }
                 }
-                UNITY_BRANCH if (_MilaReach.z > .5 && !caster)
-                {
-                    float2 move = ReachWeight(frameUV) * _MilaReach.xy;
-                    o.world.xz += direction * move.x;
-                    o.world.y += move.y;
-                }
             }
             o.clipPos = TransformWorldToHClip(o.world);
             o.rightAndFrame = float4(right, sector);
@@ -459,8 +439,6 @@ Shader "Evening/Paper Light"
             float side = dot(right,forward);
             float3 offset = world - origin;
             float amount = smoothstep(.136,.6,abs(side)) * smoothstep(.088,.88,offset.y);
-            if (_MilaReach.z > .5)
-                amount *= 1 - smoothstep(.042,.75,ReachWeight(uv));
             float3 tangent = right - forward * side;
             tangent *= rsqrt(max(.042, dot(tangent,tangent)));
             return world + (tangent-right) * (dot(offset,right) * amount * _MilaAspects.y);
@@ -659,6 +637,7 @@ Shader "Evening/Paper Light"
             #pragma target 3.5
             #pragma vertex Draw
             #pragma fragment Shade
+            #pragma multi_compile_local_fragment _ MILA_HAND_INK
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
@@ -701,15 +680,6 @@ Shader "Evening/Paper Light"
                     return half4(.5, .5, 1, 0);
                 UNITY_BRANCH if (_MilaPiece.w == 3 && i.frameUV.y > .476)
                     return LiningRelief(i.frameUV);
-                UNITY_BRANCH if (_MilaInkArm > .5)
-                {
-                    float2 at = i.frameUV - _MilaJoint.xy;
-                    float2 bend = clamp(at * _MilaJoint.zw, -1, 1) * float2(.29,.64);
-                    float3 world = TransformObjectToWorldDir(float3(bend,0), false);
-                    world *= length(bend) * rsqrt(max(dot(world,world),.00001));
-                    half2 slope = half2(dot(i.rightAndFrame.xyz, world), world.y);
-                    return half4(slope * .5 + .5, .49, .928);
-                }
                 UNITY_BRANCH if (_MilaBody.w > .5)
                 {
                     UNITY_BRANCH if (IsBelowBelt(i.frameUV))
@@ -755,7 +725,10 @@ Shader "Evening/Paper Light"
             // the chin cast short moving shadows on the layers behind them.
             half Visibility(Varyings i, half3 direction, half depth)
             {
-                if (_MilaInkArm > .5 || _MilaPiece.w < 0 || _MilaPiece.w == 3 || (IsBootProfile() && i.frameUV.y < _LegFit.x) ||
+                #if MILA_HAND_INK
+                return 1;
+                #else
+                if (_MilaPiece.w < 0 || _MilaPiece.w == 3 || (IsBootProfile() && i.frameUV.y < _LegFit.x) ||
                     (_MilaStride.y > 0 && _MilaStance.w > 0 && i.frameUV.y < .55))
                     return 1;
                 float3 right = i.rightAndFrame.xyz;
@@ -774,11 +747,16 @@ Shader "Evening/Paper Light"
                     occlusion = max(occlusion, inside * smoothstep(.003, .009 + t * .24, gap));
                 }
                 return 1 - .63 * occlusion;
+                #endif
             }
 
             bool HasPortrait()
             {
-                return _MilaInkArm < .5 && (_MilaPiece.w == 0 || _MilaPiece.w == 1);
+                #if MILA_HAND_INK
+                return false;
+                #else
+                return _MilaPiece.w == 0 || _MilaPiece.w == 1;
+                #endif
             }
 
             half3 Illuminate(Light source, half3 albedo, half3 n, half3 view, half4 map, Varyings i)
@@ -826,8 +804,9 @@ Shader "Evening/Paper Light"
 
             float3 Receiver(float3 p, float3 direction)
             {
-                if (_MilaInkArm > .5)
-                    return p + direction * .018;
+                #if MILA_HAND_INK
+                return p + direction * .018;
+                #endif
                 float3 delta = TransformObjectToWorld(float3(0,0,0)) - p;
                 UNITY_BRANCH if (_MilaBody.w > .5)
                 {
@@ -876,14 +855,29 @@ Shader "Evening/Paper Light"
                 half3 albedo;
                 bool walking = _MilaStride.y > .5 && _MilaStance.w > 0;
                 bool legs = false;
+                #if MILA_HAND_INK
                 UNITY_BRANCH if (_MilaInkArm > 1.5)
                 {
                     InkContour arm = TraceArm(i.frameUV);
                     clip(arm.pigment.a * i.tint.a - InkCutoff());
                     albedo = arm.pigment.rgb * i.tint.rgb;
                     map = arm.relief;
+                    if (_Highlight.a > .01 && arm.edge > -clamp(.944 * length(i.world - GetCameraPositionWS()),1.39,3.8))
+                    {
+                        if (IsOutsideBody(i, (arm.relief.xy-.5) * 2.98)) return half4(_Highlight.rgb*1.72,1);
+                    }
                 }
-                else if (walking)
+                else
+                {
+                    half4 ink = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv);
+                    clip(ink.a * i.tint.a - InkCutoff());
+                    albedo = ink.rgb * i.tint.rgb;
+                    map = HandRelief(i);
+                    if (_Highlight.a > .01 && IsHandRim(i, InkCutoff()))
+                        return half4(_Highlight.rgb*1.72,1);
+                }
+                #else
+                if (walking)
                 {
                     half4 top = ReadTop(i);
                     legs = _MilaPiece.w < 0 || (_MilaPiece.w == 0 && top.a < InkCutoff());
@@ -966,6 +960,7 @@ Shader "Evening/Paper Light"
                 }
                 UNITY_BRANCH if (_MilaCup.z > 0)
                     albedo = ReadCup(i, albedo);
+                #endif
                 half2 tilt = (map.xy * 2 - 1) * i.normalSign;
                 float3 right = i.rightAndFrame.xyz;
                 half front = _MilaBody.w > .5 ? sqrt(saturate(1 - dot(tilt, tilt))) : map.z;
@@ -1021,13 +1016,13 @@ Shader "Evening/Paper Light"
             #pragma vertex Project
             #pragma fragment Silhouette
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
-            #pragma multi_compile_local _ MILA_ARM_CASTER
+            #pragma multi_compile_local _ MILA_HAND_INK
             float3 _LightDirection;
             float3 _LightPosition;
 
             Varyings Project(Vertex v)
             {
-                #if MILA_ARM_CASTER
+                #if MILA_HAND_INK
                     float3 origin = (_CastRoot.xyz + _CastTip.xyz) * .5;
                 #else
                     float3 origin = TransformObjectToWorld(float3(0,0,0));
@@ -1038,7 +1033,7 @@ Shader "Evening/Paper Light"
                     float3 light = _LightDirection;
                 #endif
 
-                #if MILA_ARM_CASTER
+                #if MILA_HAND_INK
                     Varyings o = CastInkSegment(v, light);
                 #else
                     Varyings o = Face(v, origin, light, true);
@@ -1053,7 +1048,7 @@ Shader "Evening/Paper Light"
 
             half4 Silhouette(Varyings i) : SV_Target
             {
-                #if MILA_ARM_CASTER
+                #if MILA_HAND_INK
                     TrimInkShadow(i);
                 #else
                     Cutout(i);

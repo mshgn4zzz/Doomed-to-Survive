@@ -1,3 +1,4 @@
+using Landing.Survival;
 using UnityEngine;
 
 namespace Landing.World
@@ -14,49 +15,66 @@ namespace Landing.World
                 _hands.Hide();
             }
 
-            Pickup.Prepare(point);
             _ink.SetFootOffset(Vector3.zero);
-            Begin(MilaMotion.Collect, Pickup.Target, Pickup);
+            Pickup.Prepare(point, isLow, _ink.Pivot.position);
+            Begin(MilaMotion.Collect, Pickup.Aim, Pickup);
             Vector3 basePoint = _frame.position;
-            Vector3 view = Vector3.ProjectOnPlane(_observer.position - basePoint, Vector3.up).normalized;
-            float depth = Vector3.Dot(view, _frame.forward);
+            if (isLow)
+            {
+                _frame.rotation *= Quaternion.Euler(0, -63, 0);
+            }
+
             float lean = Ramp(phase, 0, .426f) * (1 - Ramp(phase, .569f, .941f));
             float step = Ramp(phase, 0, .466f) * (1 - Ramp(phase, .554f, .998f));
             if (isLow)
             {
-                TakeFromFloor(basePoint, phase, depth, lean, step);
+                TakeFromFloor(basePoint, phase, lean, step);
                 return;
             }
 
-            TakeFromShelf(basePoint, phase, depth, lean, step);
+            TakeFromShelf(basePoint, phase, lean, step);
         }
 
-        private void TakeFromFloor(Vector3 basePoint, float phase, float depth, float lean, float step)
+        private void TakeFromFloor(Vector3 basePoint, float phase, float lean, float step)
         {
-            _hands.Hide();
-            var fingers = new Vector2(273, 369);
-            Draw("Scavenge", new Vector4(.047f * lean, .01f * lean, .016f * lean, 3), .69f, IsFacingLeft());
-            float touch = Ramp(phase, .113f, .384f) * (1 - Ramp(phase, .783f, .966f));
-            depth *= .137f * touch;
-            Vector3 palm = _ink.GetPaintPoint(fingers.x, fingers.y, depth, isAnchored: true);
-            for (int i = 0; i < 3; i++)
+            Vector3 ground = Vector3.ProjectOnPlane(Pickup.Target - basePoint, Vector3.up);
+            float reach = .26f;
+            if (Pickup.Source.Item == Item.Tape)
             {
-                Vector3 reach = palm - _ink.Pivot.position;
-                Vector3 advance = Vector3.ProjectOnPlane(Pickup.Target - basePoint - reach, Vector3.up);
-                _ink.SetFootOffset(Vector3.ClampMagnitude(advance, MaximumStep) * step);
-                palm = _ink.GetPaintPoint(fingers.x, fingers.y, depth, isAnchored: true);
+                reach = .209f;
             }
 
+            Vector3 rest = _frame.InverseTransformDirection(ground);
+            var gripPoint = new Vector3(.221f, 0, .089f);
+            Vector3 offset = gripPoint + Vector3.ClampMagnitude(rest - gripPoint, .057f);
+            offset = Vector3.ClampMagnitude(offset, reach);
+            Vector3 advance = ground - _frame.TransformDirection(offset);
+            _ink.SetFootOffset(Vector3.ClampMagnitude(advance, MaximumStep) * step);
             _frame.position = _ink.Pivot.position;
-            float lift = Mathf.Clamp(Pickup.Target.y - palm.y, -.094f, .094f) * touch;
-            _ink.ShowReach(depth, lift);
-            Pickup.PickUp(palm + Vector3.up * lift, phase, true);
+            var stance = new Vector4(.05f * lean, -.036f * lean, .008f * lean, 3);
+            var views = _ink.Views;
+            _ink.ShowDirection(views.Crouch, _frame.forward, _observer.position, .646f, isRelief: IsRelief,
+                stance: stance);
+            _grip.Kneel(views.Index);
+            _hands.Align(_grip, _observer, true);
+
+            float take = Ramp(phase, .015f, .436f);
+            float store = Ramp(phase, .575f, .963f);
+            var start = new Vector3(.135f, .458f, .169f);
+            var end = new Vector3(.252f, .464f, .268f);
+            offset.y = Pickup.Target.y - basePoint.y + .012f;
+            Vector3 grip = Vector3.Lerp(Vector3.Lerp(start, offset, take), end, store);
+            grip.x += Mathf.Sin(take * Mathf.PI) * .026f + Mathf.Sin(store * Mathf.PI) * .031f;
+            grip.z += Mathf.Sin(store * Mathf.PI) * .024f;
+            Vector3 palm = _frame.position + _frame.TransformDirection(grip);
+            float radius = Pickup.GetRadius(_hands.Stage.forward, phase);
+            _grip.ReachDown(_hands.Stage, palm, _observer.position, phase, radius, _ink, Pickup.Source.Item);
+            _hands.Place(phase);
+            Pickup.PickUp(palm, phase);
         }
 
-        private void TakeFromShelf(Vector3 basePoint, float phase, float depth, float lean, float step)
+        private void TakeFromShelf(Vector3 basePoint, float phase, float lean, float step)
         {
-            bool isFlipped = IsFacingLeft();
-            _grip.SetView(depth, isFlipped);
             float altitude = Pickup.Target.y - basePoint.y;
             float up = Mathf.InverseLerp(.826f, 1.594f, altitude);
             float side = .089f + .111f * up;
@@ -65,19 +83,9 @@ namespace Landing.World
             _ink.SetFootOffset(Vector3.ClampMagnitude(advance, MaximumStep) * step);
             _frame.position = _ink.Pivot.position;
             var stance = new Vector4(.037f * lean, Mathf.Lerp(-.021f, .027f, up) * lean, -.009f * lean, 2);
-            if (_grip.IsProfile)
-            {
-                Draw(_grip.View.Drawing, stance, 1, isFlipped);
-            }
-            else if (depth < 0)
-            {
-                Draw("Back", stance);
-            }
-            else
-            {
-                Draw("Idle", stance);
-            }
-
+            var views = _ink.Views;
+            _ink.ShowDirection(views.Standing, _frame.forward, _observer.position, isRelief: IsRelief, stance: stance);
+            _grip.SetView(views.Column, views.IsMirrored);
             _hands.Align(_grip, _observer, true);
             float putAway = Ramp(phase, .577f, .976f);
             float room = Mathf.Sin(putAway * Mathf.PI);
@@ -93,15 +101,16 @@ namespace Landing.World
             }
             else
             {
-                palm = _grip.Take(_hands.Stage, target, phase, depth < 0, radius);
-                if (depth >= 0)
+                bool isBack = views.Column > 0;
+                palm = _grip.Take(_hands.Stage, target, phase, isBack, radius);
+                if (isBack == false)
                 {
                     _ink.ShowGesture(_grip, 0, phase);
                 }
             }
 
             _hands.Place(phase);
-            Pickup.PickUp(palm, phase, false);
+            Pickup.PickUp(palm, phase);
         }
     }
 }
