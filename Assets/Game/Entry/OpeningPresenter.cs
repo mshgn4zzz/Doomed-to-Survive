@@ -57,7 +57,7 @@ namespace Landing.Entry
                 _audio.SetAmbience(.32f);
             }
 
-            await RunBeat(2, 6.72f, cancellation);
+            await RunBeat(2, BalconyStage.EnterDuration, cancellation);
 
             for (int line = 0; line < 6 && _isSkipping == false; line++)
             {
@@ -91,6 +91,7 @@ namespace Landing.Entry
             float time = 0;
             bool isCuePlayed = false;
             bool isExitSeen = false;
+            bool isStruck = false;
 
             while (time < duration && _isSkipping == false)
             {
@@ -175,13 +176,19 @@ namespace Landing.Entry
                     _view.Fade(1 - time / .53f);
                     _stage.Enter(time);
 
-                    if (time > 1.48f && isCuePlayed == false)
+                    if (time >= BalconyHands.StrikeTime && isStruck == false)
+                    {
+                        isStruck = true;
+                        _audio.Play("Lighter", .49f, .94f);
+                    }
+
+                    if (time > BalconyStage.DoorCue && isCuePlayed == false)
                     {
                         isCuePlayed = true;
                         _audio.Play("Latch", .61f, .95f);
                     }
 
-                    if (time > 4.13f && isExitSeen == false)
+                    if (time > BalconyStage.ShutCue && isExitSeen == false)
                     {
                         isExitSeen = true;
                         _audio.Play("Shut", .62f, .94f);
@@ -212,7 +219,9 @@ namespace Landing.Entry
                 }
                 else
                 {
-                    if (index == 5 && time > BalconyStage.IgnitionTime && isCuePlayed == false)
+                    _stage.Converse(index - 3, time, delta);
+
+                    if (index == 5 && time >= BalconyStage.IgnitionTime && isCuePlayed == false)
                     {
                         isCuePlayed = true;
                         _audio.At("Lighter", _stage.FlamePosition, .71f, 1.04f);
@@ -224,8 +233,6 @@ namespace Landing.Entry
                         _audio.Play("impactWood_heavy_002", .32f, .75f);
                         _audio.Play("Roar", .136f, .74f, Bus.Voice);
                     }
-
-                    _stage.Converse(index - 3, time, delta);
 
                     if (isNext && time > .22f)
                     {

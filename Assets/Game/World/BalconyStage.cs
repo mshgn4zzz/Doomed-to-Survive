@@ -7,7 +7,12 @@ namespace Landing.World
     public class BalconyStage
     {
         public const float IgnitionTime = 2.67f;
+        public const float EnterDuration = 11.08f;
+        public const float DoorCue = 4.763f;
+        public const float ShutCue = 7.96f;
+        private const float BalconyView = 55;
         private readonly Camera _camera;
+        private readonly string[] _lean = { "RailLean1", "RailLean2", "RailLean3", "RailLean4" };
         private readonly BalconyHands _hands;
         private readonly Soundstage _audio;
         private readonly Transform _door;
@@ -18,18 +23,15 @@ namespace Landing.World
         private readonly Light _spill;
         private readonly BalconyRig _rig;
         private readonly MilaGait _gait;
-        private readonly Vector3 _start = new Vector3(3.418f, .008f, -1.78f);
-        private readonly Vector3 _end = new Vector3(-.25f, .008f, 1.796f);
-        private readonly Vector3 _balcony = new Vector3(-2.36f, 1.46f, -1.58f);
-        private readonly Vector3 _window = new Vector3(-2.87f, 1.39f, 1.53f);
-        private readonly Vector3 _greeting = new Vector3(-2.853f, 1.46f, -1.285f);
-        private readonly Vector3 _portrait = new Vector3(-1.59f, 1.47f, .24f);
-        private readonly Quaternion _outlook = Quaternion.Euler(7.74f, 43.18f, 0);
+        private readonly Vector3 _start = new Vector3(3.394f, .008f, -2.551f);
+        private readonly Vector3 _end = new Vector3(3.28f, .008f, 1.87f);
+        private readonly Vector3 _balcony = new Vector3(2.995f, 1.58f, -1.565f);
+        private readonly Vector3 _window = new Vector3(1.65f, 1.58f, 1.87f);
+        private readonly Quaternion _side = Quaternion.Euler(10.5f, 90, 0);
         private float _elapsed;
         private bool _isReturning;
         private Vector3 _lastEye;
         private Quaternion _lastLook;
-        private float _lastFov;
 
         public BalconyStage(BalconyRig rig, ArtLibrary art, Soundstage audio, BalconyHands hands)
         {
@@ -85,37 +87,51 @@ namespace Landing.World
 
         public void Enter(float time)
         {
-            const float StartWalk = 2.31f;
-            const float TravelTime = 4.1f;
-            const float Settle = .32f;
-            float phase = Mathf.Clamp01((time - StartWalk) / (TravelTime - Settle));
-            float curve = Smooth(phase);
-            Vector3 previous = _hero.position;
-            _hero.gameObject.SetActive(time > 2.16f);
-            float walk = curve * .24f + phase * .76f;
-            Vector3 first = Vector3.Lerp(_start, new Vector3(3.66f, .008f, .52f), walk);
-            Vector3 next = Vector3.Lerp(new Vector3(1.02f, .008f, 1.18f), _end, walk);
-            _hero.position = Vector3.Lerp(first, next, walk);
-            float angle = 97 * Smooth((time - 1.57f) / .86f) * (1 - Smooth((time - 3.44f) / .82f));
-            _door.localRotation = Quaternion.Euler(0, -angle, 0);
-            PanToDoor(time);
-            _hands.Smoke(time);
+            const float StartWalk = 6.05f;
+            const float StopWalk = 9.18f;
+            const float Settle = 10.214f;
 
-            if (time >= StartWalk + TravelTime)
+            WatchStreet(time);
+            _hands.Smoke(time);
+            float swing = Smooth((time - 5.57f) / .77f) * (1 - Smooth((time - 7.24f) / .77f));
+            _door.localRotation = Quaternion.Euler(0, -97 * swing, 0);
+            _hero.gameObject.SetActive(time >= 5.28f);
+            if (time < 5.28f)
             {
-                _mila.Show("Hi");
+                _hero.position = _start;
+                return;
+            }
+
+            float phase = Mathf.InverseLerp(StartWalk, StopWalk, time);
+            Vector3 previous = _hero.position;
+            Vector3 perch = _end + Vector3.back * .254f;
+            _hero.position = Vector3.Lerp(_start, perch, .78f * phase + .22f * Smooth(phase));
+            if (time >= Settle)
+            {
+                _hero.position = _end;
+                int index = Mathf.FloorToInt((time - Settle) / .149f);
+                if (index < _lean.Length)
+                {
+                    _mila.Show(_lean[index]);
+                }
+                else
+                {
+                    _mila.Show("RailListen");
+                }
             }
             else if (phase >= 1)
             {
-                _mila.Show("Smile");
+                float turn = Smooth((time - StopWalk) / .75f);
+                Vector3 heading = Quaternion.Euler(0, 180 * turn, 0) * Vector3.forward;
+                _mila.ShowDirection(_mila.Views.Standing, heading, _camera.transform.position);
             }
             else if (phase > 0)
             {
-                FollowSteps(previous, _end - _start, phase);
+                FollowSteps(previous, perch - _start, phase);
             }
             else
             {
-                _mila.ShowDirection(_mila.Views.Standing, _end - _start, _camera.transform.position);
+                _mila.ShowDirection(_mila.Views.Standing, Vector3.forward, _camera.transform.position);
             }
         }
 
@@ -124,138 +140,25 @@ namespace Landing.World
             _hands.Rest();
             _elapsed += delta;
             _hero.position = _end;
-            float zoom = Smooth(_elapsed / 5.55f);
-            Vector3 eye = Vector3.Lerp(_greeting, _portrait, zoom);
-            eye.y += Mathf.Sin(_elapsed * 1.9f) * .007f;
-            _camera.transform.position = eye;
-            Vector3 aim = _end + Vector3.up * Mathf.Lerp(.99f, 1.31f, zoom);
-            aim += Vector3.right * (.059f * zoom);
-            _camera.transform.LookAt(aim);
-            _camera.fieldOfView = Mathf.Lerp(47, 42, zoom);
-            _flame.enabled = line == 2 && time > IgnitionTime && time < 3.36f;
-            Vector3 near = _end + Vector3.up * 1.34f
-                + Vector3.ProjectOnPlane(eye - _end, Vector3.up).normalized * .18f;
-            _flame.transform.position = near;
-            _flame.intensity = .55f + Mathf.Sin(time * 29) * .1f;
-            string frame = "Idle";
-
-            switch (line)
+            _camera.transform.SetPositionAndRotation(_window, _side);
+            _camera.fieldOfView = BalconyView;
+            Mood mood = Mood.Listening;
+            bool isListening = line == 1 || line == 3;
+            if (line == 4 || line == 2)
             {
-                case 0:
-                    if (time < .58f)
-                    {
-                        frame = "Hi";
-                    }
-
-                    break;
-
-                case 1:
-                    frame = "Smile";
-                    break;
-
-                case 2:
-                    frame = "Smile";
-
-                    if (time >= 3.967f)
-                    {
-                        frame = "Inhale";
-                    }
-                    else if (time >= 3.437f)
-                    {
-                        frame = "Draw";
-                    }
-                    else if (time >= 2.518f)
-                    {
-                        frame = "Light";
-                    }
-
-                    break;
-
-                case 3:
-                    frame = "Breathe";
-
-                    if (time > 3.45f)
-                    {
-                        frame = "Ponder";
-                    }
-                    else if (time > 1.28f)
-                    {
-                        frame = "Perch";
-                    }
-
-                    break;
-
-                case 4:
-                    frame = "Wonder";
-
-                    if (time > 2.678f)
-                    {
-                        frame = "Inhale";
-                    }
-
-                    break;
-
-                case 5:
-                    frame = "Startle";
-
-                    if (time > 1.48f)
-                    {
-                        frame = "Alarm";
-                    }
-
-                    break;
-            }
-
-            if (line <= 1 || frame == "Smile")
-            {
-                Mood mood = Mood.Listening;
-
-                if (frame == "Smile")
-                {
-                    mood = Mood.Amused;
-                }
-
-                bool isBlinking = Mathf.Repeat(time + .54f, 3.14f) < .128f;
-                _mila.ShowExpression(frame, mood, _audio.Speech.GetOpening(), isBlinking, time, line == 1);
-            }
-            else if (frame == "Wonder")
-            {
-                _mila.ShowExpression(frame, Mood.Amused, _audio.Speech.GetOpening(), false, time, false);
+                mood = Mood.Amused;
             }
             else if (line == 5)
             {
-                _mila.ShowExpression(frame, Mood.Worried, _audio.Speech.GetOpening(), false, time, false);
-            }
-            else
-            {
-                _mila.Show(frame);
+                mood = Mood.Worried;
             }
 
-            _smoke.enabled = line >= 3 && line < 5;
-
-            if (_smoke.enabled)
-            {
-                float drift = Mathf.Repeat(time * .65f, 1);
-                Vector3 origin = near;
-                float breeze = .24f;
-
-                if (frame == "Perch" || frame == "Ponder")
-                {
-                    origin -= _camera.transform.right * .336f + Vector3.up * .694f;
-                    breeze = .068f;
-                }
-                else if (frame == "Wonder")
-                {
-                    origin -= _camera.transform.right * .436f + Vector3.up * .106f;
-                    breeze = .14f;
-                }
-
-                _smoke.transform.position = origin - _camera.transform.right * (.044f + drift * breeze)
-                    + Vector3.up * (.16f + drift * .43f);
-                _smoke.transform.rotation = _camera.transform.rotation;
-                _smoke.transform.localScale = Vector3.one * (.227f + drift * .358f);
-                _smoke.color = new Color(.86f, .91f, 1, .36f * Mathf.Sin(drift * Mathf.PI));
-            }
+            string frame = GetRailPosture(line, time);
+            _mila.ShowExpression(frame, mood, _audio.Speech.GetOpening(), false, time, isListening);
+            _flame.enabled = _mila.Current == "RailLight" && time >= IgnitionTime && time < 3.27f;
+            _flame.transform.position = _mila.GetPalm(.072f, .731f, .121f);
+            _flame.intensity = .48f + Mathf.Sin(time * 29) * .096f;
+            ShowSmoke(line, time);
         }
 
         public void Leave(float time)
@@ -266,7 +169,6 @@ namespace Landing.World
                 _gait.Reset();
                 _lastEye = _camera.transform.position;
                 _lastLook = _camera.transform.rotation;
-                _lastFov = _camera.fieldOfView;
                 _rig.Landing.gameObject.SetActive(false);
                 _rig.Corridor.gameObject.SetActive(true);
                 _spill.enabled = true;
@@ -274,49 +176,48 @@ namespace Landing.World
 
             _smoke.enabled = false;
             _flame.enabled = false;
-            float walk = Smooth(time / 2.37f);
-            float approach = Smooth((time - .64f) / 2.54f);
+            float walk = Mathf.InverseLerp(.541f, 2.44f, time);
+            float approach = Smooth((time - .71f) / 2.54f);
             float reveal = Smooth((time - 2.18f) / 1.06f);
             float lean = Smooth((time - 3.16f) / 1.92f);
 
             var threshold = new Vector3(4.055f, .008f, -1.515f);
             Vector3 previous = _hero.position;
-            _hero.position = Vector3.Lerp(_end, threshold, walk);
-            Vector3 eye = Vector3.Lerp(_lastEye, new Vector3(-1.91f, 1.42f, -.19f), Smooth(time / .73f));
-            eye = Vector3.Lerp(eye, new Vector3(3.47f, 1.53f, .084f), approach);
-            eye = Vector3.Lerp(eye, new Vector3(3.645f, 1.465f, -.266f), lean);
-            _camera.transform.position = eye;
-            Vector3 focus = Vector3.Lerp(_hero.position + Vector3.up * 1.087f,
-                new Vector3(3.28f + lean * .151f, 1.239f, -2.056f), Smooth((time - 1.47f) / 2.02f));
+            Vector3 pushOff = _end + Vector3.back * .254f;
+            _hero.position = Vector3.Lerp(pushOff, threshold, .72f * walk + .28f * Smooth(walk));
+            if (walk <= 0)
+            {
+                _hero.position = _end;
+            }
+
+            Vector3 eye = Vector3.Lerp(_lastEye, new Vector3(3.35f, 1.56f, .215f), approach);
+            eye = Vector3.Lerp(eye, new Vector3(3.58f, 1.51f, -.26f), lean);
+            Vector3 focus = Vector3.Lerp(_hero.position + Vector3.up * 1.16f,
+                new Vector3(3.28f + lean * .151f, 1.239f, -2.056f), Smooth((time - 1.36f) / 2.03f));
             Quaternion gaze = Quaternion.LookRotation(focus - eye);
-            _camera.transform.rotation = Quaternion.Slerp(_lastLook, gaze, Smooth(time / .56f));
-            float widen = Smooth(time / .95f) * (1 - Smooth((time - 1.57f) / 1.27f));
-            _camera.fieldOfView = Mathf.Lerp(_lastFov, 49, approach) + widen * 8 - lean * 5;
+            Quaternion turn = Quaternion.Slerp(_lastLook, gaze, Smooth((time - .16f) / .63f));
+            _camera.transform.SetPositionAndRotation(eye, turn);
+            _camera.fieldOfView = Mathf.Lerp(BalconyView, 49, reveal);
             _door.localRotation = Quaternion.Euler(0, -95 * reveal, 0);
             _hands.Reach(time);
-
             if (walk >= 1)
             {
-                Vector3 heading = Vector3.back;
-
-                if (time > 3.53f)
+                Vector3 heading = new Vector3(-.263f, 0, -1);
+                _mila.ShowDirection(_mila.Views.Standing, heading, eye);
+            }
+            else if (walk > 0)
+            {
+                if (previous == _end)
                 {
-                    float turn = Smooth((time - 3.53f) / .31f);
-                    Vector3 overShoulder = Vector3.ProjectOnPlane(eye - threshold, Vector3.up);
-                    heading = Vector3.Slerp(Vector3.back, overShoulder.normalized, turn);
+                    previous = pushOff;
                 }
 
-                _mila.ShowDirection(_mila.Views.Standing, heading, eye, 1, "Alarm");
-
-                if (_mila.Current == "Alarm")
-                {
-                    _mila.React(Mood.Worried, _audio.Speech.GetOpening(), time - 3.53f);
-                }
-
+                FollowSteps(previous, threshold - pushOff, walk);
             }
             else
             {
-                FollowSteps(previous, threshold - _end, walk);
+                int index = Mathf.Clamp(Mathf.FloorToInt(time / .134f), 0, _lean.Length - 1);
+                _mila.Show(_lean[_lean.Length - 1 - index]);
             }
 
             float light = .81f + .19f * Mathf.Sin(time * 11);
@@ -324,23 +225,141 @@ namespace Landing.World
             _spill.intensity = reveal * (1.28f + light) * (1 - blink);
         }
 
-        private void PanToDoor(float time)
+        private void WatchStreet(float time)
         {
-            float turn = Smooth((time - 1.4f) / 1.79f);
-            float pivot = Smooth((time - 1.13f) / 2.66f);
-            float returnToRail = Smooth((time - 4.875f) / 1.832f);
-            Vector3 eye = Vector3.Lerp(_balcony, _window, pivot);
-            eye = Vector3.Lerp(eye, _greeting, returnToRail);
-            eye.y += .011f * Mathf.Sin(time * 4.2f);
-            Vector3 focus = _hero.position + Vector3.up * Mathf.Lerp(1.115f, .99f, returnToRail);
-            float glance = Smooth((time - 3.43f) / 1.25f) * (1 - returnToRail);
-            focus -= Vector3.forward * (1.683f * glance);
+            float walk = Mathf.Clamp01(time / 2.18f);
+            float approach = .59f * walk + .41f * Smooth(walk);
+            float pace = approach * Mathf.PI * 5;
+            float weight = Mathf.Sin(approach * Mathf.PI);
+            Vector3 eye = Vector3.Lerp(_balcony, _window, approach);
+            eye.x += Mathf.Sin(pace) * .024f * weight;
+            eye.y += Mathf.Sin(pace * 2) * .012f * weight;
+            float study = Smooth((time - 2.1f) / .71f) - Smooth((time - 3.39f) / .92f);
+            float door = Smooth((time - DoorCue) / 1.47f) - Smooth((time - 7.22f) / 1.58f);
+            float neighbour = Smooth((time - 9.47f) / 1.29f);
+            float yaw = -18.4f * (1 - Smooth(walk)) + door * 155.7f + 90 * neighbour;
+            float pitch = 6.2f + 4.1f * (1 - approach) + 7.4f * study + 2.2f * door + 4.3f * neighbour;
+            _camera.transform.SetPositionAndRotation(eye, Quaternion.Euler(pitch, yaw, 0));
+            _camera.fieldOfView = BalconyView;
+        }
 
-            Quaternion turnToMila = Quaternion.LookRotation(focus - eye);
-            Quaternion gaze = Quaternion.Slerp(_outlook, turnToMila, turn);
-            float roll = -.62f * Mathf.Sin(Mathf.PI * turn);
-            _camera.transform.SetPositionAndRotation(eye, gaze * Quaternion.Euler(0, 0, roll));
-            _camera.fieldOfView = 45 + turn * 2 + glance * 2;
+        private string GetRailPosture(int line, float time)
+        {
+            switch (line)
+            {
+                case 0:
+                    if (time > 2.79f)
+                    {
+                        return "RailListen";
+                    }
+
+                    if (time > 1.05f && time < 1.39f)
+                    {
+                        return "RailGrin";
+                    }
+
+                    return "RailChat";
+
+                case 1:
+                    if (time > 1.19f && time < 1.88f)
+                    {
+                        return "RailGrin";
+                    }
+
+                    return "RailListen";
+
+                case 2:
+                    if (time >= 3.72f)
+                    {
+                        return "RailDraw";
+                    }
+
+                    if (time >= 3.3f)
+                    {
+                        return "RailKindle";
+                    }
+
+                    if (time >= IgnitionTime)
+                    {
+                        return "RailLight";
+                    }
+
+                    if (time > 2.315f && _audio.Speech.IsSpeaking == false)
+                    {
+                        return "RailLift";
+                    }
+
+                    return "RailChat";
+
+                case 3:
+                    if (time < .98f)
+                    {
+                        return "RailExhale";
+                    }
+
+                    if (time < 2.61f)
+                    {
+                        return "RailRest";
+                    }
+
+                    return "RailListen";
+
+                case 4:
+                    if (time < .57f)
+                    {
+                        return "RailLaugh";
+                    }
+
+                    if (time > 2.93f)
+                    {
+                        return "RailGrin";
+                    }
+
+                    return "RailChat";
+
+                default:
+                    if (time < .39f || time > 2.71f)
+                    {
+                        return "RailAlarm";
+                    }
+
+                    return "RailWarn";
+            }
+        }
+
+        private void ShowSmoke(int line, float time)
+        {
+            _smoke.enabled = line >= 3 && line < 5;
+            if (_smoke.enabled == false)
+            {
+                return;
+            }
+
+            float drift = Mathf.Repeat(_elapsed * .65f, 1);
+            float breeze = .072f;
+            float opacity = .126f;
+            Vector3 origin = _mila.GetPalm(.041f, .34f, .032f);
+            if (_mila.Current == "RailExhale")
+            {
+                drift = Mathf.Clamp01(time / .98f);
+                origin = _mila.GetPalm(.074f, .769f, .032f);
+                breeze = .31f;
+                opacity = .25f;
+            }
+            else if (_mila.Current == "RailRest")
+            {
+                origin = _mila.GetPalm(.17f, .56f, .032f);
+            }
+            else if (_mila.Current == "RailLaugh")
+            {
+                origin = _mila.GetPalm(.16f, .656f, .032f);
+            }
+
+            _smoke.transform.position = origin + _camera.transform.right * (.021f + drift * breeze)
+                + Vector3.up * (.048f + drift * .285f);
+            _smoke.transform.rotation = _camera.transform.rotation;
+            _smoke.transform.localScale = Vector3.one * (.157f + drift * .239f);
+            _smoke.color = new Color(.86f, .91f, 1, opacity * Mathf.Sin(drift * Mathf.PI));
         }
 
         private float Smooth(float value)

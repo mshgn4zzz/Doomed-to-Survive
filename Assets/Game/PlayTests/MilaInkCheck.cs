@@ -17,7 +17,7 @@ namespace Landing.PlayTests
             "MilaOpen", "MilaClasp", "MilaPinch", "MilaSoft", "MilaTense", "MilaPoint",
             "Fist", "TriggerPalm", "Support", "MagazineGrip", "FeedShell", "Sleeve", "OpenPalm",
             "Cradle", "Touch", "Pinch", "ThreadGrip", "PaperPalm", "PaperThumb",
-            "HomeGrip", "SmokeGrip", "HaltPalm", "HomeSleeve"
+            "HomeGrip", "SmokeGrip", "StrikeGrip", "HaltPalm", "HomeSleeve"
         };
 
         public MilaInkCheck(ArtLibrary art, SpriteRenderer surface)

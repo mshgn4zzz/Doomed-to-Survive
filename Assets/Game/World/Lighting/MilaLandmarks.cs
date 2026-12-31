@@ -74,9 +74,6 @@ namespace Landing.World
                 case "Hi":
                     return new Vector4(132.4f, 153, 179.8f, 153);
 
-                case "Draw":
-                    return new Vector4(110.4f, 154, 157, 154);
-
                 case "Turn30":
                     return new Vector4(108.3f, 124.5f, 145.2f, 124.9f);
 
@@ -136,12 +133,6 @@ namespace Landing.World
 
                 case "Bind":
                     return new Vector4(130.2f, 147.1f, 169f, 145.7f);
-
-                case "Perch":
-                    return new Vector4(119, 112.5f, 152, 107.5f);
-
-                case "Inhale":
-                    return new Vector4(93, 107, 126, 107);
 
                 case "LowFront":
                     return new Vector4(141.1f, 193.1f, 198, 193.6f);
@@ -284,14 +275,44 @@ namespace Landing.World
                 case "CrossArms":
                     return new Vector4(115, 167, 167, 165);
 
+                case "RailLean1":
+                    return new Vector4(177, 138, 177, 138);
+
+                case "RailLean2":
+                    return new Vector4(160, 143, 160, 143);
+
+                case "RailLean3":
+                    return new Vector4(165, 147, 165, 147);
+
+                case "RailLean4":
+                    return new Vector4(168, 146, 168, 146);
+
+                case "RailListen":
+                    return new Vector4(152, 135, 152, 135);
+
+                case "RailExhale":
+                    return new Vector4(152, 139, 152, 139);
+
+                case "RailWarn":
+                    return new Vector4(155, 138, 155, 138);
+
+                case "RailChat":
+                    return new Vector4(152, 134, 152, 134);
+
+                case "RailAlarm":
+                    return new Vector4(154, 136, 154, 136);
+
+                case "RailLift":
+                    return new Vector4(148, 145, 148, 145);
+
+                case "RailLight":
+                    return new Vector4(144, 151, 144, 151);
+
+                case "RailRest":
+                    return new Vector4(144, 150, 144, 150);
+
                 case "Care":
                     return new Vector4(155.1f, 164.7f, 203.8f, 159.5f);
-
-                case "Wonder":
-                    return new Vector4(127, 109, 158, 102);
-
-                case "Startle":
-                    return new Vector4(134, 100, 166, 100);
 
                 case "Alarm":
                     return new Vector4(84, 95, 111.6f, 99);

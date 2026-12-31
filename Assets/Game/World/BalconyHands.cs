@@ -4,10 +4,16 @@ namespace Landing.World
 {
     public class BalconyHands
     {
+        public const float StrikeTime = 2.968f;
         private readonly Camera _camera;
         private readonly MeshRenderer _fingers;
         private readonly MaterialPropertyBlock _gesture = new MaterialPropertyBlock();
         private readonly Transform _roll;
+        private readonly MeshRenderer _ember;
+        private readonly Transform _lighter;
+        private readonly Transform _fire;
+        private readonly Transform _leftCuff;
+        private readonly Light _spark;
         private readonly Transform _lid;
         private readonly Transform _sleeve;
         private readonly Transform _reach;
@@ -24,8 +30,19 @@ namespace Landing.World
             _lid = props.Add("HomeLid", Pack, 0, true);
             _lid.localPosition = new Vector3(0, .022f, .012f);
             _roll = props.Add("SmokeGrip", eye, 0, true);
+            _ember = props.Add("Ember", _roll, 0, true).GetComponent<MeshRenderer>();
+            _lighter = props.Add("StrikeGrip", eye, 0, true);
+            _leftCuff = props.Add("HomeSleeve", eye, 0, true);
+            _leftCuff.name = "LeftCuff";
+            _fire = props.Add("FlintGlow", _lighter, 0, true);
             _gesture.SetVector("_Gesture", new Vector4(0, 1, 0, 0));
-            props.Add("Ember", _roll, 0, true).GetComponent<MeshRenderer>().SetPropertyBlock(_gesture);
+            _fire.GetComponent<MeshRenderer>().SetPropertyBlock(_gesture);
+            _spark = new GameObject("Strike").AddComponent<Light>();
+            _spark.transform.SetParent(_lighter, false);
+            _spark.transform.localPosition = new Vector3(.002f, .015f, -.009f);
+            _spark.range = .28f;
+            _spark.color = new Color(1, .458f, .126f);
+            _spark.enabled = false;
             _sleeve = props.Add("HomeSleeve", eye, 0, true);
             _reach = props.Add("HaltPalm", eye, 0, true);
             _reach.localScale = new Vector3(-1, 1, 1);
@@ -35,11 +52,14 @@ namespace Landing.World
             _smoke.enabled = false;
             Pack.gameObject.SetActive(false);
             _roll.gameObject.SetActive(false);
+            _lighter.gameObject.SetActive(false);
+            _leftCuff.gameObject.SetActive(false);
             _reach.gameObject.SetActive(false);
             _sleeve.gameObject.SetActive(false);
         }
 
         public Transform Pack { get; }
+        public bool IsStriking => _spark.enabled;
 
         public void LiftPack(float time)
         {
@@ -70,28 +90,36 @@ namespace Landing.World
 
         public void Smoke(float time)
         {
-            if (time >= 2.16f)
+            if (time < 2.12f || time >= 4.65f)
             {
                 Rest();
                 return;
             }
 
             Choose(_roll);
-            float lower = Ease(time, .049f, .918f);
-            float fall = Ease(time, 1.334f, 2.15f);
-            float wrist = Mathf.Sin(lower * Mathf.PI);
-            var position = new Vector3(.045f + lower * .072f + .045f * fall,
-                -.123f + .062f * lower - .185f * fall + .047f * wrist,
-                .215f + .126f * lower + .047f * fall);
-            var angle = new Vector3(-3 + 9 * lower - 7 * fall,
-                -14 + 19 * lower + 8 * fall, -21 + 19 * lower - 6 * wrist);
+            float raise = Ease(time, 2.12f, 2.8f);
+            float inhale = Ease(time, 3.24f, 3.65f);
+            float lower = Ease(time, 3.77f, 4.21f);
+            float release = Ease(time, 4.23f, 4.65f);
+            Vector3 position = Vector3.Lerp(new Vector3(.195f, -.34f, .384f),
+                new Vector3(.052f, -.061f, .261f), raise);
+            position += new Vector3(-.028f, .001f, -.15f) * inhale;
+            position += new Vector3(.093f, -.027f, .191f) * lower;
+            position += new Vector3(.047f, -.244f, .067f) * release;
+            var angle = new Vector3(12 - 17 * raise + 8 * lower, -22 + 37 * raise + 24 * inhale - 32 * lower,
+                -19 + 10 * raise + 6 * lower);
             Pose(position, angle, new Vector3(.083f, -.053f, -.038f), false);
-            Vector3 ember = _roll.localPosition + _roll.localRotation * new Vector3(-.0454f, -.0012f, .0182f);
-            float drift = Ease(time, .211f, 1.948f);
-            _smoke.enabled = true;
+            Vector3 tip = GetTip();
+            Strike(time, tip);
+
+            float glow = Ease(time, StrikeTime, StrikeTime + .21f);
+            _gesture.SetVector("_Gesture", new Vector4(0, glow, 0, 0));
+            _ember.SetPropertyBlock(_gesture);
+            float drift = Ease(time, 3.79f, 4.64f);
+            _smoke.enabled = drift > 0;
             _smoke.color = new Color(.86f, .87f, .92f, .267f * Mathf.Sin(Mathf.PI * drift));
             float rise = .071f + .072f * drift;
-            _smoke.transform.localPosition = ember + new Vector3(-drift * .016f, rise * .49f + .035f * fall, 0);
+            _smoke.transform.localPosition = tip + new Vector3(-drift * .016f, rise * .49f + .18f * release, 0);
             _smoke.transform.localScale = Vector3.one * rise;
             _smoke.transform.localRotation = Quaternion.Euler(0, 0, 4 + drift * 10);
         }
@@ -124,10 +152,50 @@ namespace Landing.World
                 return;
             }
 
+            _lighter.gameObject.SetActive(false);
+            _leftCuff.gameObject.SetActive(false);
+            _spark.enabled = false;
             _pose.gameObject.SetActive(false);
             _sleeve.gameObject.SetActive(false);
             _smoke.enabled = false;
             _pose = null;
+        }
+
+        private Vector3 GetTip()
+        {
+            return _roll.localPosition + _roll.localRotation * new Vector3(-.0528f, -.0006f, .0233f);
+        }
+
+        private void Strike(float time, Vector3 tip)
+        {
+            bool isRaised = time >= 2.45f && time < 3.74f;
+            _lighter.gameObject.SetActive(isRaised);
+            _leftCuff.gameObject.SetActive(isRaised);
+
+            if (isRaised == false)
+            {
+                _spark.enabled = false;
+                return;
+            }
+
+            float lift = Ease(time, 2.45f, 2.97f);
+            float pull = Ease(time, 3.22f, 3.74f);
+            float flick = Ease(time, StrikeTime - .127f, StrikeTime);
+            var grip = new Vector3(-.172f, -.343f, .371f);
+            Vector3 nozzle = new Vector3(tip.x - .001f, tip.y - .012f, tip.z + .002f);
+            nozzle.z = Mathf.Max(.287f, nozzle.z);
+            Vector3 point = Vector3.Lerp(grip, nozzle, lift - pull);
+            point.y -= .008f * Mathf.Sin(flick * Mathf.PI);
+            Quaternion spin = Quaternion.Euler(7 + pull * 16, -24 + 14 * lift, 14 - 19 * lift + 6 * flick);
+            _lighter.SetLocalPositionAndRotation(point, spin);
+            Vector3 joint = point + spin * new Vector3(-.063f, -.084f, -.029f);
+            AlignCuff(_leftCuff, joint, -.303f);
+            float light = Ease(time, StrikeTime, StrikeTime + .052f) - Ease(time, 3.24f, 3.338f);
+            float flutter = 1 + .16f * Mathf.Sin(time * 61);
+            _spark.enabled = light > 0;
+            _spark.intensity = .091f * light * flutter;
+            _fire.gameObject.SetActive(light > 0);
+            _fire.localScale = new Vector3(1, light * flutter, 1);
         }
 
         private void Choose(Transform pose)
@@ -157,10 +225,15 @@ namespace Landing.World
                 side = -side;
             }
 
-            var elbow = new Vector3(side * aspect, -.309f, .042f);
+            AlignCuff(_sleeve, joint, side * aspect);
+        }
+
+        private void AlignCuff(Transform cuff, Vector3 joint, float side)
+        {
+            var elbow = new Vector3(side, -.309f, .042f);
             Vector3 aim = joint - elbow;
-            _sleeve.SetLocalPositionAndRotation(joint, Quaternion.LookRotation(aim, Vector3.up));
-            _sleeve.localScale = new Vector3(1, 1, Mathf.Max(1, aim.magnitude / .296f));
+            cuff.SetLocalPositionAndRotation(joint, Quaternion.LookRotation(aim, Vector3.up));
+            cuff.localScale = new Vector3(1, 1, Mathf.Max(1, aim.magnitude / .296f));
         }
 
         private float Ease(float time, float start, float end)

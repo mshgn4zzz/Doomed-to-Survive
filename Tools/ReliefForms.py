@@ -84,7 +84,7 @@ HEAD = [
     ( -4,170, None,0,( 61,96),None), ( -3,168,None,0,( 52,94),(-74,101)),
     (  4,162, None,0,( 60,93),(-54,93))]
 ANGLED = {name:i for i, name in enumerate(STILL)}
-ANGLED.update({'Smile':0, 'Hi':0, 'Light':0, 'Draw':0, 'Exhale':0})
+ANGLED.update({'Smile':0, 'Hi':0})
 
 
 # Hair centre, hair radius, cheek centre, eye line and chin, in 500-high drawings.
@@ -236,6 +236,22 @@ PORTRAITS = {
     'Troubled': (80, 62, 83, 94, 122),
     'CrossArms': (79, 62, 80, 94, 122),
     'EaseUp': (76, 62, 76, 92, 120),
+    'RailLean1': (78, 59, 108, 88, 118),
+    'RailLean2': (72, 60, 98, 92, 122),
+    'RailLean3': (73, 60, 102, 95, 126),
+    'RailLean4': (74, 61, 104, 95, 126),
+    'RailListen': (69, 61, 99, 92, 124),
+    'RailDraw': (68, 61, 95, 101, 132),
+    'RailExhale': (68, 61, 98, 95, 127),
+    'RailWarn': (70, 61, 99, 95, 126),
+    'RailChat': (69, 61, 99, 92, 123),
+    'RailGrin': (68, 61, 95, 97, 129),
+    'RailLaugh': (68, 61, 98, 93, 125),
+    'RailAlarm': (70, 61, 99, 93, 125),
+    'RailLift': (69, 61, 99, 99, 131),
+    'RailLight': (68, 61, 95, 103, 135),
+    'RailKindle': (68, 61, 98, 99, 131),
+    'RailRest': (70, 61, 99, 103, 134),
     'Care': (128, 90, 135, 120, 162),
     'Walk1': (133, 64, 165, 104, 139),
     'Walk2': (80, 62, 111, 102, 136),
@@ -291,12 +307,6 @@ PORTRAITS = {
     'OfferAid': (120, 85, 131, 117, 152),
     'Bind': (131, 88, 145, 124, 160),
     'KneelRoll': (127, 93, 147, 123, 164),
-    'Perch': (114, 70, 114, 92, 129),
-    'Inhale': (104, 70, 94, 90, 126),
-    'Breathe': (113, 74, 109, 90, 128),
-    'Wonder': (132, 70, 126, 91, 127),
-    'Ponder': (104, 70, 101, 93, 129),
-    'Startle': (110, 68, 121, 89, 123),
 }
 
 
@@ -374,17 +384,16 @@ class Form:
         arms = ARMS[index]
         if name == 'Smile':
             arms = [(-91,-128,-59,-34,73), (84,96,129,144,51)]
-        if name in ('Hi','Draw'):
+        if name == 'Hi':
             arms = [arms[1]]
-        if name != 'Light':
-            for arm in arms:
-                if name == 'Smile' and arm[0] < 0:
-                    reach = self.strip([(249,-89,38,0),(301,-99,44,49),(358,-132,34,58),
-                                        (381,-123,38,68),(415,-74,49,82),(429,-49,48,84),
-                                        (456,-36,38,0)])
-                    shape = shoulder(shape,reach,11)
-                else:
-                    shape = shoulder(shape,self.forearm(*arm),11)
+        for arm in arms:
+            if name == 'Smile' and arm[0] < 0:
+                reach = self.strip([(249,-89,38,0),(301,-99,44,49),(358,-132,34,58),
+                                    (381,-123,38,68),(415,-74,49,82),(429,-49,48,84),
+                                    (456,-36,38,0)])
+                shape = shoulder(shape,reach,11)
+            else:
+                shape = shoulder(shape,self.forearm(*arm),11)
         x,y,r,z = TAIL[index]
         tail = self.oval(x,y,r,51)*z
         shape = shoulder(shape,tail,11)
@@ -448,8 +457,7 @@ class Form:
         if name in ANGLED:
             pattern = self.rest(name)
             grasp = np.clip((self.y-242)/64,0,1)*np.clip((568-self.y)/71,0,1)
-            holding = name in ('Hi','Light','Draw','Exhale')
-            if holding:
+            if name == 'Hi':
                 pattern = np.maximum(pattern,grasp*garment*93)
             height = .84 * pattern + .16 * silhouette
             height = np.maximum(height,silhouette*.88)

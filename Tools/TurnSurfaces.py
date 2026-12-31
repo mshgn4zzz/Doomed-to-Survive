@@ -9,7 +9,7 @@ MILA_SHEETS = frozenset(
     'ReloadLine BraceAngles BraceLine MilaLift MilaRally MilaKneel MilaBrace EscortFront '
     'EscortNear EscortSide EscortFar EscortBack MilaOffer MilaBurden MilaInspect MilaTaste '
     'MilaFilter MilaFloor MilaWink MilaShelf EscortReturn MilaTalk Talk Armed Step Stride '
-    'DashInk Cover Partner Reflex Rations Remedies FirstAid Passage Balustrade SprintForward '
+    'DashInk Cover Partner Reflex Rations Remedies FirstAid Passage RailQuiet RailWords RailFire RailLean SprintForward '
     'RunArc SprintBack RushAxis RushReturn RushSwing CrossRun RushReach ProwlCross ProwlNear '
     'ProwlFar ProwlReturn ProwlAxis FootPlant'.split())
 STILL = 'Idle Turn30 Turn60 Side Turn120 Turn150 Back'.split()

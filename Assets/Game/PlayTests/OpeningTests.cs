@@ -54,7 +54,7 @@ namespace Landing.PlayTests
             var scope = Object.FindAnyObjectByType<PrologueScope>();
             PaperActor mila = scope.Container.Resolve<BalconyStage>().Speaker;
             yield return Tap(Key.Space);
-            float deadline = Time.realtimeSinceStartup + 24;
+            float deadline = Time.realtimeSinceStartup + 36;
             while (mila.Stride.y <= 0 && Time.realtimeSinceStartup < deadline)
             {
                 yield return null;
@@ -136,17 +136,29 @@ namespace Landing.PlayTests
             Assert.That(pack.y, Is.InRange(.21f, .58f));
 
             stage.Enter(.42f);
+            Assert.IsFalse(props.Pack.gameObject.activeSelf);
+            Assert.IsFalse(fingers.gameObject.activeSelf);
+            Assert.IsFalse(sleeve.gameObject.activeSelf);
+            stage.Enter(2.6f);
             _render.Capture("home-draw");
             Assert.IsTrue(fingers.gameObject.activeSelf);
-            Assert.IsFalse(props.Pack.gameObject.activeSelf);
-            stage.Enter(.868f);
+            Assert.IsFalse(props.IsStriking);
+            Assert.IsTrue(eye.Find("StrikeGrip").gameObject.activeSelf);
+            stage.Enter(3.128f);
+            Assert.IsTrue(props.IsStriking);
             _render.Capture("home-ember");
-            stage.Enter(1.28f);
+            stage.Enter(3.73f);
+            Assert.IsFalse(props.IsStriking);
+            _render.Capture("home-drag");
+            stage.Enter(4.21f);
             _render.Capture("home-lower");
-            stage.Enter(2.6f);
+            Assert.IsFalse(eye.Find("StrikeGrip").gameObject.activeSelf);
+            stage.Enter(BalconyStage.DoorCue);
             Assert.IsFalse(sleeve.gameObject.activeSelf);
+            Assert.IsFalse(fingers.gameObject.activeSelf);
+            Assert.IsFalse(eye.Find("LeftCuff").gameObject.activeSelf);
 
-            stage.Enter(6.7f);
+            stage.Enter(BalconyStage.EnterDuration);
             stage.Converse(1, 0, 0);
             stage.Leave(2.1f);
             Assert.IsFalse(palm.gameObject.activeSelf);
@@ -168,7 +180,7 @@ namespace Landing.PlayTests
             var image = scope.Container.Resolve<OpeningView>();
             image.Fade(0);
             image.ShowBalcony();
-            stage.Enter(6.7f);
+            stage.Enter(BalconyStage.EnterDuration);
             var drawing = new MilaInkCheck(scope.Container.Resolve<ArtLibrary>(), stage.Speaker.Surface);
             stage.Converse(0, .6f, 6);
             drawing.CheckBody();
@@ -183,25 +195,26 @@ namespace Landing.PlayTests
 
                 if (sound.Speech.IsSpeaking)
                 {
-                    Assert.AreEqual("Smile", stage.Speaker.Current);
+                    Assert.AreEqual("RailChat", stage.Speaker.Current);
                 }
 
                 if (tick == 19)
                 {
-                    drawing.CheckPose("Smile");
+                    drawing.CheckPose("RailChat");
                     _render.Capture("home-introduction");
                 }
                 else if (tick == 163)
                 {
                     Assert.IsTrue(stage.IsLighting);
                     Assert.IsFalse(stage.Speaker.IsSpeaking);
-                    Assert.AreEqual("Light", stage.Speaker.Current);
+                    Assert.AreEqual("RailLight", stage.Speaker.Current);
                     drawing.CheckBody();
                     _render.Capture("home-lighter");
                 }
             }
 
-            Assert.AreEqual("Inhale", stage.Speaker.Current);
+            Assert.AreEqual("RailDraw", stage.Speaker.Current);
+            _render.Capture("home-inhale");
             drawing.CheckBody();
             Assert.IsFalse(stage.IsLighting);
 
@@ -231,6 +244,80 @@ namespace Landing.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator StayAtTheRailingFromTheFirstSmokeThroughTheLastReply()
+        {
+            var scope = Object.FindAnyObjectByType<PrologueScope>();
+            var stage = scope.Container.Resolve<BalconyStage>();
+            var rig = scope.Container.Resolve<BalconyRig>();
+            var hands = scope.Container.Resolve<BalconyHands>();
+            var image = scope.Container.Resolve<OpeningView>();
+            image.ShowBalcony();
+            image.Fade(0);
+            Transform eye = rig.Camera.transform;
+            PaperActor mila = stage.Speaker;
+            stage.Enter(0);
+            Vector3 start = eye.position;
+            stage.Enter(2.22f);
+            Vector3 rail = eye.position;
+            Assert.Greater(rail.z - start.z, 3);
+            Assert.Greater(eye.forward.z, .95f);
+            stage.Enter(3.08f);
+            Assert.IsTrue(hands.IsStriking);
+            Assert.IsFalse(mila.Pivot.gameObject.activeInHierarchy);
+            _render.Capture("first-flame");
+
+            float previousYaw = eye.eulerAngles.y;
+            for (int tick = 185; tick <= 665; tick++)
+            {
+                float time = tick / 60f;
+                stage.Enter(time);
+                Assert.Less(Vector3.Distance(rail, eye.position), .0001f);
+                Assert.Less(Mathf.Abs(Mathf.DeltaAngle(previousYaw, eye.eulerAngles.y)), 2.85f);
+                previousYaw = eye.eulerAngles.y;
+                if (tick == 391)
+                {
+                    Assert.Less(eye.forward.z, -.83f);
+                    Assert.IsTrue(mila.Pivot.gameObject.activeInHierarchy);
+                    Assert.Greater(Quaternion.Angle(Quaternion.identity, rig.Hinge.localRotation), 90);
+                    Assert.IsFalse(hands.IsStriking);
+                    _render.Capture("opening-entrance");
+                }
+                else if (tick == 547)
+                {
+                    Assert.Greater(eye.forward.z, .98f);
+                    _render.Capture("opening-sky");
+                }
+            }
+
+            Assert.Greater(eye.forward.x, .98f);
+            Vector3 spot = mila.Pivot.position;
+            Assert.Greater(spot.x - rail.x, 1.25f);
+            Assert.AreEqual(rail.z, spot.z, .001f);
+            Assert.AreEqual(rig.Entrance.position.x, spot.x, .19f);
+            Quaternion sight = eye.rotation;
+            float view = rig.Camera.fieldOfView;
+            for (int line = 0; line < 6; line++)
+            {
+                for (int tick = 0; tick < 46; tick++)
+                {
+                    stage.Converse(line, tick * .1f, .1f);
+                    Assert.AreEqual(rail, eye.position);
+                    Assert.AreEqual(sight, eye.rotation);
+                    Assert.AreEqual(view, rig.Camera.fieldOfView);
+                    Assert.AreEqual(spot, mila.Pivot.position);
+                    Assert.IsFalse(mila.Surface.flipX);
+                    StringAssert.StartsWith("Rail", mila.Current);
+                    Assert.IsTrue(mila.Surface.enabled);
+                }
+            }
+
+            stage.Leave(0);
+            Assert.AreEqual(rail, eye.position);
+            Assert.Less(Quaternion.Angle(sight, eye.rotation), .07f);
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator PlayConversation()
         {
             int last = -1;
@@ -246,12 +333,14 @@ namespace Landing.PlayTests
 
                     if (last == 2)
                     {
-                        yield return new WaitForSecondsRealtime(2.17f);
+                        yield return new WaitForSecondsRealtime(1.95f);
+                        _render.Capture("first-smoke");
+                        yield return new WaitForSecondsRealtime(3.2f);
                         _render.Capture("door-light");
-                        yield return new WaitForSecondsRealtime(1.37f);
+                        yield return new WaitForSecondsRealtime(.71f);
                         _render.Capture("landing");
-                        yield return new WaitForSecondsRealtime(.52f);
-                        _render.Capture("rail-shadow");
+                        yield return new WaitForSecondsRealtime(1.97f);
+                        _render.Capture("back-to-street");
                     }
 
                     if (last == 3)
@@ -331,7 +420,7 @@ namespace Landing.PlayTests
             _devices.Keys(Key.Space);
             yield return null;
             _devices.Keys();
-            float timeout = Time.realtimeSinceStartup + 15;
+            float timeout = Time.realtimeSinceStartup + 31;
 
             while (_opening.Beat < 3 && Time.realtimeSinceStartup < timeout)
             {
@@ -357,7 +446,7 @@ namespace Landing.PlayTests
             _devices.Keys(Key.Space);
             yield return null;
             _devices.Keys();
-            float limit = Time.realtimeSinceStartup + 15;
+            float limit = Time.realtimeSinceStartup + 31;
 
             while (_opening.Beat < 3 && Time.realtimeSinceStartup < limit)
             {

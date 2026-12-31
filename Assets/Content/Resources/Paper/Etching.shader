@@ -210,7 +210,7 @@ Shader "Landing/Etching"
                 ink *= compressed / max(.0001, peak);
             }
             if (_Gesture.y > 0 && i.tint.a < .001 && i.tint.r > .4)
-                ink += half3(1.64,.079,.01) * (1 + .21 * sin(_Time.y * 11) + .1 * pores);
+                ink += half3(1.64,.079,.01) * _Gesture.y * (1 + .21 * sin(_Time.y * 11) + .1 * pores);
             return half4(ink*_Exposure,1);
         }
         ENDHLSL

@@ -28,9 +28,6 @@ MilaGuard RifleSide 616 3 162 435 1 60
 MilaGuard RifleFar 1026 4 140 435 1 63
 MilaGuard RifleBack 1422 4 123 435 1 62
 Talk Hi 96 13 293 915 1 155
-Talk Light 492 13 265 915 1 138
-Talk Draw 886 13 272 914 1 133
-Talk Exhale 1231 13 327 914 1 183
 Armed Ready 42 4 350 872 1
 Armed Aim 429 3 416 866 1 165
 Armed Care 895 4 332 665 1
@@ -135,12 +132,6 @@ Passage Bind 1132 475 247 517 1 96
 Passage KneelRoll 110 3 292 471 1 121
 Passage Unroll 548 3 347 452 1 164
 Passage Camp 968 26 526 299 1
-Balustrade Perch 108 617 267 598 1 128
-Balustrade Inhale 527 617 250 598 1 107
-Balustrade Breathe 914 617 264 597 1 134
-Balustrade Wonder 100 14 291 595 1 148
-Balustrade Ponder 528 14 259 593 1 120
-Balustrade Startle 920 14 267 599 1 125
 Hook Wind 81 16 573 693 1 298 556
 Hook Swing 779 16 527 644 1 282 556
 Hook Drag 1507 16 551 575 1 257 475
@@ -331,3 +322,19 @@ MilaTalk ListenClose 122 0 281 883 1 145
 MilaTalk Troubled 535 0 279 883 1 145
 MilaTalk CrossArms 962 0 264 883 1 138
 MilaTalk EaseUp 1381 0 260 883 1 146
+RailQuiet RailListen 100 84 372 730 1 120
+RailQuiet RailDraw 535 84 371 730 1 116
+RailQuiet RailExhale 957 84 372 730 1 119
+RailQuiet RailWarn 1392 84 380 730 1 126
+RailWords RailChat 100 84 372 730 1 120
+RailWords RailGrin 535 84 371 730 1 116
+RailWords RailLaugh 957 84 372 730 1 119
+RailWords RailAlarm 1392 84 380 730 1 126
+RailFire RailLift 100 84 372 730 1 120
+RailFire RailLight 535 84 371 730 1 116
+RailFire RailKindle 957 84 372 730 1 119
+RailFire RailRest 1392 84 380 730 1 126
+RailLean RailLean1 93 55 248 783 1 34
+RailLean RailLean2 519 55 276 779 1 47
+RailLean RailLean3 926 55 329 772 1 86
+RailLean RailLean4 1355 55 345 767 1 103

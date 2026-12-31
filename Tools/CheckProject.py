@@ -321,7 +321,8 @@ def check_hand_models():
                 "Fist", "TriggerPalm", "MagazineGrip", "FeedShell", "Support", "PaperPalm", "PaperThumb",
                 "PistolBox", "RifleBox", "PumpBox", "SlingHook", "SlingStrip", "SidePocket",
                 "MessMug", "WaterFill", "SoupFill", "MilkFill", "DrinkingFilter", "PourStream", "PipeWater",
-                "HomeGrip", "HomeSleeve", "HomePack", "HomeLid", "Ember", "SmokeGrip", "HaltPalm"}
+                "HomeGrip", "HomeSleeve", "HomePack", "HomeLid", "Ember", "SmokeGrip", "HaltPalm",
+                "StrikeGrip", "FlintGlow"}
     if (ASSETS / "Content/Resources/Paper/Armholes.bytes").exists():
         raise ValueError("A shoulder mask would remove the original arms from the drawings")
     if required - parts:
