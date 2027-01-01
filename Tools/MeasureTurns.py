@@ -1,4 +1,4 @@
-"""Report RGB change over the twelve sector transitions in MilaComparison.
+"""Report RGB change over the twelve sector transitions in the Playground preview.
 
 Set MILA_CONTACTS=1 when running Tools/RunTests.sh. Use the same camera, lights,
 crop and graphics backend in both runs. These are discontinuities at the cuts,

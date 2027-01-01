@@ -80,7 +80,7 @@
 
 ## Воспроизведение проверок
 
-В Unity откройте **Window → General → Test Runner**. EditMode охватывает правила без запуска полигона, PlayMode открывает пролог, полигон и сцену сравнения, использует виртуальные устройства Input System и проверяет последствия действий. [InitialPlayTests](../Assets/Game/RulesTests/InitialPlayTests.cs) входит в Play из чистой сцены только в отдельном пакетном редакторе.
+В Unity откройте **Window → General → Test Runner**. EditMode охватывает правила без запуска полигона, PlayMode открывает пролог и оба режима полигона, использует виртуальные устройства Input System и проверяет последствия действий. [InitialPlayTests](../Assets/Game/RulesTests/InitialPlayTests.cs) входит в Play из чистой сцены только в отдельном пакетном редакторе.
 
 Для полного прогона под Linux закройте редактор именно этой копии проекта. Понадобятся установленная и активированная Unity 6000.7.0f1, Git, Vulkan, Cage с Xwayland, Python 3 и FFmpeg. Из корня репозитория запустите
 

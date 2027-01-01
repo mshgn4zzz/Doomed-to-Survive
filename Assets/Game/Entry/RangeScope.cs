@@ -19,6 +19,20 @@ namespace Landing.Entry
         [SerializeField] private Color _outlineColor = new Color(1, .79f, .25f);
         [SerializeField] private FieldOptions _fieldOptions = new FieldOptions();
 
+#if UNITY_EDITOR
+        [ContextMenu("Просмотр Милы")]
+        public void OpenMilaPreview()
+        {
+            if (IsPreviewAvailable() == false)
+            {
+                return;
+            }
+
+            var preview = new MilaPreview();
+            preview.Open();
+        }
+#endif
+
         protected override void Configure(IContainerBuilder builder)
         {
             if (_camera == null)
@@ -35,17 +49,28 @@ namespace Landing.Entry
             RegisterRules(builder);
             RegisterInfrastructure(builder);
 
-            if (Parent is MilaComparisonScope comparison)
+#if UNITY_EDITOR
+            var preview = new MilaPreview();
+            if (preview.TryRegister(builder))
             {
-                comparison.RegisterStudy(builder);
                 return;
             }
+#endif
 
             RegisterActors(builder);
             RegisterPlayground(builder);
             RegisterInterface(builder);
             builder.RegisterEntryPoint<RangePresenter>().AsSelf();
         }
+
+#if UNITY_EDITOR
+        [ContextMenu("Просмотр Милы", true)]
+        private bool IsPreviewAvailable()
+        {
+            return UnityEngine.Application.IsPlaying(gameObject) && Container != null &&
+                Container.TryResolve<RangePresenter>(out _);
+        }
+#endif
 
         private void RegisterRules(IContainerBuilder builder)
         {

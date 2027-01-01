@@ -39,7 +39,7 @@
 
 ### Модель Милы
 
-В проекте сохранены [модель и запечённые с неё спрайты](../Assets/Content/MilaComparison) из раннего эксперимента. Текущая [сцена сравнения](MilaComparison.md) их не использует. Исходная сетка *Pup Street Style* создана в [Meshy](https://www.meshy.ai/) с помощью Meshy 6 Lite. Условия исходной сетки — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Условия бесплатного плана](https://help.meshy.ai/en/articles/15696428-what-is-included-on-the-free-plan) и [разъяснение Meshy](https://help.meshy.ai/en/articles/16102098-can-i-use-meshy-assets-commercially).
+В проекте сохранены [модель и запечённые с неё спрайты](../Assets/Content/MilaComparison) из раннего эксперимента. [Режим просмотра Милы](MilaComparison.md) их не использует. Исходная сетка *Pup Street Style* создана в [Meshy](https://www.meshy.ai/) с помощью Meshy 6 Lite. Условия исходной сетки — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Условия бесплатного плана](https://help.meshy.ai/en/articles/15696428-what-is-included-on-the-free-plan) и [разъяснение Meshy](https://help.meshy.ai/en/articles/16102098-can-i-use-meshy-assets-commercially).
 
 > Base mesh “Pup Street Style” by [Meshy](https://www.meshy.ai/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Modified for Mila. Changes include sculpting, replacement hands and shoes, face, hair, ears, tail, clothing details, vertex colors, rigging, poses, animation and sprite renders.
 

@@ -4,7 +4,6 @@ using Landing.Application;
 using Landing.Entry;
 using Landing.World;
 using NUnit.Framework;
-using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
@@ -16,9 +15,7 @@ namespace Landing.PlayTests
 {
     public partial class MilaStudyTests
     {
-        private const string ScenePath = "Assets/Scenes/MilaComparison.unity";
         private const float Step = 1f / 60;
-        private const int TimeoutSeconds = 60;
         private readonly GameFrame _frame = new GameFrame();
         private readonly DirectionalFrames _rows = new DirectionalFrames();
         private IObjectResolver _scope;
@@ -45,6 +42,53 @@ namespace Landing.PlayTests
             _devices = null;
             Time.captureDeltaTime = _previousStep;
             Time.timeScale = _previousTimeScale;
+        }
+
+        [UnityTest]
+        public IEnumerator OpenPreviewFromTheInspectorAndLeaveTheNextPlaygroundPlayable()
+        {
+            const float LoadTimeout = 30f;
+
+            Time.timeScale = 1;
+            Time.captureDeltaTime = Step;
+            yield return SceneManager.LoadSceneAsync("Playground");
+            yield return null;
+            var game = Object.FindAnyObjectByType<RangeScope>();
+            Assert.IsNotNull(game);
+            Assert.IsTrue(game.Container.TryResolve<RangePresenter>(out _));
+            Assert.IsFalse(game.Container.TryResolve<StudyFloor>(out _));
+
+            _devices = new VirtualInput();
+            _devices.Keys(Key.Tab);
+            yield return null;
+            _devices.Keys();
+            yield return null;
+            Assert.AreEqual(0, Time.timeScale);
+            game.OpenMilaPreview();
+            float limit = Time.realtimeSinceStartup + LoadTimeout;
+            while (game != null && Time.realtimeSinceStartup < limit)
+            {
+                yield return null;
+            }
+
+            Assert.IsTrue(game == null, "The original playground was not unloaded.");
+            yield return null;
+            yield return null;
+            var preview = Object.FindAnyObjectByType<RangeScope>();
+            Assert.IsNotNull(preview);
+            Assert.AreEqual(1, SceneManager.sceneCount);
+            Assert.AreEqual(1, Time.timeScale);
+            Assert.IsTrue(preview.Container.TryResolve<MilaStudyPresenter>(out _));
+            Assert.IsFalse(preview.Container.TryResolve<RangePresenter>(out _));
+
+            yield return SceneManager.LoadSceneAsync("Playground");
+            yield return null;
+            var next = Object.FindAnyObjectByType<RangeScope>();
+            Assert.IsNotNull(next);
+            Assert.IsTrue(next.Container.TryResolve<RangePresenter>(out _));
+            Assert.IsTrue(next.Container.TryResolve<PlayerAssist>(out _));
+            Assert.IsFalse(next.Container.TryResolve<StudyFloor>(out _));
+            Assert.AreEqual(1, SceneManager.sceneCount);
         }
 
         [Test]
@@ -965,22 +1009,16 @@ namespace Landing.PlayTests
         {
             Time.captureDeltaTime = Step;
             Time.timeScale = 1;
-            var parameters = new LoadSceneParameters(LoadSceneMode.Single);
-            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, parameters);
-            float timeout = Time.realtimeSinceStartup + TimeoutSeconds;
-
-            while (SceneManager.GetSceneByName("Playground").isLoaded == false &&
-                Time.realtimeSinceStartup < timeout)
-            {
-                yield return null;
-            }
-
+            var preview = new MilaPreview();
+            yield return preview.Open();
             yield return null;
             yield return null;
+            Assert.AreEqual("Playground", SceneManager.GetActiveScene().name);
+            Assert.AreEqual(1, SceneManager.sceneCount);
             var range = Object.FindAnyObjectByType<RangeScope>();
             Assert.IsNotNull(range);
-            Assert.IsInstanceOf<MilaComparisonScope>(range.Parent);
             _scope = range.Container;
+            Assert.IsFalse(_scope.TryResolve<RangePresenter>(out _));
             _devices = new VirtualInput();
             _floor = _scope.Resolve<StudyFloor>();
             _playback = _scope.Resolve<StudyPlayback>();
